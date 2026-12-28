@@ -86,6 +86,12 @@
   }
 
   /* ---------- HUD ---------- */
+  let swell = 0; // 0 สงบ 1 เตือน 2 เอียง
+  function waveBar() {
+    const l = ['play', 'count'].includes(mode) ? CP.tilt(w) : null, n = !l ? 0 : l.k > 0 || l.warn >= 1 ? 2 : 1, e = $('wave');
+    if (n !== swell) { swell = n; e.hidden = !n; e.classList.toggle('now', n === 2); if (n) { const r = l.dir > 0, t = (n === 1 ? 'คลื่นใหญ่! เรือจะเอียง' : 'หันเข้าเคาน์เตอร์ เกาะไว้! เอียง') + (r ? 'ขวา' : 'ซ้าย'); e.firstElementChild.textContent = r ? t + ' >>>' : '<<< ' + t; S.play(n === 1 ? 'wave' : 'tilt'); if (n === 2) view.shake = 0.25; } }
+    if (n) e.lastElementChild.style.transform = `scaleX(${n === 1 ? 1 - l.warn : 0})`;
+  }
   let ticketsKey = ''; const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const put = (e, t) => { t = '' + t; if (e.textContent !== t) e.textContent = t; }; // แตะ DOM เฉพาะเมื่อข้อความเปลี่ยน
   function hud() {
@@ -142,7 +148,7 @@
     if (mode === 'count') { const c = Math.ceil(count - 0.6); count -= dt; const n = Math.ceil(count - 0.6); if (n !== c || $('big').textContent === '') { if (n > 0) { big(n, 9); S.play('beep'); } else { big('ลุย!', 0.9); S.play('go'); mode = 'play'; S.music(true); I.clear(); } } }
     if (mode === 'play') {
       acc += dt * slow; const humans = cfg.slots.filter(s => s.ctrl !== 'bot'), locals = humans.filter(s => s.ctrl !== 'net'), solo = locals.length === 1 && locals[0].ctrl === 'p1', left0 = w.left; let first = true;
-      const read = w.players.map(p => p.bot || p.ctrl === 'net' ? null : I.read(p.ctrl, solo));
+      const read = w.players.map(p => p.bot || p.ctrl === 'net' ? null : I.read(p.ctrl, solo, (w.map.view || {}).yaw));
       while (acc >= DT) { acc -= DT; w.step(DT, w.players.map((p, i) => p.bot ? CP.botInput(w, p, DT) : p.ctrl === 'net' ? N.remoteInput(on.peers.get(cfg.slots[i].peer) || {}) : first ? read[i] : { ...read[i], grab: false, act: false })); if (first) { first = false; I.clear(); } if (w.over) break; }
       if (left0 <= 10.5 && Math.ceil(left0) !== Math.ceil(w.left) && w.left > 0 && Math.ceil(w.left) <= 10) S.play('beep');
       if (w.over && !overT) { overT = 1.8; big('หมดเวลา!', 3); fx(); mode = 'over'; S.music(false); } hud();
@@ -152,7 +158,7 @@
     fx(); draw(dt);
   }
   function draw(dt) {
-    plateCard(dt);
+    plateCard(dt); waveBar();
     view.game(w, dt, { p1: touchy || guest() ? 'ฉัน' : 'P1', p2: 'P2', pad1: 'จอย 1', pad2: 'จอย 2', pad3: 'จอย 3', pad4: 'จอย 4', hints: touchy ? null : HINTS });
     if (touchy) { const p = w.players.find(p => p.ctrl === 'p1'); if (p) { put($('tgrab'), w.grab(p, false) || 'หยิบ'); put($('tact'), (w.actName(p) || 'พุ่งชน').replace(' (กดค้าง)', '')); } }
   }
@@ -220,10 +226,11 @@
   }
   function guestFrame(dt, now) {
     if (mode === 'count') { const c = Math.ceil(count - 0.6); count = Math.max(0.61, count - dt); const n = Math.ceil(count - 0.6); if (n > 0 && (n !== c || $('big').textContent === '')) { big(n, 9); S.play('beep'); } }
-    const inp = mode === 'play' && !on.menu && on.mine >= 0 ? I.read('p1', true) : {}; I.clear();
+    const inp = mode === 'play' && !on.menu && on.mine >= 0 ? I.read('p1', true, (w.map.view || {}).yaw) : {}; I.clear();
     if (inp.grab) on.g++; if (inp.act) on.a++; const i = [Math.round((inp.x || 0) * 100), Math.round((inp.z || 0) * 100), inp.held ? 1 : 0], edge = inp.grab || inp.act || (on.in && on.in[2] !== i[2]); on.in = i;
     if (now - on.sent >= (edge ? 25 : 50)) { pubGuest(); if (on.pred) { on.hist.push([Math.round(on.sent), on.pred.x, on.pred.z]); if (on.hist.length > 40) on.hist.shift(); } }
     // แสดงอดีตเล็กน้อย (110 ms) เพื่อเกลี่ยการเคลื่อนไหวระหว่างสองก้อนล่าสุด
+    if (mode === 'play' && on.hm === 'play') w.t += dt; // ให้เรือเอียงลื่นระหว่างรอก้อนถัดไป
     const B = on.buf, rt = now + (on.off || 0) - 110, left0 = w.left; for (const s of B) if (!s.done && (s.t <= rt || s === B[0])) { s.done = true; const ev = w.events; on.seen = N.decode(w, s.g, on.seen); w.events = ev.concat(w.events); }
     let k = B.length - 1; while (k > 0 && B[k].t > rt) k--; const a = B[k], b = B[Math.min(k + 1, B.length - 1)]; if (!a) return; const f = b.t > a.t ? Math.max(0, Math.min(1, (rt - a.t) / (b.t - a.t))) : 0;
     const mix = (p, q, far) => Math.abs(q - p) > far ? q : p + (q - p) * f;

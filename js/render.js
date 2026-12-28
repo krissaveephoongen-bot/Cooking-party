@@ -3,7 +3,7 @@ globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, V = new T.Vector3(), M = new T.Matrix4(), Q = new T.Quaternion(), C = new T.Color(), S = 0.84;
   const TOPY = { counter: 0.725, board: 0.795, plates: 1.02, deliver: 0.76 };
-  const lerp = (a, b, k) => a + (b - a) * k;
+  const AZ = new T.Vector3(0, 0, 1), lerp = (a, b, k) => a + (b - a) * k;
 
   class View {
     constructor(canvas, overlay) {
@@ -72,7 +72,7 @@ globalThis.CP = globalThis.CP || {};
       const m = CP.MAPS[i], th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
       this.water = this.map.children.find(c => c.userData.water);
       this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, 34, 75);
-      this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); CP.sss.value.set({ ice: '#7fc4ff', market: '#ffb070', island: '#ffb27a' }[m.id]); this.fx.list = []; this.mid = m.id; this.relight();
+      this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); CP.sss.value.set({ ice: '#7fc4ff', market: '#ffb070', island: '#ffb27a', yacht: '#ffb27a' }[m.id]); this.fx.list = []; this.mid = m.id; this.relight();
     }
     relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } this.env = CP.makeEnv(this.r, CP.THEME[CP.MAPS[this.mapI].id]); this.scene.environment = this.env.texture; }
     setActors(list) { // [{animal, team}]
@@ -105,15 +105,16 @@ globalThis.CP = globalThis.CP || {};
     /* ---------- กล้อง ---------- */
     camGame(w, dt) {
       const humans = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [];
-      const dir = V.set(0, 1.5, 1).normalize().clone(), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
+      const vw = CP.MAPS[this.mapI].view || { yaw: 0, up: 1.5 }, sy = Math.sin(vw.yaw), cy = Math.cos(vw.yaw), pts = vw.pts || [[-0.7, -0.6], [-0.7, 10.5], [16.7, -0.6], [16.7, 10.5]]; // yaw = มุมเฉียงของกล้อง
+      const dir = V.set(sy, vw.up, cy).normalize().clone(), right = new T.Vector3(cy, 0, -sy), up = dir.clone().cross(right), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
       const topPad = Math.min(0.3, 118 / this.h); // เว้นที่ให้แถบออร์เดอร์
-      const need = d => { let ok = true; for (const x of [-0.7, 16.7]) for (const z of [-0.6, 10.5]) { const e = new T.Vector3(x, 0, z).sub(cen).sub(dir.clone().multiplyScalar(d)); const depth = -e.dot(dir), up = new T.Vector3(0, dir.z, -dir.y), yy = e.dot(up) / depth / tan, xx = e.x / depth / tan / this.cam.aspect; if (Math.abs(xx) > 0.985 || yy > 1 - topPad * 2 || yy < -0.98) ok = false; } return ok; };
+      const need = d => { let ok = true; for (const [x, z] of pts) { const e = new T.Vector3(x, 0, z).sub(cen).sub(dir.clone().multiplyScalar(d)); const depth = -e.dot(dir), yy = e.dot(up) / depth / tan, xx = e.dot(right) / depth / tan / this.cam.aspect; if (Math.abs(xx) > 0.985 || yy > 1 - topPad * 2 || yy < -0.98) ok = false; } return ok; };
       // เลื่อนจุดมองขึ้นเล็กน้อยเพื่อชดเชยแถบบน
-      let d = 12; for (; d < 60; d += 0.5) { cen.z = 5 - d * tan * topPad * 0.95; if (need(d)) break; }
+      let d = 12; for (; d < 60; d += 0.5) { const q = d * tan * topPad * 0.95; cen.x = 8 - q * sy; cen.z = 5 - q * cy; if (need(d)) break; }
       const px = this.h / (2 * d * tan);
       if (px < 34 && humans.length === 1) { // จอแคบ: ซูมตามผู้เล่น
         const p = humans[0], nd = this.h / (2 * tan * Math.max(44, Math.min(this.w, this.h) / 9)), vis = nd * tan * this.cam.aspect; d = nd;
-        cen.x = Math.max(vis - 2, Math.min(18 - vis, p.x)); if (vis > 10) cen.x = 8; cen.z = Math.max(2.6, Math.min(8.5, p.z)) - d * tan * topPad * 0.95;
+        const q = d * tan * topPad * 0.95; cen.x = (vis > 10 ? 8 : Math.max(vis - 2, Math.min(18 - vis, p.x))) - q * sy; cen.z = Math.max(2.6, Math.min(8.5, p.z)) - q * cy;
       }
       this.moveCam(cen.clone().add(dir.multiplyScalar(d)), cen, dt, 4);
     }
@@ -127,7 +128,8 @@ globalThis.CP = globalThis.CP || {};
     moveCam(eye, look, dt, k) {
       const a = this.snap ? 1 : 1 - Math.exp(-k * dt); this.snap = false;
       this.eye.lerp(eye, a); this.look.lerp(look, a); this.shake *= Math.exp(-7 * dt);
-      this.cam.position.copy(this.eye).add(V.set(Math.sin(this.t * 71) * this.shake, Math.sin(this.t * 83) * this.shake, 0)); this.cam.lookAt(this.look);
+      this.cam.position.copy(this.eye).add(V.set(Math.sin(this.t * 71) * this.shake, Math.sin(this.t * 83) * this.shake, 0));
+      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } this.cam.up.set(-Math.sin(r), Math.cos(r), 0); this.cam.lookAt(V); } else { this.cam.up.set(0, 1, 0); this.cam.lookAt(this.look); }
     }
 
     /* ---------- ตัวละคร ---------- */
@@ -152,12 +154,12 @@ globalThis.CP = globalThis.CP || {};
       u.arms.forEach((m, i) => {
         const sd = i ? 1 : -1; let x = Math.sin(ph + (i ? 0 : Math.PI)) * 0.8 * mv, z = sd * 0.35;
         if (hold) { x = -1.35; z = -sd * 0.22; } if (busy) { x = -2.9; z = sd * 0.1; } if (p.dashT > 0) { x = 0.9; z = sd * 0.7; }
-        if (p.chopping) { x = i ? -1.5 + Math.sin(a.chop) * 0.75 : -1.1; z = -sd * 0.15; } if (down || p.y > 0.3) { x = -2.4 + Math.sin(t * 20 + i * 2) * 0.5; z = sd * 0.6; } if (extra.wave && i) { x = -2.7; z = 0.35 + Math.sin(t * 9) * 0.35; } if (extra.cheer) { x = -2.8 + Math.sin(t * 10 + i) * 0.25; z = sd * 0.35; }
+        if (p.chopping) { x = i ? -1.5 + Math.sin(a.chop) * 0.75 : -1.1; z = -sd * 0.15; } if (down || p.y > 0.3) { x = -2.4 + Math.sin(t * 20 + i * 2) * 0.5; z = sd * 0.6; } if (this.scare && this.scare.k > 0.2 && !extra.noRing && !hold && !p.stirring && !p.chopping) { x = -2.3 + Math.sin(t * 17 + i * 2) * 0.5; z = sd * 0.7; } if (extra.wave && i) { x = -2.7; z = 0.35 + Math.sin(t * 9) * 0.35; } if (extra.cheer) { x = -2.8 + Math.sin(t * 10 + i) * 0.25; z = sd * 0.35; }
         if (p.stirring) { const q = t * 9, big = p.stirring === 'fry' || p.stirring === 'grill' || p.stirring === 'stir'; x = -1.45 + (i ? Math.sin(q) * (big ? 0.55 : 0.3) : 0.2); z = -sd * 0.2 + (i ? Math.cos(q) * 0.45 : 0); }
         const k = Math.min(1, dt * 18); m.rotation.x = p.chopping ? x : lerp(m.rotation.x, x, k); m.rotation.z = lerp(m.rotation.z, z, k);
       });
       a.blink += dt; const shut = a.blink % 3.4 < 0.12; u.eyes.scale.y = shut ? 0.1 : 1; u.eyes.position.y = shut ? 0.04 : 0;
-      const dz = !!(p.ko || (p.heldBy)); u.eyes.visible = !dz; u.ko.visible = dz; u.stars.visible = dz; u.stars.rotation.y = t * 4; u.stars.position.y = p.heldBy ? 1 : 0.95;
+      const dz = !!(p.ko || p.heldBy || p.woozy > 0), eek = this.scare && !extra.noRing && !down && !(p.gone > 0); if (eek) { u.eyes.scale.set(1.12, 1.3, 1.04); u.head.rotation.z += Math.sin(t * 26 + a.blink) * 0.05; if (Math.random() < dt * 5) this.fx.add({ x: p.x + (Math.random() - 0.5) * 0.7, y: p.y + 1.5, z: p.z + 0.2, vx: (Math.random() - 0.5) * 1.6, vy: 1.6, g: 6, s: 0.055, c: '#9fe8ff', a: 1, life: 0.6 }); } else u.eyes.scale.x = u.eyes.scale.z = 1; u.eyes.visible = !dz; u.ko.visible = dz; u.stars.visible = dz; u.stars.rotation.y = t * 4; u.stars.position.y = p.heldBy ? 1 : 0.95;
       u.ring.visible = !extra.noRing && !(p.gone > 0); u.ring.position.set(p.x, 0.02, p.z);
       if (!(p.gone > 0)) { const up = Math.max(0, p.y); if (p.y > -0.2) this.fx.put(p.x, 0.03 + (extra.noRing ? 0.02 : 0), p.z, 0.62 / (1 + up * 0.5), '#1a0c1e', 0.6 / (1 + up * 1.5), 0, 'floor'); }
       const st = Math.floor(ph / Math.PI);
@@ -166,7 +168,7 @@ globalThis.CP = globalThis.CP || {};
       if (p.inv > 0 && a.m.visible) a.m.visible = Math.floor(t * 14) % 3 > 0;
     }
     lobby(slots, dt, cheer) {
-      this.t += dt; this.map.userData.stage.visible = true; CP.setFur(this.actors, 12);
+      this.t += dt; this.map.userData.stage.visible = true; this.rock(null); CP.setFur(this.actors, 12);
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return;
         a.hop = Math.max(0, (a.hop || 0) - dt); const k = a.hop / 0.45, up = Math.sin(k * Math.PI) * 0.5;
@@ -174,11 +176,12 @@ globalThis.CP = globalThis.CP || {};
       });
       this.finish(dt);
     }
+    rock(w) { this.scare = w ? CP.tilt(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; }
     hop(i) { if (this.actors[i]) { this.actors[i].hop = 0.45; this.actors[i].pop = 0.8; } }
 
     /* ---------- เกม ---------- */
     game(w, dt, keys) {
-      this.t += dt; this.map.userData.stage.visible = false; CP.setFur(this.actors, (CP.LITE ? [5, 5, 4, 3] : [8, 7, 5, 4])[this.q || 0]); this.camGame(w, dt);
+      this.t += dt; this.map.userData.stage.visible = false; this.rock(w); CP.setFur(this.actors, (CP.LITE ? [5, 5, 4, 3] : [8, 7, 5, 4])[this.q || 0]); this.camGame(w, dt);
       const g = this.g; g.clearRect(0, 0, this.w, this.h);
       w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.pose(this.actors[i], p, dt); });
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
@@ -255,6 +258,9 @@ globalThis.CP = globalThis.CP || {};
     // บรรยากาศประจำสนาม: กลีบ/ใบไม้ปลิว หิมะ โคมไฟเรือง และลำแสง
     air(dt) {
       const id = this.mid, low = (this.q || 0) >= 2, f = this.fx, lob = this.map.userData.stage.visible, t = this.t;
+      if (id === 'yacht' && !lob) { // ฟองน้ำแตกข้างลำเรือ แรงขึ้นฝั่งที่เอียงลง
+        const l = this.scare, k = l ? l.k : 0; for (const s of [-1, 1]) if (Math.random() < dt * (k && s === l.dir ? 60 * k : 2.5)) f.burst(k ? 3 : 2, { x: 8 + s * 8.9, y: k && s === l.dir ? -0.2 : -0.9, z: 1 + Math.random() * 9, s: 0.12, c: ['#ffffff', '#c9f4fb'], a: 0.95, g: 9, life: 0.8, shape: 'puff' }, 1.6, k ? 5 : 3);
+      }
       if (!low && Math.random() < dt * (id === 'ice' ? 16 : 1.6)) {
         const o = { x: -4 + Math.random() * 24, z: lob ? 6 + Math.random() * 16 : -3 + Math.random() * 16, y: 6, life: 6 };
         if (id === 'ice') f.add({ ...o, vx: 0.5, vy: -1.3 - Math.random() * 0.5, vz: 0.2, s: 0.05 + Math.random() * 0.05, c: '#ffffff', a: 0.95 });
@@ -282,7 +288,8 @@ globalThis.CP = globalThis.CP || {};
     finish(dt) {
       this.air(dt); this.fx.flush(dt);
       const wu = this.water.material.uniforms; wu.t.value = this.t; wu.on.value = this.plain ? 0 : 1;
-      if (!this.plain) { this.cam.updateMatrixWorld(); this.mir.update(this.r, this.scene, this.cam, this.map, this.water, this.w, this.h); wu.rt.value = this.mir.rt.texture; wu.tm.value = this.mir.mat; }
+      if (this.mid === 'yacht') wu.on.value = 0; // ทะเลเอียงได้ จึงไม่ใช้ภาพสะท้อนระนาบ
+      else if (!this.plain) { this.cam.updateMatrixWorld(); this.mir.update(this.r, this.scene, this.cam, this.map, this.water, this.w, this.h); wu.rt.value = this.mir.rt.texture; wu.tm.value = this.mir.mat; }
       const live = []; let n = 0;
       for (const p of this.parts) {
         p.t += dt; if (p.t > p.life) continue; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; live.push(p);

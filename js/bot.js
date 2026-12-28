@@ -110,6 +110,23 @@ globalThis.CP = globalThis.CP || {};
       if (b.side > 0) { b.side -= dt; inp.x = Math.cos(b.sd); inp.z = Math.sin(b.sd); inp.act = false; }
       return inp;
     };
+    // เรือเอียง: รีบไปเกาะเคาน์เตอร์ที่ใกล้ที่สุด แล้วค่อยทำต่อเมื่อคลื่นผ่าน
+    const tl = CP.tilt(w);
+    if (!tl) b.alert = undefined;
+    else if (!p.carry) {
+      if (b.alert === undefined) b.alert = w.rnd() < 0.5 + L.fight * 0.75 ? 1.3 + w.rnd() : 0.15; // ระดับง่ายเผลอบ่อยกว่า
+      if (tl.k > 0 || tl.left < b.alert) {
+        b.fight = null; const held = w.braced(p), g = b.goal;
+        if (!held) {
+          if (b.rt <= 0 || !b.f) { b.rt = 0.22; b.f = field(w, p); }
+          const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => w.station(p.x + a, p.z + b)).find(s => s && Math.hypot(s.x - p.x, s.z - p.z) < 1.15);
+          if (near) { const m = Math.hypot(near.x - p.x, near.z - p.z); inp.x = (near.x - p.x) / m; inp.z = (near.z - p.z) / m; return inp; }
+          let c = -1, d = 1e8; for (const s of w.st) for (const [x, z] of access(w, s)) { const v = b.f.dist[z * W + x]; if (v < d) { d = v; c = z * W + x; } }
+          if (c >= 0) { if (d < 1.5) move(c % W, (c / W) | 0); else follow(c); } return inp;
+        }
+        if (!g || !g.spot || Math.hypot(g.spot[0] - p.x, g.spot[1] - p.z) > 0.3) { b.rt = Math.min(b.rt, 0); return inp; }
+      }
+    }
     // จังหวะหาเรื่อง
     if (!p.hold && !p.carry) {
       const ko = w.koNear(p);

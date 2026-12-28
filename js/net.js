@@ -19,7 +19,7 @@ globalThis.CP = globalThis.CP || {};
   function encode(w, events = [], acks = []) {
     const g = {
       t: r(w.t, 1000), f: r(w.left, 10), s: w.score,
-      p: w.players.map((p, i) => [r(p.x, 100), r(p.y, 100), r(p.z, 100), r(p.vx, 10), r(p.vz, 10), r(Math.atan2(p.fx, p.fz), 100), (p.ko ? 1 : 0) | (p.chopping ? 2 : 0) | (p.dashT > 0 ? 4 : 0) | (p.stirring ? 8 : 0), r(p.stun, 10), r(p.inv, 10), r(Math.max(0, p.gone), 10), p.carry ? p.carry.i : -1, p.hold ? p.hold.id : 0, p.hold ? code(p.hold) : 0, acks[i] || 0]),
+      p: w.players.map((p, i) => [r(p.x, 100), r(p.y, 100), r(p.z, 100), r(p.vx, 10), r(p.vz, 10), r(Math.atan2(p.fx, p.fz), 100), (p.ko ? 1 : 0) | (p.chopping ? 2 : 0) | (p.dashT > 0 ? 4 : 0) | (p.stirring ? 8 : 0) | (p.woozy > 0 ? 16 : 0), r(p.stun, 10), r(p.inv, 10), r(Math.max(0, p.gone), 10), p.carry ? p.carry.i : -1, p.hold ? p.hold.id : 0, p.hold ? code(p.hold) : 0, acks[i] || 0]),
       c: w.st.flatMap((s, i) => s.item ? [[i, s.item.id, code(s.item), r(s.item.chopP || 0, 100)]] : []),
       v: w.st.flatMap((s, i) => s.type === 'cook' && s.in.length ? [[i, s.in.map(k => LET[k]).join(''), Math.floor(s.cookP * 100), Math.floor(s.burnP * 100)]] : []),
       l: w.loose.slice(-24).map(l => [l.item.id, code(l.item), r(l.x, 100), r(l.y, 100), r(l.z, 100), l.hot ? 1 : 0]),
@@ -37,7 +37,7 @@ globalThis.CP = globalThis.CP || {};
     w.t = num(g.t) / 1000; w.left = num(g.f, 0, 3600) / 10; w.score = [num(g.s[0]), num(g.s[1])]; w.rush = w.left <= CP.RUSH; w.events = [];
     w.players.forEach(p => { p.heldBy = null; });
     w.players.forEach((p, i) => {
-      const a = g.p[i], fl = num(a[6]); p.ko = !!(fl & 1); p.chopping = !!(fl & 2); p.dashT = fl & 4 ? 0.1 : 0; p.stirring = !!(fl & 8); p.stun = num(a[7]) / 10; p.inv = num(a[8]) / 10; p.gone = num(a[9]) / 10;
+      const a = g.p[i], fl = num(a[6]); p.ko = !!(fl & 1); p.chopping = !!(fl & 2); p.dashT = fl & 4 ? 0.1 : 0; p.stirring = !!(fl & 8); p.woozy = fl & 16 ? 0.1 : 0; p.stun = num(a[7]) / 10; p.inv = num(a[8]) / 10; p.gone = num(a[9]) / 10;
       const c = w.players[a[10]]; p.carry = c && c !== p ? c : null; if (p.carry) c.heldBy = p; p.hold = a[11] ? item(a[11], a[12]) : null;
     });
     w.st.forEach(s => { s.item = null; if (s.type === 'cook') w.empty(s); }); for (const [i, id, c, pr] of g.c) if (w.st[i]) w.st[i].item = item(id, c, num(pr) / 100);

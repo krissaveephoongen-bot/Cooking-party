@@ -434,6 +434,7 @@ globalThis.CP = globalThis.CP || {};
   const THEME = CP.THEME = {
     island: { a: '#f3c98b', b: '#ebba75', side: '#a8743c', base: '#2fa7a0', top: '#fff3dc', sea: ['#0fa3b8', '#3fd0cf'], sky: '#8fe0ee', sun: '#fff1d6', amb: ['#dff6ff', '#e7c08a'] },
     market: { a: '#b9774a', b: '#a96a40', side: '#6d4025', base: '#d9553f', top: '#ffe9c4', sea: ['#2f7d5f', '#5fae7f'], sky: '#ffc98f', sun: '#ffdcab', amb: ['#ffe9d2', '#9d6a4c'] },
+    yacht: { a: '#bd8049', b: '#aa6e3b', side: '#7a4d28', base: '#a4672f', top: '#f3dcb4', sea: ['#0a86a8', '#37d3d2'], sky: '#a5e6ef', sun: '#fff4e0', amb: ['#cfeaff', '#c79a6c'] },
     ice: { a: '#e3f4ff', b: '#cde9fb', side: '#8cc3e6', base: '#4a73b8', top: '#ffffff', sea: ['#1f5f9e', '#4b9bd0'], sky: '#b9e2f7', sun: '#ffffff', amb: ['#eaf6ff', '#a5c6e4'] },
   };
   function counterB(b, th, x, z) { b.as('paint').box(th.base, x, 0.3, z, 0.96, 0.62, 0.96, 0.07); b.as('stone').box(th.top, x, 0.66, z, 1.0, 0.13, 1.0, 0.05); }
@@ -501,6 +502,7 @@ globalThis.CP = globalThis.CP || {};
     const floor = b => map.grid.forEach((row, z) => [...row].forEach((c, x) => {
       if (c === '~') return;
       if (map.id === 'ice') b.as('ice').box((x + z) % 2 ? th.a : th.b, x, -0.3, z, 1.02, 0.6, 1.02, 0.03);
+      else if (map.id === 'yacht') { b.as('wood'); for (let i = 0; i < 3; i++) b.box([th.a, th.b, '#c98f56', '#b37640'][(x * 3 + i * 3 + ((z + x) >> 2)) % 4], x - 0.333 + i * 0.333, -0.07, z, 0.325, 0.14, 1.0, 0.008); }
       else if (map.id === 'market') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
       else { b.as('deck', (x + z) % 2).box((x + z) % 2 ? th.a : th.b, x, -0.15, z, 1.01, 0.3, 1.01, 0.03); b.as('wood').box(th.side, x, -0.6, z, 1.12, 0.7, 1.12, 0.12); }
     }));
@@ -508,13 +510,13 @@ globalThis.CP = globalThis.CP || {};
       const n = b.p.length; stationB(b, s, th);
       for (let i = n; i < b.p.length; i += 3) { const k = 0.52 + 0.48 * Math.min(1, Math.max(0, b.p[i + 1]) / 0.5); for (let j = 0; j < 3; j++) b.c[i + j] *= k; } // เงาซอกโคนเคาน์เตอร์
     });
-    b.as('plain'); decor(b, map.id); };
+    b.as('plain'); decor(b, map.id); if (map.id === 'yacht') CP.boatHull(b); };
     const b = new Builder(); floor(b); props(b); const full = mesh(b.cull(), false); g.add(full);
     // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
     const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base);
     g.userData.swap = on => { full.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
-    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; g.add(sea); g.add(CP.floorAO(map, w.st));
+    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') sea.add(CP.boatSea()); g.add(sea); g.add(CP.floorAO(map, w.st));
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.id === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);
@@ -560,6 +562,7 @@ globalThis.CP = globalThis.CP || {};
     // แผนที่ระยะห่างจากฝั่ง ใช้วาดฟองคลื่น
     const w = 120, h = 90, X = 30, Z = 22.5, data = new Uint8Array(w * h * 4), land = [];
     map.grid.forEach((r, z) => [...r].forEach((c, x) => c !== '~' && land.push([x, z])));
+    if (map.id === 'yacht') for (let z = -1; z > -9; z--) for (let x = 1; x < 16; x++) if (((x - 8) / 7) ** 2 + (z / 8) ** 2 < 1) land.push([x, z]); // หัวเรือ
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const x = 8 + (i / (w - 1) - 0.5) * X, z = 5 + (j / (h - 1) - 0.5) * Z; let d = 9;
       for (const [a, c] of land) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(x - a) - 0.5), Math.max(0, Math.abs(z - c) - 0.5)));

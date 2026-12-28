@@ -9,7 +9,9 @@ globalThis.CP = globalThis.CP || {};
   const all = new Set(Object.values(KEYS).flatMap(k => Object.values(k).flat()));
   const I = CP.input = {
     onPause: null, active: false,
-    read(ctrl, solo) {
+    // ฉากที่กล้องเฉียง: หมุนทิศปุ่มให้ตรงกับจอ
+    read(ctrl, solo, yaw = 0) { const o = I.raw(ctrl, solo); if (yaw && (o.x || o.z)) { const s = Math.sin(yaw), c = Math.cos(yaw), { x, z } = o; o.x = x * c + z * s; o.z = z * c - x * s; } return o; },
+    raw(ctrl, solo) {
       if (KEYS[ctrl]) {
         const sets = solo ? [KEYS.p1, KEYS.p2] : [KEYS[ctrl]], any = (n, s) => sets.some(k => k[n].some(c => s.has(c)));
         const o = { x: any('r', down) - any('l', down), z: any('d', down) - any('u', down), held: any('act', down), grab: any('grab', edge), act: any('act', edge) };

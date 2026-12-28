@@ -13,6 +13,13 @@ globalThis.CP = globalThis.CP || {};
   const canAdd = (s, i) => s.type === 'cook' && !s.dish && ready(i) && !s.in.includes(i.ing) &&
     CP.RECIPES.some(r => r.m === s.method && r.need.includes(i.ing) && s.in.every(k => r.need.includes(k)));
 
+  // จังหวะคลื่นของด่านเรือ คิดจากเวลาในเกมล้วน ๆ ทุกเครื่องในห้องออนไลน์จึงตรงกันเอง: null = สงบ, warn 0-1 = กำลังเตือน, k 0-1 = เอียงแค่ไหน
+  const tilt = w => {
+    const W = w.map.wave; if (!W) return null; const c = w.t % W.every - (W.every - W.warn - W.hold), dir = Math.sin(Math.floor(w.t / W.every) * 2.4 + 1) > 0 ? 1 : -1; if (c < 0) return null;
+    if (c < W.warn) return { dir, warn: c / W.warn, k: 0, left: W.warn - c };
+    const u = c - W.warn, k = Math.max(0, Math.min(1, u / 0.7, (W.hold - u) / 0.7)); return { dir, warn: 1, k: k * k * (3 - 2 * k), left: 0 };
+  };
+
   class World {
     constructor({ map = 0, players, duration = 180, level = 1, seed = 1 }) {
       this.map = CP.MAPS[map]; this.level = CP.LEVELS[level];
@@ -59,7 +66,7 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- ออร์เดอร์ ---------- */
     spawnOrder() {
-      const pool = CP.RECIPES.filter(r => r.id !== this.lastRecipe && this.orders.filter(o => o.r === r).length < 2 && !(this.t < 15 && r.pts > 60));
+      const pool = CP.RECIPES.filter(r => (!this.map.menu || this.map.menu.includes(r.id)) && r.id !== this.lastRecipe && this.orders.filter(o => o.r === r).length < 2 && !(this.t < 15 && r.pts > 60));
       const r = pool[Math.floor(this.rnd() * pool.length)];
       this.lastRecipe = r.id;
       const o = { id: this.nextId++, r, t: 85, max: 85, gold: this.t > 25 && this.rnd() < 0.18 };
@@ -93,6 +100,8 @@ globalThis.CP = globalThis.CP || {};
     addLoose(item, x, y, z, vx = 0, vy = 0, vz = 0, by = null) {
       this.loose.push({ item, x, y, z, vx, vy, vz, by, age: 0, hot: Math.hypot(vx, vz) > 4 });
     }
+    // หันหน้าเข้าเคาน์เตอร์ (มีกรอบไฮไลต์) = เกาะไว้ ไม่ไถลตอนเรือเอียง
+    braced(p) { return p.stun <= 0 && !!this.target(p); }
     // สถานีที่ผู้เล่นกำลังหันหน้าเข้าหา
     target(p) {
       const px = p.x + p.fx * 0.75, pz = p.z + p.fz * 0.75;
@@ -242,10 +251,10 @@ globalThis.CP = globalThis.CP || {};
     }
     stepPlayer(p, inp, dt) {
       p.chopping = p.stirring = false;
-      p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.dizzy = Math.max(0, p.dizzy - dt * 0.18);
+      p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.dizzy = Math.max(0, p.dizzy - dt * 0.18); p.woozy = Math.max(0, (p.woozy || 0) - dt);
       if (p.gone > 0) {
         p.y -= dt * 3;
-        if ((p.gone -= dt) <= 0) { Object.assign(p, { gone: 0, x: p.home[0], z: p.home[1], y: 4, vy: 0, vx: 0, vz: 0, stun: 0, ko: false, dizzy: 0, inv: 2 }); this.emit('respawn', { p }); }
+        if ((p.gone -= dt) <= 0) { Object.assign(p, { gone: 0, x: this.map.wave ? [6, 7, 10, 9][p.i] : p.home[0], z: this.map.wave ? 7 : p.home[1], woozy: this.map.wave ? 1.8 : 0, y: 4, vy: 0, vx: 0, vz: 0, stun: 0, ko: false, dizzy: 0, inv: 2 }); this.emit('respawn', { p }); }
         return;
       }
       if (p.stun > 0) {
@@ -277,7 +286,8 @@ globalThis.CP = globalThis.CP || {};
           if (b !== p.beat) { p.beat = b; this.emit('stir', { x: s.x, z: s.z, m: s.method }); } this.heat(s, dt * HASTE * p.a.chef);
         }
       }
-      const max = 4.6 * p.a.speed * (p.carry ? 0.7 : 1) * (p.bot ? this.level.speed : 1);
+      const max = 4.6 * p.a.speed * (p.carry ? 0.7 : 1) * (p.woozy > 0 ? 0.6 : 1) * (p.bot ? this.level.speed : 1);
+      const tl = tilt(this), slide = tl && tl.k > 0 && !this.braced(p) ? tl.dir * tl.k * this.map.wave.push : 0;
       if (p.dashT > 0) {
         p.dashT -= dt; p.vx = p.fx * 9.5; p.vz = p.fz * 9.5;
         for (const q of this.players) {
@@ -290,10 +300,10 @@ globalThis.CP = globalThis.CP || {};
         }
       } else if (p.y <= 0.02) {
         const k = 1 - Math.exp(-(p.stun > 0 ? Math.min(4, this.map.grip) : this.map.grip) * dt);
-        p.vx += (ix * max - p.vx) * k; p.vz += (iz * max - p.vz) * k;
+        p.vx += (ix * max + slide - p.vx) * k; p.vz += (iz * max - p.vz) * k;
       }
       // เดินเองจะไม่ตกน้ำ แต่ถ้าโดนชน โดนเหวี่ยง หรือพุ่งเอง ตกได้
-      const guard = p.stun <= 0 && p.dashT <= 0 && p.y <= 0.02 && Math.hypot(p.vx, p.vz) < 6 && !this.water(p.x, p.z);
+      const guard = !slide && p.stun <= 0 && p.dashT <= 0 && p.y <= 0.02 && Math.hypot(p.vx, p.vz) < 6 && !this.water(p.x, p.z);
       let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
       if (guard && this.water(nx, p.z)) { nx = p.x; p.vx = 0; }
       if (guard && this.water(nx, nz)) { nz = p.z; p.vz = 0; }
@@ -302,7 +312,7 @@ globalThis.CP = globalThis.CP || {};
       if (p.y > 0 || p.vy > 0) { p.vy -= GRAV * dt; p.y += p.vy * dt; if (p.y <= 0 && !this.water(p.x, p.z)) { p.y = 0; if (p.vy < -5) this.emit('land', { x: p.x, z: p.z }); p.vy = 0; } }
       if (p.y <= 0 && this.water(p.x, p.z)) {
         if (p.hold) p.hold = null; this.dropAll(p);
-        p.gone = 2.6; p.y = -0.3; p.stat.fell++; this.emit('splash', { x: p.x, z: p.z, big: true, p });
+        p.gone = this.map.wave ? 1.3 : 2.6; p.y = -0.3; p.stat.fell++; this.emit('splash', { x: p.x, z: p.z, big: true, p });
         const by = p.thrownBy; if (by && by.team !== p.team) by.stat.splash++;
       }
       if (p.y <= 0 && p.stun <= 0) p.thrownBy = null;
@@ -344,6 +354,7 @@ globalThis.CP = globalThis.CP || {};
       }
     }
     stepLoose(dt) {
+      const tl = tilt(this), roll = tl ? tl.dir * tl.k * this.map.wave.push * 6 : 0;
       for (const l of [...this.loose]) {
         const kill = () => this.loose.splice(this.loose.indexOf(l), 1);
         l.age += dt; l.vy -= GRAV * 0.8 * dt; l.y += l.vy * dt; l.x += l.vx * dt; l.z += l.vz * dt;
@@ -362,11 +373,11 @@ globalThis.CP = globalThis.CP || {};
         if (l.y <= 0.12) {
           if (this.water(l.x, l.z)) { this.emit('splash', { x: l.x, z: l.z }); kill(); continue; }
           l.y = 0.12; l.vy = l.vy < -3 ? -l.vy * 0.35 : 0; l.hot = false;
-          const k = Math.exp(-6 * dt); l.vx *= k; l.vz *= k;
+          const k = Math.exp(-6 * dt); l.vx = l.vx * k + roll * dt; l.vz *= k;
         }
         if (l.age > 25) { this.emit('poof', { x: l.x, z: l.z }); kill(); }
       }
     }
   }
-  Object.assign(CP, { World, W, H, ready, canChop, canAdd, match, phase, RUSH });
+  Object.assign(CP, { World, tilt, W, H, ready, canChop, canAdd, match, phase, RUSH });
 }

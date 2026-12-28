@@ -26,7 +26,7 @@ test('เดินไปถึงเตา เขียง และลังท
     const w = new CP.World({ map, players: [] }), D = [[1, 0], [-1, 0], [0, 1], [0, -1]], q = [w.freeNear(2, 3)], seen = new Set([q[0] + '']);
     while (q.length) { const [x, z] = q.pop(); for (const [a, b] of D) { const k = [x + a, z + b]; if (w.tile(...k) === '.' && !seen.has(k + '')) { seen.add(k + ''); q.push(k); } } }
     for (const s of w.st) if (s.type !== 'counter') assert.ok(D.some(([a, b]) => seen.has([s.x + a, s.z + b] + '')), `${m.id} ${s.method || s.ing || s.type} ${s.x},${s.z}`);
-    for (const side of [0, 1]) for (const k of Object.keys(CP.METHODS)) assert.ok(w.st.some(s => s.method === k && s.side === side), m.id + ' ' + k);
+    for (const side of [0, 1]) for (const k of new Set(CP.RECIPES.filter(r => !m.menu || m.menu.includes(r.id)).map(r => r.m))) assert.ok(w.st.some(s => s.method === k && s.side === side), m.id + ' ' + k);
   });
 });
 

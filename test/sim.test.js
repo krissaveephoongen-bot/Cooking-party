@@ -9,7 +9,11 @@ test('แผนที่สมมาตรและทุกสถานีใ�
   for (const m of CP.MAPS) {
     assert.equal(m.grid.length, CP.H);
     for (const r of m.grid) { assert.equal(r.length, CP.W, m.id + r); assert.equal(r, [...r].reverse().join('')); }
-    for (const c of 'CPDT' + CP.COOKERS + Object.keys(CP.CRATES).join('')) assert.ok(m.grid.join('').includes(c), m.id + ' ขาด ' + c);
+    // ฉากที่มีเมนูประจำ ต้องมีเตากับลังครบเท่าที่เมนูนั้นใช้ และไม่มีของที่ไม่ได้ใช้
+    const menu = CP.RECIPES.filter(r => !m.menu || m.menu.includes(r.id)), all = [...CP.COOKERS, ...Object.keys(CP.CRATES)], ways = Object.keys(CP.METHODS);
+    if (m.menu) assert.equal(menu.length, m.menu.length, m.id + ' มีชื่อเมนูที่ไม่รู้จัก');
+    for (const c of 'CPDT') assert.ok(m.grid.join('').includes(c), m.id + ' ขาด ' + c);
+    for (const c of all) { const i = CP.COOKERS.indexOf(c), used = i >= 0 ? menu.some(r => r.m === ways[i]) : menu.some(r => r.need.includes(CP.CRATES[c])); assert.equal(m.grid.join('').includes(c), used, `${m.id} ${used ? 'ขาด' : 'มีเกิน'} ${c}`); }
   }
 });
 
