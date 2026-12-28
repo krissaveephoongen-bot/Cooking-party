@@ -20,6 +20,7 @@ globalThis.CP = globalThis.CP || {};
       this.items = new Map(); this.actors = []; this.floats = []; this.shake = 0; this.t = 0;
       this.parts = []; this.pm = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ roughness: 0.8 }), 260);
       this.pm.frustumCulled = false; this.pm.setColorAt(0, C.set('#fff')); this.scene.add(this.pm);
+      this.steam = []; this.sm = CP.makeSteam(160); this.scene.add(this.sm);
       this.marks = [0, 1, 2, 3].map(() => { const m = new T.Mesh(markGeo(), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.95, toneMapped: false })); m.visible = false; this.scene.add(m); return m; });
       this.eye = new T.Vector3(8, 20, 20); this.look = new T.Vector3(8, 0, 5);
       this.resize(); addEventListener('resize', () => this.resize());
@@ -29,6 +30,7 @@ globalThis.CP = globalThis.CP || {};
       this.r.setPixelRatio(d * [1, 0.75, 0.6, 0.45][this.q || 0]); this.r.setSize(w, h, false); this.w = w; this.h = h;
       this.o.width = w * d; this.o.height = h * d; this.g.setTransform(d, 0, 0, d, 0, 0);
       this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.snap = true;
+      this.sm.material.uniforms.px.value = this.r.domElement.height / (2 * Math.tan(this.cam.fov * Math.PI / 360));
     }
     icon(key, size = 96) { // เรนเดอร์โมเดลอาหารเป็นภาพไอคอน
       this.icons = this.icons || {}; if (this.icons[key]) return this.icons[key];
@@ -65,7 +67,7 @@ globalThis.CP = globalThis.CP || {};
       const live = new Set(this.actors.filter(Boolean).map(a => a.m.userData.ring));
       this.rings = (this.rings || []).filter(r => live.has(r) || (this.scene.remove(r), false)); live.forEach(r => this.rings.includes(r) || this.rings.push(r));
     }
-    clearWorld() { for (const m of this.items.values()) this.scene.remove(m.m); this.items.clear(); this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
+    clearWorld() { for (const m of this.items.values()) { this.scene.remove(m.m); CP.dropFood(m.m); } this.items.clear(); this.steam = []; this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
 
     puff(x, y, z, n, color, o = {}) {
       for (let i = 0; i < n; i++) {
@@ -73,6 +75,10 @@ globalThis.CP = globalThis.CP || {};
         const a = Math.random() * 6.283, v = (o.v || 2) * (0.4 + Math.random() * 0.8);
         this.parts.push({ x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: (o.up || 2) * (0.5 + Math.random()), g: o.g === undefined ? 6 : o.g, s: (o.s || 0.1) * (0.6 + Math.random() * 0.8), t: 0, life: (o.life || 0.6) * (0.7 + Math.random() * 0.6), c: Array.isArray(color) ? color[i % color.length] : color });
       }
+    }
+    vapor(x, z, hot) {
+      if (this.steam.length >= 160) return; const r = Math.random, a = r() * 6.283;
+      this.steam.push({ x: x + Math.cos(a) * 0.14, y: 0.95, z: z - 0.2 + Math.sin(a) * 0.1, vy: 0.75 + r() * 0.35, w: r() * 6.283, t: 0, life: 1.3 + r() * 0.7, s: 0.52 + r() * 0.3, tone: 0.98 - 0.86 * Math.min(1, Math.max(0, hot - 0.15) * 1.35), a: 0.6 + hot * 0.25 });
     }
     float(x, y, z, text, color, size = 22) { this.floats.push({ x, y, z, text, color, size, t: 0 }); }
     project(x, y, z) { V.set(x, y, z).project(this.cam); return [(V.x * 0.5 + 0.5) * this.w, (-V.y * 0.5 + 0.5) * this.h]; }
@@ -152,7 +158,7 @@ globalThis.CP = globalThis.CP || {};
       w.players.forEach((p, i) => this.pose(this.actors[i], p, dt));
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
         const key = CP.itemKey(it); let e = this.items.get(it.id);
-        if (!e || e.key !== key) { const old = e; if (e) this.scene.remove(e.m); e = { key, m: CP.makeFood(key), x: old ? old.x : x, y: old ? old.y : y, z: old ? old.z : z, pop: 0 }; this.items.set(it.id, e); this.scene.add(e.m); }
+        if (!e || e.key !== key) { const old = e; if (e) { this.scene.remove(e.m); CP.dropFood(e.m); } e = { key, m: CP.makeFood(key), x: old ? old.x : x, y: old ? old.y : y, z: old ? old.z : z, pop: 0 }; this.items.set(it.id, e); this.scene.add(e.m); }
         const k = Math.min(1, dt * 28); e.x = lerp(e.x, x, k); e.y = lerp(e.y, y, k); e.z = lerp(e.z, z, k); e.pop = Math.min(1, e.pop + dt * 5);
         e.m.position.set(e.x, e.y, e.z); e.m.rotation.y = ry; e.m.scale.setScalar(s * 1.12 * (1 + Math.sin(e.pop * Math.PI) * 0.25)); seen.add(it.id);
       };
@@ -162,13 +168,16 @@ globalThis.CP = globalThis.CP || {};
         if (!s.item) continue; const it = s.item, wob = s.type === 'stove' && !it.burnt ? Math.sin(this.t * 30) * 0.008 : 0;
         put(it, s.x, TOPY[s.type] + wob, s.z);
         if (s.type === 'stove') {
-          if (Math.random() < dt * (it.burnt ? 14 : 5)) this.puff(s.x, 1.1, s.z, 1, it.burnt ? '#39333a' : '#ffffff', { v: 0.25, up: 1, g: -0.6, s: it.burnt ? 0.13 : 0.08, life: 0.9 });
+          const hot = it.burnt ? 1 : it.cooked ? s.burnP : 0; // 0 = ไอน้ำขาว, 1 = ควันดำ
+          if (!it.burnt) CP.setCook(this.items.get(it.id).m, it.ing, it.cooked ? 0 : it.cookP, it.cooked ? Math.max(0, (hot - 0.12) / 0.88) : 0);
+          if (Math.random() < dt * (9 + hot * 9)) this.vapor(s.x, s.z, hot);
+          if (it.ing !== 'rice' && !it.burnt && Math.random() < dt * 7) this.puff(s.x, 0.92, s.z, 1, '#ffd884', { v: 0.7, up: 1.5, g: 7, s: 0.022, life: 0.4 }); // น้ำมันกระเด็น
           if (!it.cooked) this.bar(s.x, 1.5, s.z, it.cookP, '#ffb52e');
           else if (!it.burnt && s.burnP > 0.35) this.warn(s.x, 1.7, s.z, s.burnP);
           else if (!it.burnt) this.tick(s.x, 1.6, s.z);
         } else if (it.kind === 'ing' && it.chopP > 0 && !it.chopped) this.bar(s.x, 1.5, s.z, it.chopP, '#5fc04a');
       }
-      for (const [id, e] of this.items) if (!seen.has(id)) { this.scene.remove(e.m); this.items.delete(id); }
+      for (const [id, e] of this.items) if (!seen.has(id)) { this.scene.remove(e.m); CP.dropFood(e.m); this.items.delete(id); }
       let mi = 0; this.marks.forEach(m => m.visible = false);
       w.players.forEach((p, i) => {
         if (p.ctrl === 'bot' || p.gone > 0) return;
@@ -202,6 +211,12 @@ globalThis.CP = globalThis.CP || {};
         const k = 1 - p.t / p.life; M.compose(V.set(p.x, p.y, p.z), Q, new T.Vector3().setScalar(p.s * Math.sqrt(k))); this.pm.setMatrixAt(n, M); this.pm.setColorAt(n++, C.set(p.c));
       }
       this.parts = live; this.pm.count = n; this.pm.instanceMatrix.needsUpdate = true; this.pm.instanceColor.needsUpdate = true;
+      const g = this.sm.geometry.attributes; let k = 0; this.steam = this.steam.filter(p => (p.t += dt) < p.life);
+      for (const p of this.steam) {
+        const u = p.t / p.life; p.y += p.vy * dt * (1 - u * 0.5); p.x += (Math.sin(this.t * 1.7 + p.w) * 0.16 + 0.1) * dt;
+        g.position.setXYZ(k, p.x, p.y, p.z); g.look.setXYZW(k, p.s * (0.45 + u * 1.7), p.a * Math.min(1, u * 6) * (1 - u), p.w + u * 0.8, p.w * 7); g.tone.setX(k++, p.tone);
+      }
+      this.sm.geometry.setDrawRange(0, k); for (const n in g) g[n].needsUpdate = true;
       this.r.render(this.scene, this.cam);
     }
 

@@ -58,13 +58,16 @@ globalThis.CP = globalThis.CP || {};
     return g;
   }
   const VIVID = 'float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,1.22),0.);'; // ชดเชยสีที่ tone mapping ดึงให้ซีด
-  const solid = CP.solid = new T.MeshStandardMaterial({ vertexColors: true }), detail = CP.detail = { value: 1 };
+  const detail = CP.detail = { value: 1 };
+  // cook = [สุกแค่ไหน, ใกล้ไหม้แค่ไหน] ของที่อยู่บนเตามีวัสดุของตัวเอง นอกนั้นใช้ solid ร่วมกัน
+  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }) {
+  const solid = new T.MeshStandardMaterial({ vertexColors: true });
   // พื้นผิวคำนวณสดใน shader: สี ความเงา และรอยนูนมาจากลายเดียวกัน (ไม่ใช้ไฟล์ภาพ จึงเปิดจาก file:// ได้)
   solid.onBeforeCompile = s => {
-    s.uniforms.uDetail = detail;
+    s.uniforms.uDetail = detail; s.uniforms.uCook = cook; s.uniforms.uTint = tint;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vMat; varying vec3 vP; uniform float uDetail;
+      varying vec4 vMat; varying vec3 vP; uniform float uDetail; uniform vec2 uCook; uniform vec3 uTint;
       float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
       // x = ความสว่าง, y = ความสูง (หน่วยโลก), z = บวกเพิ่ม roughness
@@ -83,13 +86,16 @@ globalThis.CP = globalThis.CP || {};
         if(k==7){float a=vn(u*1.7),b=vn(u*5.+9.),c=1.-smoothstep(0.,.035,abs(vn(u*1.3+4.)-.5)); return vec3(.93+.1*a+.12*c,b*.006-c*.006,smoothstep(.5,.85,a*.6+b*.4)*.5+c*.25);}
         float a=vn(u*3.),b=vn(u*22.); return vec3(.93+.07*a+.06*b,a*.03+b*.005,0.);
       }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); diffuseColor.rgb*=sf.x; if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+sf.z,.05,1.);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); float ch=0.; diffuseColor.rgb*=sf.x;\n        if(uCook.x+uCook.y>0.){ // สุกจากด้านล่างขึ้นบน แล้วเกรียมเป็นปื้นลามจนทั่ว\n          float n=vn(vP.xz*11.+vP.y*5.)*.65+vn(vP.xz*34.+vP.y*9.)*.35;\n          diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(.8+.4*n),smoothstep(0.,.55,uCook.x*1.5-vP.y*2.2-n*.35)*.85);\n          ch=smoothstep(0.,.22,uCook.y*1.1-n*.95+.24*smoothstep(0.,.25,uCook.y))*step(.001,uCook.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),ch*.93); } if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+sf.z+ch*.6,.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if(vMat.z>.5&&uDetail>.5){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
           vec3 gr=sign(dt)*(dFdx(sf.y)*r1+dFdy(sf.y)*r2); normal=normalize(max(abs(dt),1e-9)*normal-gr); }`);
   };
+  return solid;
+  }
+  const solid = CP.solid = makeSolid();
   const mesh = (b, shadow = true) => { const m = new T.Mesh(b.geo ? b.geo() : b, solid); m.castShadow = shadow; m.receiveShadow = true; return m; };
 
   /* ---------- ขนปุย: วาดผิวซ้อนกันหลายชั้น แต่ละชั้นเหลือแค่ปลายขน ---------- */
@@ -280,6 +286,27 @@ globalThis.CP = globalThis.CP || {};
   CP.itemKey = it => it.kind === 'plate' ? 'plate:' + [...it.on].sort().join(',') : `ing:${it.ing}:${it.burnt ? 'burnt' : it.cooked ? 'cook' : it.chopped ? 'chop' : 'raw'}`;
   CP.foodGeo = key => cache[key] = cache[key] || foodB(key).geo();
   CP.makeFood = key => mesh(CP.foodGeo(key));
+  const TINT = { meat: '#8a4a22', shrimp: '#ff8a4c' }; // สีตอนสุก (ข้าวไม่เปลี่ยนสีระหว่างหุง)
+  CP.setCook = (m, ing, cook, burn) => { // เรียกทุกเฟรมที่ของอยู่บนเตา
+    let u = m.userData.cook; if (!u) { u = m.userData.cook = new T.Vector2(); m.material = makeSolid({ value: u }, { value: new T.Color(TINT[ing] || '#000') }); }
+    u.set(TINT[ing] ? cook : 0, burn);
+  };
+  CP.dropFood = m => { if (m.userData.cook) m.material.dispose(); };
+
+  /* ---------- ไอน้ำและควัน: จุดนุ่มโปร่งแสง วาดครั้งเดียวทั้งฉาก ---------- */
+  CP.makeSteam = function (max) {
+    const g = new T.BufferGeometry(), at = (n, k) => { const a = new T.BufferAttribute(new Float32Array(max * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); }; at('position', 3); at('look', 4); at('tone', 1);
+    const m = new T.Points(g, new T.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { px: { value: 1 } },
+      vertexShader: 'attribute vec4 look; attribute float tone; uniform float px; varying vec4 k; varying float g; void main(){k=look;g=tone;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=look.x*px/-p.z;}',
+      fragmentShader: `varying vec4 k; varying float g;
+        float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+        void main(){vec2 u=gl_PointCoord-.5; float c=cos(k.z),s=sin(k.z); vec2 r=mat2(c,s,-s,c)*u;
+          float a=smoothstep(.5,.05,length(u)+(n(r*5.+k.w)-.5)*.3)*k.y*(.55+.6*n(r*9.+k.w*2.)); if(a<.004) discard;
+          gl_FragColor=vec4(vec3(g)*(.92+.16*(.5-u.y)),a);}`,
+    })); m.frustumCulled = false; m.renderOrder = 5; g.setDrawRange(0, 0); return m;
+  };
 
   /* ---------- สถานี ---------- */
   const THEME = CP.THEME = {
