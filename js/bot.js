@@ -1,7 +1,7 @@
 // สมองบอท: เลือกออร์เดอร์ เดินหาเส้นทาง ทำอาหาร และแวะไปชนคนอื่นบ้าง
 globalThis.CP = globalThis.CP || {};
 {
-  const { W, H, INGS } = CP;
+  const { W, H } = CP;
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   // Dijkstra บนตารางเล็ก ๆ เลี่ยงริมน้ำและผู้เล่นคนอื่น
@@ -42,7 +42,7 @@ globalThis.CP = globalThis.CP || {};
     };
     const mine = s => s.side === p.team;
     // ที่ที่เพื่อนบอทจองไว้ ไม่ไปแย่ง
-    const busy = new Set(w.players.filter(q => q !== p && q.team === p.team && q.bot && q.bot.goal && ['board', 'stove', 'counter'].includes(q.bot.goal.s.type)).map(q => q.bot.goal.s));
+    const busy = new Set(w.players.filter(q => q !== p && q.team === p.team && q.bot && q.bot.goal && ['board', 'counter'].includes(q.bot.goal.s.type)).map(q => q.bot.goal.s));
     const go = (test, verb = 'grab') => { const n = near(test); return n && { ...n, verb }; };
     const trash = () => go(s => s.type === 'trash' && mine(s));
 
@@ -52,47 +52,42 @@ globalThis.CP = globalThis.CP || {};
         if (w.tile(x, z) === '.' && w.tile(x + a, z + c) === '~' && f.dist[z * W + x] < bd) { bd = f.dist[z * W + x]; best = { spot: [x, z], s: { x: x + a, z: z + c }, verb: 'toss' }; }
       return best;
     }
-    // จานของฉันอยู่ที่ไหน
-    let pst = null;
-    if (h && h.kind === 'plate') b.plate = h;
-    else if (b.plate) { pst = w.st.find(s => s.item === b.plate); if (!pst) b.plate = null; }
-    const on = b.plate ? b.plate.on : [];
-    const fits = o => on.every(i => o.r.need.includes(i));
+    const pot = o => w.st.find(s => s.type === 'cook' && s.method === o.r.m && mine(s));
+    // เตาของออร์เดอร์นี้ว่าง หรือกำลังทำจานเดียวกันอยู่
+    const fits = o => { if (h && h.dish) return h.dish === o.r.id; const s = pot(o), ph = CP.phase(s); return ph === 'empty' || ph === 'burnt' || (ph === 'prep' ? s.in.every(i => o.r.need.includes(i)) : s.dish === o.r); };
     if (!b.order || !w.orders.includes(b.order) || !fits(b.order)) {
-      const taken = w.players.filter(q => q !== p && q.team === p.team && q.bot).map(q => q.bot.order);
-      const opts = w.orders.filter(o => fits(o) && (o.t > 18 || CP.complete(on, o.r)));
-      const val = o => (CP.complete(on, o.r) ? 500 : 0) + o.r.pts * (o.gold ? 1.6 : 1) - o.r.need.length * 12 + on.length * 10 - (taken.includes(o) ? 90 : 0) + w.rnd() * 25;
+      const mates = w.players.filter(q => q !== p && q.team === p.team && q.bot && q.bot.order).map(q => q.bot.order);
+      const done = o => (h && h.dish) || CP.phase(pot(o)) === 'done';
+      const opts = w.orders.filter(o => fits(o) && (o.t > 22 || done(o)));
+      const val = o => (done(o) && !mates.includes(o) ? 500 : 0) + o.r.pts * (o.gold ? 1.6 : 1) - o.r.need.length * 14 + pot(o).in.length * 20 - (mates.includes(o) ? 400 : mates.some(q => q.r.m === o.r.m) ? 150 : 0) + w.rnd() * 25;
       b.order = opts.sort((a, c) => val(c) - val(a))[0] || null;
     }
-    const need = b.order ? b.order.r.need : [], miss = need.filter(i => !on.includes(i));
+    const s0 = b.order && pot(b.order), ph = s0 && CP.phase(s0), miss = b.order && !s0.dish ? b.order.r.need.filter(i => !s0.in.includes(i)) : [];
 
     if (h && h.kind === 'plate') {
-      if (!b.order) return on.length ? trash() : go(s => s.type === 'counter' && mine(s) && !s.item);
-      if (!miss.length) return go(s => s.type === 'deliver' && mine(s));
-      const spare = go(s => (s.type === 'stove' || s.type === 'board') && mine(s) && s.item && s.item.owner === p.i && CP.ready(s.item) && miss.includes(s.item.ing) && CP.canPlate(on, s.item.ing));
-      return spare || go(s => s.type === 'counter' && mine(s) && !s.item) || trash();
+      if (h.dish) return b.order ? go(s => s.type === 'deliver' && mine(s)) : trash();
+      if (ph === 'done') return go(s => s === s0);
+      return go(s => s.type === 'plates' && mine(s));
     }
     if (h) {
       if (h.burnt || !miss.includes(h.ing)) return trash();
       if (CP.canChop(h)) return go(s => s.type === 'board' && mine(s) && !s.item) || go(s => s.type === 'board' && mine(s), 'wait');
-      if (CP.canCook(h)) return go(s => s.type === 'stove' && mine(s) && !s.item) || go(s => s.type === 'stove' && mine(s), 'wait');
-      return pst ? go(s => s === pst) : go(s => s.type === 'plates' && mine(s));
+      return go(s => s === s0 && CP.canAdd(s, h)) || trash();
     }
     // มือว่าง: เก็บของไหม้/ของค้างก่อน
-    const junk = go(s => mine(s) && s.item && s.item.kind === 'ing' && (s.type === 'stove' || s.type === 'board') &&
-      (s.item.burnt || (s.idle > 16 && (s.item.owner === p.i ? !miss.includes(s.item.ing) : true))));
+    const junk = go(s => mine(s) && ((s.type === 'cook' && (CP.phase(s) === 'burnt' || (CP.phase(s) === 'prep' && s.idle > 18 && s !== s0))) ||
+      (s.type === 'board' && s.item && s.item.kind === 'ing' && (s.item.burnt || (s.idle > 16 && (s.item.owner === p.i ? !miss.includes(s.item.ing) : true))))));
     if (junk) return junk;
     if (!b.order) return null;
-    if (!b.plate) return go(s => s.type === 'plates' && mine(s));
-    if (!miss.length) return go(s => s === pst);
+    if (ph === 'done') return go(s => s.type === 'plates' && mine(s));
+    if (ph === 'cook') return go(s => s === s0, 'stir');
     let best = null, bs = 1e8;
     const consider = (g, cost) => { if (g && cost + g.d * 0.12 < bs) { bs = cost + g.d * 0.12; best = g; } };
     for (const i of miss) {
       const s = w.st.find(s => s.item && s.item.kind === 'ing' && s.item.ing === i && s.item.owner === p.i && mine(s) && !s.item.burnt);
-      if (!s) { consider(go(t => t.type === 'crate' && t.ing === i && (t.side === -1 || mine(t))), 3); continue; }
-      if (s.type === 'board' && CP.canChop(s.item)) consider(go(t => t === s, 'chop'), 1);
-      else if (s.type === 'stove' && !s.item.cooked) consider(go(t => t === s, 'wait'), 20 - s.item.cookP * 10);
-      else consider(go(t => t === s), CP.ready(s.item) && s.type === 'stove' ? 0 : 1);
+      if (!s) consider(go(t => t.type === 'crate' && t.ing === i && (t.side === -1 || mine(t))), 3);
+      else if (s.type === 'board' && CP.canChop(s.item)) consider(go(t => t === s, 'chop'), 1);
+      else consider(go(t => t === s), 1);
     }
     return best;
   }
@@ -154,6 +149,7 @@ globalThis.CP = globalThis.CP || {};
     if (g.verb === 'grab') { inp.grab = w.target(p) === g.s; if (!inp.grab) { inp.x = dx / d * 0.4; inp.z = dz / d * 0.4; } else { b.cd = 0.15; b.rt = 0; b.arr = 0; b.goal = null; } }
     else if (g.verb === 'toss') { inp.act = true; b.cd = 0.4; b.rt = 0; }
     else if (g.verb === 'chop') { inp.held = true; inp.act = !!(g.s.item && CP.canChop(g.s.item)) && b.chopOn !== g.s.item; b.chopOn = g.s.item; if (!g.s.item || g.s.item.chopped) { b.rt = 0; b.arr = 0; inp.act = inp.held = false; } }
+    else if (g.verb === 'stir') { inp.held = true; if (CP.phase(g.s) !== 'cook') { b.rt = 0; b.arr = 0; inp.held = false; } }
     else if (g.verb === 'wait' && b.arr > 9 && p.hold) { inp.grab = false; b.arr = 0; p.bot.order = null; }
     return inp;
   };

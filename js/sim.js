@@ -2,15 +2,16 @@
 globalThis.CP = globalThis.CP || {};
 {
   const W = 17, H = 11, R = 0.36, GRAV = 20, TOP = 0.8;
-  const COOK = 7, BURN = 9, CHOP = 1.7, RUSH = 30;
-  const INGS = CP.INGS;
+  const BURN = 15, CHOP = 1.7, RUSH = 30, HASTE = 1.3;
+  const INGS = CP.INGS, METHODS = CP.METHODS, KEYS = Object.keys(METHODS);
 
-  const ready = i => i.kind === 'ing' && !i.burnt && (!INGS[i.ing].chop || i.chopped) && (!INGS[i.ing].cook || i.cooked);
-  const canPlate = (on, ing) => !on.includes(ing) &&
-    CP.RECIPES.some(r => r.need.includes(ing) && on.every(i => r.need.includes(i)));
-  const complete = (on, r) => on.length === r.need.length && on.every(i => r.need.includes(i));
-  const canCook = i => i.kind === 'ing' && INGS[i.ing].cook && !i.cooked && !i.burnt && (!INGS[i.ing].chop || i.chopped);
+  const ready = i => i.kind === 'ing' && !i.burnt && (!INGS[i.ing].chop || i.chopped);
   const canChop = i => i.kind === 'ing' && INGS[i.ing].chop && !i.chopped && !i.burnt;
+  const match = (m, on) => CP.RECIPES.find(r => r.m === m && r.need.length === on.length && on.every(i => r.need.includes(i))) || null;
+  // สถานะของสถานีทำอาหาร: empty → prep (ของยังไม่ครบ) → cook → done → burnt
+  const phase = s => !s.in.length ? 'empty' : !s.dish ? 'prep' : s.cookP < 1 ? 'cook' : s.burnP < 1 ? 'done' : 'burnt';
+  const canAdd = (s, i) => s.type === 'cook' && !s.dish && ready(i) && !s.in.includes(i.ing) &&
+    CP.RECIPES.some(r => r.m === s.method && r.need.includes(i.ing) && s.in.every(k => r.need.includes(k)));
 
   class World {
     constructor({ map = 0, players, duration = 180, level = 1, seed = 1 }) {
@@ -21,8 +22,8 @@ globalThis.CP = globalThis.CP || {};
       this.st = []; this.at = {};
       this.map.grid.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === '.' || c === '~') return;
-        const type = CP.CRATES[c] ? 'crate' : { '#': 'counter', C: 'board', S: 'stove', P: 'plates', D: 'deliver', T: 'trash' }[c];
-        const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, burnP: 0 };
+        const type = CP.CRATES[c] ? 'crate' : +c ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash' }[c];
+        const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[c - 1], in: [], dish: null, cookP: 0, burnP: 0 };
         this.st.push(s); this.at[x + ',' + z] = s;
       }));
       const spawns = [[3, 4], [3, 7], [13, 4], [13, 7]];
@@ -35,9 +36,9 @@ globalThis.CP = globalThis.CP || {};
           i, animal: q.animal, team: q.team, ctrl: q.ctrl, a, home: [hx, hz],
           x: hx, z: hz, y: 0, vx: 0, vz: 0, vy: 0, fx: q.team ? -1 : 1, fz: 0,
           hold: null, carry: null, heldBy: null, stun: 0, ko: false, dizzy: 0, inv: 0,
-          dashT: 0, dashCd: 0, gone: 0, chopping: false, walk: 0,
+          dashT: 0, dashCd: 0, gone: 0, chopping: false, stirring: false, walk: 0,
           bot: q.ctrl === 'bot' ? {} : null,
-          stat: { served: 0, pts: 0, chop: 0, bonk: 0, ko: 0, splash: 0, fell: 0 },
+          stat: { served: 0, pts: 0, chop: 0, cook: 0, bonk: 0, ko: 0, splash: 0, fell: 0 },
         };
       });
       this.spawnOrder(); this.spawnOrder();
@@ -64,8 +65,9 @@ globalThis.CP = globalThis.CP || {};
       const o = { id: this.nextId++, r, t: 85, max: 85, gold: this.t > 25 && this.rnd() < 0.18 };
       this.orders.push(o); this.emit('order', { o });
     }
+    wanted(dish, gold) { return this.orders.find(o => o.r.id === dish && (o.gold || !gold)); }
     deliver(p, plate, s) {
-      const o = this.orders.find(o => complete(plate.on, o.r) && o.gold) || this.orders.find(o => complete(plate.on, o.r));
+      const o = this.wanted(plate.dish, true) || this.wanted(plate.dish);
       if (!o) return false;
       const pts = (o.r.pts + Math.round(20 * o.t / o.max)) * (o.gold ? 2 : 1) * (this.rush ? 2 : 1);
       this.score[p.team] += pts; p.stat.served++; p.stat.pts += pts;
@@ -75,12 +77,18 @@ globalThis.CP = globalThis.CP || {};
     }
 
     /* ---------- ไอเทม ---------- */
-    ing(ing, p) { return { id: this.nextId++, kind: 'ing', ing, chopped: false, cooked: false, burnt: false, chopP: 0, cookP: 0, owner: p.i }; }
-    plate(p, on = []) { return { id: this.nextId++, kind: 'plate', on, owner: p.i }; }
-    put(s, item) { s.item = item; s.idle = 0; s.burnP = 0; }
+    ing(ing, p) { return { id: this.nextId++, kind: 'ing', ing, chopped: false, burnt: false, chopP: 0, owner: p.i }; }
+    plate(p, dish = null) { return { id: this.nextId++, kind: 'plate', dish, owner: p.i }; }
+    put(s, item) { s.item = item; s.idle = 0; }
+    empty(s) { s.in = []; s.dish = null; s.cookP = s.burnP = s.idle = 0; }
+    // ใส่วัตถุดิบลงเตา ครบสูตรเมื่อไรเริ่มทำเอง
+    add(s, item, p) {
+      s.in.push(item.ing); s.idle = 0; this.emit('add', { p, x: s.x, z: s.z });
+      s.dish = match(s.method, s.in); if (s.dish) this.emit('start', { x: s.x, z: s.z, r: s.dish });
+    }
     accepts(s, item) {
       if (s.item) return false;
-      return s.type === 'counter' || (s.type === 'board' && item.kind === 'ing') || (s.type === 'stove' && canCook(item));
+      return s.type === 'counter' || (s.type === 'board' && item.kind === 'ing');
     }
     addLoose(item, x, y, z, vx = 0, vy = 0, vz = 0, by = null) {
       this.loose.push({ item, x, y, z, vx, vy, vz, by, age: 0, hot: Math.hypot(vx, vz) > 4 });
@@ -122,37 +130,34 @@ globalThis.CP = globalThis.CP || {};
           return 'วางพื้น';
         }
         if (s.type === 'trash') {
-          if (h.kind === 'plate' && h.on.length) { if (doit) { h.on = []; this.emit('trash', { x: s.x, z: s.z }); } return 'เททิ้ง'; }
+          if (h.kind === 'plate' && h.dish) { if (doit) { h.dish = null; this.emit('trash', { x: s.x, z: s.z }); } return 'เททิ้ง'; }
           drop('trash'); return 'ทิ้ง';
         }
         if (s.type === 'deliver') {
-          if (h.kind !== 'plate' || s.side !== p.team || !h.on.length) return null;
-          if (!doit) return this.orders.some(o => complete(h.on, o.r)) ? 'เสิร์ฟ!' : null;
+          if (h.kind !== 'plate' || s.side !== p.team || !h.dish) return null;
+          if (!doit) return this.wanted(h.dish) ? 'เสิร์ฟ!' : null;
           if (this.deliver(p, h, s)) { p.hold = null; return 'เสิร์ฟ!'; }
           return null;
         }
         if (s.type === 'crate') {
-          if (h.kind === 'plate' && !INGS[s.ing].chop && !INGS[s.ing].cook && canPlate(h.on, s.ing)) {
-            if (doit) { h.on.push(s.ing); this.emit('plate', { p, x: s.x, z: s.z }); } return 'ใส่จาน';
-          }
-          if (h.kind === 'ing' && h.ing === s.ing && !h.chopped && !h.cooked && !h.burnt) { drop(); return 'เก็บคืน'; }
+          if (h.kind === 'ing' && h.ing === s.ing && !h.chopped && !h.burnt) { drop(); return 'เก็บคืน'; }
           return null;
         }
         if (s.type === 'plates') {
-          if (h.kind === 'plate' && !h.on.length) { drop(); return 'เก็บคืน'; }
-          if (ready(h) && canPlate([], h.ing)) { if (doit) { p.hold = this.plate(p, [h.ing]); this.emit('plate', { p, x: s.x, z: s.z }); } return 'ใส่จาน'; }
+          if (h.kind === 'plate' && !h.dish) { drop(); return 'เก็บคืน'; }
           return null;
+        }
+        if (s.type === 'cook') {
+          if (h.kind === 'plate') {
+            if (h.dish || phase(s) !== 'done') return null;
+            if (doit) { h.dish = s.dish.id; this.empty(s); this.emit('plate', { p, x: s.x, z: s.z }); } return 'ตักใส่จาน';
+          }
+          if (!canAdd(s, h)) return null;
+          if (doit) { p.hold = null; this.add(s, h, p); } return 'ใส่' + METHODS[s.method].tool;
         }
         if (!s.item) {
           if (!this.accepts(s, h)) return null;
-          if (doit) this.put(s, h); drop(s.type === 'stove' ? 'sizzle' : 'place');
-          return s.type === 'stove' ? 'ขึ้นเตา' : 'วาง';
-        }
-        if (s.item.kind === 'plate' && ready(h) && canPlate(s.item.on, h.ing)) {
-          if (doit) { s.item.on.push(h.ing); s.idle = 0; } drop('plate'); return 'ใส่จาน';
-        }
-        if (h.kind === 'plate' && ready(s.item) && canPlate(h.on, s.item.ing)) {
-          if (doit) { h.on.push(s.item.ing); s.item = null; this.emit('plate', { p, x: s.x, z: s.z }); } return 'ใส่จาน';
+          if (doit) this.put(s, h); drop(); return 'วาง';
         }
         return null;
       }
@@ -161,6 +166,11 @@ globalThis.CP = globalThis.CP || {};
       if (s) {
         if (s.type === 'crate') return take(doit ? this.ing(s.ing, p) : null);
         if (s.type === 'plates') return take(doit ? this.plate(p) : null);
+        if (s.type === 'cook') {
+          const ph = phase(s), back = burnt => { const it = this.ing(burnt ? s.in[0] : s.in.pop(), p); it.burnt = burnt; it.chopped = burnt || !!INGS[it.ing].chop; if (burnt) this.empty(s); else s.idle = 0; return it; };
+          if (ph === 'prep') { take(doit ? back(false) : null); return 'หยิบออก'; }
+          if (ph === 'burnt') { take(doit ? back(true) : null); return 'เอาของไหม้ออก'; }
+        }
         if (s.item) { const it = s.item; if (doit) s.item = null; return take(it); }
       }
       const l = this.looseNear(p);
@@ -172,6 +182,7 @@ globalThis.CP = globalThis.CP || {};
       if (p.carry) return 'เหวี่ยง!';
       if (p.hold) return s && s.type === 'board' && !s.item && canChop(p.hold) ? 'วาง' : 'ขว้าง';
       if (s && s.type === 'board' && s.item && canChop(s.item)) return 'สับ (กดค้าง)';
+      if (s && s.type === 'cook' && phase(s) === 'cook') return METHODS[s.method].verb + ' (กดค้าง)';
       return null;
     }
     act(p) {
@@ -184,6 +195,7 @@ globalThis.CP = globalThis.CP || {};
         this.emit('throw', { p }); return;
       }
       if (s && s.type === 'board' && s.item && canChop(s.item)) return;
+      if (s && s.type === 'cook' && phase(s) === 'cook') return;
       if (p.dashCd <= 0) { p.dashT = 0.2; p.dashCd = 0.85; this.emit('dash', { p }); }
     }
     release(p, speed, up) {
@@ -218,16 +230,18 @@ globalThis.CP = globalThis.CP || {};
       this.orderT -= dt;
       if (this.orders.length < 2 || (this.orderT <= 0 && this.orders.length < 4)) { this.spawnOrder(); this.orderT = this.rush ? 5 : 9; }
       for (const s of this.st) {
-        s.idle += dt; const it = s.item;
-        if (s.type !== 'stove' || !it) continue;
-        if (canCook(it)) { it.cookP = Math.min(1, it.cookP + dt / COOK); if (it.cookP >= 1) { it.cooked = true; s.burnP = 0; this.emit('cooked', { x: s.x, z: s.z }); } }
-        else if (it.cooked && !it.burnt) { s.burnP += dt / BURN; if (s.burnP >= 1) { it.burnt = true; this.emit('burnt', { x: s.x, z: s.z }); } }
+        s.idle += dt; if (s.dish) this.heat(s, dt);
       }
       this.players.forEach((p, i) => this.stepPlayer(p, inputs[i] || {}, dt));
       this.bump(); this.stepLoose(dt);
     }
+    heat(s, dt) {
+      const ph = phase(s);
+      if (ph === 'cook') { s.cookP += dt / METHODS[s.method].time; if (s.cookP >= 1) { s.cookP = 1; s.burnP = 0; this.emit('cooked', { x: s.x, z: s.z, r: s.dish }); } }
+      else if (ph === 'done') { s.burnP += dt / BURN; if (s.burnP >= 1) { s.burnP = 1; this.emit('burnt', { x: s.x, z: s.z }); } }
+    }
     stepPlayer(p, inp, dt) {
-      p.chopping = false;
+      p.chopping = p.stirring = false;
       p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.dizzy = Math.max(0, p.dizzy - dt * 0.18);
       if (p.gone > 0) {
         p.y -= dt * 3;
@@ -246,7 +260,7 @@ globalThis.CP = globalThis.CP || {};
       const ok = p.stun <= 0 && p.y <= 0.02;
       let ix = ok ? inp.x || 0 : 0, iz = ok ? inp.z || 0 : 0;
       const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
-      if (m > 0.15) { const k = Math.min(1, dt * 18); let fx = p.fx + (ix / m - p.fx) * k, fz = p.fz + (iz / m - p.fz) * k; const l = Math.hypot(fx, fz); if (l < 0.05) { fx = iz / m; fz = -ix / m; } const n = Math.hypot(fx, fz) || 1; p.fx = fx / n; p.fz = fz / n; }
+      if (m > 0.15) { const a = Math.atan2(p.fx, p.fz), d = Math.atan2(ix, iz) - a, b = a + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 18); p.fx = Math.sin(b); p.fz = Math.cos(b); }
       if (ok) {
         if (inp.grab && !this.grab(p)) this.emit('deny', { p });
         if (inp.act) this.act(p);
@@ -257,6 +271,10 @@ globalThis.CP = globalThis.CP || {};
           it.chopP += dt * p.a.chef / CHOP;
           if (Math.floor(it.chopP * 7) !== b) this.emit('chop', { x: s.x, z: s.z, ing: it.ing });
           if (it.chopP >= 1) { it.chopped = true; p.stat.chop++; this.emit('chopped', { x: s.x, z: s.z }); }
+        }
+        if (inp.held && !p.hold && !p.carry && p.dashT <= 0 && s && s.type === 'cook' && phase(s) === 'cook') { // ลงมือเองเสร็จเร็วกว่าปล่อยทิ้ง
+          p.stirring = true; ix *= 0.1; iz *= 0.1; const b = Math.floor(this.t * 4); p.stat.cook += dt;
+          if (b !== p.beat) { p.beat = b; this.emit('stir', { x: s.x, z: s.z, m: s.method }); } this.heat(s, dt * HASTE * p.a.chef);
         }
       }
       const max = 4.6 * p.a.speed * (p.carry ? 0.7 : 1) * (p.bot ? this.level.speed : 1);
@@ -336,9 +354,8 @@ globalThis.CP = globalThis.CP || {};
         }
         const s = this.station(l.x, l.z);
         if (s && l.y < 1 && l.vy < 0) {
-          const plate = s.item && s.item.kind === 'plate' && ready(l.item) && canPlate(s.item.on, l.item.ing);
-          if (plate) { s.item.on.push(l.item.ing); this.emit('plate', { x: s.x, z: s.z }); kill(); continue; }
-          if (l.y > 0.5 && this.accepts(s, l.item)) { this.put(s, l.item); this.emit(s.type === 'stove' ? 'sizzle' : 'place', { x: s.x, z: s.z }); kill(); continue; }
+          if (l.y > 0.5 && canAdd(s, l.item)) { this.add(s, l.item, l.by); kill(); continue; }
+          if (l.y > 0.5 && this.accepts(s, l.item)) { this.put(s, l.item); this.emit('place', { x: s.x, z: s.z }); kill(); continue; }
           if (l.y > 0.5 && s.type === 'trash') { this.emit('trash', { x: s.x, z: s.z }); kill(); continue; }
           this.collide(l, 0.2, 1);
         } else this.collide(l, 0.2, TOP);
@@ -351,5 +368,5 @@ globalThis.CP = globalThis.CP || {};
       }
     }
   }
-  Object.assign(CP, { World, W, H, ready, canPlate, complete, canCook, canChop, RUSH });
+  Object.assign(CP, { World, W, H, ready, canChop, canAdd, match, phase, RUSH });
 }

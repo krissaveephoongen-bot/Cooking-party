@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ก๊วนปุยป่วนครัว</title>
-<meta name="claude:search" content="เกม 3D ทำอาหารแข่งกันแบบปาร์ตี้ ตัวละครเป็นสัตว์ขนปุยสวมหมวกเชฟ แบ่งสองทีมแย่งวัตถุดิบ สับ ย่าง จัดจาน เสิร์ฟ และพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียวกับบอท หลายคนในเครื่องเดียว หรือออนไลน์ข้ามเครื่องด้วยรหัสห้อง. A chaotic Thai 3D cooking battle party game with fluffy animal chefs, online rooms, local multiplayer and bots.">
+<meta name="claude:search" content="เกม 3D ทำอาหารแข่งกันแบบปาร์ตี้ ตัวละครเป็นสัตว์ขนปุยสวมหมวกเชฟ แบ่งสองทีมแย่งวัตถุดิบ ต้ม ผัด แกง ทอด ย่าง ทำของหวาน เสิร์ฟ และพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียวกับบอท หลายคนในเครื่องเดียว หรือออนไลน์ข้ามเครื่องด้วยรหัสห้อง. A chaotic Thai 3D cooking battle party game with fluffy animal chefs, online rooms, local multiplayer and bots.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@
     <div class="opt"><span>บอท</span><div class="seg" id="levels"></div></div>
     <div class="opt"><span>เวลา</span><div class="seg" id="times"></div></div>
     <p id="mapnote"></p>
-    <div class="side"><button id="onbtn">เล่นออนไลน์</button><button id="helpbtn">วิธีเล่น</button><button id="mute">ปิดเสียง</button></div>
+    <div class="side"><button id="onbtn">เล่นออนไลน์</button><button id="bookbtn">เมนูอาหาร</button><button id="helpbtn">วิธีเล่น</button><button id="mute">ปิดเสียง</button></div>
     <button id="go" class="cta">เริ่มแข่ง!</button>
   </section>
 </main>
@@ -32,6 +32,7 @@
   <div class="mid"><div id="time" role="timer">3:00</div><div id="orders"></div></div>
   <div class="score s1"><span>ทีมอัญชัน</span><b id="s1">0</b></div>
   <button id="pausebtn" aria-label="หยุดพัก"><i></i><i></i></button>
+  <div id="dish0" class="served d0" hidden></div><div id="dish1" class="served d1" hidden></div>
   <div id="big" aria-live="assertive"></div>
   <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tact">พุ่งชน</button><button id="tgrab">หยิบ</button></div>
 </div>
@@ -48,18 +49,24 @@
   <p id="onmsg" role="status"></p>
   <button id="onx">กลับ</button>
 </div></div>
+<div id="book" class="modal" hidden><div class="sheet bk">
+  <button id="bkprev" class="turn" aria-label="จานก่อนหน้า">‹</button>
+  <canvas id="bkc" width="420" height="420" role="img" aria-label="ภาพขั้นตอนการทำจานนี้"></canvas>
+  <div class="bkinfo"><p><span id="bkm"></span><span id="bkpts"></span><span id="bkn"></span></p><h2 id="bkname" aria-live="polite"></h2><ul id="bkneed"></ul><ol id="bkstep"></ol><button id="bkx" class="cta">ปิดเมนู</button></div>
+  <button id="bknext" class="turn" aria-label="จานถัดไป">›</button>
+</div></div>
 <div id="toast" role="status" hidden></div>
 
 <div id="rotate" class="modal" hidden><div class="sheet small"><i class="phone" aria-hidden="true"></i><h2>หมุนจอแนวนอน</h2><p>เห็นครัวกว้างกว่าและเล่นลื่นกว่า ถ้าจอไม่หมุน ให้ปิดล็อกการหมุนของเครื่องก่อน</p><button id="upright">เล่นแนวตั้งต่อ</button></div></div>
 <div id="help" class="modal" hidden><div class="sheet">
   <h2>วิธีเล่น</h2>
   <p>ออร์เดอร์ด้านบนใช้ร่วมกันสองทีม ทีมไหนเสิร์ฟก่อนได้คะแนน ครบเวลาใครมากกว่าชนะ</p>
-  <ol><li>หยิบวัตถุดิบจากลัง</li><li>สับบนเขียง แล้วขึ้นเตา ตามที่ตั๋วบอก ระวังไหม้</li><li>ใส่จานให้ครบ แล้ววางที่ช่องเสิร์ฟสีทีมตัวเอง</li></ol>
-  <table><thead><tr><th></th><th>เดิน</th><th>หยิบ / วาง</th><th>สับ / ขว้าง / พุ่งชน</th></tr></thead><tbody>
+  <ol><li>หยิบวัตถุดิบจากลัง</li><li>ชิ้นที่ตั๋วเขียนว่าสับ เอาไปสับบนเขียงก่อน</li><li>ใส่เตาที่ป้ายตรงกับตั๋ว ของครบเมื่อไรเตาทำเอง ยืนกดค้างช่วยทำจะเสร็จเร็วขึ้น</li><li>เสร็จแล้วถือจานเปล่าไปตักก่อนไหม้ แล้ววางที่ช่องเสิร์ฟสีทีมตัวเอง</li></ol>
+  <table><thead><tr><th></th><th>เดิน</th><th>หยิบ / วาง</th><th>สับ / ทำอาหาร / ขว้าง / พุ่งชน</th></tr></thead><tbody>
   <tr><th>ผู้เล่น 1</th><td>W A S D</td><td>J หรือ F</td><td>K หรือ G</td></tr><tr><th>ผู้เล่น 2</th><td>ลูกศร</td><td>, หรือ Num 1</td><td>. หรือ Num 2</td></tr><tr><th>จอยเกม</th><td>อนาล็อก</td><td>A</td><td>X</td></tr></tbody></table>
   <p>มือว่างแล้วพุ่งชนคู่แข่ง เขาจะทำของหล่น ชนซ้ำอีกทีจะสลบ ทีนี้อุ้มขึ้นมาแล้วเหวี่ยงลงน้ำได้เลย ขว้างของให้เพื่อนรับกลางอากาศก็ได้ กดชื่อใต้ตัวละครเพื่อเปลี่ยนว่าใครเป็นคนเล่น</p>
   <p>เล่นข้ามเครื่อง: กด “เล่นออนไลน์” สร้างห้อง แล้วส่งรหัส 5 ตัวให้เพื่อน ที่ว่างจะเป็นบอท ใครหลุดบอทเล่นแทนให้</p>
-  <h3>เมนู</h3><ul id="recipes"></ul>
+  <h3>เมนู (กดดูทีละจาน)</h3><ul id="recipes"></ul>
   <button id="helpx" class="cta">เข้าใจแล้ว</button>
 </div></div>
 
@@ -70,6 +77,7 @@
 <script src="js/net.js"></script>
 <script src="js/models.js"></script>
 <script src="js/fx.js"></script>
+<script src="js/cook.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>

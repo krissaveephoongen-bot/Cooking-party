@@ -3,16 +3,15 @@
 // จึงทนต่อข้อความหาย ปุ่มกดส่งเป็นตัวนับสะสม ไม่ใช่เหตุการณ์
 globalThis.CP = globalThis.CP || {};
 {
-  const LET = { lettuce: 'l', tomato: 't', meat: 'm', shrimp: 's', rice: 'r', bun: 'b' };
-  const EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'sizzle', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land'];
+  const LET = { lettuce: 'l', tomato: 't', meat: 'm', shrimp: 's', rice: 'r', coconut: 'c', mango: 'g' };
+  const KEYS = Object.keys(CP.METHODS), EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'add', 'start', 'stir', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land'];
   const LIMIT = 3900; // ห้องของ claude.ai รับได้ 4 KiB
   const r = (v, k) => Math.round(v * k), num = (v, a = -1e6, b = 1e6) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; };
-  const code = it => it.kind === 'plate' ? 'P' + it.on.map(i => LET[i]).join('') : LET[it.ing] + (it.burnt ? 3 : it.cooked ? 2 : it.chopped ? 1 : 0);
+  const code = it => it.kind === 'plate' ? 'P' + (it.dish ? CP.RECIPES.findIndex(r => r.id === it.dish) : '') : LET[it.ing] + (it.burnt ? 2 : it.chopped ? 1 : 0);
   function item(id, c, prog = 0) {
     c = String(c); id = num(id);
-    if (c[0] === 'P') return { id, kind: 'plate', on: [...c.slice(1, 5)].map(x => CP.CRATES[x]).filter(Boolean) };
-    const ing = CP.CRATES[c[0]]; if (!ing) return null; const s = +c[1], it = { id, kind: 'ing', ing, chopped: s > 0, cooked: s > 1, burnt: s > 2, chopP: 0, cookP: 0 };
-    if (CP.canChop(it)) it.chopP = prog; else it.cookP = prog; return it;
+    if (c[0] === 'P') return { id, kind: 'plate', dish: (CP.RECIPES[c.slice(1) || -1] || { id: null }).id };
+    const ing = CP.CRATES[c[0]]; if (!ing) return null; const s = +c[1], it = { id, kind: 'ing', ing, chopped: s > 0, burnt: s > 1, chopP: prog }; return it;
   }
   const bytes = o => new TextEncoder().encode(JSON.stringify(o)).length;
 
@@ -20,11 +19,12 @@ globalThis.CP = globalThis.CP || {};
   function encode(w, events = [], acks = []) {
     const g = {
       t: r(w.t, 1000), f: r(w.left, 10), s: w.score,
-      p: w.players.map((p, i) => [r(p.x, 100), r(p.y, 100), r(p.z, 100), r(p.vx, 10), r(p.vz, 10), r(Math.atan2(p.fx, p.fz), 100), (p.ko ? 1 : 0) | (p.chopping ? 2 : 0) | (p.dashT > 0 ? 4 : 0), r(p.stun, 10), r(p.inv, 10), r(Math.max(0, p.gone), 10), p.carry ? p.carry.i : -1, p.hold ? p.hold.id : 0, p.hold ? code(p.hold) : 0, acks[i] || 0]),
-      c: w.st.flatMap((s, i) => s.item ? [[i, s.item.id, code(s.item), r(CP.canChop(s.item) ? s.item.chopP || 0 : s.item.cookP || 0, 100), r(s.burnP, 100)]] : []),
+      p: w.players.map((p, i) => [r(p.x, 100), r(p.y, 100), r(p.z, 100), r(p.vx, 10), r(p.vz, 10), r(Math.atan2(p.fx, p.fz), 100), (p.ko ? 1 : 0) | (p.chopping ? 2 : 0) | (p.dashT > 0 ? 4 : 0) | (p.stirring ? 8 : 0), r(p.stun, 10), r(p.inv, 10), r(Math.max(0, p.gone), 10), p.carry ? p.carry.i : -1, p.hold ? p.hold.id : 0, p.hold ? code(p.hold) : 0, acks[i] || 0]),
+      c: w.st.flatMap((s, i) => s.item ? [[i, s.item.id, code(s.item), r(s.item.chopP || 0, 100)]] : []),
+      v: w.st.flatMap((s, i) => s.type === 'cook' && s.in.length ? [[i, s.in.map(k => LET[k]).join(''), Math.floor(s.cookP * 100), Math.floor(s.burnP * 100)]] : []),
       l: w.loose.slice(-24).map(l => [l.item.id, code(l.item), r(l.x, 100), r(l.y, 100), r(l.z, 100), l.hot ? 1 : 0]),
       o: w.orders.map(o => [o.id, CP.RECIPES.indexOf(o.r), r(o.t, 10), o.gold ? 1 : 0]),
-      e: events.slice(-24).map(([n, e]) => [n, EV.indexOf(e.type), e.x === undefined ? 0 : r(e.x, 10), e.z === undefined ? 0 : r(e.z, 10), e.p ? e.p.i : -1, e.type === 'served' ? e.pts * 2 + e.team : e.type === 'chop' ? LET[e.ing] : e.big ? 1 : 0]),
+      e: events.slice(-24).map(([n, e]) => [n, EV.indexOf(e.type), e.x === undefined ? 0 : r(e.x, 10), e.z === undefined ? 0 : r(e.z, 10), e.p ? e.p.i : -1, e.type === 'served' ? (e.pts * 2 + e.team) * 32 + CP.RECIPES.indexOf(e.o.r) : e.type === 'cooked' || e.type === 'start' ? CP.RECIPES.indexOf(e.r) : e.type === 'stir' ? KEYS.indexOf(e.m) : e.type === 'chop' ? LET[e.ing] : e.big ? 1 : 0]),
     };
     if (w.over) g.k = w.players.map(p => Object.values(p.stat));
     return g;
@@ -37,17 +37,19 @@ globalThis.CP = globalThis.CP || {};
     w.t = num(g.t) / 1000; w.left = num(g.f, 0, 3600) / 10; w.score = [num(g.s[0]), num(g.s[1])]; w.rush = w.left <= CP.RUSH; w.events = [];
     w.players.forEach(p => { p.heldBy = null; });
     w.players.forEach((p, i) => {
-      const a = g.p[i], fl = num(a[6]); p.ko = !!(fl & 1); p.chopping = !!(fl & 2); p.dashT = fl & 4 ? 0.1 : 0; p.stun = num(a[7]) / 10; p.inv = num(a[8]) / 10; p.gone = num(a[9]) / 10;
+      const a = g.p[i], fl = num(a[6]); p.ko = !!(fl & 1); p.chopping = !!(fl & 2); p.dashT = fl & 4 ? 0.1 : 0; p.stirring = !!(fl & 8); p.stun = num(a[7]) / 10; p.inv = num(a[8]) / 10; p.gone = num(a[9]) / 10;
       const c = w.players[a[10]]; p.carry = c && c !== p ? c : null; if (p.carry) c.heldBy = p; p.hold = a[11] ? item(a[11], a[12]) : null;
     });
-    w.st.forEach(s => { s.item = null; }); for (const [i, id, c, pr, bu] of g.c) if (w.st[i]) { w.st[i].item = item(id, c, num(pr) / 100); w.st[i].burnP = num(bu) / 100; }
+    w.st.forEach(s => { s.item = null; if (s.type === 'cook') w.empty(s); }); for (const [i, id, c, pr] of g.c) if (w.st[i]) w.st[i].item = item(id, c, num(pr) / 100);
+    for (const [i, c, pr, bu] of g.v || []) { const s = w.st[i]; if (!s || s.type !== 'cook') continue; s.in = [...String(c).slice(0, 3)].map(k => CP.CRATES[k]).filter(Boolean); s.dish = CP.match(s.method, s.in); s.cookP = num(pr, 0, 100) / 100; s.burnP = num(bu, 0, 100) / 100; }
     w.loose = g.l.slice(0, 40).flatMap(([id, c, x, y, z, hot]) => { const it = item(id, c); return it ? [{ item: it, x: num(x) / 100, y: num(y) / 100, z: num(z) / 100, hot: !!hot, age: 1 + w.t % 7, vx: 0, vy: 0, vz: 0 }] : []; });
     w.orders = g.o.slice(0, 6).filter(o => CP.RECIPES[o[1]]).map(([id, k, t, gold]) => ({ id: num(id), r: CP.RECIPES[k], t: num(t) / 10, max: 85, gold: !!gold }));
     let top = seen;
     for (const [n, t, x, z, p, v] of g.e) {
       if (!(n > seen) || !EV[t]) continue; top = Math.max(top, n); const e = { type: EV[t], x: num(x) / 10, z: num(z) / 10 }; if (w.players[p]) e.p = w.players[p];
       if (!e.p && ['dash', 'respawn'].includes(e.type)) continue;
-      if (e.type === 'served') { e.team = num(v) & 1; e.pts = num(v) >> 1; } if (e.type === 'chop') e.ing = CP.CRATES[v] || 'lettuce'; if (e.type === 'splash') e.big = !!v; w.events.push(e);
+      if (e.type === 'served') { const q = num(v) >> 5; e.team = q & 1; e.pts = q >> 1; e.o = { r: CP.RECIPES[num(v) & 31] || CP.RECIPES[0] }; }
+      if (e.type === 'cooked' || e.type === 'start') e.r = CP.RECIPES[num(v)] || CP.RECIPES[0]; if (e.type === 'stir') e.m = KEYS[num(v)] || 'boil'; if (e.type === 'chop') e.ing = CP.CRATES[v] || 'lettuce'; if (e.type === 'splash') e.big = !!v; w.events.push(e);
     }
     if (g.k) w.players.forEach((p, i) => Object.keys(p.stat).forEach((k, j) => { p.stat[k] = num(g.k[i] && g.k[i][j]); }));
     return top;

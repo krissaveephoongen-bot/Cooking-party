@@ -11,9 +11,9 @@
   const on = { role: null, link: null, code: '', peers: new Map(), gid: 0, seq: 0, ev: [], sent: 0, mine: -1 }; // สถานะออนไลน์
   const view = new CP.View($('gl'), $('ov')); let mode = 'lobby', w = null, count = 0, acc = 0, last = 0, cheer = null, overT = 0, slow = 1;
   const teamOf = i => i >> 1, ctrlName = c => ({ p1: 'ผู้เล่น 1', p2: 'ผู้เล่น 2', bot: 'บอท' }[c] || 'จอย ' + c.slice(3));
-  const icon = (k, alt) => `<img src="${view.icon(k)}" alt="${alt}" draggable="false">`, need = i => { const d = CP.INGS[i]; return `ing:${i}:${d.cook ? 'cook' : d.chop ? 'chop' : 'raw'}`; };
-  const how = i => { const d = CP.INGS[i]; return [d.chop && 'สับ', d.cook && (d.verb || 'ย่าง')].filter(Boolean); };
-  const show = id => { for (const s of ['lobby', 'hud', 'pause', 'result', 'help', 'online']) $(s).hidden = !(s === id || (s === 'hud' && id === 'pause') || (s === 'lobby' && (id === 'help' || id === 'online'))); $('lobby').inert = id !== 'lobby'; };
+  const icon = (k, alt) => `<img src="${view.icon(k)}" alt="${alt}" draggable="false">`, need = i => `ing:${i}:${CP.INGS[i].chop ? 'chop' : 'raw'}`;
+  const how = i => CP.INGS[i].chop ? 'สับ' : 'หยิบ', chip = m => `<b class="chip" style="background:${CP.METHODS[m].color}">${CP.METHODS[m].name}</b>`;
+  const show = id => { for (const s of ['lobby', 'hud', 'pause', 'result', 'help', 'online', 'book']) $(s).hidden = !(s === id || (s === 'hud' && id === 'pause') || (s === 'lobby' && ['help', 'online', 'book'].includes(id))); $('lobby').inert = id !== 'lobby'; };
 
   /* ---------- ล็อบบี้ ---------- */
   const bar = (v, max) => `<i style="width:${Math.round((v - 0.6) / (max - 0.6) * 100)}%"></i>`;
@@ -58,7 +58,7 @@
   $('upright').onclick = () => { upright = true; $('rotate').hidden = true; begin(); };
   function begin() {
     if (guest()) return; on.gid++; on.ev = []; for (const p of on.peers.values()) p.grab = p.act = undefined;
-    S.start(); I.reset(); I.active = true; view.clearWorld(); cheer = null;
+    S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null;
     w = new CP.World({ map: cfg.map, level: cfg.level, duration: cfg.time, seed: (Math.random() * 1e9) | 0, players: cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); label();
     mode = 'count'; count = 3.6; overT = 0; slow = 1; acc = 0; show('hud'); $('touch').hidden = !(touchy && cfg.slots.some(s => s.ctrl === 'p1')); $('big').textContent = ''; $('hud').classList.remove('rush');
     ticketsKey = ''; hud(); document.activeElement && document.activeElement.blur();
@@ -66,20 +66,20 @@
   const label = () => w.players.forEach((p, i) => { p.label = cfg.slots[i].ctrl === 'net' ? cfg.slots[i].name : ''; });
   function lobby() { mode = 'lobby'; w = null; cheer = null; I.active = false; view.clearWorld(); S.music(false); show('lobby'); drawLobby(); view.puff && (view.parts = []); }
   function pause() {
-    if (mode === 'help' || mode === 'online') { closeHelp(); return; }
+    if (mode === 'help' || mode === 'online' || mode === 'book') { closeHelp(); return; }
     if (guest()) { if (mode !== 'play') return; on.menu = !on.menu; I.reset(); show(on.menu ? 'pause' : 'hud'); if (on.menu) $('resume').focus(); else document.activeElement.blur(); pubGuest(); return; }
     if (mode === 'play') { mode = 'pause'; I.reset(); S.music(false); show('pause'); $('resume').focus(); } else if (mode === 'pause') { mode = 'play'; last = performance.now(); S.music(true); if (w.rush) S.rush(); show('hud'); document.activeElement.blur(); }
   }
   I.onPause = pause; document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (mode === 'play' && !on.menu) pause(); if (on.role === 'host') pubHost(true); });
   $('go').onclick = start; $('again').onclick = start; $('home').onclick = $('quit').onclick = () => guest() ? leave() : lobby(); $('resume').onclick = $('pausebtn').onclick = pause; $('restart').onclick = start;
-  const closeHelp = () => { mode = 'lobby'; show('lobby'); $('helpbtn').focus(); }; $('helpbtn').onclick = () => { mode = 'help'; show('help'); $('helpx').focus({ preventScroll: true }); $('help').firstElementChild.scrollTop = 0; }; $('helpx').onclick = closeHelp;
+  const closeHelp = () => { view.closePreview(); const back = mode === 'book' ? 'bookbtn' : 'helpbtn'; mode = 'lobby'; show('lobby'); $(back).focus(); }; $('helpbtn').onclick = () => { mode = 'help'; show('help'); $('helpx').focus({ preventScroll: true }); $('help').firstElementChild.scrollTop = 0; }; $('helpx').onclick = closeHelp;
 
   function finish() {
     mode = 'result'; I.active = false; S.music(false); view.clearWorld(); const [a, b] = w.score, win = a === b ? -1 : a > b ? 0 : 1, P = w.players;
     $('rtitle').textContent = win < 0 ? 'เสมอกันเป๊ะ!' : CP.TEAMS[win].name + 'ชนะ!'; $('result').dataset.win = win;
     $('rscore').innerHTML = `<span class="s0">${a}</span><span class="s1">${b}</span>`;
     const best = (k, f) => { const p = [...P].sort((x, y) => f(y.stat) - f(x.stat))[0]; return f(p.stat) > 0 ? [k, p, f(p.stat)] : null; };
-    const aw = [best('เชฟมือทอง', s => s.pts), best('มือมีดประจำครัว', s => s.chop), best('ตัวป่วนแห่งค่ำคืน', s => s.bonk + s.ko * 2), best('ว่ายน้ำเก่งที่สุด', s => s.fell)].filter(Boolean), unit = { 'เชฟมือทอง': ' คะแนน', 'มือมีดประจำครัว': ' ชิ้น', 'ว่ายน้ำเก่งที่สุด': ' รอบ', 'ตัวป่วนแห่งค่ำคืน': ' แต้มป่วน' };
+    const aw = [best('เชฟมือทอง', s => s.pts), best('มือมีดประจำครัว', s => s.chop), best('เจ้าแห่งหน้าเตา', s => Math.round(s.cook)), best('ตัวป่วนแห่งค่ำคืน', s => s.bonk + s.ko * 2), best('ว่ายน้ำเก่งที่สุด', s => s.fell)].filter(Boolean).slice(0, 4), unit = { 'เจ้าแห่งหน้าเตา': ' วินาที', 'เชฟมือทอง': ' คะแนน', 'มือมีดประจำครัว': ' ชิ้น', 'ว่ายน้ำเก่งที่สุด': ' รอบ', 'ตัวป่วนแห่งค่ำคืน': ' แต้มป่วน' };
     $('awards').innerHTML = aw.map(([k, p, v]) => `<li class="t${p.team}"><b>${p.a.name}</b><span>${k}</span><em>${v}${unit[k]}</em></li>`).join('');
     $('again').hidden = guest(); $('home').textContent = guest() ? 'ออกจากห้อง' : 'เปลี่ยนตัว / สนาม';
     cheer = P.map(p => win < 0 || p.team === win); show('result'); $('again').focus();
@@ -92,27 +92,36 @@
     put($('s0'), w.score[0]); put($('s1'), w.score[1]); put($('time'), mmss(Math.ceil(w.left)));
     const key = w.orders.map(o => o.id).join(); if (key !== ticketsKey) {
       ticketsKey = key; const box = $('orders'), old = new Map([...box.children].map(c => [c.dataset.id, c])), keep = new Set(w.orders.map(o => '' + o.id)); for (const [id, c] of old) if (!keep.has(id)) c.remove();
-      for (const o of w.orders) if (!old.has('' + o.id)) { const d = document.createElement('div'); d.className = 'ticket' + (o.gold ? ' gold' : ''); d.dataset.id = o.id; d.innerHTML = `<div class="life"><i></i></div><div class="dish">${icon('plate:' + [...o.r.need].sort().join(','), o.r.name)}<span>${o.r.pts * (o.gold ? 2 : 1)}</span></div><ul>${o.r.need.map(i => `<li>${icon(need(i), CP.INGS[i].name)}<small>${how(i).join('<br>') || 'หยิบ'}</small></li>`).join('')}</ul>`; box.append(d); }
+      for (const o of w.orders) if (!old.has('' + o.id)) { const d = document.createElement('div'); d.className = 'ticket' + (o.gold ? ' gold' : ''); d.dataset.id = o.id; d.innerHTML = `<div class="life"><i></i></div><div class="dish">${icon('plate:' + o.r.id, o.r.name)}<span>${chip(o.r.m)}${o.r.pts * (o.gold ? 2 : 1)}</span></div><ul>${o.r.need.map(i => `<li>${icon(need(i), CP.INGS[i].name)}<small>${how(i)}</small></li>`).join('')}</ul>`; box.append(d); }
     }
     for (const o of w.orders) { const c = $('orders').querySelector(`[data-id="${o.id}"]`), k = o.t / o.max; const pc = Math.round(k * 60); if (c.pc !== pc) { c.pc = pc; c.querySelector('.life i').style.transform = `scaleX(${k})`; c.classList.toggle('late', k < 0.25); } }
   }
   let bigT = 0; const big = (t, s = 1.2) => { const e = $('big'); e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); bigT = s; };
 
-  const CRUMB = { lettuce: '#8fd24f', tomato: '#e8352a', meat: '#e2686a' };
+  const CRUMB = { lettuce: '#8fd24f', tomato: '#e8352a', meat: '#e2686a', coconut: '#fffaf0', mango: '#ffb81f' };
+  // ป็อปอัปจานที่เสิร์ฟ: ต่อคิวแยกทีมละมุม โชว์ทีละจาน
+  const served = [[], []], cardT = [0, 0];
+  function plateCard(dt) {
+    for (const i of [0, 1]) {
+      const e = $('dish' + i); if (cardT[i] > 0 && (cardT[i] -= dt * (served[i].length ? 1.8 : 1)) > 0) continue; const q = served[i].shift(); if (!q) { if (!e.hidden) e.hidden = true; continue; }
+      e.innerHTML = `<div class="plate"><i></i><img src="${view.icon('plate:' + q.r.id, 320)}" alt=""></div>${chip(q.r.m)}<strong>${q.r.name}</strong><span>+${q.pts}</span>`; e.hidden = false; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); cardT[i] = 2.8;
+    }
+  }
+  const noCards = () => { for (const i of [0, 1]) { served[i].length = 0; cardT[i] = 0; $('dish' + i).hidden = true; } };
   function fx() {
     if (on.role === 'host') for (const e of w.events) on.ev.push([++on.seq, e]); if (on.ev.length > 24) on.ev = on.ev.slice(-24);
     const v = view; for (const e of w.events) {
-      S.play(e.type); const a = e.p && v.actors[e.p.i];
+      S.play(e.type === 'stir' ? 'stir_' + e.m : e.type === 'start' ? 'start_' + e.r.m : e.type); const a = e.p && v.actors[e.p.i];
       switch (e.type) {
         case 'chop': v.squash(e.x, e.z); v.puff(e.x, 0.95, e.z, 3, CRUMB[e.ing], { v: 1.2, up: 1.6, s: 0.05, life: 0.4 }); break;
-        case 'served': v.sparkle(e.x, 1.2, e.z, '#ffe14a', 14); for (let i = 0; i < 5; i++) v.steam(e.x, 1, e.z); v.float(e.x, 1.6, e.z, '+' + e.pts, '#ffe14a', 34); v.puff(e.x, 1, e.z, 22, ['#ffe14a', CP.TEAMS[e.team].color, '#ffffff'], { v: 2.6, up: 4, s: 0.1, life: 0.9 }); $('s' + e.team).classList.remove('bump'); void $('s' + e.team).offsetWidth; $('s' + e.team).classList.add('bump'); break;
+        case 'served': served[e.team].push({ r: e.o.r, pts: e.pts }); v.sparkle(e.x, 1.2, e.z, '#ffe14a', 14); for (let i = 0; i < 5; i++) v.steam(e.x, 1, e.z); v.float(e.x, 1.6, e.z, '+' + e.pts, '#ffe14a', 34); v.puff(e.x, 1, e.z, 22, ['#ffe14a', CP.TEAMS[e.team].color, '#ffffff'], { v: 2.6, up: 4, s: 0.1, life: 0.9 }); $('s' + e.team).classList.remove('bump'); void $('s' + e.team).offsetWidth; $('s' + e.team).classList.add('bump'); break;
         case 'bonk': v.impact(e.x, 0.9, e.z); v.puff(e.x, 0.9, e.z, 8, ['#ffffff', '#ffe14a'], { v: 3, up: 2 }); v.float(e.x, 1.6, e.z, 'โป๊ก!', '#ffffff', 22); v.shake = 0.08; if (a) a.pop = 0.6; break;
         case 'ko': v.impact(e.x, 0.9, e.z, true); v.puff(e.x, 0.9, e.z, 18, ['#ffffff', '#ffe14a', '#ff7a4a'], { v: 4, up: 3, s: 0.14 }); v.float(e.x, 1.7, e.z, 'สลบ!', '#ff8a4a', 32); v.shake = 0.2; if (a) a.pop = 0.5; break;
         case 'splash': v.puff(e.x, -0.8, e.z, e.big ? 26 : 9, ['#ffffff', '#bfeefa'], { v: e.big ? 2.6 : 1.4, up: e.big ? 6 : 3, g: 12, s: e.big ? 0.15 : 0.08, life: 0.8 }); if (e.big) { v.float(e.x, 0.8, e.z, 'ตูม!', '#9fe8ff', 30); v.shake = 0.14; } break;
         case 'dash': v.puff(e.p.x, 0.15, e.p.z, 6, '#ffffff', { v: 1.4, up: 0.8, g: 0, s: 0.12, life: 0.35 }); if (a) a.pop = 0.75; break;
         case 'land': case 'poof': case 'respawn': v.puff(e.x ?? e.p.x, 0.15, e.z ?? e.p.z, 8, '#ffffff', { v: 1.8, up: 0.7, g: 0, s: 0.12, life: 0.4 }); break;
         case 'pick': case 'catch': if (a) a.pop = 0.88; break;
-        case 'cooked': v.squash(e.x, e.z); v.sparkle(e.x, 1.1, e.z, '#ffd23c'); v.float(e.x, 1.7, e.z, 'สุกแล้ว!', '#ffe14a', 22); break;
+        case 'cooked': v.sparkle(e.x, 1.3, e.z, '#ffd23c', 10); v.present(e.x, e.z, e.r, w); break;
         case 'burnt': v.puff(e.x, 1.1, e.z, 14, ['#2d282c', '#5b5357'], { v: 1, up: 2, g: -1, s: 0.16, life: 1 }); break;
         case 'rush': S.rush(); big('30 วินาทีสุดท้าย คะแนน x2!', 2.2); $('hud').classList.add('rush'); break;
       }
@@ -127,7 +136,8 @@
   function frame(now) {
     requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); view.adapt(dt);
     if (on.role === 'host') pubHost(); if (guest() && w && ['count', 'play', 'over'].includes(mode)) { guestFrame(dt, now); return; }
-    if (mode === 'lobby' || mode === 'help' || mode === 'online' || mode === 'result') { lobbyCam(dt); view.lobby(cfg.slots, dt, cheer); I.clear(); return; }
+    if (mode === 'book') turnBook(dt);
+    if (['lobby', 'help', 'online', 'book', 'result'].includes(mode)) { lobbyCam(dt); view.lobby(cfg.slots, dt, cheer); I.clear(); return; }
     if (mode === 'pause') { return; }
     if (mode === 'count') { const c = Math.ceil(count - 0.6); count -= dt; const n = Math.ceil(count - 0.6); if (n !== c || $('big').textContent === '') { if (n > 0) { big(n, 9); S.play('beep'); } else { big('ลุย!', 0.9); S.play('go'); mode = 'play'; S.music(true); I.clear(); } } }
     if (mode === 'play') {
@@ -142,6 +152,7 @@
     fx(); draw(dt);
   }
   function draw(dt) {
+    plateCard(dt);
     view.game(w, dt, { p1: touchy || guest() ? 'ฉัน' : 'P1', p2: 'P2', pad1: 'จอย 1', pad2: 'จอย 2', pad3: 'จอย 3', pad4: 'จอย 4', hints: touchy ? null : HINTS });
     if (touchy) { const p = w.players.find(p => p.ctrl === 'p1'); if (p) { put($('tgrab'), w.grab(p, false) || 'หยิบ'); put($('tact'), (w.actName(p) || 'พุ่งชน').replace(' (กดค้าง)', '')); } }
   }
@@ -164,7 +175,7 @@
     const ids = new Set(list.map(p => p.id)); for (const id of [...on.peers.keys()]) if (!ids.has(id)) on.peers.delete(id); const n = on.peers.size;
     for (const { id, data } of list) { const r = on.peers.get(id); if (r) r.data = data; else if (on.peers.size < 12) on.peers.set(id, { data }); } seats(); if (n !== on.peers.size && !w) drawLobby();
   }
-  const phase = () => mode === 'help' || mode === 'online' ? 'lobby' : mode;
+  const phase = () => ['help', 'online', 'book'].includes(mode) ? 'lobby' : mode;
   function pubHost(force) {
     if (!on.link) return; const now = performance.now(); if (!force && now - on.sent < 50) return; seats();
     const o = { h: 1, m: phase(), id: on.gid, l: { s: cfg.slots.map(s => [s.animal, s.ctrl === 'bot' ? 0 : 1, s.ctrl === 'net' ? s.name : s.ctrl === 'bot' ? '' : on.name, s.peer || '']), m: cfg.map, v: cfg.level, t: cfg.time } };
@@ -194,7 +205,7 @@
     if (m === 'lobby') { if (w) { on.menu = false; lobby(); } return; }
     if (!o.g || !o.g.p || o.g.p.length !== 4) return;
     if (!w || on.gid !== o.id) { // เริ่มเกมใหม่ หรือเพิ่งเข้ามากลางเกม
-      on.gid = o.id; S.start(); I.reset(); I.active = true; view.clearWorld(); cheer = null; on.menu = false; on.buf = []; on.hist = []; on.seen = m === 'count' ? 0 : Math.max(0, ...o.g.e.map(e => N.num(e[0]))); on.off = null; on.pred = null;
+      on.gid = o.id; S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; on.menu = false; on.buf = []; on.hist = []; on.seen = m === 'count' ? 0 : Math.max(0, ...o.g.e.map(e => N.num(e[0]))); on.off = null; on.pred = null;
       w = new CP.World({ map: cfg.map, level: cfg.level, players: cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); w.players.forEach(p => { p.bot = null; }); label();
       view.setMap(cfg.map); view.setActors(cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i) }))); mode = m === 'count' ? 'count' : 'play'; count = N.num(o.c) / 100; overT = 0; on.hm = ''; show('hud'); $('touch').hidden = !(touchy && on.mine >= 0); $('big').textContent = ''; $('hud').classList.toggle('rush', m !== 'count' && N.num(o.g.f) <= CP.RUSH * 10); ticketsKey = ''; document.activeElement && document.activeElement.blur(); if (mode === 'play') S.music(true);
     }
@@ -259,12 +270,31 @@
   try { $('nick').value = localStorage.getItem('kuanpui-nick') || ''; } catch (e) { /* ว่างไว้ */ }
 
   const HINTS = { p1: ['J', 'K'], p2: [',', '.'], pad1: ['A', 'X'], pad2: ['A', 'X'], pad3: ['A', 'X'], pad4: ['A', 'X'] };
-  $('recipes').innerHTML = CP.RECIPES.map(r => `<li>${icon('plate:' + [...r.need].sort().join(','), '')}<div><b>${r.name}</b><span>${r.need.map(i => CP.INGS[i].name + (how(i).length ? ` (${how(i).join('+')})` : '')).join(' + ')}</span></div><em>${r.pts}</em></li>`).join('');
+  const list = r => r.need.map(i => CP.INGS[i].name + (CP.INGS[i].chop ? ' (สับ)' : '')).join(' + ');
+  $('recipes').innerHTML = CP.RECIPES.map((r, i) => `<li><button data-b="${i}">${icon('plate:' + r.id, '')}<div><b>${r.name}</b><span>${list(r)}</span></div>${chip(r.m)}</button></li>`).join('');
+
+  /* ---------- สมุดเมนู: เปิดดูทีละจาน ---------- */
+  const STEP = {
+    boil: ['ใส่ของลงหม้อน้ำ', 'น้ำเดือดปุด คนไปเรื่อย ๆ', 'ตักใส่ชามร้อน ๆ'], stir: ['ใส่ของลงกระทะ', 'ผัดไฟลุก สะบัดกระทะ', 'ตักขึ้นจาน'], curry: ['ใส่ของลงหม้อกะทิ', 'เคี่ยวจนน้ำแกงข้นได้สี', 'ตักใส่ชาม'],
+    fry: ['วางของในตะแกรง', 'จุ่มลงน้ำมัน เขย่าตะแกรง', 'ยกขึ้นสะเด็ดน้ำมัน'], grill: ['เรียงของบนตะแกรง', 'พลิกทีละชิ้น ไฟลุกตามจังหวะ', 'เสียบไม้วางใบตอง'], dessert: ['ใส่ของลงชามเย็น', 'ตีครีมให้ขึ้นฟู', 'แต่งหน้าแล้วเสิร์ฟเย็น'],
+  };
+  let page = 0, step3 = -1;
+  function openBook(i) {
+    page = (i + CP.RECIPES.length) % CP.RECIPES.length; step3 = -1; const r = CP.RECIPES[page]; mode = 'book'; show('book');
+    $('bkn').textContent = `${page + 1} / ${CP.RECIPES.length}`; $('bkm').innerHTML = chip(r.m); $('bkname').textContent = r.name; $('bkpts').textContent = r.pts + ' คะแนน';
+    $('bkneed').innerHTML = r.need.map(k => `<li>${icon(need(k), '')}<span>${CP.INGS[k].name}<small>${how(k)}</small></span></li>`).join('');
+    $('bkstep').innerHTML = ['ก่อนทำ', 'ระหว่างทำ', 'เสร็จแล้ว'].map((t, k) => `<li><b>${t}</b><span>${STEP[r.m][k]}</span></li>`).join('');
+  }
+  function turnBook(dt) { const k = view.preview($('bkc'), CP.RECIPES[page], dt); if (k !== step3) { step3 = k; [...$('bkstep').children].forEach((e, i) => e.classList.toggle('on', i === k)); } }
+  $('bookbtn').onclick = () => { openBook(page); $('bknext').focus({ preventScroll: true }); }; $('bkprev').onclick = () => openBook(page - 1); $('bknext').onclick = () => openBook(page + 1); $('bkx').onclick = closeHelp;
+  $('recipes').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { openBook(+b.dataset.b); $('bknext').focus({ preventScroll: true }); } };
+  addEventListener('keydown', e => { if (mode !== 'book') return; if (e.key === 'ArrowLeft') openBook(page - 1); else if (e.key === 'ArrowRight') openBook(page + 1); });
   I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
   CP.debug = { view, cfg, start, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, on, connect };
   show('lobby'); drawLobby(); $('load').remove(); requestAnimationFrame(frame);
   // เตรียมโมเดลอาหารไว้ก่อน จะได้ไม่สะดุดตอนหยิบชิ้นแรก
-  const warm = Object.keys(CP.INGS).flatMap(i => ['raw', CP.INGS[i].chop && 'chop', CP.INGS[i].cook && 'cook', CP.INGS[i].cook && 'burnt'].filter(Boolean).map(s => `ing:${i}:${s}`)); (function next() { const k = warm.pop(); if (k) { CP.foodGeo(k); setTimeout(next, 30); } })();
+  const warm = [...CP.RECIPES.flatMap(r => [() => view.icon('plate:' + r.id, 320), () => view.img('plate:' + r.id)]), ...Object.keys(CP.INGS).flatMap(i => [...['raw', CP.INGS[i].chop && 'chop', 'burnt'].filter(Boolean).map(s => () => CP.foodGeo(`ing:${i}:${s}`)), () => CP.foodGeo('bit:' + i), () => view.img(need(i))])];
+  (function next() { const f = warm.pop(); if (!f) return; if (!w && mode !== 'book') f(); else warm.push(f); setTimeout(next, w ? 1500 : 40); })();
   const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase());
 }

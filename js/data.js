@@ -6,22 +6,41 @@ globalThis.CP = globalThis.CP || {};
     { name: 'ทีมอัญชัน', color: '#3d52e0', dark: '#2633a0' },
   ];
 
-  // chop = ต้องสับก่อน, cook = ต้องขึ้นเตา
+  // chop = ต้องสับก่อนใส่เตา
   CP.INGS = {
-    lettuce: { name: 'ผักกาด', chop: true },
+    lettuce: { name: 'ผัก', chop: true },
     tomato: { name: 'มะเขือเทศ', chop: true },
-    meat: { name: 'เนื้อ', chop: true, cook: true },
-    shrimp: { name: 'กุ้ง', cook: true },
-    rice: { name: 'ข้าว', cook: true, verb: 'หุง' },
-    bun: { name: 'ขนมปัง' },
+    meat: { name: 'หมู', chop: true },
+    shrimp: { name: 'กุ้ง' },
+    rice: { name: 'ข้าว' },
+    coconut: { name: 'มะพร้าว', chop: true },
+    mango: { name: 'มะม่วง', chop: true },
   };
 
+  // วิธีทำอาหาร สถานีละ 1 วิธี: time = วินาทีที่ใช้ถ้าปล่อยให้ทำเอง, verb = ท่าที่กดค้างเพื่อเร่ง
+  CP.METHODS = {
+    boil: { name: 'ต้ม', tool: 'หม้อต้ม', verb: 'คนหม้อ', time: 9, color: '#1f6fb0', base: '#cfeaf2' },
+    stir: { name: 'ผัด', tool: 'กระทะ', verb: 'ผัด', time: 8, color: '#b85410' },
+    curry: { name: 'แกง', tool: 'หม้อแกง', verb: 'เคี่ยว', time: 11, color: '#b02a22', base: '#fbf3e0' },
+    fry: { name: 'ทอด', tool: 'หม้อทอด', verb: 'เขย่า', time: 8, color: '#8f6500', base: '#eaa722' },
+    grill: { name: 'ย่าง', tool: 'เตาย่าง', verb: 'พลิก', time: 9, color: '#5a4038' },
+    dessert: { name: 'ของหวาน', tool: 'ชามขนม', verb: 'ตีครีม', time: 8, color: '#bf3f7c', base: '#fff3ea' },
+  };
+
+  // m = วิธีทำ, sauce = สีน้ำซุป/น้ำแกงตอนเสร็จ (ห้ามให้สูตรหนึ่งเป็นส่วนย่อยของอีกสูตรในวิธีเดียวกัน)
   CP.RECIPES = [
-    { id: 'salad', name: 'สลัดสวนหลังบ้าน', need: ['lettuce', 'tomato'], pts: 40 },
-    { id: 'shrimprice', name: 'ข้าวหน้ากุ้ง', need: ['rice', 'shrimp'], pts: 50 },
-    { id: 'steakrice', name: 'ข้าวหน้าเนื้อ', need: ['rice', 'meat'], pts: 60 },
-    { id: 'burger', name: 'เบอร์เกอร์อุ้งเท้า', need: ['bun', 'meat', 'lettuce'], pts: 80 },
-    { id: 'yum', name: 'ยำกุ้งแซ่บ', need: ['shrimp', 'tomato', 'lettuce'], pts: 80 },
+    { id: 'tomyum', m: 'boil', name: 'ต้มยำกุ้ง', need: ['shrimp', 'tomato'], pts: 60, sauce: '#e86a2c' },
+    { id: 'clearsoup', m: 'boil', name: 'ต้มจืดหมูสับ', need: ['meat', 'lettuce'], pts: 70, sauce: '#ecdfa6' },
+    { id: 'friedrice', m: 'stir', name: 'ข้าวผัดกุ้ง', need: ['rice', 'shrimp'], pts: 50 },
+    { id: 'kale', m: 'stir', name: 'ผัดผักหมูกรอบ', need: ['lettuce', 'meat'], pts: 70 },
+    { id: 'redcurry', m: 'curry', name: 'แกงแดงกุ้ง', need: ['coconut', 'shrimp', 'tomato'], pts: 90, sauce: '#dd5a2b' },
+    { id: 'greencurry', m: 'curry', name: 'แกงเขียวหวานหมู', need: ['coconut', 'meat', 'lettuce'], pts: 110, sauce: '#93b44e' },
+    { id: 'porkfry', m: 'fry', name: 'หมูทอดกระเทียม', need: ['meat'], pts: 40 },
+    { id: 'tempura', m: 'fry', name: 'กุ้งชุบแป้งทอด', need: ['shrimp', 'lettuce'], pts: 60 },
+    { id: 'mooping', m: 'grill', name: 'หมูปิ้งนมสด', need: ['meat'], pts: 40 },
+    { id: 'bbqshrimp', m: 'grill', name: 'กุ้งย่างเสียบไม้', need: ['shrimp', 'tomato'], pts: 60 },
+    { id: 'mangorice', m: 'dessert', name: 'ข้าวเหนียวมะม่วง', need: ['rice', 'mango'], pts: 60, sauce: '#fffaf0' },
+    { id: 'pudding', m: 'dessert', name: 'พุดดิ้งมะม่วงกะทิ', need: ['coconut', 'mango'], pts: 70, sauce: '#ffcf57' },
   ];
 
   // speed = วิ่ง, power = แรงพุ่งชน, chef = ความเร็วสับ
@@ -36,40 +55,41 @@ globalThis.CP = globalThis.CP || {};
     { id: 'elephant', name: 'ตุ้ยนุ้ย', kind: 'ช้าง', speed: 0.88, power: 1.35, chef: 0.95 },
   ];
 
-  // # เคาน์เตอร์  C เขียง  S เตา  P จาน  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
-  // l ผักกาด  t มะเขือเทศ  m เนื้อ  s กุ้ง  r ข้าว  b ขนมปัง
-  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', b: 'bun' };
+  // # เคาน์เตอร์  C เขียง  P จาน  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
+  // 1 ต้ม  2 ผัด  3 แกง  4 ทอด  5 ย่าง  6 ของหวาน
+  // l ผัก  t มะเขือเทศ  m หมู  s กุ้ง  r ข้าว  c มะพร้าว  g มะม่วง
+  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango' };
   CP.MAPS = [
     {
       id: 'island', name: 'เกาะมะพร้าว', note: 'วัตถุดิบทั้งหมดกองอยู่กลางเกาะ แย่งกันเอาเอง', grip: 13,
       grid: [
-        '##CC#P.....P#CC##',
-        '#...............#',
-        'S.......l.......S',
-        'S.......t.......S',
-        '#.......b.......#',
+        '##CC#P..g..P#CC##',
+        '1...............1',
+        '2.......l.......2',
+        '3.......t.......3',
+        '#.......r.......#',
         'D...............D',
         '#.......m.......#',
-        'S.......s.......S',
-        'T.......r.......T',
-        '.................',
-        '~..##.......##..~',
+        '4.......s.......4',
+        '5.......c.......5',
+        '6...............6',
+        '~T.##.......##.T~',
       ],
     },
     {
-      id: 'market', name: 'ตลาดน้ำ', note: 'เนื้อกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13,
+      id: 'market', name: 'ตลาดน้ำ', note: 'หมูกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13,
       grid: [
         '#CC#P..~~~..P#CC#',
-        '#......~~~......#',
-        'S...............S',
-        'S...............S',
+        '1......~~~......1',
+        '2...............2',
+        '3...............3',
         '#..l...~m~...l..#',
         'D..t...~~~...t..D',
-        '#..b...~s~...b..#',
-        'S...............S',
-        'S...............S',
-        'T..r...~~~...r..T',
-        '~..#...~~~...#..~',
+        '#..r...~s~...r..#',
+        '4...............4',
+        '5...............5',
+        '6..c...~~~...c..6',
+        '~T.#g..~~~..g#.T~',
       ],
     },
     {
@@ -77,15 +97,15 @@ globalThis.CP = globalThis.CP || {};
       grid: [
         '~~#CC#P...P#CC#~~',
         '~...............~',
-        'S..l....m....l..S',
-        'S..t.........t..S',
-        '#.....~~.~~.....#',
+        '1..l....m....l..1',
+        '2..t.........t..2',
+        '3.....~~.~~.....3',
         'D.....~~s~~.....D',
-        '#.....~~.~~.....#',
-        'S..b.........b..S',
-        'T..r....m....r..T',
+        '4.....~~.~~.....4',
+        '5..r.........r..5',
+        '6..c....g....c..6',
         '~...............~',
-        '~~##..~~~~~..##~~',
+        '~~T#..~~~~~..#T~~',
       ],
     },
   ];
