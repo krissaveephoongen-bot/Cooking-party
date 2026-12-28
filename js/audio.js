@@ -1,0 +1,41 @@
+// เสียงทั้งหมดสังเคราะห์สด ไม่ต้องโหลดไฟล์
+globalThis.CP = globalThis.CP || {};
+{
+  let ac, master, music, timer, step = 0, next = 0, fast = false, muted = false, playing = false, noiseBuf;
+  const A = CP.audio = {
+    start() {
+      if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+      const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
+      ac = new K(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(ac.destination); music = ac.createGain(); music.gain.value = 0.32; music.connect(master);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      timer = setInterval(tick, 40);
+    },
+    mute(v) { muted = v; if (master) master.gain.value = v ? 0 : 0.55; },
+    music(on) { playing = on; fast = false; step = 0; next = ac ? ac.currentTime + 0.05 : 0; },
+    rush() { fast = true; },
+    play(n) { if (ac && FX[n]) FX[n](ac.currentTime); },
+  };
+  function tone(t, f, d, type = 'sine', v = 0.3, f2, out = master) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); }
+  function noise(t, d, f, v = 0.3, q = 1, type = 'bandpass', out = master) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b).connect(g).connect(out); s.start(t, Math.random() * 0.5); s.stop(t + d); }
+  const FX = {
+    pick: t => tone(t, 420, 0.09, 'triangle', 0.25, 700), place: t => tone(t, 300, 0.09, 'triangle', 0.28, 180), plate: t => { tone(t, 1300, 0.18, 'sine', 0.2); tone(t + 0.04, 1950, 0.2, 'sine', 0.14); },
+    chop: t => { noise(t, 0.05, 1800, 0.45); tone(t, 210, 0.05, 'square', 0.1, 120); }, chopped: t => { tone(t, 660, 0.1, 'triangle', 0.25); tone(t + 0.08, 990, 0.14, 'triangle', 0.25); },
+    sizzle: t => noise(t, 0.7, 5200, 0.22, 0.6), cooked: t => { tone(t, 1568, 0.5, 'sine', 0.25); tone(t + 0.12, 2093, 0.6, 'sine', 0.2); }, burnt: t => { noise(t, 0.6, 700, 0.4); tone(t, 240, 0.5, 'sawtooth', 0.12, 90); },
+    served: t => [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.07, f, 0.28, 'triangle', 0.3)), order: t => { tone(t, 880, 0.1, 'sine', 0.14); tone(t + 0.1, 1175, 0.16, 'sine', 0.14); }, expire: t => tone(t, 330, 0.4, 'triangle', 0.22, 160),
+    dash: t => noise(t, 0.2, 900, 0.3, 0.8), throw: t => tone(t, 300, 0.18, 'sine', 0.25, 760), catch: t => tone(t, 700, 0.1, 'triangle', 0.25, 950), lift: t => tone(t, 220, 0.25, 'square', 0.1, 480),
+    bonk: t => { tone(t, 190, 0.16, 'square', 0.26, 70); noise(t, 0.08, 1100, 0.4); }, ko: t => { tone(t, 150, 0.3, 'square', 0.3, 45); noise(t, 0.16, 800, 0.5); [1200, 1500, 1100].forEach((f, i) => tone(t + 0.12 + i * 0.09, f, 0.1, 'sine', 0.13)); },
+    splash: t => { noise(t, 0.5, 1300, 0.5, 0.5); noise(t + 0.08, 0.5, 500, 0.4, 0.5); }, respawn: t => tone(t, 300, 0.3, 'sine', 0.2, 900), trash: t => noise(t, 0.15, 400, 0.4), deny: t => tone(t, 170, 0.12, 'square', 0.09, 130), poof: t => noise(t, 0.2, 600, 0.2),
+    beep: t => tone(t, 660, 0.18, 'square', 0.14), go: t => { tone(t, 1320, 0.5, 'square', 0.14); tone(t, 990, 0.5, 'square', 0.1); }, rush: t => [0, 0.16, 0.32].forEach(d => tone(t + d, 1100, 0.12, 'square', 0.16)), over: t => [784, 659, 523, 1047].forEach((f, i) => tone(t + i * 0.16, f, 0.4, 'triangle', 0.3)), ui: t => tone(t, 620, 0.07, 'triangle', 0.2, 840),
+  };
+  // ลูปเพนทาโทนิกจังหวะเด้ง ๆ
+  const N = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784], LEAD = [4, -1, 5, 4, 3, -1, 2, 3, 4, -1, 6, 5, 4, 3, 2, -1, 3, -1, 4, 3, 2, -1, 0, 2, 3, 4, 5, 7, 6, -1, 5, -1], BASS = [130.8, 110, 146.8, 98];
+  function tick() {
+    if (!playing || !ac || ac.state !== 'running') return; const d = 60 / (fast ? 158 : 124) / 2; if (next < ac.currentTime - 0.2) next = ac.currentTime + 0.02;
+    while (next < ac.currentTime + 0.12) {
+      const i = step % 32, bar = (step >> 3) % 4, s = i % 8, n = LEAD[i]; if (n >= 0) { tone(next, N[n], 0.26, 'triangle', 0.5, 0, music); tone(next, N[n] * 4, 0.05, 'sine', 0.12, 0, music); }
+      if (s % 4 === 0) tone(next, BASS[bar], 0.24, 'square', 0.17, 0, music); if (s % 4 === 2) tone(next, BASS[bar] * 1.5, 0.12, 'square', 0.11, 0, music);
+      if (s % 4 === 0) tone(next, 130, 0.12, 'sine', 0.7, 45, music); if (s % 4 === 2) noise(next, 0.09, 2100, 0.3, 0.7, 'bandpass', music); if (fast || s % 2) noise(next, 0.03, 8000, 0.15, 1, 'highpass', music);
+      step++; next += d;
+    }
+  }
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ก๊วนปุยป่วนครัว</title>
+<meta name="claude:search" content="เกม 3D ทำอาหารแข่งกันแบบปาร์ตี้ ตัวละครเป็นสัตว์ขนปุยสวมหมวกเชฟ แบ่งสองทีมแย่งวัตถุดิบ สับ ย่าง จัดจาน เสิร์ฟ และพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียวกับบอทหรือหลายคนในเครื่องเดียว. A chaotic Thai 3D cooking battle party game with fluffy animal chefs, local multiplayer and bots.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="ฉากเกม"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+<p id="load">ก๊วนปุยกำลังใส่ผ้ากันเปื้อน…</p>
+
+<main id="lobby" hidden>
+  <header><h1 id="title">ก๊วนปุยป่วนครัว</h1></header>
+  <div id="cards"></div>
+  <section class="panel">
+    <div class="opt"><span>สนาม</span><div class="seg" id="maps"></div></div>
+    <div class="opt"><span>บอท</span><div class="seg" id="levels"></div></div>
+    <div class="opt"><span>เวลา</span><div class="seg" id="times"></div></div>
+    <p id="mapnote"></p>
+    <div class="side"><button id="helpbtn">วิธีเล่น</button><button id="mute">ปิดเสียง</button></div>
+    <button id="go" class="cta">เริ่มแข่ง!</button>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div class="score s0"><span>ทีมพริก</span><b id="s0">0</b></div>
+  <div class="mid"><div id="time" role="timer">3:00</div><div id="orders"></div></div>
+  <div class="score s1"><span>ทีมอัญชัน</span><b id="s1">0</b></div>
+  <button id="pausebtn" aria-label="หยุดพัก"><i></i><i></i></button>
+  <div id="big" aria-live="assertive"></div>
+  <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tact">พุ่งชน</button><button id="tgrab">หยิบ</button></div>
+</div>
+
+<div id="pause" class="modal" hidden><div class="sheet small"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="restart">เริ่มใหม่</button><button id="mute2">ปิดเสียง</button><button id="quit">กลับหน้าแรก</button></div></div>
+
+<div id="result" hidden><h2 id="rtitle"></h2><div id="rscore"></div><div id="stand"></div><div class="foot"><ul id="awards"></ul><div class="acts"><button id="again" class="cta">แข่งอีกตา</button><button id="home">เปลี่ยนตัว / สนาม</button></div></div></div>
+
+<div id="help" class="modal" hidden><div class="sheet">
+  <h2>วิธีเล่น</h2>
+  <p>ออร์เดอร์ด้านบนใช้ร่วมกันสองทีม ทีมไหนเสิร์ฟก่อนได้คะแนน ครบเวลาใครมากกว่าชนะ</p>
+  <ol><li>หยิบวัตถุดิบจากลัง</li><li>สับบนเขียง แล้วขึ้นเตา ตามที่ตั๋วบอก ระวังไหม้</li><li>ใส่จานให้ครบ แล้ววางที่ช่องเสิร์ฟสีทีมตัวเอง</li></ol>
+  <table><thead><tr><th></th><th>เดิน</th><th>หยิบ / วาง</th><th>สับ / ขว้าง / พุ่งชน</th></tr></thead><tbody>
+  <tr><th>ผู้เล่น 1</th><td>W A S D</td><td>J หรือ F</td><td>K หรือ G</td></tr><tr><th>ผู้เล่น 2</th><td>ลูกศร</td><td>, หรือ Num 1</td><td>. หรือ Num 2</td></tr><tr><th>จอยเกม</th><td>อนาล็อก</td><td>A</td><td>X</td></tr></tbody></table>
+  <p>มือว่างแล้วพุ่งชนคู่แข่ง เขาจะทำของหล่น ชนซ้ำอีกทีจะสลบ ทีนี้อุ้มขึ้นมาแล้วเหวี่ยงลงน้ำได้เลย ขว้างของให้เพื่อนรับกลางอากาศก็ได้ กดชื่อใต้ตัวละครเพื่อเปลี่ยนว่าใครเป็นคนเล่น</p>
+  <h3>เมนู</h3><ul id="recipes"></ul>
+  <button id="helpx" class="cta">เข้าใจแล้ว</button>
+</div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/models.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

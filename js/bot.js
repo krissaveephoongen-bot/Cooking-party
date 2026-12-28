@@ -1,0 +1,160 @@
+// สมองบอท: เลือกออร์เดอร์ เดินหาเส้นทาง ทำอาหาร และแวะไปชนคนอื่นบ้าง
+globalThis.CP = globalThis.CP || {};
+{
+  const { W, H, INGS } = CP;
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  // Dijkstra บนตารางเล็ก ๆ เลี่ยงริมน้ำและผู้เล่นคนอื่น
+  function field(w, p) {
+    const dist = new Float32Array(W * H).fill(1e9), prev = new Int16Array(W * H).fill(-1), done = new Uint8Array(W * H);
+    const [sx, sz] = w.tile(p.x, p.z) === '.' ? [Math.round(p.x), Math.round(p.z)] : w.freeNear(Math.round(p.x), Math.round(p.z));
+    dist[sz * W + sx] = 0;
+    const extra = {};
+    for (const q of w.players) if (q !== p && !q.gone) extra[Math.round(q.z) * W + Math.round(q.x)] = 3;
+    for (;;) {
+      let c = -1, b = 1e9;
+      for (let i = 0; i < W * H; i++) if (!done[i] && dist[i] < b) { b = dist[i]; c = i; }
+      if (c < 0) break; done[c] = 1;
+      const x = c % W, z = (c / W) | 0;
+      for (const [a, d] of DIRS) {
+        if (w.tile(x + a, z + d) !== '.') continue;
+        const n = (z + d) * W + x + a;
+        const edge = DIRS.some(([e, f]) => w.tile(x + a + e, z + d + f) === '~') ? 0.4 : 0;
+        const nd = b + 1 + edge + (extra[n] || 0);
+        if (nd < dist[n]) { dist[n] = nd; prev[n] = c; }
+      }
+    }
+    return { dist, prev };
+  }
+  const access = (w, s) => DIRS.map(([a, b]) => [s.x + a, s.z + b]).filter(([x, z]) => w.tile(x, z) === '.');
+  function reach(w, f, s) { // ช่องยืนที่ใกล้ที่สุดของสถานี
+    let best = null, d = 1e8;
+    for (const [x, z] of access(w, s)) { const v = f.dist[z * W + x]; if (v < d) { d = v; best = [x, z]; } }
+    return best && { spot: best, d };
+  }
+
+  function decide(w, p, f) {
+    const b = p.bot, h = p.hold;
+    const near = test => {
+      let best = null, bd = 1e8;
+      for (const s of w.st) { if (!test(s) || busy.has(s)) continue; const r = reach(w, f, s); if (r && r.d < bd) { bd = r.d; best = { s, spot: r.spot, d: r.d }; } }
+      return best;
+    };
+    const mine = s => s.side === p.team;
+    // ที่ที่เพื่อนบอทจองไว้ ไม่ไปแย่ง
+    const busy = new Set(w.players.filter(q => q !== p && q.team === p.team && q.bot && q.bot.goal && ['board', 'stove', 'counter'].includes(q.bot.goal.s.type)).map(q => q.bot.goal.s));
+    const go = (test, verb = 'grab') => { const n = near(test); return n && { ...n, verb }; };
+    const trash = () => go(s => s.type === 'trash' && mine(s));
+
+    if (p.carry) { // แบกคนอยู่ พาไปโยนน้ำ
+      let best = null, bd = 1e8;
+      for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) for (const [a, c] of DIRS)
+        if (w.tile(x, z) === '.' && w.tile(x + a, z + c) === '~' && f.dist[z * W + x] < bd) { bd = f.dist[z * W + x]; best = { spot: [x, z], s: { x: x + a, z: z + c }, verb: 'toss' }; }
+      return best;
+    }
+    // จานของฉันอยู่ที่ไหน
+    let pst = null;
+    if (h && h.kind === 'plate') b.plate = h;
+    else if (b.plate) { pst = w.st.find(s => s.item === b.plate); if (!pst) b.plate = null; }
+    const on = b.plate ? b.plate.on : [];
+    const fits = o => on.every(i => o.r.need.includes(i));
+    if (!b.order || !w.orders.includes(b.order) || !fits(b.order)) {
+      const taken = w.players.filter(q => q !== p && q.team === p.team && q.bot).map(q => q.bot.order);
+      const opts = w.orders.filter(o => fits(o) && (o.t > 18 || CP.complete(on, o.r)));
+      const val = o => (CP.complete(on, o.r) ? 500 : 0) + o.r.pts * (o.gold ? 1.6 : 1) - o.r.need.length * 12 + on.length * 10 - (taken.includes(o) ? 90 : 0) + w.rnd() * 25;
+      b.order = opts.sort((a, c) => val(c) - val(a))[0] || null;
+    }
+    const need = b.order ? b.order.r.need : [], miss = need.filter(i => !on.includes(i));
+
+    if (h && h.kind === 'plate') {
+      if (!b.order) return on.length ? trash() : go(s => s.type === 'counter' && mine(s) && !s.item);
+      if (!miss.length) return go(s => s.type === 'deliver' && mine(s));
+      const spare = go(s => (s.type === 'stove' || s.type === 'board') && mine(s) && s.item && s.item.owner === p.i && CP.ready(s.item) && miss.includes(s.item.ing) && CP.canPlate(on, s.item.ing));
+      return spare || go(s => s.type === 'counter' && mine(s) && !s.item) || trash();
+    }
+    if (h) {
+      if (h.burnt || !miss.includes(h.ing)) return trash();
+      if (CP.canChop(h)) return go(s => s.type === 'board' && mine(s) && !s.item) || go(s => s.type === 'board' && mine(s), 'wait');
+      if (CP.canCook(h)) return go(s => s.type === 'stove' && mine(s) && !s.item) || go(s => s.type === 'stove' && mine(s), 'wait');
+      return pst ? go(s => s === pst) : go(s => s.type === 'plates' && mine(s));
+    }
+    // มือว่าง: เก็บของไหม้/ของค้างก่อน
+    const junk = go(s => mine(s) && s.item && s.item.kind === 'ing' && (s.type === 'stove' || s.type === 'board') &&
+      (s.item.burnt || (s.idle > 16 && (s.item.owner === p.i ? !miss.includes(s.item.ing) : true))));
+    if (junk) return junk;
+    if (!b.order) return null;
+    if (!b.plate) return go(s => s.type === 'plates' && mine(s));
+    if (!miss.length) return go(s => s === pst);
+    let best = null, bs = 1e8;
+    const consider = (g, cost) => { if (g && cost + g.d * 0.12 < bs) { bs = cost + g.d * 0.12; best = g; } };
+    for (const i of miss) {
+      const s = w.st.find(s => s.item && s.item.kind === 'ing' && s.item.ing === i && s.item.owner === p.i && mine(s) && !s.item.burnt);
+      if (!s) { consider(go(t => t.type === 'crate' && t.ing === i && (t.side === -1 || mine(t))), 3); continue; }
+      if (s.type === 'board' && CP.canChop(s.item)) consider(go(t => t === s, 'chop'), 1);
+      else if (s.type === 'stove' && !s.item.cooked) consider(go(t => t === s, 'wait'), 20 - s.item.cookP * 10);
+      else consider(go(t => t === s), CP.ready(s.item) && s.type === 'stove' ? 0 : 1);
+    }
+    return best;
+  }
+
+  CP.botInput = function (w, p, dt) {
+    const b = p.bot, inp = { x: 0, z: 0, grab: false, act: false, held: false }, L = w.level;
+    b.cd = (b.cd || 0) - dt; b.fcd = (b.fcd === undefined ? 5 : b.fcd) - dt; b.rt = (b.rt || 0) - dt;
+    if (p.gone || p.stun > 0 || p.heldBy) { b.goal = null; b.fight = null; return inp; }
+    const move = (x, z) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, m = Math.min(1, d * 3); inp.x = dx / d * m; inp.z = dz / d * m; return d; };
+
+    const follow = c => {
+      let from = b.f.prev[c], guard = 200;
+      while (from >= 0 && b.f.prev[from] >= 0 && guard--) { c = from; from = b.f.prev[c]; }
+      move(c % W, (c / W) | 0); const m = Math.hypot(inp.x, inp.z) || 1; inp.x /= m; inp.z /= m;
+    };
+    const unstick = () => { // วัดจากระยะที่ขยับได้จริง ถ้าติดให้เบี่ยงออกข้าง
+      b.sx = b.sx ?? p.x; b.sz = b.sz ?? p.z; b.st = (b.st || 0) + dt;
+      if (b.st > 0.8) { if (Math.hypot(p.x - b.sx, p.z - b.sz) < 0.5 && !(b.side > 0)) { b.side = 0.35 + w.rnd() * 0.5; b.sd = w.rnd() * 6.28; } b.st = 0; b.sx = p.x; b.sz = p.z; }
+      if (b.side > 0) { b.side -= dt; inp.x = Math.cos(b.sd); inp.z = Math.sin(b.sd); inp.act = false; }
+      return inp;
+    };
+    // จังหวะหาเรื่อง
+    if (!p.hold && !p.carry) {
+      const ko = w.koNear(p);
+      if (ko && b.cd <= 0) { b.cd = 0.5; if (w.rnd() < L.fight + 0.3) { inp.grab = true; b.goal = null; return inp; } }
+      if (b.fcd <= 0) { // ออกล่าคู่แข่งที่ใกล้ที่สุดเป็นพัก ๆ
+        b.fcd = (9 + w.rnd() * 9) / (0.5 + L.fight);
+        const q = w.players.filter(q => q.team !== p.team && !q.gone && !q.heldBy && q.inv <= 0).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0];
+        if (q && w.rnd() < L.fight + 0.35 && Math.hypot(q.x - p.x, q.z - p.z) < 9) { b.fight = q; b.ft = 5; }
+      }
+      if (b.fight) {
+        const q = b.fight, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1;
+        if ((b.ft -= dt) <= 0 || q.gone || q.heldBy || q.inv > 0) { b.fight = null; b.rt = 0; }
+        else {
+          if (b.rt <= 0) { b.rt = 0.22; b.f = field(w, p); }
+          const c = Math.round(q.z) * W + Math.round(q.x);
+          if (d > 1.8 && b.f && b.f.dist[c] < 1e8) follow(c); else move(q.x, q.z);
+          if (d < 1.8 && !q.ko && (p.fx * dx + p.fz * dz) / d > 0.92 && p.dashCd <= 0) { b.ac = (b.ac || 0) + dt; if (b.ac > L.think * 0.6) { inp.act = true; b.ac = 0; } }
+          return unstick();
+        }
+      }
+    }
+    if (b.rt <= 0) { b.rt = 0.22; b.f = field(w, p); b.goal = decide(w, p, b.f); }
+    const g = b.goal;
+    if (!g) { b.wt = (b.wt || 0) + dt; move(p.home[0] + Math.sin(b.wt), p.home[1] + Math.cos(b.wt * 0.7)); return inp; }
+
+    const [gx, gz] = g.spot, near = Math.hypot(gx - p.x, gz - p.z);
+    if (near > 0.3) {
+      if (near < 0.8) move(gx, gz); else follow(gz * W + gx);
+      b.arr = 0; return unstick();
+    }
+    b.st = 0; b.sx = p.x; b.sz = p.z; b.side = 0;
+    // ถึงแล้ว หันหน้าเข้าสถานีแล้วลงมือ
+    const dx = g.s.x - p.x, dz = g.s.z - p.z, d = Math.hypot(dx, dz) || 1;
+    const facing = (p.fx * dx + p.fz * dz) / d > 0.93;
+    if (!facing) { inp.x = dx / d * 0.3; inp.z = dz / d * 0.3; }
+    b.arr = (b.arr || 0) + dt;
+    if (!facing || b.cd > 0 || b.arr < L.think) return inp;
+    if (g.verb === 'grab') { inp.grab = w.target(p) === g.s; if (!inp.grab) { inp.x = dx / d * 0.4; inp.z = dz / d * 0.4; } else { b.cd = 0.15; b.rt = 0; b.arr = 0; b.goal = null; } }
+    else if (g.verb === 'toss') { inp.act = true; b.cd = 0.4; b.rt = 0; }
+    else if (g.verb === 'chop') { inp.held = true; inp.act = !!(g.s.item && CP.canChop(g.s.item)) && b.chopOn !== g.s.item; b.chopOn = g.s.item; if (!g.s.item || g.s.item.chopped) { b.rt = 0; b.arr = 0; inp.act = inp.held = false; } }
+    else if (g.verb === 'wait' && b.arr > 9 && p.hold) { inp.grab = false; b.arr = 0; p.bot.order = null; }
+    return inp;
+  };
+}
