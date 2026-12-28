@@ -60,14 +60,16 @@ globalThis.CP = globalThis.CP || {};
   const VIVID = 'float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,1.22),0.);'; // ชดเชยสีที่ tone mapping ดึงให้ซีด
   const detail = CP.detail = { value: 1 };
   // cook = [สุกแค่ไหน, ใกล้ไหม้แค่ไหน] ของที่อยู่บนเตามีวัสดุของตัวเอง นอกนั้นใช้ solid ร่วมกัน
-  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }) {
+  // เงาตามซอก (AO) ใช้เฉพาะตัวฉาก: ภาพความทึบรอบจุด คำนวณครั้งเดียวตอนสร้างสนาม
+  const AOBOX = [-2, -2, 20, 14], NOAO = { map: { value: null }, k: { value: 0 } };
+  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }, ao = NOAO) {
   const solid = new T.MeshStandardMaterial({ vertexColors: true });
   // พื้นผิวคำนวณสดใน shader: สี ความเงา และรอยนูนมาจากลายเดียวกัน (ไม่ใช้ไฟล์ภาพ จึงเปิดจาก file:// ได้)
   solid.onBeforeCompile = s => {
-    s.uniforms.uDetail = detail; s.uniforms.uCook = cook; s.uniforms.uTint = tint;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position;');
+    s.uniforms.uDetail = detail; s.uniforms.uCook = cook; s.uniforms.uTint = tint; s.uniforms.uAo = ao.map; s.uniforms.uAoK = ao.k;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP; varying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position; vN=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vMat; varying vec3 vP; uniform float uDetail; uniform vec2 uCook; uniform vec3 uTint;
+      varying vec4 vMat; varying vec3 vP; uniform float uDetail; uniform vec2 uCook; uniform vec3 uTint; uniform sampler2D uAo; uniform float uAoK; varying vec3 vN;
       float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
       // x = ความสว่าง, y = ความสูง (หน่วยโลก), z = บวกเพิ่ม roughness
@@ -86,7 +88,7 @@ globalThis.CP = globalThis.CP || {};
         if(k==7){float a=vn(u*1.7),b=vn(u*5.+9.),c=1.-smoothstep(0.,.035,abs(vn(u*1.3+4.)-.5)); return vec3(.93+.1*a+.12*c,b*.006-c*.006,smoothstep(.5,.85,a*.6+b*.4)*.5+c*.25);}
         float a=vn(u*3.),b=vn(u*22.); return vec3(.93+.07*a+.06*b,a*.03+b*.005,0.);
       }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); float ch=0.; diffuseColor.rgb*=sf.x;\n        if(uCook.x+uCook.y>0.){ // สุกจากด้านล่างขึ้นบน แล้วเกรียมเป็นปื้นลามจนทั่ว\n          float n=vn(vP.xz*11.+vP.y*5.)*.65+vn(vP.xz*34.+vP.y*9.)*.35;\n          diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(.8+.4*n),smoothstep(0.,.55,uCook.x*1.5-vP.y*2.2-n*.35)*.85);\n          ch=smoothstep(0.,.22,uCook.y*1.1-n*.95+.24*smoothstep(0.,.25,uCook.y))*step(.001,uCook.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),ch*.93); } if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); float ch=0.; diffuseColor.rgb*=sf.x;\n        if(uCook.x+uCook.y>0.){ // สุกจากด้านล่างขึ้นบน แล้วเกรียมเป็นปื้นลามจนทั่ว\n          float n=vn(vP.xz*11.+vP.y*5.)*.65+vn(vP.xz*34.+vP.y*9.)*.35;\n          diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(.8+.4*n),smoothstep(0.,.55,uCook.x*1.5-vP.y*2.2-n*.35)*.85);\n          ch=smoothstep(0.,.22,uCook.y*1.1-n*.95+.24*smoothstep(0.,.25,uCook.y))*step(.001,uCook.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),ch*.93); }\n        if(uAoK>0.){\n          vec2 au=(vP.xz-vec2(-2.,-2.))/vec2(20.,14.); float up=vN.y*vN.y;\n          if(all(greaterThan(au,vec2(0.)))&&all(lessThan(au,vec2(1.)))){\n            float o=texture2D(uAo,au).r, low=1.-smoothstep(.02,.3,abs(vP.y));\n            float side=(1.-up)*step(0.,vP.y)*(.85*exp(-max(vP.y,0.)*4.)+.5*smoothstep(.46,.6,vP.y)*(1.-smoothstep(.6,.64,vP.y))); // โคนตู้และใต้ขอบเคาน์เตอร์\n            float fl=up*low*smoothstep(.0,.5,o)*.9;\n            diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.27,.3),clamp((fl+side*smoothstep(.05,.3,o))*uAoK,0.,1.)); } } if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+sf.z+ch*.6,.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -345,6 +347,22 @@ globalThis.CP = globalThis.CP || {};
   }
 
   /* ---------- ฉาก ---------- */
+  function bakeAO(st) { // แต่ละจุดบนพื้น: มีของตั้งทึบรอบตัวกี่ส่วน (มุมห้องจึงเข้มกว่ากำแพงตรง)
+    const [X, Z, W, H] = AOBOX, w = W * 8, h = H * 8, d = new Uint8Array(w * h * 4), full = new Set(st.map(s => s.x + ',' + s.z)), ring = [];
+    for (let r = 1; r <= 5; r++) for (let a = 0; a < 16; a++) ring.push([Math.cos((a + r * 0.5) * 0.3927) * r * 0.25, Math.sin((a + r * 0.5) * 0.3927) * r * 0.25, 1.15 - r * 0.17]);
+    const sum = ring.reduce((n, q) => n + q[2], 0);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const x = X + (i + 0.5) / 8, z = Z + (j + 0.5) / 8; let o = 0; for (const [a, b, k] of ring) if (full.has(Math.round(x + a) + ',' + Math.round(z + b))) o += k;
+      d[(j * w + i) * 4] = o / sum * 255; d[(j * w + i) * 4 + 3] = 255;
+    }
+    const t = new T.DataTexture(d, w, h); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
+  }
+  // เงาสัมผัสใต้ตัวละครและของที่ตกพื้น: วงมืดขอบนุ่ม วาดรวมครั้งเดียว
+  CP.makeBlobs = function (max) {
+    const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot(i % n - 15.5, (i / n | 0) - 15.5) / 15.5, a = Math.max(0, 1 - r); d.set([38, 22, 26, a * a * (3 - 2 * a) * 190], i * 4); }
+    const t = new T.DataTexture(d, n, n); t.magFilter = t.minFilter = T.LinearFilter; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true;
+    const m = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }), max); m.frustumCulled = false; m.count = 0; m.renderOrder = -1; return m;
+  };
   CP.makeMap = function (map) {
     const th = THEME[map.id], b = new Builder(), g = new T.Group(), w = new CP.World({ map: CP.MAPS.indexOf(map), players: [] });
     map.grid.forEach((row, z) => [...row].forEach((c, x) => {
@@ -355,8 +373,9 @@ globalThis.CP = globalThis.CP || {};
     }));
     w.st.forEach(s => stationB(b, s, th));
     b.as('plain'); decor(b, map.id);
-    g.add(mesh(b));
-    g.add(water(map, th));
+    const body = mesh(b), ao = bakeAO(w.st); body.material = makeSolid(undefined, undefined, { map: { value: ao }, k: { value: 1 } }); g.add(body);
+    const sea = water(map, th); g.add(sea);
+    g.userData.free = () => { ao.dispose(); body.material.dispose(); sea.material.uniforms.m.value.dispose(); sea.material.dispose(); };
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.id === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);

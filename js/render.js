@@ -20,7 +20,7 @@ globalThis.CP = globalThis.CP || {};
       this.items = new Map(); this.actors = []; this.floats = []; this.shake = 0; this.t = 0;
       this.parts = []; this.pm = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ roughness: 0.8 }), 260);
       this.pm.frustumCulled = false; this.pm.setColorAt(0, C.set('#fff')); this.scene.add(this.pm);
-      this.steam = []; this.sm = CP.makeSteam(160); this.scene.add(this.sm);
+      this.steam = []; this.sm = CP.makeSteam(160); this.scene.add(this.sm); this.bm = CP.makeBlobs(40); this.scene.add(this.bm); this.bn = 0;
       this.marks = [0, 1, 2, 3].map(() => { const m = new T.Mesh(markGeo(), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.95, toneMapped: false })); m.visible = false; this.scene.add(m); return m; });
       this.eye = new T.Vector3(8, 20, 20); this.look = new T.Vector3(8, 0, 5);
       this.resize(); addEventListener('resize', () => this.resize());
@@ -45,7 +45,7 @@ globalThis.CP = globalThis.CP || {};
     }
     setMap(i) {
       if (this.mapI === i) return; this.mapI = i;
-      if (this.map) { this.scene.remove(this.map); this.map.traverse(o => o.geometry && o.geometry.dispose()); }
+      if (this.map) { this.scene.remove(this.map); this.map.userData.free(); this.map.traverse(o => o.geometry && o.geometry.dispose()); }
       const m = CP.MAPS[i], th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
       this.water = this.map.children.find(c => c.userData.water);
       this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, 34, 75);
@@ -75,6 +75,10 @@ globalThis.CP = globalThis.CP || {};
         const a = Math.random() * 6.283, v = (o.v || 2) * (0.4 + Math.random() * 0.8);
         this.parts.push({ x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: (o.up || 2) * (0.5 + Math.random()), g: o.g === undefined ? 6 : o.g, s: (o.s || 0.1) * (0.6 + Math.random() * 0.8), t: 0, life: (o.life || 0.6) * (0.7 + Math.random() * 0.6), c: Array.isArray(color) ? color[i % color.length] : color });
       }
+    }
+    blob(x, y, z, size) { // ยิ่งลอยสูงเงายิ่งเล็ก
+      const s = size * Math.max(0, 1 - y * 0.55); if (s <= 0 || y < -0.05 || this.bn >= 40 || (this.world && this.world.water(x, z))) return; // เหนือน้ำไม่มีพื้นให้เงาตก
+      this.bm.setMatrixAt(this.bn++, M.compose(V.set(x, 0.012, z), Q, new T.Vector3(s, 1, s)));
     }
     vapor(x, z, hot) {
       if (this.steam.length >= 160) return; const r = Math.random, a = r() * 6.283;
@@ -135,13 +139,14 @@ globalThis.CP = globalThis.CP || {};
         if (p.chopping) { x = i ? -1.5 + Math.sin(a.chop) * 0.75 : -1.1; z = -sd * 0.15; } if (down || p.y > 0.3) { x = -2.4 + Math.sin(t * 20 + i * 2) * 0.5; z = sd * 0.6; } if (extra.wave && i) { x = -2.7; z = 0.35 + Math.sin(t * 9) * 0.35; } if (extra.cheer) { x = -2.8 + Math.sin(t * 10 + i) * 0.25; z = sd * 0.35; }
         const k = Math.min(1, dt * 18); m.rotation.x = p.chopping ? x : lerp(m.rotation.x, x, k); m.rotation.z = lerp(m.rotation.z, z, k);
       });
+      if (a.m.visible) this.blob(p.x, p.y + (extra.hop || 0), p.z, 1.25);
       a.blink += dt; const shut = a.blink % 3.4 < 0.12; u.eyes.scale.y = shut ? 0.1 : 1; u.eyes.position.y = shut ? 0.04 : 0;
       const dz = !!(p.ko || (p.heldBy)); u.eyes.visible = !dz; u.ko.visible = dz; u.stars.visible = dz; u.stars.rotation.y = t * 4; u.stars.position.y = p.heldBy ? 1 : 0.95;
       u.ring.visible = !extra.noRing && !(p.gone > 0); u.ring.position.set(p.x, 0.02, p.z);
       if (p.inv > 0 && a.m.visible) a.m.visible = Math.floor(t * 14) % 3 > 0;
     }
     lobby(slots, dt, cheer) {
-      this.t += dt; this.map.userData.stage.visible = true;
+      this.t += dt; this.world = null; this.map.userData.stage.visible = true;
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return;
         a.hop = Math.max(0, (a.hop || 0) - dt); const k = a.hop / 0.45, up = Math.sin(k * Math.PI) * 0.5;
@@ -153,7 +158,7 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- เกม ---------- */
     game(w, dt, keys) {
-      this.t += dt; this.map.userData.stage.visible = false; this.camGame(w, dt);
+      this.t += dt; this.world = w; this.map.userData.stage.visible = false; this.camGame(w, dt);
       const g = this.g; g.clearRect(0, 0, this.w, this.h);
       w.players.forEach((p, i) => this.pose(this.actors[i], p, dt));
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
@@ -163,7 +168,7 @@ globalThis.CP = globalThis.CP || {};
         e.m.position.set(e.x, e.y, e.z); e.m.rotation.y = ry; e.m.scale.setScalar(s * 1.12 * (1 + Math.sin(e.pop * Math.PI) * 0.25)); seen.add(it.id);
       };
       w.players.forEach((p, i) => { if (p.hold) put(p.hold, p.x + p.fx * 0.52, p.y + 0.55 + Math.abs(Math.sin(p.walk * 5.2)) * 0.05, p.z + p.fz * 0.52, this.actors[i].ry); });
-      for (const l of w.loose) put(l.item, l.x, l.y - 0.1, l.z, l.age * (l.hot ? 9 : 0));
+      for (const l of w.loose) { this.blob(l.x, l.y, l.z, 0.62); put(l.item, l.x, l.y - 0.1, l.z, l.age * (l.hot ? 9 : 0)); }
       for (const s of w.st) {
         if (!s.item) continue; const it = s.item, wob = s.type === 'stove' && !it.burnt ? Math.sin(this.t * 30) * 0.008 : 0;
         put(it, s.x, TOPY[s.type] + wob, s.z);
@@ -211,6 +216,7 @@ globalThis.CP = globalThis.CP || {};
         const k = 1 - p.t / p.life; M.compose(V.set(p.x, p.y, p.z), Q, new T.Vector3().setScalar(p.s * Math.sqrt(k))); this.pm.setMatrixAt(n, M); this.pm.setColorAt(n++, C.set(p.c));
       }
       this.parts = live; this.pm.count = n; this.pm.instanceMatrix.needsUpdate = true; this.pm.instanceColor.needsUpdate = true;
+      this.bm.count = this.bn; this.bn = 0; this.bm.instanceMatrix.needsUpdate = true;
       const g = this.sm.geometry.attributes; let k = 0; this.steam = this.steam.filter(p => (p.t += dt) < p.life);
       for (const p of this.steam) {
         const u = p.t / p.life; p.y += p.vy * dt * (1 - u * 0.5); p.x += (Math.sin(this.t * 1.7 + p.w) * 0.16 + 0.1) * dt;
