@@ -18,10 +18,9 @@
   <header><h1 id="title">ก๊วนปุยป่วนครัว</h1><div id="roombar" hidden><span>ห้อง <b id="rcode"></b></span><small id="rcount" role="status"></small><button id="copyroom">คัดลอก</button><button id="leaveroom">ออก</button></div></header>
   <div id="cards"></div>
   <section class="panel">
-    <div class="opt"><span>สนาม</span><div class="seg" id="maps"></div></div>
-    <div class="opt"><span>บอท</span><div class="seg" id="levels"></div></div>
-    <div class="opt"><span>เวลา</span><div class="seg" id="times"></div></div>
-    <p id="mapnote"></p>
+    <div class="seg" id="modes" role="group" aria-label="โหมด"></div>
+    <div class="step" id="maps"></div>
+    <div id="mapinfo"><div id="mapmenu" role="group" aria-label="เมนูของครัวนี้"></div><p id="mapnote"></p></div>
     <div class="side"><button id="onbtn">เล่นออนไลน์</button><button id="bookbtn">เมนูอาหาร</button><button id="helpbtn">วิธีเล่น</button><button id="mute">ปิดเสียง</button></div>
     <button id="go" class="cta">เริ่มแข่ง!</button>
   </section>
@@ -39,7 +38,7 @@
 
 <div id="pause" class="modal" hidden><div class="sheet small"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="restart">เริ่มใหม่</button><button id="mute2">ปิดเสียง</button><button id="quit">กลับหน้าแรก</button></div></div>
 
-<div id="result" hidden><h2 id="rtitle"></h2><div id="rscore"></div><div id="stand"></div><div class="foot"><ul id="awards"></ul><div class="acts"><button id="again" class="cta">แข่งอีกตา</button><button id="home">เปลี่ยนตัว / สนาม</button></div></div></div>
+<div id="result" hidden><h2 id="rtitle"></h2><div id="rscore"></div><div id="stand"></div><div class="foot"><ul id="awards"></ul><div class="acts"><button id="again" class="cta">แข่งอีกตา</button><button id="nextk">ครัวถัดไป</button><button id="home">เปลี่ยนตัว / สนาม</button></div></div></div>
 
 <div id="online" class="modal" hidden><div class="sheet small">
   <h2>เล่นออนไลน์</h2>
@@ -48,6 +47,14 @@
   <form id="joinform"><label for="code">หรือใส่รหัสที่เพื่อนส่งมา</label><div><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="รหัส 5 ตัว"><button id="joinroom">เข้าห้อง</button></div></form>
   <p id="onmsg" role="status"></p>
   <button id="onx">กลับ</button>
+</div></div>
+<div id="setup" class="modal" hidden><div class="sheet st">
+  <div class="srow"><h2>ตั้งด่านและเมนู</h2><div class="step" id="smap"></div></div>
+  <div class="srow"><div class="seg" id="levels" role="group" aria-label="ระดับบอท"></div><div class="seg" id="times" role="group" aria-label="เวลา"></div></div>
+  <div class="srow"><b id="scount" role="status"></b><button id="sclear">ล้าง</button><button id="sroll">สุ่มเมนู</button></div>
+  <div id="sgrid"></div>
+  <p id="smsg" role="status"></p>
+  <div class="srow end"><button id="sx">กลับ</button><button id="sok" class="cta"></button></div>
 </div></div>
 <div id="book" class="modal" hidden><div class="sheet bk">
   <button id="bkprev" class="turn" aria-label="จานก่อนหน้า">‹</button>
@@ -60,7 +67,9 @@
 <div id="rotate" class="modal" hidden><div class="sheet small"><i class="phone" aria-hidden="true"></i><h2>หมุนจอแนวนอน</h2><p>เห็นครัวกว้างกว่าและเล่นลื่นกว่า ถ้าจอไม่หมุน ให้ปิดล็อกการหมุนของเครื่องก่อน</p><button id="upright">เล่นแนวตั้งต่อ</button></div></div>
 <div id="help" class="modal" hidden><div class="sheet">
   <h2>วิธีเล่น</h2>
-  <p>ออร์เดอร์ด้านบนใช้ร่วมกันสองทีม ทีมไหนเสิร์ฟก่อนได้คะแนน ครบเวลาใครมากกว่าชนะ</p>
+  <p><b>เล่นคนเดียว</b> มี 6 ครัว แต่ละครัวมีเมนูของตัวเอง ทำคะแนนใน 3 นาทีเก็บครัวละ 3 เหรียญ</p>
+  <p><b>แบทเทิล</b> สองทีมแย่งออร์เดอร์ชุดเดียวกัน ใครเสิร์ฟก่อนได้คะแนน หัวห้องเลือกฉากกับเมนูก่อนเริ่ม หรือกดสุ่มเมนูก็ได้</p>
+  <p><b>ดาว ★</b> คือความยากของจาน ตั้งแต่ ★ ง่าย ถึง ★★★ ยาก ยิ่งยากยิ่งได้คะแนนเยอะ</p>
   <ol><li>หยิบวัตถุดิบจากลัง</li><li>ชิ้นที่ตั๋วเขียนว่าสับ เอาไปสับบนเขียงก่อน</li><li>ใส่เตาที่ป้ายตรงกับตั๋ว ของครบเมื่อไรเตาทำเอง ยืนกดค้างช่วยทำจะเสร็จเร็วขึ้น</li><li>เสร็จแล้วถือจานเปล่าไปตักก่อนไหม้ แล้ววางที่ช่องเสิร์ฟสีทีมตัวเอง</li></ol>
   <table><thead><tr><th></th><th>เดิน</th><th>หยิบ / วาง</th><th>สับ / ทำอาหาร / ขว้าง / พุ่งชน</th></tr></thead><tbody>
   <tr><th>ผู้เล่น 1</th><td>W A S D</td><td>J หรือ F</td><td>K หรือ G</td></tr><tr><th>ผู้เล่น 2</th><td>ลูกศร</td><td>, หรือ Num 1</td><td>. หรือ Num 2</td></tr><tr><th>จอยเกม</th><td>อนาล็อก</td><td>A</td><td>X</td></tr></tbody></table>

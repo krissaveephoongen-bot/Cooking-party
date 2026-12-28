@@ -595,5 +595,200 @@
    "shrimp"
   ],
   "file": "somtam.svg"
+ },
+ {
+  "id": "omeletrice",
+  "name": "ข้าวไข่เจียว",
+  "need": [
+   "rice",
+   "egg"
+  ],
+  "file": "omeletrice.svg"
+ },
+ {
+  "id": "cheeseburger",
+  "name": "ชีสเบอร์เกอร์",
+  "need": [
+   "bun",
+   "meat",
+   "cheese"
+  ],
+  "file": "cheeseburger.svg"
+ },
+ {
+  "id": "okonomiyaki",
+  "name": "โอโคโนมิยากิ",
+  "need": [
+   "dough",
+   "egg",
+   "lettuce"
+  ],
+  "file": "okonomiyaki.svg"
+ },
+ {
+  "id": "padthai",
+  "name": "ผัดไทยกุ้งสด",
+  "need": [
+   "noodle",
+   "shrimp",
+   "egg"
+  ],
+  "file": "padthai.svg"
+ },
+ {
+  "id": "friedrice",
+  "name": "ข้าวผัดกุ้ง",
+  "need": [
+   "rice",
+   "egg",
+   "shrimp"
+  ],
+  "file": "friedrice.svg"
+ },
+ {
+  "id": "spaghetti",
+  "name": "สปาเก็ตตี้ซอสเนื้อ",
+  "need": [
+   "noodle",
+   "meat",
+   "tomato"
+  ],
+  "file": "spaghetti.svg"
+ },
+ {
+  "id": "tomyum",
+  "name": "ต้มยำทะเล",
+  "need": [
+   "shrimp",
+   "octopus",
+   "tomato"
+  ],
+  "file": "tomyum.svg"
+ },
+ {
+  "id": "ramen",
+  "name": "ราเม็งเนื้อ",
+  "need": [
+   "noodle",
+   "meat",
+   "egg",
+   "nori"
+  ],
+  "file": "ramen.svg"
+ },
+ {
+  "id": "seafoodpizza",
+  "name": "พิซซ่าซีฟู้ด",
+  "need": [
+   "dough",
+   "cheese",
+   "shrimp",
+   "octopus"
+  ],
+  "file": "seafoodpizza.svg"
+ },
+ {
+  "id": "bibimbap",
+  "name": "บิบิมบับ",
+  "need": [
+   "rice",
+   "meat",
+   "egg",
+   "lettuce"
+  ],
+  "file": "bibimbap.svg"
+ },
+ {
+  "id": "baobeef",
+  "name": "ซาลาเปาไส้เนื้อ",
+  "need": [
+   "bao",
+   "meat"
+  ],
+  "file": "baobeef.svg"
+ },
+ {
+  "id": "hakao",
+  "name": "ฮะเก๋ากุ้ง",
+  "need": [
+   "bao",
+   "shrimp"
+  ],
+  "file": "hakao.svg"
+ },
+ {
+  "id": "steamfish",
+  "name": "ปลานึ่งผักสด",
+  "need": [
+   "fish",
+   "tomato",
+   "lettuce"
+  ],
+  "file": "steamfish.svg"
+ },
+ {
+  "id": "fishrice",
+  "name": "ข้าวหน้าปลานึ่ง",
+  "need": [
+   "rice",
+   "fish"
+  ],
+  "file": "fishrice.svg"
+ },
+ {
+  "id": "cheesebread",
+  "name": "ขนมปังอบชีส",
+  "need": [
+   "dough",
+   "cheese"
+  ],
+  "file": "cheesebread.svg"
+ },
+ {
+  "id": "eggtart",
+  "name": "ทาร์ตไข่",
+  "need": [
+   "dough",
+   "egg"
+  ],
+  "file": "eggtart.svg"
+ },
+ {
+  "id": "berrycake",
+  "name": "เค้กสตรอว์เบอร์รี",
+  "need": [
+   "dough",
+   "berry",
+   "milk"
+  ],
+  "file": "berrycake.svg"
+ },
+ {
+  "id": "mangoshake",
+  "name": "มะม่วงปั่นนมสด",
+  "need": [
+   "mango",
+   "milk"
+  ],
+  "file": "mangoshake.svg"
+ },
+ {
+  "id": "berryshake",
+  "name": "สตรอว์เบอร์รีปั่น",
+  "need": [
+   "berry",
+   "milk"
+  ],
+  "file": "berryshake.svg"
+ },
+ {
+  "id": "twinshake",
+  "name": "สมูทตี้สองสี",
+  "need": [
+   "mango",
+   "berry",
+   "milk"
+  ],
+  "file": "twinshake.svg"
  }
 ]

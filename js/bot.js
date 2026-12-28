@@ -52,7 +52,9 @@ globalThis.CP = globalThis.CP || {};
         if (w.tile(x, z) === '.' && w.tile(x + a, z + c) === '~' && f.dist[z * W + x] < bd) { bd = f.dist[z * W + x]; best = { spot: [x, z], s: { x: x + a, z: z + c }, verb: 'toss' }; }
       return best;
     }
-    const pot = o => w.st.find(s => s.type === 'cook' && s.method === o.r.m && mine(s));
+    // เตาแบบเดียวกันมีได้หลายใบ เลือกใบที่จานนี้คืบหน้าสุด แล้วค่อยใบที่ว่าง
+    const rank = (s, r) => { const q = CP.phase(s); return s.dish === r && q !== 'burnt' ? (q === 'done' ? 0 : 1) : q === 'prep' && s.in.every(i => r.need.includes(i)) ? 2 : q === 'empty' ? 3 : q === 'burnt' ? 4 : 5; };
+    const pot = o => w.st.filter(s => s.type === 'cook' && s.method === o.r.m && mine(s)).reduce((a, s) => !a || rank(s, o.r) < rank(a, o.r) ? s : a, null);
     // เตาของออร์เดอร์นี้ว่าง หรือกำลังทำจานเดียวกันอยู่
     const fits = o => { if (h && h.dish) return h.dish === o.r.id; const s = pot(o), ph = CP.phase(s); return ph === 'empty' || ph === 'burnt' || (ph === 'prep' ? s.in.every(i => o.r.need.includes(i)) : s.dish === o.r); };
     if (!b.order || !w.orders.includes(b.order) || !fits(b.order)) {

@@ -20,6 +20,11 @@ globalThis.CP = globalThis.CP || {};
     octopus: { name: 'ปลาหมึก', chop: true },
     nori: { name: 'สาหร่าย' },
     papaya: { name: 'มะละกอ', chop: true },
+    egg: { name: 'ไข่' },
+    noodle: { name: 'เส้น' },
+    fish: { name: 'ปลา' },
+    milk: { name: 'นม' },
+    berry: { name: 'สตรอว์เบอร์รี' },
   };
 
   // วิธีทำอาหาร สถานีละ 1 วิธี: time = วินาทีที่ใช้ถ้าปล่อยให้ทำเอง, verb = ท่าที่กดค้างเพื่อเร่ง, cold = ไม่ใช้ไฟ, keep = เสร็จแล้ววางทิ้งไว้ได้ไม่เสีย
@@ -31,9 +36,12 @@ globalThis.CP = globalThis.CP || {};
     grill: { name: 'ย่าง', tool: 'เตาย่าง', verb: 'พลิก', time: 9, color: '#5a4038' },
     dessert: { name: 'ของหวาน', tool: 'ชามขนม', verb: 'ตีครีม', time: 8, color: '#bf3f7c', base: '#fff3ea', cold: true },
     set: { name: 'จัดจาน', tool: 'โต๊ะจัดจาน', verb: 'จัดเรียง', time: 6, color: '#2a7550', cold: true, keep: true },
+    steam: { name: 'นึ่ง', tool: 'ซึ้งนึ่ง', verb: 'เร่งไอน้ำ', time: 9, color: '#a8712f' },
+    bake: { name: 'อบ', tool: 'เตาอบ', verb: 'เร่งไฟ', time: 10, color: '#b3472a' },
+    blend: { name: 'ปั่น', tool: 'เครื่องปั่น', verb: 'กดปั่น', time: 5, color: '#7a4fc0', cold: true, keep: true },
   };
 
-  // m = วิธีทำ, sauce = สีน้ำซุป/น้ำแกงตอนเสร็จ (ห้ามให้สูตรหนึ่งเป็นส่วนย่อยของอีกสูตรในวิธีเดียวกัน)
+  // m = วิธีทำ, sauce = สีน้ำซุป/น้ำแกง/น้ำปั่นตอนเสร็จ ไม่เกิน 3 อย่างต่อจาน เพิ่มเมนูใหม่ให้ต่อท้าย (ห้ามให้สูตรหนึ่งเป็นส่วนย่อยของอีกสูตรในวิธีเดียวกัน)
   CP.RECIPES = [
     { id: 'tomyum', m: 'boil', name: 'ต้มยำกุ้ง', need: ['shrimp', 'tomato'], pts: 60, sauce: '#e86a2c' },
     { id: 'clearsoup', m: 'boil', name: 'ต้มจืดหมูสับ', need: ['meat', 'lettuce'], pts: 70, sauce: '#ecdfa6' },
@@ -47,11 +55,30 @@ globalThis.CP = globalThis.CP || {};
     { id: 'takoyaki', m: 'fry', name: 'ทาโกะยากิ', need: ['dough', 'octopus'], pts: 60 },
     { id: 'mooping', m: 'grill', name: 'หมูปิ้งนมสด', need: ['meat'], pts: 40 },
     { id: 'bbqshrimp', m: 'grill', name: 'กุ้งย่างเสียบไม้', need: ['shrimp', 'tomato'], pts: 60 },
-    { id: 'pizza', m: 'grill', name: 'พิซซ่ามาร์เกริต้า', need: ['dough', 'cheese', 'tomato'], pts: 80 },
+    { id: 'pizza', m: 'bake', name: 'พิซซ่ามาร์เกริต้า', need: ['dough', 'cheese', 'tomato'], pts: 80 },
     { id: 'mangorice', m: 'dessert', name: 'ข้าวเหนียวมะม่วง', need: ['rice', 'mango'], pts: 60, sauce: '#fffaf0' },
     { id: 'pudding', m: 'dessert', name: 'พุดดิ้งมะม่วงกะทิ', need: ['coconut', 'mango'], pts: 70, sauce: '#ffcf57' },
     { id: 'sushi', m: 'set', name: 'ซูชิหน้ากุ้ง', need: ['rice', 'nori', 'shrimp'], pts: 70 },
     { id: 'somtam', m: 'set', name: 'ส้มตำกุ้งสด', need: ['papaya', 'tomato', 'shrimp'], pts: 90 },
+    { id: 'baopork', m: 'steam', name: 'ซาลาเปาหมูสับ', need: ['dough', 'meat'], pts: 60 },
+    { id: 'hakao', m: 'steam', name: 'ฮะเก๋ากุ้ง', need: ['dough', 'shrimp'], pts: 50 },
+    { id: 'steamegg', m: 'steam', name: 'ไข่ตุ๋นกุ้ง', need: ['egg', 'shrimp'], pts: 50 },
+    { id: 'steamfish', m: 'steam', name: 'ปลานึ่งผักสด', need: ['fish', 'tomato', 'lettuce'], pts: 90 },
+    { id: 'shrimppizza', m: 'bake', name: 'พิซซ่าหน้ากุ้ง', need: ['dough', 'cheese', 'shrimp'], pts: 70 },
+    { id: 'eggtart', m: 'bake', name: 'ทาร์ตไข่', need: ['dough', 'egg'], pts: 50 },
+    { id: 'berrycake', m: 'bake', name: 'เค้กสตรอว์เบอร์รี', need: ['dough', 'berry', 'milk'], pts: 70 },
+    { id: 'mangoshake', m: 'blend', name: 'มะม่วงปั่นนมสด', need: ['mango', 'milk'], pts: 50, sauce: '#ffc23a' },
+    { id: 'berryshake', m: 'blend', name: 'สตรอว์เบอร์รีปั่น', need: ['berry', 'milk'], pts: 40, sauce: '#ff7f97' },
+    { id: 'cocoshake', m: 'blend', name: 'มะพร้าวปั่นนมสด', need: ['coconut', 'milk'], pts: 50, sauce: '#fffaf0' },
+    { id: 'twinshake', m: 'blend', name: 'สมูทตี้สองสี', need: ['mango', 'berry'], pts: 50, sauce: '#ff8a4a' },
+    { id: 'ramen', m: 'boil', name: 'ราเม็งหมูไข่ต้ม', need: ['noodle', 'meat', 'egg'], pts: 80, sauce: '#d9964a' },
+    { id: 'padthai', m: 'stir', name: 'ผัดไทยกุ้งสด', need: ['noodle', 'shrimp', 'egg'], pts: 70 },
+    { id: 'spaghetti', m: 'stir', name: 'สปาเก็ตตี้หมูสับ', need: ['noodle', 'meat', 'tomato'], pts: 90 },
+    { id: 'bibimbap', m: 'stir', name: 'บิบิมบับ', need: ['rice', 'meat', 'egg'], pts: 80 },
+    { id: 'okonomiyaki', m: 'stir', name: 'โอโคโนมิยากิ', need: ['dough', 'egg', 'lettuce'], pts: 80 },
+    { id: 'omeletrice', m: 'fry', name: 'ข้าวไข่เจียว', need: ['rice', 'egg'], pts: 50 },
+    { id: 'grillsquid', m: 'grill', name: 'หมึกย่าง', need: ['octopus'], pts: 40 },
+    { id: 'grillfish', m: 'grill', name: 'ปลาเผาเกลือ', need: ['fish'], pts: 35 },
   ];
 
   // speed = วิ่ง, power = แรงพุ่งชน, chef = ความเร็วสับ
@@ -67,60 +94,152 @@ globalThis.CP = globalThis.CP || {};
   ];
 
   // # เคาน์เตอร์  C เขียง  P จาน  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
-  // 1 ต้ม  2 ผัด  3 แกง  4 ทอด  5 ย่าง  6 ของหวาน  7 จัดจาน
+  // 1 ต้ม  2 ผัด  3 แกง  4 ทอด  5 ย่าง  6 ของหวาน  7 จัดจาน  8 นึ่ง  9 อบ  B ปั่น
   // l ผัก  t มะเขือเทศ  m หมู  s กุ้ง  r ข้าว  c มะพร้าว  g มะม่วง
   // d แป้ง  e ชีส  o ปลาหมึก  n สาหร่าย  p มะละกอ
-  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya' };
+  // x ไข่  w เส้น  f ปลา  k นม  b สตรอว์เบอร์รี
+  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya', x: 'egg', w: 'noodle', f: 'fish', k: 'milk', b: 'berry' };
+  CP.COOKERS = '123456789B'; // ตัวอักษรของเตาในผัง เรียงตาม CP.METHODS
+  // แต่ละฉากเป็นครัวของตัวเอง: menu = จานที่ออกในฉากนี้ ผังต้องมีเฉพาะเตาและลังที่จานพวกนี้ใช้, look = ชุดฉากที่ใช้วาด, goals = คะแนนของเหรียญ 1-3 ในโหมดเล่นคนเดียว
   CP.MAPS = [
     {
-      id: 'island', name: 'เกาะมะพร้าว', note: 'วัตถุดิบกองกลางเกาะและริมหาด แย่งกันเอาเอง', grip: 13,
+      id: 'island', look: 'island', name: 'เกาะมะพร้าว', kitchen: 'ซีฟู้ดริมหาด', note: 'ของสดกองกลางเกาะ แย่งกันเอาเอง', grip: 13, goals: [300, 550, 850],
+      menu: ['bbqshrimp', 'grillsquid', 'grillfish', 'somtam', 'steamfish', 'cocoshake'],
       grid: [
-        '##CC#P..g..P#CC##',
-        '1...............1',
-        '2.......l.......2',
-        '3.......t.......3',
-        '7.......r.......7',
-        'D...............D',
-        '#.......m.......#',
-        '4.......s.......4',
-        '5.......c.......5',
-        '6...............6',
-        '~T.ndep.o.pedn.T~',
-      ],
-    },
-    {
-      id: 'market', name: 'ตลาดน้ำ', note: 'หมูกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13,
-      grid: [
-        '#CC#Pde~~~edP#CC#',
-        '1......~~~......1',
-        '2...............2',
-        '3...............3',
-        '7..l...~m~...l..7',
-        'D..t...~~~...t..D',
-        '#..r...~s~...r..#',
-        '4...............4',
+        '##CC#P..s..P#CC##',
         '5...............5',
-        '6..c...~~~...c..6',
-        '~T.pgno~~~ongp.T~',
+        '5.......o.......5',
+        '7.......f.......7',
+        '#.......t.......#',
+        'D...............D',
+        '#.......p.......#',
+        '8.......l.......8',
+        'B...............B',
+        '#...............#',
+        '~T.#..c.k.c..#.T~',
       ],
     },
     {
-      id: 'ice', name: 'ลานน้ำแข็ง', note: 'พื้นลื่น พุ่งแรงไปมีสิทธิ์ไถลลงทะเล', grip: 3.6,
+      id: 'market', look: 'market', name: 'ตลาดน้ำ', kitchen: 'ตำรับไทย', note: 'หมูกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13, goals: [400, 700, 950],
+      menu: ['tomyum', 'clearsoup', 'redcurry', 'greencurry', 'mangorice', 'pudding'],
       grid: [
-        '~~PCCnpdedpnCCP~~',
-        '7...............7',
-        '1..l....m....l..1',
-        '2..t.........t..2',
-        '3.....~~.~~.....3',
-        'D.....~~s~~.....D',
-        '4.....~~.~~.....4',
-        '5..r.........r..5',
-        '6..c...gog...c..6',
+        '#CC#P..~~~..P#CC#',
+        '1......~~~......1',
+        '1...............1',
+        '3...............3',
+        '#..l...~m~...l..#',
+        'D..t...~~~...t..D',
+        '#..c...~s~...c..#',
+        '3...............3',
+        '6...............6',
+        '#......~~~......#',
+        '~T.r.g.~~~.g.r.T~',
+      ],
+    },
+    {
+      id: 'ice', look: 'ice', name: 'ลานน้ำแข็ง', kitchen: 'คาเฟ่ขนมอบ', note: 'พื้นลื่น พุ่งแรงไปมีสิทธิ์ไถลลงทะเล', grip: 3.6, goals: [350, 600, 850],
+      menu: ['eggtart', 'berrycake', 'pizza', 'shrimppizza', 'berryshake', 'mangoshake', 'twinshake'],
+      grid: [
+        '~~PCC#d...d#CCP~~',
+        '~...............~',
+        '9..x....b....x..9',
+        '9..k.........k..9',
+        '#.....~~.~~.....#',
+        'D.....~~g~~.....D',
+        '#.....~~.~~.....#',
+        'B..e.........e..B',
+        '#..t....s....t..#',
+        '~...............~',
+        '~~T#..~~~~~..#T~~',
+      ],
+    },
+    {
+      id: 'sunset', look: 'island', name: 'อ่าวตะวันตก', kitchen: 'ครัวญี่ปุ่นเกาหลี', note: 'กุ้ง ไข่ หมูอยู่กลางหาด อย่าให้อีกทีมกวาดไปก่อน', grip: 13, goals: [400, 700, 1000],
+      menu: ['sushi', 'ramen', 'tempura', 'takoyaki', 'okonomiyaki', 'bibimbap'],
+      grid: [
+        '~P#CC#.....#CC#P~',
+        '1...............1',
+        '2...r.......r...2',
+        '7...n.......n...7',
+        '#.......s.......#',
+        'D.......x.......D',
+        '#.......m.......#',
+        '4...l.......l...4',
+        '2...w.......w...2',
+        '~...............~',
+        '~T.#..o.d.o..#.T~',
+      ],
+    },
+    {
+      id: 'street', look: 'market', name: 'ตลาดกลางคืน', kitchen: 'สตรีทฟู้ด', note: 'ไข่กับเส้นอยู่บนสะพานแคบ ใครช้าโดนชนตกน้ำ', grip: 13, goals: [400, 750, 1050],
+      menu: ['mooping', 'porkfry', 'omeletrice', 'friedrice', 'kale', 'padthai'],
+      grid: [
+        '~#CC#P.....P#CC#~',
+        '~...............~',
+        '2...m.......m...2',
+        '4...r.......r...4',
+        '#......~x~......#',
+        'D......~.~......D',
+        '#......~w~......#',
+        '5...l.......l...5',
+        '2...s.......s...2',
+        '~...............~',
+        '~~T#..~~~~~..#T~~',
+      ],
+    },
+    {
+      id: 'snow', look: 'ice', name: 'ทะเลสาบหิมะ', kitchen: 'ติ่มซำและจานร้อน', note: 'พื้นลื่น กุ้งกับไข่อยู่บนทางน้ำแข็งกลางทะเลสาบ', grip: 3.6, goals: [300, 550, 850],
+      menu: ['baopork', 'hakao', 'steamegg', 'spaghetti', 'teppan'],
+      grid: [
+        '~~P#CC#...#CC#P~~',
+        '~...............~',
+        '8...d...m...d...8',
+        '#....~~...~~....#',
+        '2....~~.s.~~....2',
+        'D....~~...~~....D',
+        '#....~~.x.~~....#',
+        '8...w.......w...8',
+        '#...t.......t...#',
         '~...............~',
         '~~T#..~~~~~..#T~~',
       ],
     },
   ];
+  // ดาวความยาก 1-3 คิดจากงานจริง: จำนวนของที่ต้องหยิบ ของที่ต้องสับ เวลาบนเตา และเสี่ยงไหม้ไหม เมนูใหม่ได้ดาวเอง
+  CP.STARS = ['', 'ง่าย', 'ปานกลาง', 'ยาก'];
+  CP.effort = r => { const m = CP.METHODS[r.m]; return r.need.length * 2.5 + r.need.filter(i => CP.INGS[i].chop).length * 1.5 + m.time / 4 + (m.keep ? 0 : 1); };
+  for (const r of CP.RECIPES) { const e = CP.effort(r); r.star = e < 9 ? 1 : e < 11.5 ? 2 : 3; }
+  for (const m of CP.MAPS) m.menu = m.menu.map(id => CP.RECIPES.find(r => r.id === id));
+
+  /* ---------- โหมดแบทเทิล: หัวห้องเลือกฉากกับเมนูเอง แล้วจัดเตากับลังให้พอดี ---------- */
+  CP.LIMIT = { min: 3, dishes: 6, cookers: 5, ings: 10 };
+  const uniq = a => [...new Set(a)], METH = Object.keys(CP.METHODS), INGK = Object.keys(CP.INGS);
+  // คืนเหตุผลที่เมนูชุดนี้ใส่ในครัวเดียวไม่ได้ ('' = ได้)
+  CP.menuOver = menu => menu.length > CP.LIMIT.dishes ? `เลือกได้ไม่เกิน ${CP.LIMIT.dishes} จาน` : uniq(menu.map(r => r.m)).length > CP.LIMIT.cookers ? `ใช้เตาได้ไม่เกิน ${CP.LIMIT.cookers} แบบ ลองเลือกจานที่ใช้เตาซ้ำกัน` : uniq(menu.flatMap(r => r.need)).length > CP.LIMIT.ings ? `ใช้วัตถุดิบได้ไม่เกิน ${CP.LIMIT.ings} อย่าง ลองเลือกจานที่ใช้ของซ้ำกัน` : '';
+  // รับรายการลำดับเมนูจากที่ไหนก็ได้ (ที่บันทึกไว้หรือจากเน็ต) คืนชุดที่เล่นได้แน่ ๆ
+  CP.cleanMenu = list => {
+    const out = []; for (const r of (Array.isArray(list) ? list.slice(0, 12) : []).map(i => CP.RECIPES[i])) if (r && !out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
+    return out.length < CP.LIMIT.min ? CP.MAPS[0].menu.slice(0, CP.LIMIT.dishes) : out;
+  };
+  CP.rollMenu = (rnd = Math.random) => {
+    const all = CP.RECIPES.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).map(a => a[1]), out = all.filter(r => r.pts <= 60).slice(0, 2); // จานง่ายอย่างน้อย 2 จานไว้เปิดเกม
+    for (const r of all) if (!out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
+    return out;
+  };
+  CP.buildStage = (base, menu) => {
+    const m = CP.MAPS[base], H = m.grid.length, g = m.grid.map(r => [...r]), old = [], cook = [];
+    for (let z = 0; z < H; z++) for (let x = 0; x <= 8; x++) {
+      if (CP.CRATES[g[z][x]]) { old.push([x, z]); g[z][x] = g[z][16 - x] = '.'; }
+      if (x === 0 && z > 0 && z < H - 1 && (g[z][0] === '#' || CP.COOKERS.includes(g[z][0]))) { cook.push(z); g[z][0] = g[z][16] = '#'; }
+    }
+    const pairs = a => a.sort((p, q) => (p[0] === 8) - (q[0] === 8)), edge = (z, c) => pairs(Array.from({ length: 8 }, (_, i) => [i + 1, z]).filter(([x]) => g[z][x] === c && g[z ? z - 1 : 1][x] === '.' && !old.some(o => o[0] === x && o[1] === z)));
+    const slots = [...pairs(old), ...edge(0, '.'), ...edge(H - 1, '.'), ...edge(0, '#'), ...edge(H - 1, '#')], uses = i => menu.filter(r => r.need.includes(i)).length;
+    uniq(menu.flatMap(r => r.need)).sort((a, b) => uses(b) - uses(a) || INGK.indexOf(a) - INGK.indexOf(b)).forEach((ing, k) => { const [x, z] = slots[k]; g[z][x] = g[z][16 - x] = Object.keys(CP.CRATES).find(c => CP.CRATES[c] === ing); });
+    const set = uniq(menu.map(r => r.m)), load = k => menu.filter(r => r.m === k).length / set.filter(s => s === k).length;
+    while (set.length < CP.LIMIT.cookers) { const k = uniq(set).sort((a, b) => load(b) - load(a) || METH.indexOf(a) - METH.indexOf(b))[0]; if (load(k) < 2) break; set.push(k); } // เตาที่มีหลายเมนูได้เพิ่มอีกใบ
+    set.sort((a, b) => METH.indexOf(a) - METH.indexOf(b)).forEach((k, i) => { const z = cook[i]; g[z][0] = g[z][16] = CP.COOKERS[METH.indexOf(k)]; });
+    return { ...m, kitchen: 'เมนูจัดเอง', menu, grid: g.map(r => r.join('')), key: m.id + ':' + menu.map(r => r.id) };
+  };
   CP.LEVELS = [
     { name: 'ชิลล์', speed: 0.72, think: 0.75, fight: 0.12 },
     { name: 'ปกติ', speed: 0.86, think: 0.38, fight: 0.35 },
