@@ -278,17 +278,55 @@ globalThis.CP = globalThis.CP || {};
       cook(b) { b.add(new T.SphereGeometry(1, 22, 12), '#fffdf4', { p: [0, 0.05, 0], s: [0.22, 0.17, 0.22] }); for (let i = 0; i < 26; i++) { const a = i * 2.4, u = i / 26; const r = Math.sqrt(1 - (1 - u) ** 2); b.ball(i % 3 ? '#ffffff' : '#efe8d2', Math.cos(a) * r * 0.215, 0.05 + (1 - u) * 0.17, Math.sin(a) * r * 0.215, 0.034, 0.02, 0.018, [i, i * 2, 0]); } },
     },
     bun: { raw(b) { bunBottom(b, 0); bunTop(b, 0.1); } },
+    dough: {
+      raw(b) { b.ball('#f6e6c4', 0, 0.12, 0, 0.23, 0.13, 0.22); b.ball('#fff6df', -0.06, 0.19, 0.04, 0.12, 0.06, 0.1); },
+      cook(b) { crust(b); },
+    },
+    cheese: { raw(b) { const w = new T.CylinderGeometry(0.34, 0.34, 0.2, 10, 1, false, -0.55, 1.1); b.add(w, '#ffc93a', { p: [0, 0.11, -0.2] }); b.box('#ffb21f', 0, 0.11, -0.03, 0.03, 0.18, 0.3, 0.01); for (const [x, y, z, r] of [[0.02, 0.21, 0.02, 0.05], [-0.07, 0.21, 0.08, 0.03], [-0.05, 0.12, 0.13, 0.045], [0.08, 0.09, 0.12, 0.035]]) b.ball('#e08f12', x, y, z, r, r * 0.6, r * 0.6); } },
+    octopus: {
+      raw(b) { b.ball('#d9688a', 0, 0.24, 0, 0.16, 0.17, 0.16); for (let i = 0; i < 8; i++) { const a = i * 0.785; for (let k = 0; k < 3; k++) b.ball(k % 2 ? '#e58aa0' : '#d9688a', Math.cos(a) * (0.12 + k * 0.07), 0.08 - k * 0.02 + (k === 2 ? 0.03 : 0), Math.sin(a) * (0.12 + k * 0.07), 0.06 - k * 0.012); } for (const k of [-1, 1]) b.ball('#1d1719', k * 0.06, 0.26, 0.145, 0.022); },
+      chop(b) { tako(b, '#f0a3b5', '#fff0ee'); }, cook(b) { tako(b, '#c2405e', '#ffd9cf'); },
+    },
+    nori: { raw(b) { for (let i = 0; i < 3; i++) b.box(['#16382a', '#1f4a36', '#285a42'][i], (i - 1) * 0.02, 0.025 + i * 0.03, (1 - i) * 0.02, 0.42, 0.022, 0.32, 0.008, [0, (i - 1) * 0.22, 0]); } },
+    papaya: {
+      raw(b) { b.ball('#6fa83a', 0, 0.16, 0, 0.29, 0.15, 0.16); b.ball('#a7c94a', 0.12, 0.18, 0.03, 0.15, 0.115, 0.125); b.cyl('#6b4a26', -0.3, 0.17, 0, 0.02, 0.03, 0.06, [0, 0, 1.57]); },
+      chop(b) { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.036 * Math.sqrt(i); b.box(['#c3dc6a', '#9cc648', '#f0b95e'][i % 3], Math.cos(a) * r, 0.05 + (26 - i) * 0.005, Math.sin(a) * r, 0.24, 0.018, 0.022, 0.006, [Math.sin(i) * 0.25, a * 1.7, Math.cos(i * 1.3) * 0.3]); } },
+    },
   };
   function shrimp(b, c, light, x, y, z, s = 1) {
     for (let i = 0; i < 7; i++) { const a = -0.5 + i * 0.52, r = 0.15 * s; b.ball(i % 2 ? light : c, x + Math.cos(a) * r, y + 0.08 * s, z + Math.sin(a) * r, (0.085 - i * 0.007) * s, (0.08 - i * 0.006) * s, (0.062) * s, [0, -a, 0]); }
     const a = 3.3; for (const k of [-1, 1]) b.ball('#f2603a', x + Math.cos(a) * 0.19 * s + k * 0.03 * s, y + 0.06 * s, z + Math.sin(a) * 0.19 * s - 0.04 * s, 0.03 * s, 0.015 * s, 0.075 * s, [0, k * 0.5, 0]);
     b.ball('#1d1719', x + 0.17 * s, y + 0.14 * s, z - 0.09 * s, 0.018 * s);
   }
+  function crust(b) { b.cyl('#efbd72', 0, 0.03, 0, 0.27, 0.25, 0.05, [0, 0, 0], 28); b.add(new T.TorusGeometry(0.25, 0.038, 8, 28), '#d08a3c', { p: [0, 0.055, 0], r: [Math.PI / 2, 0, 0] }); }
+  function tako(b, c, light) { for (const [x, z, s] of [[-0.11, 0.05, 1], [0.1, 0.08, 0.9], [0.01, -0.1, 1.05]]) { b.cyl(c, x, 0.055 * s, z, 0.09 * s, 0.1 * s, 0.1 * s, [0, 0, 0], 16); b.cyl(light, x, 0.108 * s, z, 0.07 * s, 0.07 * s, 0.012, [0, 0, 0], 16); for (let k = 0; k < 3; k++) b.ball(c, x + Math.cos(k * 2.1) * 0.035, 0.116 * s, z + Math.sin(k * 2.1) * 0.035, 0.016, 0.01, 0.016); } }
+  // จานยอดฮิตที่หน้าตาไม่เหมือนการวางของรวมกันเฉย ๆ
+  const SPECIAL = {
+    'dough,octopus'(b) { // ทาโกะยากิ 5 ลูกราดซอส หนวดโผล่
+      for (const [x, z] of [[-0.13, -0.09], [0.13, -0.09], [0, 0.02], [-0.13, 0.13], [0.13, 0.13]]) {
+        b.as('baked').ball('#e0a04e', x, 0.14, z, 0.105); b.as('juicy').ball('#5a2712', x, 0.185, z, 0.088, 0.066, 0.088);
+        for (const k of [-1, 0, 1]) b.as('plain').box('#fff3cf', x + k * 0.035, 0.248 - Math.abs(k) * 0.01, z, 0.012, 0.012, 0.11, 0.004, [0, 0.5, 0]);
+        b.as('wet').ball('#c2405e', x + 0.075, 0.2, z + 0.05, 0.034, 0.045, 0.034); b.ball('#ffd9cf', x + 0.09, 0.225, z + 0.066, 0.016);
+      }
+    },
+    'nori,rice'(b) { sushi(b, false); }, 'nori,rice,shrimp'(b) { sushi(b, true); },
+    'lettuce,meat,shrimp'(b) { // กระทะเหล็กร้อน
+      b.as('iron').cyl('#2a2e38', 0, 0.075, 0, 0.3, 0.27, 0.05, [0, 0, 0], 28); b.add(new T.TorusGeometry(0.29, 0.022, 8, 30), '#454c5a', { p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0] });
+      for (const [i, x, z, k] of [['lettuce', 0.02, -0.14, 0.8], ['meat', -0.11, 0.05, 0.72], ['shrimp', 0.13, 0.07, 0.72]]) { const c = new Builder().as(FOODMAT[i]); FOOD[i][finished(i)](c); b.merge(c, x, 0.1, z, k); }
+    },
+  };
+  function sushi(b, top) {
+    for (const [x, z] of [[-0.14, -0.06], [0.14, -0.06], [0, 0.14]]) {
+      b.as('grain').box('#fffdf4', x, 0.12, z, 0.2, 0.12, 0.13, 0.05);
+      if (top) { b.as('wet'); for (let k = 0; k < 5; k++) b.ball(k % 2 ? '#ffd2b0' : '#ff8a4c', x - 0.08 + k * 0.04, 0.195, z, 0.03, 0.028, 0.066 - k * 0.005); for (const k of [-1, 1]) b.ball('#f2603a', x + 0.12, 0.195, z + k * 0.025, 0.035, 0.012, 0.018, [0, -k * 0.4, 0]); }
+      b.as('leaf').box('#1f4a36', x, top ? 0.145 : 0.12, z, 0.055, top ? 0.175 : 0.13, 0.14, 0.012);
+    }
+  }
   function bunBottom(b, y) { b.cyl('#f2c177', 0, y + 0.045, 0, 0.225, 0.205, 0.09, [0, 0, 0], 24); b.cyl('#fff0cf', 0, y + 0.092, 0, 0.215, 0.22, 0.012, [0, 0, 0], 24); }
   function bunTop(b, y) { b.add(new T.SphereGeometry(1, 24, 12, 0, 6.2832, 0, 1.6), '#dd8f3c', { p: [0, y, 0], s: [0.23, 0.18, 0.23] }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.05 * Math.sqrt(i); b.ball('#fff3d4', Math.cos(a) * r, y + 0.18 * Math.sqrt(1 - (r / 0.23) ** 2), Math.sin(a) * r, 0.018, 0.01, 0.011, [0, a, 0]); } }
   function plateB(b) { b.as('china'); b.cyl('#ffffff', 0, 0.025, 0, 0.33, 0.21, 0.05, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.315, 0.02, 8, 32), '#dfe7f5', { p: [0, 0.05, 0], r: [Math.PI / 2, 0, 0] }); b.cyl('#eaf0fa', 0, 0.045, 0, 0.23, 0.23, 0.02, [0, 0, 0], 28); }
   const burn = b => { for (let i = 0; i < b.c.length; i += 3) { const v = (b.c[i] + b.c[i + 1] + b.c[i + 2]) / 3; b.c[i] = 0.018 + v * 0.03; b.c[i + 1] = b.c[i + 2] = 0.014 + v * 0.02; } return b; };
-  const FOODMAT = { lettuce: 'leaf', tomato: 'wet', meat: 'juicy', shrimp: 'wet', rice: 'grain', bun: 'baked' };
+  const FOODMAT = { lettuce: 'leaf', tomato: 'wet', meat: 'juicy', shrimp: 'wet', rice: 'grain', bun: 'baked', dough: 'baked', cheese: 'wet', octopus: 'wet', nori: 'leaf', papaya: 'leaf' };
   const finished = ing => CP.INGS[ing].cook ? 'cook' : CP.INGS[ing].chop ? 'chop' : 'raw';
 
   function foodB(key) {
@@ -296,15 +334,28 @@ globalThis.CP = globalThis.CP || {};
     if (kind === 'ing') { b.as(state === 'burnt' ? 'char' : FOODMAT[a]); FOOD[a][state === 'burnt' ? finished(a) : state](b); return state === 'burnt' ? burn(b) : b; }
     plateB(b);
     const on = a ? a.split(',') : [], part = (i, x, y, z, s) => { const c = new Builder().as(FOODMAT[i]); FOOD[i][finished(i)](c); b.merge(c, x, y, z, s); };
-    b.as('baked');
-    if (on.includes('bun')) {
+    const rest = on.filter(i => i !== 'rice' && i !== 'bun'), n = rest.length; b.as('baked');
+    const own = SPECIAL[[...on].sort().join(',')]; if (own) { own(b); return b; }
+    if (on.includes('dough')) { // พิซซ่า: ชีสละลาย แล้ววางมะเขือเทศ
+      const c = new Builder().as('baked'); crust(c); if (on.includes('cheese')) { c.as('wet').cyl('#ffd04a', 0, 0.062, 0, 0.225, 0.225, 0.025, [0, 0, 0], 28); for (let i = 0; i < 7; i++) c.ball('#ffe486', Math.cos(i * 0.9) * 0.15, 0.075, Math.sin(i * 0.9) * 0.15, 0.05, 0.012, 0.04); } b.merge(c, 0, 0.05, 0, 1.12);
+      if (on.includes('tomato')) { b.as('wet'); for (let i = 0; i < 6; i++) { const a = i * 1.257, r = i === 5 ? 0 : 0.155, x = Math.cos(a) * r, z = Math.sin(a) * r; b.cyl('#e8352a', x, 0.142, z, 0.066, 0.066, 0.022, [0, 0, 0], 18); b.cyl('#ff8a73', x, 0.146, z, 0.05, 0.05, 0.022, [0, 0, 0], 16); } }
+    } else if (on.includes('bun') && !on.includes('rice')) { // ซ้อนชั้น: เนื้อ กุ้ง มะเขือเทศ ผัก
       bunBottom(b, 0.05); let y = 0.14;
-      if (on.includes('meat')) { part('meat', 0, y, 0, 1.05); y += 0.13; } if (on.includes('lettuce')) { part('lettuce', 0, y - 0.03, 0, 1.05); y += 0.09; } bunTop(b, on.length === 1 ? y : y + 0.01);
-    } else {
-      const rice = on.includes('rice'), rest = on.filter(i => i !== 'rice'); if (rice) part('rice', rest.length ? -0.07 : 0, 0.04, rest.length ? -0.05 : 0, 1.08);
-      if (rice) rest.forEach(i => { const c = new Builder().as(FOODMAT[i]), d = new Builder(); FOOD[i][finished(i)](c); for (let k = 0; k < c.p.length; k += 3) { const x = c.p[k], y = c.p[k + 1]; d.p.push(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, c.p[k + 2]); const n = c.n[k], m = c.n[k + 1]; d.n.push(n * 0.82 + m * 0.57, m * 0.82 - n * 0.57, c.n[k + 2]); } d.c = c.c; d.m = c.m; d.i = c.i; b.merge(d, 0.1, 0.13, 0.07, 0.82); });
-      else if (rest.length === 1) part(rest[0], 0, 0.05, 0, 1);
-      else { const order = ['lettuce', 'tomato', 'shrimp'].filter(i => rest.includes(i)); order.forEach((i, k) => part(i, i === 'lettuce' ? 0 : i === 'tomato' ? -0.07 : 0.07, 0.05 + k * 0.07, i === 'shrimp' ? 0.03 : 0, i === 'lettuce' ? 1.3 : 0.95)); }
+      for (const [i, dy, s, h] of [['meat', 0, 1.05, 0.13], ['shrimp', 0, 1.15, 0.13], ['tomato', -0.02, 0.95, 0.1], ['lettuce', -0.03, 1.05, 0.09]]) if (on.includes(i)) { part(i, 0, y + dy, 0, s); y += h; }
+      b.as('baked'); bunTop(b, n ? y + 0.01 : y);
+    } else if (on.includes('rice')) { // ของวางพิงไหล่ข้าว กระจายรอบด้านหน้า
+      part('rice', n ? -0.07 : 0, 0.04, n ? -0.05 : 0, 1.08); if (on.includes('bun')) { b.as('baked'); bunBottom(b, 0.02); }
+      rest.forEach((i, q) => {
+        const c = new Builder().as(FOODMAT[i]), d = new Builder(), a = n === 1 ? 0 : n === 2 ? q * 1.75 - 0.75 : q * 1.35 - 1.1, ca = Math.cos(a), sa = Math.sin(a), s = n === 1 ? 0.82 : n === 2 ? 0.7 : 0.6; FOOD[i][finished(i)](c);
+        const turn = (x, y, z, out) => { const u = x * 0.82 + y * 0.57, v = y * 0.82 - x * 0.57; out.push(u * ca - z * sa, v, u * sa + z * ca); };
+        for (let k = 0; k < c.p.length; k += 3) { turn(c.p[k], c.p[k + 1], c.p[k + 2], d.p); turn(c.n[k], c.n[k + 1], c.n[k + 2], d.n); } d.c = c.c; d.m = c.m; d.i = c.i;
+        b.merge(d, -0.07 + 0.17 * ca - 0.12 * sa, 0.13, -0.05 + 0.17 * sa + 0.12 * ca, s);
+      });
+    } else if (n === 1) part(rest[0], 0, 0.05, 0, 1);
+    else { // จานรวม: ผักรองล่าง ที่เหลือวางเรียงกัน
+      const green = ['lettuce', 'papaya'].find(i => rest.includes(i)), top = ['meat', 'tomato', 'shrimp', 'cheese', 'nori'].filter(i => rest.includes(i)), at = [[[0, 0.02]], [[-0.11, -0.02], [0.12, 0.03]], [[-0.12, -0.07], [0.12, -0.06], [0.01, 0.13]]][top.length - 1], s = [0.95, 0.76, 0.66][top.length - 1];
+      if (green) part(green, 0, 0.03, 0, 1.2);
+      top.forEach((i, k) => part(i, at[k][0], (green ? 0.21 : 0.05) + k * 0.015, at[k][1], s));
     }
     return b;
   }

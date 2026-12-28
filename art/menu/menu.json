@@ -546,5 +546,54 @@
    "bun"
   ],
   "file": "twinbreadbowl.svg"
+ },
+ {
+  "id": "pizza",
+  "name": "พิซซ่ามาร์เกริต้า",
+  "need": [
+   "dough",
+   "cheese",
+   "tomato"
+  ],
+  "file": "pizza.svg"
+ },
+ {
+  "id": "takoyaki",
+  "name": "ทาโกะยากิ",
+  "need": [
+   "dough",
+   "octopus"
+  ],
+  "file": "takoyaki.svg"
+ },
+ {
+  "id": "sushi",
+  "name": "ซูชิหน้ากุ้ง",
+  "need": [
+   "rice",
+   "nori",
+   "shrimp"
+  ],
+  "file": "sushi.svg"
+ },
+ {
+  "id": "teppan",
+  "name": "เทปันยากิบกทะเล",
+  "need": [
+   "meat",
+   "shrimp",
+   "lettuce"
+  ],
+  "file": "teppan.svg"
+ },
+ {
+  "id": "somtam",
+  "name": "ส้มตำกุ้งสด",
+  "need": [
+   "papaya",
+   "tomato",
+   "shrimp"
+  ],
+  "file": "somtam.svg"
  }
 ]

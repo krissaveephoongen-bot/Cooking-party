@@ -3,7 +3,7 @@
 // จึงทนต่อข้อความหาย ปุ่มกดส่งเป็นตัวนับสะสม ไม่ใช่เหตุการณ์
 globalThis.CP = globalThis.CP || {};
 {
-  const LET = { lettuce: 'l', tomato: 't', meat: 'm', shrimp: 's', rice: 'r', bun: 'b' };
+  const LET = Object.fromEntries(Object.entries(CP.CRATES).map(([k, i]) => [i, k]));
   const EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'sizzle', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land'];
   const LIMIT = 3900; // ห้องของ claude.ai รับได้ 4 KiB
   const r = (v, k) => Math.round(v * k), num = (v, a = -1e6, b = 1e6) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; };
@@ -42,7 +42,7 @@ globalThis.CP = globalThis.CP || {};
     });
     w.st.forEach(s => { s.item = null; }); for (const [i, id, c, pr, bu] of g.c) if (w.st[i]) { w.st[i].item = item(id, c, num(pr) / 100); w.st[i].burnP = num(bu) / 100; }
     w.loose = g.l.slice(0, 40).flatMap(([id, c, x, y, z, hot]) => { const it = item(id, c); return it ? [{ item: it, x: num(x) / 100, y: num(y) / 100, z: num(z) / 100, hot: !!hot, age: 1 + w.t % 7, vx: 0, vy: 0, vz: 0 }] : []; });
-    w.orders = g.o.slice(0, 6).filter(o => CP.RECIPES[o[1]]).map(([id, k, t, gold]) => ({ id: num(id), r: CP.RECIPES[k], t: num(t) / 10, max: 85, gold: !!gold }));
+    w.orders = g.o.slice(0, 6).filter(o => CP.RECIPES[o[1]]).map(([id, k, t, gold]) => ({ id: num(id), r: CP.RECIPES[k], t: num(t) / 10, max: CP.orderTime(CP.RECIPES[k]), gold: !!gold }));
     let top = seen;
     for (const [n, t, x, z, p, v] of g.e) {
       if (!(n > seen) || !EV[t]) continue; top = Math.max(top, n); const e = { type: EV[t], x: num(x) / 10, z: num(z) / 10 }; if (w.players[p]) e.p = w.players[p];

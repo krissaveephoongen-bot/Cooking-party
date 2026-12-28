@@ -11,6 +11,7 @@
   const on = { role: null, link: null, code: '', peers: new Map(), gid: 0, seq: 0, ev: [], sent: 0, mine: -1 }; // สถานะออนไลน์
   const view = new CP.View($('gl'), $('ov')); let mode = 'lobby', w = null, count = 0, acc = 0, last = 0, cheer = null, overT = 0, slow = 1;
   const teamOf = i => i >> 1, ctrlName = c => ({ p1: 'ผู้เล่น 1', p2: 'ผู้เล่น 2', bot: 'บอท' }[c] || 'จอย ' + c.slice(3));
+  const dish = (r, alt) => `<img src="${CP.menuImg(r.id)}" alt="${alt}" draggable="false">`;
   const icon = (k, alt) => `<img src="${view.icon(k)}" alt="${alt}" draggable="false">`, need = i => { const d = CP.INGS[i]; return `ing:${i}:${d.cook ? 'cook' : d.chop ? 'chop' : 'raw'}`; };
   const how = i => { const d = CP.INGS[i]; return [d.chop && 'สับ', d.cook && (d.verb || 'ย่าง')].filter(Boolean); };
   const show = id => { for (const s of ['lobby', 'hud', 'pause', 'result', 'help', 'online']) $(s).hidden = !(s === id || (s === 'hud' && id === 'pause') || (s === 'lobby' && (id === 'help' || id === 'online'))); $('lobby').inert = id !== 'lobby'; };
@@ -92,13 +93,13 @@
     put($('s0'), w.score[0]); put($('s1'), w.score[1]); put($('time'), mmss(Math.ceil(w.left)));
     const key = w.orders.map(o => o.id).join(); if (key !== ticketsKey) {
       ticketsKey = key; const box = $('orders'), old = new Map([...box.children].map(c => [c.dataset.id, c])), keep = new Set(w.orders.map(o => '' + o.id)); for (const [id, c] of old) if (!keep.has(id)) c.remove();
-      for (const o of w.orders) if (!old.has('' + o.id)) { const d = document.createElement('div'); d.className = 'ticket' + (o.gold ? ' gold' : ''); d.dataset.id = o.id; d.innerHTML = `<div class="life"><i></i></div><div class="dish">${icon('plate:' + [...o.r.need].sort().join(','), o.r.name)}<span>${o.r.pts * (o.gold ? 2 : 1)}</span></div><ul>${o.r.need.map(i => `<li>${icon(need(i), CP.INGS[i].name)}<small>${how(i).join('<br>') || 'หยิบ'}</small></li>`).join('')}</ul>`; box.append(d); }
+      for (const o of w.orders) if (!old.has('' + o.id)) { const d = document.createElement('div'); d.className = 'ticket' + (o.gold ? ' gold' : '') + (o.r.need.length > 3 ? ' n4' : ''); d.dataset.id = o.id; d.innerHTML = `<div class="life"><i></i></div><div class="dish">${dish(o.r, o.r.name)}<span>${o.r.pts * (o.gold ? 2 : 1)}</span></div><ul>${o.r.need.map(i => `<li>${icon(need(i), CP.INGS[i].name)}<small>${how(i).join('<br>') || 'หยิบ'}</small></li>`).join('')}</ul>`; box.append(d); }
     }
     for (const o of w.orders) { const c = $('orders').querySelector(`[data-id="${o.id}"]`), k = o.t / o.max; const pc = Math.round(k * 60); if (c.pc !== pc) { c.pc = pc; c.querySelector('.life i').style.transform = `scaleX(${k})`; c.classList.toggle('late', k < 0.25); } }
   }
   let bigT = 0; const big = (t, s = 1.2) => { const e = $('big'); e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); bigT = s; };
 
-  const CRUMB = { lettuce: '#8fd24f', tomato: '#e8352a', meat: '#e2686a' };
+  const CRUMB = { lettuce: '#8fd24f', tomato: '#e8352a', meat: '#e2686a', octopus: '#e58aa0', papaya: '#d9e58a' };
   function fx() {
     if (on.role === 'host') for (const e of w.events) on.ev.push([++on.seq, e]); if (on.ev.length > 24) on.ev = on.ev.slice(-24);
     const v = view; for (const e of w.events) {
@@ -259,7 +260,7 @@
   try { $('nick').value = localStorage.getItem('kuanpui-nick') || ''; } catch (e) { /* ว่างไว้ */ }
 
   const HINTS = { p1: ['J', 'K'], p2: [',', '.'], pad1: ['A', 'X'], pad2: ['A', 'X'], pad3: ['A', 'X'], pad4: ['A', 'X'] };
-  $('recipes').innerHTML = CP.RECIPES.map(r => `<li>${icon('plate:' + [...r.need].sort().join(','), '')}<div><b>${r.name}</b><span>${r.need.map(i => CP.INGS[i].name + (how(i).length ? ` (${how(i).join('+')})` : '')).join(' + ')}</span></div><em>${r.pts}</em></li>`).join('');
+  $('recipes').innerHTML = [...CP.RECIPES].sort((a, b) => a.pts - b.pts).map(r => `<li>${dish(r, '')}<div><b>${r.name}</b><span>${r.need.map(i => CP.INGS[i].name + (how(i).length ? ` (${how(i).join('+')})` : '')).join(' + ')}</span></div><em>${r.pts}</em></li>`).join('');
   I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
   CP.debug = { view, cfg, start, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, on, connect };

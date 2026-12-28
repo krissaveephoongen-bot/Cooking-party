@@ -194,7 +194,7 @@ globalThis.CP = globalThis.CP || {};
       }
       this.finish(dt);
     }
-    isHot(it) { return it.kind === 'plate' ? it.on.some(k => k === 'meat' || k === 'shrimp' || k === 'rice') : it.cooked && !it.burnt; }
+    isHot(it) { return it.kind === 'plate' ? it.on.some(k => CP.INGS[k].cook) : it.cooked && !it.burnt; }
     squash(x, z) { for (const e of this.items.values()) if (Math.hypot(e.x - x, e.z - z) < 0.3) e.sq = 1; }
     steam(x, y, z, a = 0.42) { this.fx.add({ x: x + (Math.random() - 0.5) * 0.25, y, z: z + (Math.random() - 0.5) * 0.2, vx: (Math.random() - 0.5) * 0.2, vy: 0.75, s: 0.13, grow: 2.6, c: '#ffffff', a, life: 1.1, shape: 'puff', vr: 0.6 }); }
     // จังหวะบนเตา: ลงกระทะฉ่า → พลิกกลางทาง → สุก → ใกล้ไหม้

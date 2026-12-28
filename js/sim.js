@@ -58,10 +58,11 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- ออร์เดอร์ ---------- */
     spawnOrder() {
-      const pool = CP.RECIPES.filter(r => r.id !== this.lastRecipe && this.orders.filter(o => o.r === r).length < 2 && !(this.t < 15 && r.pts > 60));
+      const pool = CP.RECIPES.filter(r => r.id !== this.lastRecipe && this.orders.filter(o => o.r === r).length < 2 && !(this.t < 15 && r.pts > 60) &&
+        !(r.need.length > 3 && (this.t < 40 || this.orders.some(o => o.r.need.length > 3)))); // จานใหญ่มาทีหลัง และทีละใบ
       const r = pool[Math.floor(this.rnd() * pool.length)];
       this.lastRecipe = r.id;
-      const o = { id: this.nextId++, r, t: 85, max: 85, gold: this.t > 25 && this.rnd() < 0.18 };
+      const max = CP.orderTime(r), o = { id: this.nextId++, r, t: max, max, gold: this.t > 25 && this.rnd() < 0.18 };
       this.orders.push(o); this.emit('order', { o });
     }
     deliver(p, plate, s) {
