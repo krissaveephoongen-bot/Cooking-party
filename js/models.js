@@ -3,9 +3,9 @@ globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, col = new T.Color();
 
-  // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
+  // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ 9=ใบไม้ (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
   const MAT = {
-    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 0], leaf: [0.55, 0, 0], gloss: [0.08, 0, 0], china: [0.16, 0, 0],
+    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 0], leaf: [0.55, 0, 9], gloss: [0.08, 0, 0], china: [0.16, 0, 0],
     iron: [0.42, 0.75, 0], steel: [0.28, 0.9, 0], enamel: [0.32, 0.25, 0], glow: [0.5, 0, 0],
     wood: [0.66, 0, 1], deck: [0.7, 0, 4], stone: [0.3, 0, 6], ice: [0.16, 0, 7], sand: [0.95, 0, 8],
     wet: [0.2, 0, 0], juicy: [0.32, 0, 0], baked: [0.45, 0, 0], grain: [0.7, 0, 0], char: [0.95, 0, 0],
@@ -58,23 +58,21 @@ globalThis.CP = globalThis.CP || {};
     return g;
   }
   const VIVID = 'float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,1.22),0.);'; // ชดเชยสีที่ tone mapping ดึงให้ซีด
-  const detail = CP.detail = { value: 1 };
+  const detail = CP.detail = { value: 1 }, sss = CP.sss = { value: new T.Color('#fff') };
   // cook = [สุกแค่ไหน, ใกล้ไหม้แค่ไหน] ของที่อยู่บนเตามีวัสดุของตัวเอง นอกนั้นใช้ solid ร่วมกัน
-  // เงาตามซอก (AO) ใช้เฉพาะตัวฉาก: ภาพความทึบรอบจุด คำนวณครั้งเดียวตอนสร้างสนาม
-  const AOBOX = [-2, -2, 20, 14], NOAO = { map: { value: null }, k: { value: 0 } };
-  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }, ao = NOAO) {
+  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }) {
   const solid = new T.MeshStandardMaterial({ vertexColors: true });
   // พื้นผิวคำนวณสดใน shader: สี ความเงา และรอยนูนมาจากลายเดียวกัน (ไม่ใช้ไฟล์ภาพ จึงเปิดจาก file:// ได้)
   solid.onBeforeCompile = s => {
-    s.uniforms.uDetail = detail; s.uniforms.uCook = cook; s.uniforms.uTint = tint; s.uniforms.uAo = ao.map; s.uniforms.uAoK = ao.k;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP; varying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position; vN=normal;');
+    s.uniforms.uDetail = detail; s.uniforms.uSss = sss; s.uniforms.uCook = cook; s.uniforms.uTint = tint;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vMat; varying vec3 vP; uniform float uDetail; uniform vec2 uCook; uniform vec3 uTint; uniform sampler2D uAo; uniform float uAoK; varying vec3 vN;
+      varying vec4 vMat; varying vec3 vP; uniform float uDetail; uniform vec3 uSss; uniform vec2 uCook; uniform vec3 uTint;
       float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
       // x = ความสว่าง, y = ความสูง (หน่วยโลก), z = บวกเพิ่ม roughness
       vec3 surface(){
-        int k=int(vMat.z+.5); if(k==0||uDetail<.5) return vec3(1.,0.,0.);
+        int k=int(vMat.z+.5); if(k==0||k==9||uDetail<.5) return vec3(1.,0.,0.);
         if(k<6){
           int d=k>3?k-4:k-1; vec3 q=d==0?vP.xyz:d==1?vP.zyx:vP.yxz; // q.x = ตามเสี้ยน
           float ac=q.z+q.y*.83, sd=vMat.w*37., gap=0.;
@@ -88,11 +86,18 @@ globalThis.CP = globalThis.CP || {};
         if(k==7){float a=vn(u*1.7),b=vn(u*5.+9.),c=1.-smoothstep(0.,.035,abs(vn(u*1.3+4.)-.5)); return vec3(.93+.1*a+.12*c,b*.006-c*.006,smoothstep(.5,.85,a*.6+b*.4)*.5+c*.25);}
         float a=vn(u*3.),b=vn(u*22.); return vec3(.93+.07*a+.06*b,a*.03+b*.005,0.);
       }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); float ch=0.; diffuseColor.rgb*=sf.x;\n        if(uCook.x+uCook.y>0.){ // สุกจากด้านล่างขึ้นบน แล้วเกรียมเป็นปื้นลามจนทั่ว\n          float n=vn(vP.xz*11.+vP.y*5.)*.65+vn(vP.xz*34.+vP.y*9.)*.35;\n          diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(.8+.4*n),smoothstep(0.,.55,uCook.x*1.5-vP.y*2.2-n*.35)*.85);\n          ch=smoothstep(0.,.22,uCook.y*1.1-n*.95+.24*smoothstep(0.,.25,uCook.y))*step(.001,uCook.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),ch*.93); }\n        if(uAoK>0.){\n          vec2 au=(vP.xz-vec2(-2.,-2.))/vec2(20.,14.); float up=vN.y*vN.y;\n          if(all(greaterThan(au,vec2(0.)))&&all(lessThan(au,vec2(1.)))){\n            float o=texture2D(uAo,au).r, low=1.-smoothstep(.02,.3,abs(vP.y));\n            float side=(1.-up)*step(0.,vP.y)*(.85*exp(-max(vP.y,0.)*4.)+.5*smoothstep(.46,.6,vP.y)*(1.-smoothstep(.6,.64,vP.y))); // โคนตู้และใต้ขอบเคาน์เตอร์\n            float fl=up*low*smoothstep(.0,.5,o)*.9;\n            diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.27,.3),clamp((fl+side*smoothstep(.05,.3,o))*uAoK,0.,1.)); } } if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); float ch=0.; diffuseColor.rgb*=sf.x;\n        if(uCook.x+uCook.y>0.){ // สุกจากด้านล่างขึ้นบน แล้วเกรียมเป็นปื้นลามจนทั่ว\n          float n=vn(vP.xz*11.+vP.y*5.)*.65+vn(vP.xz*34.+vP.y*9.)*.35;\n          diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(.8+.4*n),smoothstep(0.,.55,uCook.x*1.5-vP.y*2.2-n*.35)*.85);\n          ch=smoothstep(0.,.22,uCook.y*1.1-n*.95+.24*smoothstep(0.,.25,uCook.y))*step(.001,uCook.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),ch*.93); }\n         if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+sf.z+ch*.6,.05,1.);')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        if(vMat.z>6.5&&uDetail>.5){ // subsurface scattering แบบประมาณ: แสงซึมเลยขอบเงา และทะลุใบไม้จากด้านหลัง
+          float nl=dot(normal,directionalLights[0].direction), wr=max(0.,(nl+.7)/1.7)-max(0.,nl);
+          reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*(vMat.z>8.5?vec3(.75,.8,.2)*max(0.,.35-nl)*.3:uSss*wr*.22);
+        }
+        #endif`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        if(vMat.z>.5&&uDetail>.5){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
+        if(vMat.z>.5&&vMat.z<8.5&&uDetail>.5){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
           vec3 gr=sign(dt)*(dFdx(sf.y)*r1+dFdy(sf.y)*r2); normal=normalize(max(abs(dt),1e-9)*normal-gr); }`);
   };
   return solid;
@@ -112,7 +117,10 @@ globalThis.CP = globalThis.CP || {};
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*vQ*40.; vec3 cell=floor(q); float hh=fh(cell+50.); vec3 off=vec3(fh(cell+11.),fh(cell+23.),fh(cell+37.))*.36-.18;
       if(vS>0.){ if(length(fract(q)-.5+off)>.8*(1.-vS*.72)||hh<vS*.8) discard; }
-      diffuseColor.rgb*=mix(.74,1.12,vS)*(.93+.14*hh)*1.62;`);
+      diffuseColor.rgb*=mix(.74,1.12,vS)*(.93+.14*hh)*1.62;`)
+      .replace('#include <opaque_fragment>', `float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5); // ขอบขนรับแสงฟ้า
+      outgoingLight+=(diffuseColor.rgb*.6+.12)*rim*(.25+.75*vS)*max(0.,.55+.45*normalize(vNormal).y);
+      #include <opaque_fragment>`);
   };
   // calm = จุดที่ขนต้องสั้น (รอบตา จมูก) จะได้ไม่บังหน้า: [x, y, z, รัศมี]
   function furry(b, calm = []) {
@@ -287,28 +295,13 @@ globalThis.CP = globalThis.CP || {};
   const cache = {};
   CP.itemKey = it => it.kind === 'plate' ? 'plate:' + [...it.on].sort().join(',') : `ing:${it.ing}:${it.burnt ? 'burnt' : it.cooked ? 'cook' : it.chopped ? 'chop' : 'raw'}`;
   CP.foodGeo = key => cache[key] = cache[key] || foodB(key).geo();
-  CP.makeFood = key => mesh(CP.foodGeo(key));
   const TINT = { meat: '#8a4a22', shrimp: '#ff8a4c' }; // สีตอนสุก (ข้าวไม่เปลี่ยนสีระหว่างหุง)
   CP.setCook = (m, ing, cook, burn) => { // เรียกทุกเฟรมที่ของอยู่บนเตา
     let u = m.userData.cook; if (!u) { u = m.userData.cook = new T.Vector2(); m.material = makeSolid({ value: u }, { value: new T.Color(TINT[ing] || '#000') }); }
     u.set(TINT[ing] ? cook : 0, burn);
   };
   CP.dropFood = m => { if (m.userData.cook) m.material.dispose(); };
-
-  /* ---------- ไอน้ำและควัน: จุดนุ่มโปร่งแสง วาดครั้งเดียวทั้งฉาก ---------- */
-  CP.makeSteam = function (max) {
-    const g = new T.BufferGeometry(), at = (n, k) => { const a = new T.BufferAttribute(new Float32Array(max * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); }; at('position', 3); at('look', 4); at('tone', 1);
-    const m = new T.Points(g, new T.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { px: { value: 1 } },
-      vertexShader: 'attribute vec4 look; attribute float tone; uniform float px; varying vec4 k; varying float g; void main(){k=look;g=tone;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=look.x*px/-p.z;}',
-      fragmentShader: `varying vec4 k; varying float g;
-        float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-        void main(){vec2 u=gl_PointCoord-.5; float c=cos(k.z),s=sin(k.z); vec2 r=mat2(c,s,-s,c)*u;
-          float a=smoothstep(.5,.05,length(u)+(n(r*5.+k.w)-.5)*.3)*k.y*(.55+.6*n(r*9.+k.w*2.)); if(a<.004) discard;
-          gl_FragColor=vec4(vec3(g)*(.92+.16*(.5-u.y)),a);}`,
-    })); m.frustumCulled = false; m.renderOrder = 5; g.setDrawRange(0, 0); return m;
-  };
+  CP.makeFood = key => mesh(CP.foodGeo(key));
 
   /* ---------- สถานี ---------- */
   const THEME = CP.THEME = {
@@ -347,22 +340,6 @@ globalThis.CP = globalThis.CP || {};
   }
 
   /* ---------- ฉาก ---------- */
-  function bakeAO(st) { // แต่ละจุดบนพื้น: มีของตั้งทึบรอบตัวกี่ส่วน (มุมห้องจึงเข้มกว่ากำแพงตรง)
-    const [X, Z, W, H] = AOBOX, w = W * 8, h = H * 8, d = new Uint8Array(w * h * 4), full = new Set(st.map(s => s.x + ',' + s.z)), ring = [];
-    for (let r = 1; r <= 5; r++) for (let a = 0; a < 16; a++) ring.push([Math.cos((a + r * 0.5) * 0.3927) * r * 0.25, Math.sin((a + r * 0.5) * 0.3927) * r * 0.25, 1.15 - r * 0.17]);
-    const sum = ring.reduce((n, q) => n + q[2], 0);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const x = X + (i + 0.5) / 8, z = Z + (j + 0.5) / 8; let o = 0; for (const [a, b, k] of ring) if (full.has(Math.round(x + a) + ',' + Math.round(z + b))) o += k;
-      d[(j * w + i) * 4] = o / sum * 255; d[(j * w + i) * 4 + 3] = 255;
-    }
-    const t = new T.DataTexture(d, w, h); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
-  }
-  // เงาสัมผัสใต้ตัวละครและของที่ตกพื้น: วงมืดขอบนุ่ม วาดรวมครั้งเดียว
-  CP.makeBlobs = function (max) {
-    const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot(i % n - 15.5, (i / n | 0) - 15.5) / 15.5, a = Math.max(0, 1 - r); d.set([38, 22, 26, a * a * (3 - 2 * a) * 190], i * 4); }
-    const t = new T.DataTexture(d, n, n); t.magFilter = t.minFilter = T.LinearFilter; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true;
-    const m = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }), max); m.frustumCulled = false; m.count = 0; m.renderOrder = -1; return m;
-  };
   CP.makeMap = function (map) {
     const th = THEME[map.id], b = new Builder(), g = new T.Group(), w = new CP.World({ map: CP.MAPS.indexOf(map), players: [] });
     map.grid.forEach((row, z) => [...row].forEach((c, x) => {
@@ -371,11 +348,13 @@ globalThis.CP = globalThis.CP || {};
       else if (map.id === 'market') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
       else { b.as('deck', (x + z) % 2).box((x + z) % 2 ? th.a : th.b, x, -0.15, z, 1.01, 0.3, 1.01, 0.03); b.as('wood').box(th.side, x, -0.6, z, 1.12, 0.7, 1.12, 0.12); }
     }));
-    w.st.forEach(s => stationB(b, s, th));
+    w.st.forEach(s => {
+      const n = b.p.length; stationB(b, s, th);
+      for (let i = n; i < b.p.length; i += 3) { const k = 0.52 + 0.48 * Math.min(1, Math.max(0, b.p[i + 1]) / 0.5); for (let j = 0; j < 3; j++) b.c[i + j] *= k; } // เงาซอกโคนเคาน์เตอร์
+    });
     b.as('plain'); decor(b, map.id);
-    const body = mesh(b), ao = bakeAO(w.st); body.material = makeSolid(undefined, undefined, { map: { value: ao }, k: { value: 1 } }); g.add(body);
-    const sea = water(map, th); g.add(sea);
-    g.userData.free = () => { ao.dispose(); body.material.dispose(); sea.material.uniforms.m.value.dispose(); sea.material.dispose(); };
+    g.add(mesh(b));
+    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; g.add(sea); g.add(CP.floorAO(map, w.st));
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.id === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);
@@ -428,13 +407,18 @@ globalThis.CP = globalThis.CP || {};
     }
     const tex = new T.DataTexture(data, w, h); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
     const mat = new T.ShaderMaterial({
-      uniforms: { t: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(th.sky) } },
-      vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `varying vec3 w;uniform float t;uniform sampler2D m;uniform vec3 a,b,s;
+      uniforms: { t: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(th.sky) }, sun: { value: new T.Color(th.sun) }, rt: { value: null }, tm: { value: new T.Matrix4() }, on: { value: 0 } },
+      vertexShader: 'varying vec3 w;varying vec4 q;uniform mat4 tm;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;q=tm*p;gl_Position=projectionMatrix*viewMatrix*p;}',
+      fragmentShader: `varying vec3 w;varying vec4 q;uniform float t,on;uniform sampler2D m,rt;uniform vec3 a,b,s,sun;
         float n(vec2 p){return sin(p.x*1.3+t*.7+sin(p.y*1.1+t*.4))*sin(p.y*1.7-t*.5+sin(p.x*.8));}
         void main(){vec2 u=(w.xz-vec2(8.,5.))/vec2(${X.toFixed(1)},${Z.toFixed(1)})+.5;
         float d=(u.x<0.||u.y<0.||u.x>1.||u.y>1.)?3.:texture2D(m,u).r*3.;
         float k=n(w.xz)*.5+.5; vec3 c=mix(b,a,smoothstep(0.,2.4,d+k*.5));
+        vec2 cp=w.xz*1.5; float ca=0.; for(int i=0;i<2;i++){ float g=float(i)*2.1; cp+=vec2(sin(cp.y*1.3+t*.8+g),cos(cp.x*1.2-t*.7+g))*.7; ca+=abs(sin(cp.x+g)*sin(cp.y-g)); } // caustics ในน้ำตื้น
+        c+=sun*pow(max(0.,1.-ca*.85),5.)*.38*smoothstep(2.2,.2,d);
+        vec2 rn=vec2(n(w.xz*1.9+7.),n(w.zx*1.6-4.)); // ภาพสะท้อน เข้มขึ้นเมื่อมองเฉียง (fresnel)
+        vec3 ve=normalize(cameraPosition-w); float fr=.10+.62*pow(1.-max(0.,ve.y),2.2);
+        if(on>.5){ vec3 rf=min(texture2D(rt,q.xy/q.w+rn*vec2(.004,.010)).rgb,vec3(1.)); c=mix(c,rf,fr*(.8+.2*k)); }
         float wob=n(w.xz*2.3)*.12; float f=(1.-smoothstep(.13,.2,d+wob))*step(.03,d)+.55*(1.-smoothstep(0.,.07,abs(d+wob-.55-.2*sin(t*1.2)))); c*=mix(.62,1.,smoothstep(0.,.06,d));
         float g=smoothstep(.965,.985,n(w.xz*.9+3.)); c=mix(c,vec3(1.),clamp(f*.8+g*.45,0.,1.));
         c=mix(c,s,smoothstep(14.,48.,length(w.xz-vec2(8.,8.))));gl_FragColor=vec4(c,1.);
