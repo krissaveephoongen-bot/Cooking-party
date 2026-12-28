@@ -217,7 +217,7 @@ globalThis.CP = globalThis.CP || {};
     isHot(it) { const r = it.dish && CP.RECIPES.find(r => r.id === it.dish); return !!r && !CP.METHODS[r.m].cold; }
     squash(x, z) { for (const e of this.items.values()) if (Math.hypot(e.x - x, e.z - z) < 0.3) e.sq = 1; }
     steam(x, y, z, a = 0.42) { this.fx.add({ x: x + (Math.random() - 0.5) * 0.25, y, z: z + (Math.random() - 0.5) * 0.2, vx: (Math.random() - 0.5) * 0.2, vy: 0.75, s: 0.13, grow: 2.6, c: '#ffffff', a, life: 1.1, shape: 'puff', vr: 0.6 }); }
-    /* ---------- เตา 6 แบบ ---------- */
+    /* ---------- เตาแต่ละแบบ ---------- */
     kitchen(w, dt) {
       for (const s of w.st) {
         if (s.type !== 'cook') continue; const ph = CP.phase(s), M = CP.METHODS[s.method]; let v = this.pots.get(s);

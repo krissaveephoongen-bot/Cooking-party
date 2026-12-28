@@ -24,7 +24,7 @@ globalThis.CP = globalThis.CP || {};
       v: w.st.flatMap((s, i) => s.type === 'cook' && s.in.length ? [[i, s.in.map(k => LET[k]).join(''), Math.floor(s.cookP * 100), Math.floor(s.burnP * 100)]] : []),
       l: w.loose.slice(-24).map(l => [l.item.id, code(l.item), r(l.x, 100), r(l.y, 100), r(l.z, 100), l.hot ? 1 : 0]),
       o: w.orders.map(o => [o.id, CP.RECIPES.indexOf(o.r), r(o.t, 10), o.gold ? 1 : 0]),
-      e: events.slice(-24).map(([n, e]) => [n, EV.indexOf(e.type), e.x === undefined ? 0 : r(e.x, 10), e.z === undefined ? 0 : r(e.z, 10), e.p ? e.p.i : -1, e.type === 'served' ? (e.pts * 2 + e.team) * 32 + CP.RECIPES.indexOf(e.o.r) : e.type === 'cooked' || e.type === 'start' ? CP.RECIPES.indexOf(e.r) : e.type === 'stir' ? KEYS.indexOf(e.m) : e.type === 'chop' ? LET[e.ing] : e.big ? 1 : 0]),
+      e: events.slice(-24).map(([n, e]) => [n, EV.indexOf(e.type), e.x === undefined ? 0 : r(e.x, 10), e.z === undefined ? 0 : r(e.z, 10), e.p ? e.p.i : -1, e.type === 'served' ? (e.pts * 2 + e.team) * 64 + CP.RECIPES.indexOf(e.o.r) : e.type === 'cooked' || e.type === 'start' ? CP.RECIPES.indexOf(e.r) : e.type === 'stir' ? KEYS.indexOf(e.m) : e.type === 'chop' ? LET[e.ing] : e.big ? 1 : 0]),
     };
     if (w.over) g.k = w.players.map(p => Object.values(p.stat));
     return g;
@@ -48,7 +48,7 @@ globalThis.CP = globalThis.CP || {};
     for (const [n, t, x, z, p, v] of g.e) {
       if (!(n > seen) || !EV[t]) continue; top = Math.max(top, n); const e = { type: EV[t], x: num(x) / 10, z: num(z) / 10 }; if (w.players[p]) e.p = w.players[p];
       if (!e.p && ['dash', 'respawn'].includes(e.type)) continue;
-      if (e.type === 'served') { const q = num(v) >> 5; e.team = q & 1; e.pts = q >> 1; e.o = { r: CP.RECIPES[num(v) & 31] || CP.RECIPES[0] }; }
+      if (e.type === 'served') { const q = num(v) >> 6; e.team = q & 1; e.pts = q >> 1; e.o = { r: CP.RECIPES[num(v) & 63] || CP.RECIPES[0] }; }
       if (e.type === 'cooked' || e.type === 'start') e.r = CP.RECIPES[num(v)] || CP.RECIPES[0]; if (e.type === 'stir') e.m = KEYS[num(v)] || 'boil'; if (e.type === 'chop') e.ing = CP.CRATES[v] || 'lettuce'; if (e.type === 'splash') e.big = !!v; w.events.push(e);
     }
     if (g.k) w.players.forEach((p, i) => Object.keys(p.stat).forEach((k, j) => { p.stat[k] = num(g.k[i] && g.k[i][j]); }));

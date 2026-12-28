@@ -22,8 +22,8 @@ globalThis.CP = globalThis.CP || {};
       this.st = []; this.at = {};
       this.map.grid.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === '.' || c === '~') return;
-        const type = CP.CRATES[c] ? 'crate' : +c ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash' }[c];
-        const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[c - 1], in: [], dish: null, cookP: 0, burnP: 0 };
+        const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash' }[c];
+        const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[CP.COOKERS.indexOf(c)], in: [], dish: null, cookP: 0, burnP: 0 };
         this.st.push(s); this.at[x + ',' + z] = s;
       }));
       const spawns = [[3, 4], [3, 7], [13, 4], [13, 7]];

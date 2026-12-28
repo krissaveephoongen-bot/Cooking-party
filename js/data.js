@@ -20,6 +20,11 @@ globalThis.CP = globalThis.CP || {};
     octopus: { name: 'ปลาหมึก', chop: true },
     nori: { name: 'สาหร่าย' },
     papaya: { name: 'มะละกอ', chop: true },
+    egg: { name: 'ไข่' },
+    noodle: { name: 'เส้น' },
+    fish: { name: 'ปลา' },
+    milk: { name: 'นม' },
+    berry: { name: 'สตรอว์เบอร์รี' },
   };
 
   // วิธีทำอาหาร สถานีละ 1 วิธี: time = วินาทีที่ใช้ถ้าปล่อยให้ทำเอง, verb = ท่าที่กดค้างเพื่อเร่ง, cold = ไม่ใช้ไฟ, keep = เสร็จแล้ววางทิ้งไว้ได้ไม่เสีย
@@ -31,9 +36,12 @@ globalThis.CP = globalThis.CP || {};
     grill: { name: 'ย่าง', tool: 'เตาย่าง', verb: 'พลิก', time: 9, color: '#5a4038' },
     dessert: { name: 'ของหวาน', tool: 'ชามขนม', verb: 'ตีครีม', time: 8, color: '#bf3f7c', base: '#fff3ea', cold: true },
     set: { name: 'จัดจาน', tool: 'โต๊ะจัดจาน', verb: 'จัดเรียง', time: 6, color: '#2a7550', cold: true, keep: true },
+    steam: { name: 'นึ่ง', tool: 'ซึ้งนึ่ง', verb: 'เร่งไอน้ำ', time: 9, color: '#a8712f' },
+    bake: { name: 'อบ', tool: 'เตาอบ', verb: 'เร่งไฟ', time: 10, color: '#b3472a' },
+    blend: { name: 'ปั่น', tool: 'เครื่องปั่น', verb: 'กดปั่น', time: 5, color: '#7a4fc0', cold: true, keep: true },
   };
 
-  // m = วิธีทำ, sauce = สีน้ำซุป/น้ำแกงตอนเสร็จ (ห้ามให้สูตรหนึ่งเป็นส่วนย่อยของอีกสูตรในวิธีเดียวกัน)
+  // m = วิธีทำ, sauce = สีน้ำซุป/น้ำแกง/น้ำปั่นตอนเสร็จ ไม่เกิน 3 อย่างต่อจาน เพิ่มเมนูใหม่ให้ต่อท้าย (ห้ามให้สูตรหนึ่งเป็นส่วนย่อยของอีกสูตรในวิธีเดียวกัน)
   CP.RECIPES = [
     { id: 'tomyum', m: 'boil', name: 'ต้มยำกุ้ง', need: ['shrimp', 'tomato'], pts: 60, sauce: '#e86a2c' },
     { id: 'clearsoup', m: 'boil', name: 'ต้มจืดหมูสับ', need: ['meat', 'lettuce'], pts: 70, sauce: '#ecdfa6' },
@@ -47,11 +55,30 @@ globalThis.CP = globalThis.CP || {};
     { id: 'takoyaki', m: 'fry', name: 'ทาโกะยากิ', need: ['dough', 'octopus'], pts: 60 },
     { id: 'mooping', m: 'grill', name: 'หมูปิ้งนมสด', need: ['meat'], pts: 40 },
     { id: 'bbqshrimp', m: 'grill', name: 'กุ้งย่างเสียบไม้', need: ['shrimp', 'tomato'], pts: 60 },
-    { id: 'pizza', m: 'grill', name: 'พิซซ่ามาร์เกริต้า', need: ['dough', 'cheese', 'tomato'], pts: 80 },
+    { id: 'pizza', m: 'bake', name: 'พิซซ่ามาร์เกริต้า', need: ['dough', 'cheese', 'tomato'], pts: 80 },
     { id: 'mangorice', m: 'dessert', name: 'ข้าวเหนียวมะม่วง', need: ['rice', 'mango'], pts: 60, sauce: '#fffaf0' },
     { id: 'pudding', m: 'dessert', name: 'พุดดิ้งมะม่วงกะทิ', need: ['coconut', 'mango'], pts: 70, sauce: '#ffcf57' },
     { id: 'sushi', m: 'set', name: 'ซูชิหน้ากุ้ง', need: ['rice', 'nori', 'shrimp'], pts: 70 },
     { id: 'somtam', m: 'set', name: 'ส้มตำกุ้งสด', need: ['papaya', 'tomato', 'shrimp'], pts: 90 },
+    { id: 'baopork', m: 'steam', name: 'ซาลาเปาหมูสับ', need: ['dough', 'meat'], pts: 60 },
+    { id: 'hakao', m: 'steam', name: 'ฮะเก๋ากุ้ง', need: ['dough', 'shrimp'], pts: 50 },
+    { id: 'steamegg', m: 'steam', name: 'ไข่ตุ๋นกุ้ง', need: ['egg', 'shrimp'], pts: 50 },
+    { id: 'steamfish', m: 'steam', name: 'ปลานึ่งผักสด', need: ['fish', 'tomato', 'lettuce'], pts: 90 },
+    { id: 'shrimppizza', m: 'bake', name: 'พิซซ่าหน้ากุ้ง', need: ['dough', 'cheese', 'shrimp'], pts: 70 },
+    { id: 'eggtart', m: 'bake', name: 'ทาร์ตไข่', need: ['dough', 'egg'], pts: 50 },
+    { id: 'berrycake', m: 'bake', name: 'เค้กสตรอว์เบอร์รี', need: ['dough', 'berry', 'milk'], pts: 70 },
+    { id: 'mangoshake', m: 'blend', name: 'มะม่วงปั่นนมสด', need: ['mango', 'milk'], pts: 50, sauce: '#ffc23a' },
+    { id: 'berryshake', m: 'blend', name: 'สตรอว์เบอร์รีปั่น', need: ['berry', 'milk'], pts: 40, sauce: '#ff7f97' },
+    { id: 'cocoshake', m: 'blend', name: 'มะพร้าวปั่นนมสด', need: ['coconut', 'milk'], pts: 50, sauce: '#fffaf0' },
+    { id: 'twinshake', m: 'blend', name: 'สมูทตี้สองสี', need: ['mango', 'berry'], pts: 50, sauce: '#ff8a4a' },
+    { id: 'ramen', m: 'boil', name: 'ราเม็งหมูไข่ต้ม', need: ['noodle', 'meat', 'egg'], pts: 80, sauce: '#d9964a' },
+    { id: 'padthai', m: 'stir', name: 'ผัดไทยกุ้งสด', need: ['noodle', 'shrimp', 'egg'], pts: 70 },
+    { id: 'spaghetti', m: 'stir', name: 'สปาเก็ตตี้หมูสับ', need: ['noodle', 'meat', 'tomato'], pts: 90 },
+    { id: 'bibimbap', m: 'stir', name: 'บิบิมบับ', need: ['rice', 'meat', 'egg'], pts: 80 },
+    { id: 'okonomiyaki', m: 'stir', name: 'โอโคโนมิยากิ', need: ['dough', 'egg', 'lettuce'], pts: 80 },
+    { id: 'omeletrice', m: 'fry', name: 'ข้าวไข่เจียว', need: ['rice', 'egg'], pts: 50 },
+    { id: 'grillsquid', m: 'grill', name: 'หมึกย่าง', need: ['octopus'], pts: 40 },
+    { id: 'grillfish', m: 'grill', name: 'ปลาเผาเกลือ', need: ['fish'], pts: 35 },
   ];
 
   // speed = วิ่ง, power = แรงพุ่งชน, chef = ความเร็วสับ
@@ -67,22 +94,24 @@ globalThis.CP = globalThis.CP || {};
   ];
 
   // # เคาน์เตอร์  C เขียง  P จาน  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
-  // 1 ต้ม  2 ผัด  3 แกง  4 ทอด  5 ย่าง  6 ของหวาน  7 จัดจาน
+  // 1 ต้ม  2 ผัด  3 แกง  4 ทอด  5 ย่าง  6 ของหวาน  7 จัดจาน  8 นึ่ง  9 อบ  B ปั่น
   // l ผัก  t มะเขือเทศ  m หมู  s กุ้ง  r ข้าว  c มะพร้าว  g มะม่วง
   // d แป้ง  e ชีส  o ปลาหมึก  n สาหร่าย  p มะละกอ
-  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya' };
+  // x ไข่  w เส้น  f ปลา  k นม  b สตรอว์เบอร์รี
+  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya', x: 'egg', w: 'noodle', f: 'fish', k: 'milk', b: 'berry' };
+  CP.COOKERS = '123456789B'; // ตัวอักษรของเตาในผัง เรียงตาม CP.METHODS
   CP.MAPS = [
     {
       id: 'island', name: 'เกาะมะพร้าว', note: 'วัตถุดิบกองกลางเกาะและริมหาด แย่งกันเอาเอง', grip: 13,
       grid: [
-        '##CC#P..g..P#CC##',
+        '#9CCBPb.g.bPBCC9#',
         '1...............1',
-        '2.......l.......2',
-        '3.......t.......3',
-        '7.......r.......7',
+        '2....#..l..#....2',
+        '3....w..t..w....3',
+        '7....x..r..x....7',
         'D...............D',
-        '#.......m.......#',
-        '4.......s.......4',
+        '8....f..m..f....8',
+        '4....k..s..k....4',
         '5.......c.......5',
         '6...............6',
         '~T.ndep.o.pedn.T~',
@@ -91,17 +120,17 @@ globalThis.CP = globalThis.CP || {};
     {
       id: 'market', name: 'ตลาดน้ำ', note: 'หมูกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13,
       grid: [
-        '#CC#Pde~~~edP#CC#',
+        '#9CCPde~~~edPCC9#',
         '1......~~~......1',
-        '2...............2',
+        '2..k#.......#k..2',
         '3...............3',
-        '7..l...~m~...l..7',
-        'D..t...~~~...t..D',
-        '#..r...~s~...r..#',
+        '7..lw..~m~..wl..7',
+        'D..tx..~~~..xt..D',
+        '8..rf..~s~..fr..8',
         '4...............4',
-        '5...............5',
-        '6..c...~~~...c..6',
-        '~T.pgno~~~ongp.T~',
+        '5..cb.......bc..5',
+        '6......~~~......6',
+        '~TBpgno~~~ongpBT~',
       ],
     },
     {
@@ -109,15 +138,15 @@ globalThis.CP = globalThis.CP || {};
       grid: [
         '~~PCCnpdedpnCCP~~',
         '7...............7',
-        '1..l....m....l..1',
-        '2..t.........t..2',
+        '1..lw...m...wl..1',
+        '2..tx.......xt..2',
         '3.....~~.~~.....3',
         'D.....~~s~~.....D',
         '4.....~~.~~.....4',
-        '5..r.........r..5',
-        '6..c...gog...c..6',
-        '~...............~',
-        '~~T#..~~~~~..#T~~',
+        '5..rf.......fr..5',
+        '6..ck.bgogb.kc..6',
+        '8...............8',
+        '~9T#B.~~~~~.B#T9~',
       ],
     },
   ];

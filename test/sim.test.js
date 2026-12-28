@@ -9,7 +9,7 @@ test('แผนที่สมมาตรและทุกสถานีใ�
   for (const m of CP.MAPS) {
     assert.equal(m.grid.length, CP.H);
     for (const r of m.grid) { assert.equal(r.length, CP.W, m.id + r); assert.equal(r, [...r].reverse().join('')); }
-    for (const c of 'CPDT1234567' + Object.keys(CP.CRATES).join('')) assert.ok(m.grid.join('').includes(c), m.id + ' ขาด ' + c);
+    for (const c of 'CPDT' + CP.COOKERS + Object.keys(CP.CRATES).join('')) assert.ok(m.grid.join('').includes(c), m.id + ' ขาด ' + c);
   }
 });
 
@@ -18,19 +18,19 @@ test('ทำครบทุกเมนูตั้งแต่ก่อนท�
   for (const r of CP.RECIPES) {
     const w = mk({ ctrl: 'p1' }), p = w.players[0], press = o => w.step(DT, [o]), find = f => w.st.find(f), types = [];
     w.orders = [{ id: 99, r, t: 80, max: 80 }];
-    const board = find(s => s.type === 'board'), pot = find(s => s.method === r.m && s.side === 0), drain = () => types.push(...w.events.splice(0).map(e => e.type));
+    const board = find(s => s.type === 'board'), pot = find(s => s.method === r.m && s.side === 0), side = w.tile(pot.x + 1, pot.z) === '.' ? [-1, 0] : [0, -1], drain = () => types.push(...w.events.splice(0).map(e => e.type));
     for (const ing of r.need) {
       p.hold = w.ing(ing, p);
       if (CP.INGS[ing].chop) {
-        face(p, pot, -1, 0); press({ grab: true }); assert.ok(p.hold && !pot.in.includes(ing), 'ยังไม่สับ ใส่ไม่ได้');
+        face(p, pot, ...side); press({ grab: true }); assert.ok(p.hold && !pot.in.includes(ing), 'ยังไม่สับ ใส่ไม่ได้');
         face(p, board, 0, -1); press({ grab: true }); for (let i = 0; i < 260 && !board.item.chopped; i++) press({ held: true }); press({ grab: true });
       }
-      assert.ok(['empty', 'prep'].includes(CP.phase(pot))); face(p, pot, -1, 0); press({ grab: true }); assert.equal(p.hold, null, r.id + ' ' + ing);
+      assert.ok(['empty', 'prep'].includes(CP.phase(pot))); face(p, pot, ...side); press({ grab: true }); assert.equal(p.hold, null, r.id + ' ' + ing);
     }
     assert.equal(CP.phase(pot), 'cook'); assert.equal(pot.dish, r); drain();
     press({ grab: true }); assert.equal(p.hold, null, 'ระหว่างทำหยิบออกไม่ได้');
     for (let i = 0; i < 1500 && CP.phase(pot) === 'cook'; i++) press({ held: true }); drain(); assert.equal(CP.phase(pot), 'done');
-    face(p, find(s => s.type === 'plates'), 0, -1); press({ grab: true }); face(p, pot, -1, 0); press({ grab: true }); assert.equal(p.hold.dish, r.id); assert.equal(CP.phase(pot), 'empty');
+    face(p, find(s => s.type === 'plates'), 0, -1); press({ grab: true }); face(p, pot, ...side); press({ grab: true }); assert.equal(p.hold.dish, r.id); assert.equal(CP.phase(pot), 'empty');
     face(p, find(s => s.type === 'deliver' && s.side === 1), 1, 0); press({ grab: true }); assert.equal(w.score[0], 0, 'ช่องฝั่งศัตรูใช้ไม่ได้');
     face(p, find(s => s.type === 'deliver' && s.side === 0), -1, 0); press({ grab: true }); assert.ok(w.score[0] >= r.pts); assert.equal(p.hold, null); drain();
     for (const t of ['add', 'start', 'stir', 'cooked', 'plate', 'served']) assert.ok(types.includes(t), r.id + ' ขาด ' + t);

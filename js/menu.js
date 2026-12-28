@@ -54,7 +54,25 @@ const P = {
   patty: (w = 128) => cel(rr(-w, -21, w * 2, 42, 20), '#8d4a24', '#5e2c12', { extra: [-0.7, -0.35, 0.05, 0.4, 0.75].map((x, i) => fill(oval(9, 5, x * w, i % 2 ? 4 : -6), '#b96e3c')).join('') }),
   tomSide: (w = 58) => cel(rr(-w, -11, w * 2, 22, 10), '#f0402f', '#c22a20', { dy: -5, extra: line(`M${-w + 16} -3H${w - 20}`, '#ff9c84', 5) }),
 };
-const S = { lettuce: 'leaf', tomato: 'slice', meat: 'beef', shrimp: 'shrimp', rice: 'onigiri', bun: 'bun' };
+P.egg = () => cel(ring(14, (a, i) => { const k = [1, 1.1, 0.94][i % 3]; return [Math.cos(a) * 62 * k, Math.sin(a) * 42 * k]; }), '#fffdf6', '#d9d3c4', { dx: -4, dy: -6 }) + at(4, -4, 1, 0, cel(oval(26, 21), '#ffb52a', '#e8851a', { dx: -4, dy: -4, w: 5, extra: fill(oval(7, 4, -9, -9), '#ffe49a') }));
+P.halfEgg = () => cel(oval(42, 34), '#fffdf6', '#d9d3c4', { dx: -4, dy: -5 }) + fill(oval(23, 18, 2, 0), '#ff9f1f') + fill(oval(12, 8, -2, -3), '#ffc85a');
+P.octo = () => cel(oval(40, 34, 0, 8), '#d9506f', '#9c2c48', { dy: -6 }) + cel(oval(40, 27, 0, -6), '#ffe3da', '#f0b9b0', { dx: 0, dy: -4, w: 5 }) + [[-15, -10], [14, -12], [0, 4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#d9506f"/><circle cx="${x}" cy="${y}" r="3" fill="#ffe3da"/>`).join('');
+P.sheet = () => cel(rr(-46, -70, 92, 130, 8), '#2f6a4c', '#163a29', { dx: -8, extra: line('M-28 -46L-10 -52M6 -20L26 -26M-26 14L-6 8', '#4f9070', 5) });
+P.ball = () => cel(oval(34, 31), '#9a5329', '#5e2c12', { extra: fill(oval(9, 5, -12, -13), '#d08a56') });
+// กองเส้น: rx, ry = ขนาดฐาน, up = ความสูงที่พูนขึ้น
+P.noodles = (rx, ry, up, C) => cel(oval(rx + 14, ry + 10), C[2], C[2], { w: 7 }) + Array.from({ length: 30 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(1 - i / 30), x = Math.cos(a) * r * rx * 0.72, y = -i / 30 * up + Math.sin(a) * r * ry * 0.7, w = 44 - i * 0.4, d = `M${f(x - w)} ${f(y + 10)}Q${f(x - w * 0.6)} ${f(y - 22)} ${f(x)} ${f(y - 14)}T${f(x + w)} ${f(y + 8)}`; return line(d, INK, 15) + line(d, C[i % 2], 9); }).join('');
+P.fish = () => cel('M-92 -4Q-60 -44 0 -42Q62 -40 92 0Q62 36 0 36Q-58 36 -92 4L-134 36Q-122 0 -134 -36Z', '#f3c79a', '#c98a55', { extra: fill('M-70 14Q0 34 76 8Q40 34 0 34Q-46 34 -70 14Z', '#fff1dc') + line('M-46 -30L-30 -4M-14 -36L2 -8M18 -36L34 -8', '#a86a3a', 7) + line('M52 -26Q42 -2 54 20', '#c98a55', 6) }) + `<circle cx="66" cy="-10" r="8" fill="#fff" stroke="${INK}" stroke-width="5"/><circle cx="67" cy="-10" r="3" fill="${INK}"/>`;
+P.onion = () => [[-20, 2, 20], [0, -8, -30], [18, 4, 60], [4, 10, 10]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">${line('M-14 0H14', INK, 13)}${line('M-14 0H14', '#8fd63f', 7)}</g>`).join('');
+P.bao = (hole) => cel('M-72 22Q-76 -34 -20 -48Q0 -58 20 -48Q76 -34 72 22Q66 42 0 42Q-66 42 -72 22Z', '#fffaf0', '#ddd0b4', { extra: line('M-4 -44Q-40 -30 -46 -4M-2 -44Q-18 -24 -16 2M4 -44Q20 -24 18 2M6 -44Q42 -30 48 -4', '#cfc0a2', 6) }) + (hole ? cel(oval(20, 10, 0, -44), '#9a5329', '#5e2c12', { w: 5, dy: -3 }) : '');
+P.berry = () => cel('M0 48Q-46 14 -42 -14Q-38 -36 0 -32Q38 -36 42 -14Q46 14 0 48Z', '#f03a50', '#b81f38', { extra: [[-20, -10], [4, -12], [24, -6], [-10, 8], [14, 10], [0, 26]].map(([x, y]) => fill(oval(3, 4.5, x, y), '#ffe08a')).join('') }) + `<path d="M0 -44L-10 -34L-34 -40L-20 -24L0 -20L20 -24L34 -40L10 -34Z" fill="#4fa032" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`;
+P.mango = () => cel(rr(-26, -24, 52, 48, 10), '#ffc02e', '#e8901a');
+P.jug = () => cel('M-30 -50H30V-20L44 6V70H-44V6L-30 -20Z', '#ffffff', '#cfdcec', { extra: fill(rr(-60, 22, 120, 26, 0), '#4a90e0') });
+const basket = (y, body) => shadow(440, 196) + at(256, y, 1, 0, cel(oval(204, 70), '#e8bd78', '#b07a38', { dx: 0, dy: 10 }) + fill(oval(176, 54, 0, 2), '#fbe6bd')) + body + at(256, y, 1, 0, cel('M-204 0Q-180 66 0 70Q180 66 204 0V62Q180 130 0 134Q-180 130 -204 62Z', '#e8bd78', '#b07a38', { extra: line('M-204 34Q-180 98 0 102Q180 98 204 34', '#a8712f', 9) + [-140, -70, 0, 70, 140].map(x => line(`M${x} ${66 - Math.abs(x) * 0.1}v66`, '#c99548', 5)).join('') }));
+const steamy = y => [150, 256, 362].map((x, k) => line(`M${x} ${y - k % 2 * 14}q-16 -20 0 -36t0 -34`, '#dfe6f4', 11, 0.9)).join('');
+// แก้วปั่น: layers = [[สี, เงา, ความสูง]...] จากล่างขึ้นบน
+const glass = (layers, straw, top) => { let y = 448, o = shadow(462, 96); const w = y => 74 + (448 - y) * 0.13, body = []; for (const [c, d, h] of layers) { const a = w(y), b = w(y - h); body.push(`<path d="M${f(256 - a)} ${y}L${f(256 - b)} ${y - h}Q256 ${y - h + 22} ${f(256 + b)} ${y - h}L${f(256 + a)} ${y}Q256 ${y + 22} ${f(256 - a)} ${y}Z" fill="${c}"/><path d="M${f(256 + a * 0.55)} ${y}L${f(256 + b * 0.55)} ${y - h + 8}L${f(256 + b)} ${y - h}L${f(256 + a)} ${y}L${f(256 + a * 0.55)} ${y + 8}Z" fill="${d}"/>`); y -= h; }
+  const t = w(y); return o + line(`M300 ${y + 10}L346 ${y - 128}`, INK, 26) + line(`M300 ${y + 10}L346 ${y - 128}`, straw, 14) + at(256, y - 6, 1, 0, cel('M-108 8Q-118 -30 -76 -38Q-66 -78 -20 -72Q14 -98 46 -68Q88 -70 86 -34Q118 -24 108 8Q0 30 -108 8Z', '#fffdf6', '#ddd6e4')) + top(y) + body.join('') + `<path d="M182 448L${f(256 - t)} ${y}Q256 ${y + 26} ${f(256 + t)} ${y}L330 448Q256 470 182 448Z" fill="none" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>` + line(`M${f(256 - t + 24)} ${y + 34}L204 420`, '#ffffff', 11, 0.75); };
+const S = { fish: 'fish', bao: 'bao', berry: 'berry', mango: 'mango', milk: 'jug', egg: 'egg', octopus: 'octo', nori: 'sheet', lettuce: 'leaf', tomato: 'slice', meat: 'beef', shrimp: 'shrimp', rice: 'onigiri', bun: 'bun' };
 const put = (k, x, y, s = 1, r = 0, ...a) => at(x, y, s, r, P[k](...a));
 const food = (i, x, y, s = 1, r = 0) => put(S[i], x, y, s, r);
 
@@ -66,6 +84,7 @@ const bowlFront = (y = 268, c = ['#3d6fd8', '#274fa8']) => at(256, y, 1, 0, cel(
 const skillet = (y = 330) => shadow(y + 78, 190) + at(256, y, 1, 0, cel('M150 -34L236 -92Q256 -100 262 -84Q266 -70 252 -62L176 -6Z', '#b06a34', '#7c4420') + cel(oval(200, 88, 0, 14), '#3a3f4a', '#1f232c') + cel(oval(200, 84), '#565d6b', '#3a3f4a', { dx: 0, dy: -8 }) + fill(oval(168, 64, 0, 2), '#2a2e38') + line('M-150 -16Q-130 -46 -70 -56', '#7d8696', 7));
 const board = (y = 356) => shadow(y + 58, 200) + at(256, y, 1, 0, cel('M-170 -56H170Q186 -56 192 -40L216 32Q222 54 200 54H-200Q-222 54 -216 32L-192 -40Q-186 -56 -170 -56Z', '#d99a55', '#a9682f', { dy: -14, extra: line('M-180 -26H60M100 -26H176M-196 4H-60M-20 4H190', '#c07f3f', 5) }));
 
+const JADE0 = ['#2aa58a', '#177060'];
 /* ---------- รูปแบบการจัดจาน ---------- */
 const SPOT = { 1: [[0, 0]], 2: [[-62, 4], [62, 4]], 3: [[-86, 8], [84, 8], [0, 26]], 4: [[-104, 2], [-34, 22], [38, 22], [106, 2]] };
 const scatter = (list, cx, cy, s) => list.map(([i, x, y, r = 0, k = 1]) => food(i, cx + x, cy + y, s * k, r)).join('');
@@ -83,10 +102,11 @@ const F = {
     return o + bowlFront(268, c);
   },
   burger(on) { // ซ้อนชั้นจากล่างขึ้นบน
-    const L = ['meat', 'shrimp', 'tomato', 'lettuce'].filter(i => on.includes(i)); let y = 372 + (L.length - 2) * 12, o = board(y + 34) + put('bunBase', 256, y, 1.12), out = [];
+    const L = ['meat', 'cheese', 'shrimp', 'tomato', 'lettuce'].filter(i => on.includes(i)); let y = 372 + (L.length - 2) * 12, o = board(y + 34) + put('bunBase', 256, y, 1.12), out = [];
     y -= 26; for (const i of L) {
       if (i === 'meat') { out.push(put('patty', 256, y - 10, 1.16)); y -= 38; }
       if (i === 'shrimp') { out.push([-104, 0, 104].map((x, k) => put('shrimp', 256 + x, y - 20, 0.84, k * 14 - 14)).join('')); y -= 48; }
+      if (i === 'cheese') { out.push(at(256, y - 2, 1.16, 0, cel('M-136 -10H136L104 6L78 34L44 6H-20L-56 40L-92 6Z', '#ffd24a', '#f0a92c', { dy: -5, w: 6 }))); y -= 14; }
       if (i === 'tomato') { out.push(put('tomSide', 180, y - 4, 1.16) + put('tomSide', 330, y - 4, 1.16)); y -= 22; }
       if (i === 'lettuce') { out.push(put('ruffle', 256, y - 4, 1.16)); y -= 20; }
     }
@@ -145,11 +165,12 @@ const F = {
     const s = n === 1 ? [[0, 0]] : n === 2 ? [[-86, -8, -8], [78, -36, 6], [92, 30, -4], [6, 34, 4]] : [[-104, 4, -10], [-34, -36, 0], [44, -36, 8], [110, 4, 4], [-44, 34, -4], [36, 36, 6]];
     return n === 1 ? o + put('steak', 256, 318, 2.3, -6) : o + s.map(([x, y, r], k) => (top[k % n] === 'meat' ? put('beef', 256 + x, 306 + y, 1.12, r) : food(top[k % n], 256 + x, 306 + y, 1.06, r))).join('');
   },
-  pizza() {
+  pizza(on) {
+    const top = on.filter(i => i !== 'dough' && i !== 'cheese');
     const crust = ring(26, (a, i) => { const k = i % 2 ? 0.995 : 1.005; return [Math.cos(a) * 196 * k, Math.sin(a) * 124 * k]; });
     const cheese = ring(20, (a, i) => { const k = i % 2 ? 0.975 : 1.025; return [Math.cos(a) * 160 * k, Math.sin(a) * 94 * k]; });
     return board(366) + at(256, 280, 1, 0, cel(crust, '#eda24a', '#b9682a', { dy: -14 }) + cel(cheese, '#ffd95a', '#f0a92c', { w: 5, extra: [[-96, -20], [10, -64], [96, 26], [-20, 40], [40, -6]].map(([x, y]) => fill(oval(22, 9, x, y), '#fff0a8')).join('') })
-      + [[-96, -30], [0, -56], [96, -30], [-104, 30], [-4, 4], [100, 32], [-8, 62]].map(([x, y], k) => at(x, y, 1, 0, `<g transform="scale(.82 .62)">${P.slice()}</g>`)).join('') + line('M-186 -34L186 34M-70 -114L70 114M104 -104L-104 104', '#8a4a1c', 5, 0.75));
+      + [[-96, -30], [0, -56], [96, -30], [-104, 30], [-4, 4], [100, 32], [-8, 62]].map(([x, y], k) => at(x, y, 1, 0, top[0] === 'tomato' ? `<g transform="scale(.82 .62)">${P.slice()}</g>` : food(top[k % top.length], 0, 0, 0.72, k * 20 - 40))).join('') + line('M-186 -34L186 34M-70 -114L70 114M104 -104L-104 104', '#8a4a1c', 5, 0.75));
   },
   takoyaki() {
     const tent = cel('M-22 24Q-30 -20 -4 -38Q24 -54 38 -30Q44 -12 26 -10Q14 -12 16 -24Q2 -18 22 24Z', '#d9506f', '#9c2c48', { w: 6, extra: [[-10, 8], [-10, -10], [0, -26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffd9cf"/>`).join('') });
@@ -171,6 +192,27 @@ const F = {
     const N = 58, st = Array.from({ length: N }, (_, i) => { const a = i * 2.4, r = Math.sqrt(1 - i / N), x = 256 + Math.cos(a) * r * 128, y = 320 - i * 2.1 + Math.sin(a) * r * 40, t = i * 1.9, L = 46, dx = Math.cos(t) * L, dy = Math.sin(t) * 17, d = `M${f(x - dx)} ${f(y - dy)}Q${f(x)} ${f(y - 20)} ${f(x + dx)} ${f(y + dy)}`; return line(d, INK, 16) + line(d, ['#eef5b8', '#cfe387', '#f9d08a'][i % 3], 9); }).join('');
     return plate() + fill(oval(150, 56, 256, 316), '#9fb552') + st + [[122, 326, -14], [392, 322, 12], [212, 362, 6]].map(([x, y, r]) => put('wedge', x, y, 0.8, r)).join('') + [[256, 206, -4], [310, 352, 4]].map(([x, y, r]) => put('shrimp', x, y, 0.84, r)).join('');
   },
+  padthai() { return plate() + put('noodles', 256, 318, 1, 0, 140, 56, 74, ['#f0a04a', '#d97e30', '#a9551c']) + [[150, 316, 20], [236, 352, -12], [352, 300, 30], [214, 254, -24]].map(([x, y, r]) => at(x, y, 1, r, cel(rr(-30, -12, 60, 24, 11), '#ffd24a', '#e8a01f', { w: 5, dy: -4 }))).join('') + [[186, 282, -8], [320, 336, 6], [272, 226, 4]].map(([x, y, r]) => put('shrimp', x, y, 1, r)).join(''); },
+  spaghetti() { return plate() + put('noodles', 256, 322, 1, 0, 148, 58, 62, ['#ffe08c', '#f2c65a', '#c9923a']) + at(256, 258, 1, 0, cel(ring(16, (a, i) => { const k = i % 2 ? 0.88 : 1.12; return [Math.cos(a) * 104 * k, Math.sin(a) * 50 * k]; }), '#ee4530', '#b8281a')) + put('slice', 180, 268, 0.72, -10) + put('slice', 334, 268, 0.72, 12) + put('ball', 216, 236, 1.05) + put('ball', 296, 236, 1.05) + put('ball', 256, 208, 1.1) + put('slice', 256, 286, 0.72); },
+  ramen() { return bowlBack() + at(256, 270, 1, 0, fill(oval(170, 44), '#d98f3f')) + put('sheet', 344, 206, 1.05, 14) + put('noodles', 256, 270, 1, 0, 124, 34, 44, ['#ffe39a', '#f0c764', '#c9923a']) + put('beef', 158, 246, 1.12, -10) + put('beef', 212, 218, 1.12, -4) + put('halfEgg', 300, 234, 1.12, 6) + bowlFront(268, ['#e0452f', '#9c2418']); },
+  tomyum() { return bowlBack() + at(256, 270, 1, 0, fill(oval(170, 46), '#f2682a') + [[-120, 0], [-60, 22], [60, 24], [128, 2], [0, -20]].map(([x, y]) => fill(oval(12, 5, x, y), '#ffb163')).join('')) + put('slice', 146, 244, 0.96, -10) + put('slice', 262, 214, 0.96, 8) + put('octo', 202, 232, 1.06, -6) + put('octo', 366, 246, 1.02, 8) + put('shrimp', 316, 226, 1.12, 4) + put('shrimp', 256, 264, 1.02, -8) + bowlFront(268, JADE0); },
+  friedrice() { const bits = Array.from({ length: 60 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 60) * 0.88, x = Math.cos(a) * r * 142, y = -58 + Math.sin(a) * r * 62; return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${i % 5 ? 9 : 15}" ry="${i % 5 ? 4.5 : 9}" transform="rotate(${(i * 67) % 180} ${f(x)} ${f(y)})" fill="${i % 5 ? (i % 2 ? '#fff0bf' : '#dca544') : '#ffc21f'}"/>`; }).join('');
+    return plate() + at(256, 350, 1, 0, cel('M-150 0Q-140 -138 0 -142Q140 -138 150 0Q90 30 0 30Q-90 30 -150 0Z', '#f6cf74', '#c98f35', { extra: bits })) + [[176, 336, -8], [336, 336, 8], [256, 230, 0]].map(([x, y, r]) => put('shrimp', x, y, 1.02, r)).join(''); },
+  omelet() { return plate() + put('rice', 256, 340, 1, 0, 150, 130) + at(256, 256, 1, 0, cel(ring(18, (a, i) => { const k = i % 2 ? 0.94 : 1.07; return [Math.cos(a) * 142 * k, Math.sin(a) * 66 * k]; }), '#ffc93a', '#e0912a', { extra: [[-70, -16, 26], [10, -34, 20], [64, 4, 24], [-14, 22, 28], [-88, 22, 14], [96, -20, 12]].map(([x, y, r]) => fill(oval(r, r * 0.45, x, y), '#e39a26', 0.75)).join('') + line('M-96 -26Q-50 -52 6 -50', '#fff0a8', 9) })); },
+  okonomi() {
+    return board(376) + at(256, 292, 1, 0, cel(ring(24, (a, i) => { const k = i % 2 ? 0.97 : 1.05; return [Math.cos(a) * 196 * k, 18 + Math.sin(a) * 112 * k]; }), '#8fd63f', '#5fae2f') + cel(oval(182, 104, 0, 4), '#eda24a', '#b9682a') + cel(oval(160, 86, 0, -6), '#7a3517', '#4d1d0a', { w: 5, extra: line('M-150 -30L-110 40L-70 -80L-30 76L10 -90L50 76L90 -76L120 44L150 -40', '#fff3cf', 8) })) + put('egg', 256, 276, 1.35);
+  },
+  bibimbap() { return bowlBack() + put('rice', 256, 284, 1, 0, 164, 96) + put('leaf', 338, 238, 1.05, 18) + put('leaf', 372, 262, 0.85, 30) + put('leaf', 292, 214, 0.9, 0) + put('beef', 142, 256, 1, -14) + put('beef', 180, 226, 1.05, -8) + put('beef', 222, 208, 0.95, 0) + put('egg', 256, 252, 1.2) + bowlFront(268, ['#5a5966', '#33323c']); },
+  baobeef() { return basket(312, put('bao', 256, 262, 1.18, 0, true) + put('bao', 156, 306, 1.18, 0, true) + put('bao', 356, 306, 1.18, 0, true)) + steamy(178); },
+  hakao() { const one = (x, y, r) => at(x, y, 1.1, r, cel('M-74 24Q-78 -14 -52 -28L-40 -42L-26 -34L-14 -50L0 -38L14 -50L26 -34L40 -42L52 -28Q78 -14 74 24Q40 42 0 42Q-40 42 -74 24Z', '#fff4ea', '#e0c8b8', { extra: fill(oval(44, 18, 0, 12), '#ff9a6a', 0.75) + line('M-26 6Q-18 18 -20 26M0 2Q8 14 4 28M26 6Q32 16 26 26', '#f2703f', 6) + line('M-40 -34L-34 -14M-14 -42L-12 -18M14 -42L12 -18M40 -34L34 -14', '#d9c3b0', 5) })); return basket(312, one(256, 258, 0) + one(158, 304, -4) + one(354, 304, 4) + put('shrimp', 256, 320, 0.8, 0)) + steamy(178); },
+  steamfish() { return plate() + put('leaf', 116, 320, 1.1, -20) + put('leaf', 396, 320, 1.1, 20) + put('leaf', 190, 272, 1.05, -8) + put('leaf', 322, 272, 1.05, 8) + put('fish', 270, 304, 1.36, -4) + put('onion', 268, 278, 1.3) + [[158, 364, -8], [258, 380, 0], [356, 364, 8]].map(([x, y, r]) => put('slice', x, y, 0.74, r)).join('') + steamy(196); },
+  fishrice() { return bowlBack() + put('rice', 256, 280, 1, 0, 160, 120) + put('fish', 268, 204, 1.18, -5) + put('onion', 264, 180, 1.15) + bowlFront(268, ['#4a90e0', '#2a62ac']); },
+  cheesebread() { return board(372) + at(256, 292, 1, 0, cel(oval(200, 112, 0, 10), '#eda24a', '#b9682a', { dy: -14 }) + cel('M-168 -10Q-150 -92 0 -94Q150 -92 168 -10Q176 40 150 44Q132 44 130 20Q104 40 92 62Q74 80 62 50Q30 58 8 60Q-20 100 -44 56Q-84 52 -100 34Q-124 66 -146 40Q-176 30 -168 -10Z', '#ffd95a', '#f0a92c', { extra: [[-90, -36, 20], [-10, -60, 26], [80, -34, 22], [-40, 8, 24], [44, 10, 20], [120, -4, 12]].map(([x, y, r]) => fill(oval(r, r * 0.5, x, y), '#d98a24', 0.75)).join('') + line('M-130 -30Q-100 -70 -40 -78', '#fff0a8', 10) })); },
+  eggtart() { const one = (x, y, s) => at(x, y, s, 0, cel('M-84 -10L-60 52Q0 70 60 52L84 -10Z', '#e39a45', '#ad6424', { extra: [-50, -25, 0, 25, 50].map(k => line(`M${k * 1.3} 0L${k} 60`, '#b8702c', 5)).join('') }) + cel(oval(88, 34, 0, -12), '#f3bf6c', '#c98a3a', { dx: 0, dy: -4 }) + cel(oval(66, 22, 0, -13), '#ffcf3a', '#f0a51e', { dx: 0, dy: -4, w: 5, extra: fill(oval(16, 5, -18, -16), '#a85a1c') + fill(oval(12, 4, 22, -8), '#a85a1c') + fill(oval(8, 3, 10, -22), '#a85a1c') })); return plate() + one(256, 236, 1.06) + one(158, 316, 1.12) + one(354, 316, 1.12); },
+  berrycake() { return plate(360) + at(256, 300, 1, 0, cel('M-150 -60V56Q-140 92 0 94Q140 92 150 56V-60Z', '#f6cf86', '#cf9a4c') + fill('M-147 -4Q-130 26 0 28Q130 26 147 -4V20Q130 52 0 54Q-130 52 -147 20Z', '#ef3d5c') + cel('M-154 -62Q-150 -110 0 -112Q150 -110 154 -62V-26Q140 0 122 -18Q104 -34 90 -8Q70 18 46 -4Q26 -22 4 4Q-20 20 -40 -4Q-62 -24 -84 -4Q-104 14 -122 -14Q-150 0 -154 -30Z', '#fffdf6', '#ddd6e4')) + [[-104, 0], [-56, 22], [0, 30], [56, 22], [104, 0]].map(([x, y]) => at(256 + x, 206 + y, 1, 0, cel(oval(27, 21), '#fffdf6', '#ddd6e4', { w: 6 }))).join('') + put('berry', 200, 182, 1.05, -10) + put('berry', 312, 182, 1.05, 10) + put('berry', 256, 168, 1.25); },
+  mangoshake() { return glass([['#ffb71f', '#e8901a', 130], ['#ffdb80', '#f0bb4e', 60], ['#fff6dc', '#ead9ae', 40]], '#5fc04a', y => put('mango', 206, y - 74, 0.95, -14) + put('mango', 262, y - 98, 0.95, 12)); },
+  berryshake() { return glass([['#f04a66', '#c42a48', 130], ['#ffa3b5', '#ec7c94', 60], ['#ffe9ed', '#eccbd3', 40]], '#4a90e0', y => put('berry', 226, y - 96, 1.2, -10)); },
+  twinshake() { return glass([['#ffb71f', '#e8901a', 100], ['#fff6dc', '#ead9ae', 34], ['#f04a66', '#c42a48', 96]], '#a06ae0', y => put('mango', 196, y - 76, 0.92, -14) + put('berry', 254, y - 98, 1.12, 6)); },
   heap(on) { // จานเดี่ยว
     const i = on[0]; if (i === 'bun') return board(372) + put('bun', 162, 304, 1.6, -4) + put('bun', 352, 304, 1.6, 4) + put('bun', 256, 336, 1.8, 0);
     if (i === 'lettuce') return plate() + put('bed', 256, 316, 1.05) + put('leaf', 160, 282, 1.5, -20) + put('leaf', 352, 282, 1.5, 20) + put('leaf', 256, 236, 1.6, 0) + put('leaf', 256, 304, 1.5, 4);
@@ -181,7 +223,7 @@ const F = {
 
 /* ---------- เมนู ---------- */
 const L = 'lettuce', T = 'tomato', M = 'meat', H = 'shrimp', R = 'rice', B = 'bun';
-const JADE = ['#2aa58a', '#177060'], PLUM = ['#b8478f', '#7e2a60'], AMBER = ['#ee9a2c', '#b36812'], NAVY = ['#3d6fd8', '#274fa8'];
+const JADE = JADE0, PLUM = ['#b8478f', '#7e2a60'], AMBER = ['#ee9a2c', '#b36812'], NAVY = ['#3d6fd8', '#274fa8'];
 const MENU = [
   ['greens', 'ผักกาดสดจานเขียว', [L], 'heap'], ['tomatoplate', 'มะเขือเทศสไลซ์', [T], 'heap'], ['steak', 'เนื้อย่างกระทะร้อน', [M], 'pan'], ['grillshrimp', 'กุ้งย่าง', [H], 'heap'], ['rice', 'ข้าวสวยร้อนๆ', [R], 'bowl'], ['buns', 'ขนมปังงากลม', [B], 'heap'],
 
@@ -199,9 +241,13 @@ const MENU = [
   ['panrice', 'ข้าวกระทะรวมมิตร', [T, M, H, R], 'pan'], ['partytoast', 'ขนมปังหน้าปาร์ตี้', [T, M, H, B], 'toast'], ['beefredbento', 'กล่องข้าวเนื้อมะเขือเทศ', [T, M, R, B], 'bento', PLUM], ['shrimpredbento', 'กล่องข้าวกุ้งมะเขือเทศ', [T, H, R, B], 'bento', NAVY], ['twinbreadbowl', 'ขนมปังถ้วยบกทะเล', [M, H, R, B], 'breadBowl'],
 
   ['pizza', 'พิซซ่ามาร์เกริต้า', ['dough', 'cheese', T], 'pizza'], ['takoyaki', 'ทาโกะยากิ', ['dough', 'octopus'], 'takoyaki'], ['sushi', 'ซูชิหน้ากุ้ง', [R, 'nori', H], 'sushi'], ['teppan', 'เทปันยากิบกทะเล', [M, H, L], 'teppan'], ['somtam', 'ส้มตำกุ้งสด', ['papaya', T, H], 'somtam'],
+  ['omeletrice', 'ข้าวไข่เจียว', [R, 'egg'], 'omelet'], ['cheeseburger', 'ชีสเบอร์เกอร์', [B, M, 'cheese'], 'burger'], ['okonomiyaki', 'โอโคโนมิยากิ', ['dough', 'egg', L], 'okonomi'], ['padthai', 'ผัดไทยกุ้งสด', ['noodle', H, 'egg'], 'padthai'], ['friedrice', 'ข้าวผัดกุ้ง', [R, 'egg', H], 'friedrice'],
+  ['spaghetti', 'สปาเก็ตตี้ซอสเนื้อ', ['noodle', M, T], 'spaghetti'], ['tomyum', 'ต้มยำทะเล', [H, 'octopus', T], 'tomyum'], ['ramen', 'ราเม็งเนื้อ', ['noodle', M, 'egg', 'nori'], 'ramen'], ['seafoodpizza', 'พิซซ่าซีฟู้ด', ['dough', 'cheese', H, 'octopus'], 'pizza'], ['bibimbap', 'บิบิมบับ', [R, M, 'egg', L], 'bibimbap'],
+  ['baobeef', 'ซาลาเปาไส้เนื้อ', ['bao', M], 'baobeef'], ['hakao', 'ฮะเก๋ากุ้ง', ['bao', H], 'hakao'], ['steamfish', 'ปลานึ่งผักสด', ['fish', T, L], 'steamfish'], ['fishrice', 'ข้าวหน้าปลานึ่ง', [R, 'fish'], 'fishrice'], ['cheesebread', 'ขนมปังอบชีส', ['dough', 'cheese'], 'cheesebread'],
+  ['eggtart', 'ทาร์ตไข่', ['dough', 'egg'], 'eggtart'], ['berrycake', 'เค้กสตรอว์เบอร์รี', ['dough', 'berry', 'milk'], 'berrycake'], ['mangoshake', 'มะม่วงปั่นนมสด', ['mango', 'milk'], 'mangoshake'], ['berryshake', 'สตรอว์เบอร์รีปั่น', ['berry', 'milk'], 'berryshake'], ['twinshake', 'สมูทตี้สองสี', ['mango', 'berry', 'milk'], 'twinshake'],
 ];
 // กรอบภาพสี่เหลี่ยมจัตุรัสพอดีของแต่ละรูปแบบ [x, y, ด้าน]
-const FIT = { heap: [26, 75, 461], pan: [44, 76, 487], bowl: [58, 96, 396], salad: [26, 83, 461], wrap: [26, 60, 461], onigiri: [26, 42, 461], roll: [27, 87, 459], skewer: [26, 99, 461], stuffed: [26, 67, 461], toast: [27, 102, 459], burger: [27, 81, 459], breadBowl: [27, 72, 459], riceBurger: [27, 111, 459], ricePlate: [26, 83, 461], bento: [22, 49, 468], pizza: [27, 82, 459], takoyaki: [34, 104, 444], sushi: [22, 62, 478], teppan: [28, 44, 456], somtam: [26, 72, 461] };
+const FIT = { heap: [26, 75, 461], pan: [44, 76, 487], bowl: [58, 96, 396], salad: [26, 83, 461], wrap: [26, 60, 461], onigiri: [26, 42, 461], roll: [27, 87, 459], skewer: [26, 99, 461], stuffed: [26, 67, 461], toast: [27, 102, 459], burger: [27, 81, 459], breadBowl: [27, 72, 459], riceBurger: [27, 111, 459], ricePlate: [26, 83, 461], bento: [22, 49, 468], pizza: [27, 82, 459], takoyaki: [34, 104, 444], sushi: [22, 62, 478], teppan: [28, 44, 456], somtam: [26, 72, 461], padthai: [26, 72, 461], spaghetti: [26, 72, 461], friedrice: [26, 72, 461], omelet: [26, 72, 461], okonomi: [27, 72, 459], ramen: [58, 96, 396], tomyum: [58, 96, 396], bibimbap: [58, 96, 396], baobeef: [34, 74, 444], hakao: [34, 74, 444], steamfish: [26, 66, 461], fishrice: [58, 96, 396], cheesebread: [27, 82, 459], eggtart: [26, 72, 461], berrycake: [26, 70, 461], mangoshake: [48, 44, 432], berryshake: [48, 44, 432], twinshake: [48, 44, 432] };
 const draw = ([id, name, on, form, c]) => { pre = id + '-'; uid = 0; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(FIT[form] || [0, 0, 512]).join(' ')} ${(FIT[form] || [0, 0, 512])[2]}" role="img" aria-label="${name}">${F[form](on, c)}</svg>`; };
 const img = {};
 CP.MENU = MENU; CP.menuSvg = draw;
