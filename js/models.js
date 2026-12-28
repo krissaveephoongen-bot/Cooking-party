@@ -130,15 +130,16 @@ globalThis.CP = globalThis.CP || {};
   CP.setFur = (list, n) => { n = Math.min(SHELLS, n); furK.value = (SHELLS - 1) / (n - 1); for (const a of list) if (a) a.m.traverse(o => { if (o.material === fur) o.count = n; }); };
   fur.onBeforeCompile = s => {
     s.uniforms.uFurK = furK;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFurK; attribute float aShell; attribute float aLen; varying float vS; varying vec3 vQ;')
-      .replace('#include <begin_vertex>', 'float sh=aShell*uFurK; vS=sh; vQ=position; vec3 transformed=position+normal*sh*.062*aLen; transformed.y-=sh*sh*.026*aLen;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFurK; attribute float aShell; attribute float aLen; varying float vS; varying float vL; varying vec3 vQ;')
+      .replace('#include <begin_vertex>', 'float sh=aShell*uFurK; vS=sh; vL=smoothstep(.14,.6,aLen); vQ=position; vec3 transformed=position+normal*sh*.062*aLen; transformed.y-=sh*sh*.026*aLen;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vS; varying vec3 vQ;
+      varying float vS; varying float vL; varying vec3 vQ;
       float fh(vec3 p){p=fract(p*vec3(.1031,.1130,.1370));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*vQ*40.; vec3 cell=floor(q); float hh=fh(cell+50.); vec3 off=vec3(fh(cell+11.),fh(cell+23.),fh(cell+37.))*.36-.18;
       if(vS>0.){ if(length(fract(q)-.5+off)>.8*(1.-vS*.72)||hh<vS*.8) discard; }
-      diffuseColor.rgb*=mix(.74,1.12,vS)*(.93+.14*hh)*1.62;`)
+      if(vS>0.&&vL<.02) discard;
+      diffuseColor.rgb*=mix(1.,mix(.74,1.12,vS)*(.93+.14*hh),vL)*1.62;`)
       .replace('#include <opaque_fragment>', `float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5); // ขอบขนรับแสงฟ้า
       outgoingLight+=(diffuseColor.rgb*.6+.12)*rim*(.25+.75*vS)*max(0.,.55+.45*normalize(vNormal).y);
       #include <opaque_fragment>`);
@@ -164,25 +165,30 @@ globalThis.CP = globalThis.CP || {};
       main: '#f7952f', belly: '#fff0d8', inner: '#ff9d9d', limb: '#f7952f', paw: '#fff0d8',
       head: (x, y, z) => (y < -0.02 && z > 0.2 && Math.abs(x) < 0.3) ? '#fff0d8' : (y > 0.2 && Math.abs(x) < 0.26 && wave(x, 17, 0.45)) || (Math.abs(x) > 0.36 && wave(y, 17, 0.4)) ? '#d2691b' : '#f7952f',
       parts(h, b) { ears(h, '#f7952f', 0.29, 0.4, 0.17, 0.34, 0.42); b.add(tube([[0, 0.3, -0.3], [0.05, 0.3, -0.62], [0.12, 0.6, -0.72], [0.05, 0.86, -0.6]], 0.075), (x, y) => wave(y, 13, 0.4) ? '#d2691b' : '#f7952f'); },
-      face(f) { muzzle(f, '#fff0d8', '#e8737a'); inner(f, '#ffa3a3', 0.29, 0.4, 0.1, 0.2, 0.42); whiskers(f); },
+      // หัวเกลี้ยง มีแค่จมูกกับหนวด ส่วนตา คิ้ว ปาก อยู่บนแผ่น Mat_CatFace (js/faces.js)
+      face(f) {
+        f.ball('#f0808a', 0, -0.05, 0.452, 0.05, 0.034, 0.026); inner(f, '#ffa3a3', 0.29, 0.4, 0.1, 0.2, 0.42);
+        for (const s of [-1, 1]) for (const k of [-1, 0, 1]) f.add(tube([[s * 0.36, -0.1 + k * 0.045, 0.29], [s * 0.5, -0.1 + k * 0.075, 0.3], [s * 0.62, -0.12 + k * 0.11, 0.25]], 0.006, 8), '#ffffff');
+      },
+
     },
     shiba: {
       main: '#e0904a', belly: '#fff3e0', limb: '#e0904a', paw: '#fff3e0',
-      head: (x, y, z) => (z > 0.1 && (y < -0.04 || (Math.abs(Math.abs(x) - 0.17) < 0.06 && y > 0.14 && y < 0.24))) || (Math.abs(x) > 0.3 && y < 0) ? '#fff3e0' : '#e0904a',
+      head: (x, y, z) => (z > 0.1 && y < -0.04) || (Math.abs(x) > 0.3 && y < 0) ? '#fff3e0' : '#e0904a',
       parts(h, b) { ears(h, '#e0904a', 0.3, 0.4, 0.15, 0.26, 0.4); h.ball('#fff3e0', 0, -0.13, 0.4, 0.2, 0.15, 0.17); b.add(new T.TorusGeometry(0.15, 0.09, 10, 20, 5), (x, y) => y > 0.6 ? '#fff3e0' : '#e0904a', { p: [0, 0.52, -0.42], r: [0, Math.PI / 2, 0] }); },
-      face(f) { f.ball('#2b211e', 0, -0.05, 0.575, 0.06, 0.045, 0.04); smile(f, 0.565, -0.13); inner(f, '#ffc9b0', 0.3, 0.4, 0.08, 0.15, 0.4); },
+      face(f) { f.ball('#2b211e', 0, -0.05, 0.555, 0.06, 0.042, 0.035); inner(f, '#ffc9b0', 0.3, 0.4, 0.08, 0.15, 0.4); },
     },
     panda: {
       main: '#fdfaf5', belly: '#fdfaf5', limb: '#2d2b33', paw: '#2d2b33',
-      head: (x, y, z) => { const a = Math.abs(x) - 0.2, d = y - 0.03; return z > 0 && (a * a) / 0.0115 + ((d + a * 0.5) ** 2) / 0.021 < 1 ? '#2d2b33' : '#fdfaf5'; },
+      head: () => '#fdfaf5', // ปื้นรอบตาอยู่บนแผ่นหน้า
       body: (x, y) => y > 0.62 ? '#2d2b33' : '#fdfaf5',
       parts(h, b) { for (const s of [-1, 1]) h.ball('#2d2b33', s * 0.37, 0.36, -0.02, 0.15, 0.15, 0.09); b.ball('#fdfaf5', 0, 0.36, -0.4, 0.1); },
-      face(f) { muzzle(f, '#ffffff', '#2d2b33'); },
+      face(f) { f.ball('#2d2b33', 0, -0.05, 0.452, 0.056, 0.036, 0.028); },
     },
     rabbit: {
       main: '#fbe9ea', belly: '#ffffff', limb: '#fbe9ea', paw: '#ffffff', head: () => '#fbe9ea',
       parts(h, b) { for (const s of [-1, 1]) h.ball('#fbe9ea', s * 0.27, 0.66, -0.04, 0.1, 0.34, 0.075, [0, 0, -s * 0.22]); b.ball('#ffffff', 0, 0.38, -0.42, 0.14); },
-      face(f) { muzzle(f, '#ffffff', '#f0788c'); for (const s of [-1, 1]) f.ball('#ffaab8', s * 0.27, 0.66, 0.05, 0.055, 0.26, 0.04, [0, 0, -s * 0.22]); f.box('#ffffff', 0, -0.23, 0.47, 0.09, 0.09, 0.03, 0.015); },
+      face(f) { f.ball('#f0788c', 0, -0.05, 0.452, 0.045, 0.03, 0.026); for (const s of [-1, 1]) f.ball('#ffaab8', s * 0.27, 0.66, 0.05, 0.055, 0.26, 0.04, [0, 0, -s * 0.22]); },
     },
     duck: {
       main: '#ffd02e', belly: '#ffe27a', limb: '#ffd02e', paw: '#ff8a1f', head: () => '#ffd02e',
@@ -191,21 +197,21 @@ globalThis.CP = globalThis.CP || {};
     },
     croc: {
       main: '#54b24a', belly: '#e9efa9', limb: '#54b24a', paw: '#469a3e',
+      calm: [[0.2, 0.36, 0.2, 0.17], [-0.2, 0.36, 0.2, 0.17]],
       head: (x, y, z) => y < -0.16 ? '#e9efa9' : '#54b24a',
       parts(h, b) {
         h.ball((x, y) => y < -0.14 ? '#e9efa9' : '#54b24a', 0, -0.1, 0.48, 0.27, 0.16, 0.33);
         for (const s of [-1, 1]) h.ball('#54b24a', s * 0.2, 0.36, 0.16, 0.14, 0.14, 0.13);
         b.add(tube([[0, 0.35, -0.25], [0, 0.22, -0.6], [0.1, 0.18, -0.95]], 0.1), '#54b24a'); b.ball('#54b24a', 0.12, 0.18, -0.98, 0.08);
       },
-      face(f) { for (const s of [-1, 1]) { f.ball('#2c6b2a', s * 0.09, 0.05, 0.71, 0.028); for (const z of [0.5, 0.62, 0.72]) f.add(new T.ConeGeometry(0.03, 0.08, 8), '#ffffff', { p: [s * (0.4 - z * 0.3) * 1.3, -0.17, z], r: [Math.PI, 0, 0] }); } for (let i = 0; i < 3; i++) f.add(new T.ConeGeometry(0.08, 0.15, 8), '#f2c84b', { p: [0, 0.43 - i * 0.14, -0.28 - i * 0.09], r: [-0.7 - i * 0.4, 0, 0] }); },
-      eye: [0.2, 0.39, 0.29, 0.08], white: true,
+      face(f) { for (const s of [-1, 1]) { f.ball('#2c6b2a', s * 0.09, 0.04, 0.63, 0.026); } for (let i = 0; i < 3; i++) f.add(new T.ConeGeometry(0.08, 0.15, 8), '#f2c84b', { p: [0, 0.43 - i * 0.14, -0.28 - i * 0.09], r: [-0.7 - i * 0.4, 0, 0] }); },
     },
     capy: {
       main: '#b07a45', belly: '#c99a64', limb: '#8f5f33', paw: '#6f4827',
       head: (x, y, z) => '#b07a45',
       parts(h, b) { h.ball((x, y, z) => z > 0.56 ? '#7d5230' : '#a26d3b', 0, -0.09, 0.4, 0.27, 0.23, 0.26); for (const s of [-1, 1]) h.ball('#8f5f33', s * 0.34, 0.33, -0.05, 0.09, 0.1, 0.06); },
-      face(f) { for (const s of [-1, 1]) f.ball('#3a2416', s * 0.09, 0.0, 0.645, 0.035, 0.025, 0.02); smile(f, 0.66, -0.13); },
-      eye: [0.27, 0.12, 0.4, 0.062], hat: 'orange',
+      face(f) { for (const s of [-1, 1]) f.ball('#3a2416', s * 0.09, 0.0, 0.625, 0.035, 0.025, 0.02); },
+      hat: 'orange',
     },
     elephant: {
       main: '#8fa9cf', belly: '#a9bfe0', limb: '#8fa9cf', paw: '#7b94ba', head: () => '#8fa9cf',
@@ -215,23 +221,12 @@ globalThis.CP = globalThis.CP || {};
   };
   function ears(b, c, x, y, r, h, tilt) { for (const s of [-1, 1]) b.add(new T.ConeGeometry(r, h, 20, 4), c, { p: [s * x, y, 0], r: [0, 0, -s * tilt], s: [1, 1, 0.55] }); }
   function inner(b, c, x, y, r, h, tilt) { for (const s of [-1, 1]) b.add(new T.ConeGeometry(r, h, 16), c, { p: [s * x, y - 0.01, 0.075], r: [-0.12, 0, -s * tilt], s: [1, 1, 0.4] }); }
-  function smile(b, z, y) { for (const s of [-1, 1]) b.add(new T.TorusGeometry(0.045, 0.012, 6, 12, Math.PI), '#3a2622', { p: [s * 0.045, y, z], r: [0, 0, Math.PI] }); }
-  function muzzle(b, c, nose) { for (const s of [-1, 1]) b.ball(c, s * 0.075, -0.13, 0.46, 0.1, 0.08, 0.075); b.ball(nose, 0, -0.065, 0.525, 0.045, 0.032, 0.03); }
-  function whiskers(b) { for (const s of [-1, 1]) for (const k of [-1, 0, 1]) b.cyl('#ffffff', s * 0.3, -0.13 + k * 0.045, 0.46, 0.007, 0.007, 0.24, [0.25 * s, 0, Math.PI / 2 + k * s * 0.18], 5); }
 
   CP.makeAnimal = function (idx, team) {
     const L = LOOK[CP.ANIMALS[idx].id], tc = CP.TEAMS[team], root = new T.Group(), body = new T.Group(), head = new T.Group();
-    const bb = new Builder(), hb = new Builder(), fb = new Builder().as('baked'), eb = new Builder().as('gloss'), tb = new Builder(), kb = new Builder();
+    const bb = new Builder(), hb = new Builder(), fb = new Builder().as('baked'), tb = new Builder();
     bb.add(BALLHI, L.body || ((x, y, z) => z > 0.16 && Math.abs(x) < 0.27 && y < 0.72 ? L.belly : L.main), { p: [0, 0.5, 0], s: [0.4, 0.42, 0.36] });
     hb.add(BALLHI, L.head, { s: [0.5, 0.44, 0.45] }); L.parts(hb, bb); L.face(fb);
-    const [ex, ey, ez, er] = L.eye || [0.2, 0.04, 0.425, 0.08];
-    for (const s of [-1, 1]) {
-      if (L.white) eb.ball('#ffffff', s * ex, ey - 0.01, ez - 0.03, er * 1.25);
-      const z = L.white ? ez + er * 0.62 : ez, k = L.white ? 0.75 : 1;
-      eb.ball('#1d1719', s * ex, ey, z, er * k, er * 1.15 * k, er * 0.6); eb.ball('#ffffff', s * ex + er * 0.3 * k, ey + er * 0.45 * k, z + er * 0.5, er * 0.34 * k);
-      if (!L.white) fb.ball('#ff9c94', s * (ex + 0.12), ey - 0.13, ez - 0.045, 0.06, 0.035, 0.03, [0, s * 0.6, 0]);
-    }
-    for (const s of [-1, 1]) kb.box('#3a2622', s * ex, ey, ez + 0.05, 0.15, 0.03, 0.03, 0.014, [0, 0, s * 0.35]);
     // ผ้าพันคอสีทีม + หมวกเชฟ
     tb.as('cloth');
     tb.add(new T.TorusGeometry(0.29, 0.075, 10, 28), tc.color, { p: [0, 0.83, 0.02], r: [Math.PI / 2 + 0.1, 0, 0], s: [1.08, 1, 1] });
@@ -243,8 +238,8 @@ globalThis.CP = globalThis.CP || {};
       for (let i = 0; i < 5; i++) hat.ball('#ffffff', Math.cos(i * 1.257) * 0.13, y + 0.23, z + Math.sin(i * 1.257) * 0.13, 0.13, 0.12, 0.13); hat.ball('#ffffff', 0, y + 0.29, z, 0.15);
     }
     const hatM = mesh(hat); hatM.rotation.z = L.hat ? 0 : -0.1;
-    const eyes = mesh(eb, false), ko = mesh(kb, false); ko.visible = false;
-    head.add(furry(hb, [[ex, ey, ez, er * 1.1], [-ex, ey, ez, er * 1.1], [0, -0.1, 0.5, 0.12]]), mesh(fb, false), eyes, ko, hatM); head.position.y = 1.16;
+    const face = CP.makeFace(CP.ANIMALS[idx].id);
+    head.add(furry(hb, [[0, -0.03, 0.4, 0.4], [0, -0.1, 0.6, 0.3], ...(L.calm || [])]), mesh(fb, false), face, hatM); head.position.y = 1.16;
     body.add(furry(bb), mesh(tb), head);
     const limb = (len, r, foot) => { const b = new Builder(); b.add(new T.CapsuleGeometry(r, len, 5, 14), (x, y) => y < -len - r * 0.3 ? L.paw : L.limb, { p: [0, -len / 2 - 0.02, 0] }); if (foot) b.ball(L.paw, 0, -len - 0.04, 0.05, r * 1.05, r * 0.62, r * 1.45); return furry(b); };
     const arms = [], legs = [];
@@ -255,7 +250,7 @@ globalThis.CP = globalThis.CP || {};
     const stars = new Builder(); for (let i = 0; i < 4; i++) star(stars, Math.cos(i * 1.57) * 0.5, 0, Math.sin(i * 1.57) * 0.5, 0.12);
     const st = mesh(stars, false); st.position.y = 1.75; st.visible = false;
     const inner = new T.Group(); inner.add(body, ...legs); root.add(inner, st);
-    root.userData = { inner, body, head, eyes, ko, arms, legs, stars: st }; return root;
+    root.userData = { inner, body, head, face, arms, legs, stars: st }; return root;
   };
   const starShape = (() => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.45 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new T.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }); })();
   function star(b, x, y, z, s) { b.add(starShape, '#ffd93b', { p: [x, y, z], s }); }

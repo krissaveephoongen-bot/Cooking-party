@@ -158,8 +158,9 @@ globalThis.CP = globalThis.CP || {};
         if (p.stirring) { const q = t * 9, big = p.stirring === 'fry' || p.stirring === 'grill' || p.stirring === 'stir'; x = -1.45 + (i ? Math.sin(q) * (big ? 0.55 : 0.3) : 0.2); z = -sd * 0.2 + (i ? Math.cos(q) * 0.45 : 0); }
         const k = Math.min(1, dt * 18); m.rotation.x = p.chopping ? x : lerp(m.rotation.x, x, k); m.rotation.z = lerp(m.rotation.z, z, k);
       });
-      a.blink += dt; const shut = a.blink % 3.4 < 0.12; u.eyes.scale.y = shut ? 0.1 : 1; u.eyes.position.y = shut ? 0.04 : 0;
-      const dz = !!(p.ko || p.heldBy || p.woozy > 0), eek = this.scare && !extra.noRing && !down && !(p.gone > 0); if (eek) { u.eyes.scale.set(1.12, 1.3, 1.04); u.head.rotation.z += Math.sin(t * 26 + a.blink) * 0.05; if (Math.random() < dt * 5) this.fx.add({ x: p.x + (Math.random() - 0.5) * 0.7, y: p.y + 1.5, z: p.z + 0.2, vx: (Math.random() - 0.5) * 1.6, vy: 1.6, g: 6, s: 0.055, c: '#9fe8ff', a: 1, life: 0.6 }); } else u.eyes.scale.x = u.eyes.scale.z = 1; u.eyes.visible = !dz; u.ko.visible = dz; u.stars.visible = dz; u.stars.rotation.y = t * 4; u.stars.position.y = p.heldBy ? 1 : 0.95;
+      a.blink += dt; const shut = a.blink % 3.4 < 0.12;
+      const dz = !!(p.ko || p.heldBy || p.woozy > 0), eek = this.scare && !extra.noRing && !down && !(p.gone > 0); if (a.mood) a.mood.t -= dt; a.still = mv > 0.1 || p.hold || p.chopping || p.stirring || extra.noRing ? 0 : (a.still || 0) + dt; u.face.userData.set(CP.mood(p, a, { tilt: eek ? this.scare : null, shut, base: extra.face }));
+      if (eek) { u.head.rotation.z += Math.sin(t * 26 + a.blink) * 0.05; if (Math.random() < dt * 5) this.fx.add({ x: p.x + (Math.random() - 0.5) * 0.7, y: p.y + 1.5, z: p.z + 0.2, vx: (Math.random() - 0.5) * 1.6, vy: 1.6, g: 6, s: 0.055, c: '#9fe8ff', a: 1, life: 0.6 }); } u.stars.visible = dz; u.stars.rotation.y = t * 4; u.stars.position.y = p.heldBy ? 1 : 0.95;
       u.ring.visible = !extra.noRing && !(p.gone > 0); u.ring.position.set(p.x, 0.02, p.z);
       if (!(p.gone > 0)) { const up = Math.max(0, p.y); if (p.y > -0.2) this.fx.put(p.x, 0.03 + (extra.noRing ? 0.02 : 0), p.z, 0.62 / (1 + up * 0.5), '#1a0c1e', 0.6 / (1 + up * 1.5), 0, 'floor'); }
       const st = Math.floor(ph / Math.PI);
@@ -172,11 +173,12 @@ globalThis.CP = globalThis.CP || {};
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return;
         a.hop = Math.max(0, (a.hop || 0) - dt); const k = a.hop / 0.45, up = Math.sin(k * Math.PI) * 0.5;
-        this.pose(a, { x: this.lobbyX[i], y: 0, z: 17.4, vx: 0, vz: 0, fx: -(this.lobbyX[i] - 8) * 0.06, fz: 1, stun: 0, walk: 0, dashT: 0, inv: 0 }, dt, { noRing: true, wave: k > 0 && !cheer, cheer: cheer && cheer[i], hop: up + (cheer && cheer[i] ? Math.abs(Math.sin(this.t * 6 + i)) * 0.25 : 0) });
+        this.pose(a, { x: this.lobbyX[i], y: 0, z: 17.4, vx: 0, vz: 0, fx: -(this.lobbyX[i] - 8) * 0.06, fz: 1, stun: 0, walk: 0, dashT: 0, inv: 0 }, dt, { noRing: true, face: cheer ? (cheer[i] ? 'Laugh' : 'Crying') : k > 0 ? 'Excited' : 'Happy', wave: k > 0 && !cheer, cheer: cheer && cheer[i], hop: up + (cheer && cheer[i] ? Math.abs(Math.sin(this.t * 6 + i)) * 0.25 : 0) });
       });
       this.finish(dt);
     }
     rock(w) { this.scare = w ? CP.tilt(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; }
+    feel(p, n, t = 1.6) { const a = p && this.actors[p.i]; if (a) a.mood = { n, t }; }
     hop(i) { if (this.actors[i]) { this.actors[i].hop = 0.45; this.actors[i].pop = 0.8; } }
 
     /* ---------- เกม ---------- */

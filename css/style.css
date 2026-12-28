@@ -83,7 +83,7 @@ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}th{font-w
 /* จอเล็ก: ไปอยู่กลางล่าง ระหว่างนิ้วสองข้าง จะได้ไม่บังเตา */
 @media(max-width:1240px),(max-height:560px){.served{top:auto;bottom:calc(8px + var(--sb));width:166px;grid-template-columns:62px 1fr;column-gap:6px;border-radius:14px;padding:3px 5px 3px 3px;border-left-width:7px!important}.served.d0{left:auto;right:calc(50% + 4px)}.served.d1{right:auto;left:calc(50% + 4px)}.plate{height:62px}.plate img{width:74px;height:74px;margin:-37px}.served strong{font-size:14px}.served>span{font-size:17px}}
 @media(max-width:760px) and (orientation:portrait){.served{bottom:auto;top:calc(212px + var(--st))}}
-@media(min-width:1200px) and (min-height:561px){#cards,.panel{width:min(1160px,100%)}.side{display:grid;grid-template-columns:auto auto}.side button{padding-inline:12px}}
+@media(min-width:1200px) and (min-height:561px){#cards,.panel{width:min(1160px,100%)}.side{display:grid;grid-template-columns:auto auto}.side button{padding-inline:12px}.seg button{padding-inline:8px}.panel{column-gap:12px}.side button{font-size:15px;padding-inline:9px}#go{padding-inline:18px}}
 @media(max-width:560px){.side{display:grid!important;grid-template-columns:1fr 1fr;justify-self:stretch}}
 @media(max-height:560px) and (min-width:641px){.bk{padding:8px 10px;width:min(780px,100%);gap:10px}#bkc{max-height:calc(100vh - 50px);width:auto;max-width:100%;margin:auto}#bkneed{margin:4px 0}#bkneed img{width:30px;height:30px}#bkstep{gap:3px;margin-bottom:6px!important}#bkstep li{padding:1px 8px;font-size:14px}#bkx{min-height:44px;font-size:17px}}
 @media(prefers-reduced-motion:reduce){.in,.in img,.plate i{animation:none!important}}
@@ -94,3 +94,4 @@ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}th{font-w
 @media(max-width:760px),(max-height:480px){#wave{top:calc(108px + var(--st));font-size:16px;padding:3px 12px 7px}}
 @media(max-width:760px) and (orientation:portrait){#wave{top:calc(176px + var(--st))}}
 @media(prefers-reduced-motion:reduce){#wave{animation:none}}
+@media(max-width:560px){#maps{display:grid;grid-template-columns:1fr 1fr;gap:4px}#maps button:nth-child(n){margin:0;border-radius:10px;min-height:36px;padding-block:3px}}
