@@ -3,33 +3,45 @@ globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, col = new T.Color();
 
+  // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
+  const MAT = {
+    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 0], leaf: [0.55, 0, 0], gloss: [0.08, 0, 0], china: [0.16, 0, 0],
+    iron: [0.42, 0.75, 0], steel: [0.28, 0.9, 0], enamel: [0.32, 0.25, 0], glow: [0.5, 0, 0],
+    wood: [0.66, 0, 1], deck: [0.7, 0, 4], stone: [0.3, 0, 6], ice: [0.16, 0, 7], sand: [0.95, 0, 8],
+    wet: [0.2, 0, 0], juicy: [0.32, 0, 0], baked: [0.45, 0, 0], grain: [0.7, 0, 0], char: [0.95, 0, 0],
+  };
   class Builder {
-    constructor() { this.p = []; this.n = []; this.c = []; }
+    constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.mat = MAT.plain; this.dir = 0; this.k = 0; }
+    as(name, dir = 0) { this.mat = MAT[name]; this.dir = dir; return this; } // ใช้กับทุกชิ้นที่ปั้นต่อจากนี้
     // color เป็น '#hex' หรือฟังก์ชัน (x,y,z) => '#hex' สำหรับลาย
     add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = {}) {
       const g = geo.index ? geo.toNonIndexed() : geo.clone();
       const sc = typeof s === 'number' ? [s, s, s] : s;
       g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...sc)));
-      const P = g.attributes.position, N = g.attributes.normal;
+      const P = g.attributes.position, N = g.attributes.normal, [ro, me, ki] = this.mat, seed = (this.k++ * 0.618) % 1;
       for (let i = 0; i < P.count; i++) {
-        this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i));
+        this.m.push(ro, me, ki && ki < 6 ? ki + this.dir : ki, seed); this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i));
         col.set(typeof color === 'function' ? color(P.getX(i), P.getY(i), P.getZ(i)) : color);
         this.c.push(col.r, col.g, col.b);
       }
       return this;
     }
     ball(color, x, y, z, rx, ry = rx, rz = rx, r) { return this.add(Math.max(rx, ry, rz) < 0.1 ? TINY : BALL, color, { p: [x, y, z], s: [rx, ry, rz], r }); }
-    box(color, x, y, z, w, h, d, rad = 0.05, r) { return this.add(rbox(w, h, d, rad), color, { p: [x, y, z], r }); }
+    box(color, x, y, z, w, h, d, rad = 0.05, r) {
+      const keep = this.dir; if (this.mat === MAT.wood) this.dir = w >= d && w >= h ? 0 : d >= h ? 1 : 2; // เสี้ยนไม้วิ่งตามด้านยาว
+      this.add(rbox(w, h, d, rad), color, { p: [x, y, z], r }); this.dir = keep; return this;
+    }
     cyl(color, x, y, z, r1, r2, h, r, seg = 18) { return this.add(new T.CylinderGeometry(r1, r2, h, seg), color, { p: [x, y, z], r }); }
     merge(b, x = 0, y = 0, z = 0, s = 1) {
       for (let i = 0; i < b.p.length; i += 3) this.p.push(b.p[i] * s + x, b.p[i + 1] * s + y, b.p[i + 2] * s + z);
-      for (const v of b.n) this.n.push(v); for (const v of b.c) this.c.push(v); return this;
+      for (const v of b.n) this.n.push(v); for (const v of b.c) this.c.push(v); for (const v of b.m) this.m.push(v); return this;
     }
     geo() {
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
       g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3));
       g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3));
+      g.setAttribute('aMat', new T.Float32BufferAttribute(this.m, 4));
       return g;
     }
   }
@@ -45,12 +57,44 @@ globalThis.CP = globalThis.CP || {};
     }
     return g;
   }
-  const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
+  const VIVID = 'float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,1.22),0.);'; // ชดเชยสีที่ tone mapping ดึงให้ซีด
+  const solid = CP.solid = new T.MeshStandardMaterial({ vertexColors: true }), detail = CP.detail = { value: 1 };
+  // พื้นผิวคำนวณสดใน shader: สี ความเงา และรอยนูนมาจากลายเดียวกัน (ไม่ใช้ไฟล์ภาพ จึงเปิดจาก file:// ได้)
+  solid.onBeforeCompile = s => {
+    s.uniforms.uDetail = detail;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec4 vMat; varying vec3 vP; uniform float uDetail;
+      float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+      // x = ความสว่าง, y = ความสูง (หน่วยโลก), z = บวกเพิ่ม roughness
+      vec3 surface(){
+        int k=int(vMat.z+.5); if(k==0||uDetail<.5) return vec3(1.,0.,0.);
+        if(k<6){
+          int d=k>3?k-4:k-1; vec3 q=d==0?vP.xyz:d==1?vP.zyx:vP.yxz; // q.x = ตามเสี้ยน
+          float ac=q.z+q.y*.83, sd=vMat.w*37., gap=0.;
+          if(k>3){float b=q.z*3.+.5,i=floor(b),e=abs(fract(b)-.5); sd=h2(vec2(i,floor(q.x+.5)))*37.; gap=smoothstep(.44,.49,e);}
+          float g=vn(vec2(q.x*1.3+sd,ac*11.+sd)), f=vn(vec2(q.x*4.+sd,ac*46.)), fade=1.-smoothstep(.25,.9,fwidth(ac)*46.);
+          f=mix(.5,f,fade); float l=.80+.26*g+.14*f+.1*(fract(sd)-.5);
+          return vec3(l*(k>3?.86:1.)*(1.-.42*gap),(g*.004+f*.003)-gap*.012,(.5-g)*.22+gap*.2);
+        }
+        vec2 u=vP.xz+vP.y*vec2(.7,.4);
+        if(k==6){float a=vn(u*4.),b=smoothstep(.7,.86,vn(u*34.)); return vec3(.95+.08*a-.1*b,0.,(a-.5)*.16+b*.1);}
+        if(k==7){float a=vn(u*1.7),b=vn(u*5.+9.),c=1.-smoothstep(0.,.035,abs(vn(u*1.3+4.)-.5)); return vec3(.93+.1*a+.12*c,b*.006-c*.006,smoothstep(.5,.85,a*.6+b*.4)*.5+c*.25);}
+        float a=vn(u*3.),b=vn(u*22.); return vec3(.93+.07*a+.06*b,a*.03+b*.005,0.);
+      }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); diffuseColor.rgb*=sf.x; if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+sf.z,.05,1.);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if(vMat.z>.5&&uDetail>.5){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
+          vec3 gr=sign(dt)*(dFdx(sf.y)*r1+dFdy(sf.y)*r2); normal=normalize(max(abs(dt),1e-9)*normal-gr); }`);
+  };
   const mesh = (b, shadow = true) => { const m = new T.Mesh(b.geo ? b.geo() : b, solid); m.castShadow = shadow; m.receiveShadow = true; return m; };
 
   /* ---------- ขนปุย: วาดผิวซ้อนกันหลายชั้น แต่ละชั้นเหลือแค่ปลายขน ---------- */
   const SHELLS = matchMedia('(pointer: coarse)').matches ? 7 : 12;
-  const fur = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  const fur = new T.MeshLambertMaterial({ vertexColors: true }); // ขนไม่สะท้อนแสง ใช้วัสดุเบาได้ เพราะวาดซ้อนหลายชั้น
   fur.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aShell; attribute float aLen; varying float vS; varying vec3 vQ;')
       .replace('#include <begin_vertex>', 'vS=aShell; vQ=position; vec3 transformed=position+normal*aShell*.062*aLen; transformed.y-=aShell*aShell*.026*aLen;');
@@ -60,7 +104,7 @@ globalThis.CP = globalThis.CP || {};
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*vQ*40.; vec3 cell=floor(q); float hh=fh(cell+50.); vec3 off=vec3(fh(cell+11.),fh(cell+23.),fh(cell+37.))*.36-.18;
       if(vS>0.){ if(length(fract(q)-.5+off)>.8*(1.-vS*.72)||hh<vS*.8) discard; }
-      diffuseColor.rgb*=mix(.74,1.12,vS)*(.93+.14*hh);`);
+      diffuseColor.rgb*=mix(.74,1.12,vS)*(.93+.14*hh)*1.62;`);
   };
   // calm = จุดที่ขนต้องสั้น (รอบตา จมูก) จะได้ไม่บังหน้า: [x, y, z, รัศมี]
   function furry(b, calm = []) {
@@ -140,7 +184,7 @@ globalThis.CP = globalThis.CP || {};
 
   CP.makeAnimal = function (idx, team) {
     const L = LOOK[CP.ANIMALS[idx].id], tc = CP.TEAMS[team], root = new T.Group(), body = new T.Group(), head = new T.Group();
-    const bb = new Builder(), hb = new Builder(), fb = new Builder(), eb = new Builder(), tb = new Builder(), kb = new Builder();
+    const bb = new Builder(), hb = new Builder(), fb = new Builder().as('baked'), eb = new Builder().as('gloss'), tb = new Builder(), kb = new Builder();
     bb.add(BALLHI, L.body || ((x, y, z) => z > 0.16 && Math.abs(x) < 0.27 && y < 0.72 ? L.belly : L.main), { p: [0, 0.5, 0], s: [0.4, 0.42, 0.36] });
     hb.add(BALLHI, L.head, { s: [0.5, 0.44, 0.45] }); L.parts(hb, bb); L.face(fb);
     const [ex, ey, ez, er] = L.eye || [0.2, 0.04, 0.425, 0.08];
@@ -152,9 +196,10 @@ globalThis.CP = globalThis.CP || {};
     }
     for (const s of [-1, 1]) kb.box('#3a2622', s * ex, ey, ez + 0.05, 0.15, 0.03, 0.03, 0.014, [0, 0, s * 0.35]);
     // ผ้าพันคอสีทีม + หมวกเชฟ
+    tb.as('cloth');
     tb.add(new T.TorusGeometry(0.29, 0.075, 10, 28), tc.color, { p: [0, 0.83, 0.02], r: [Math.PI / 2 + 0.1, 0, 0], s: [1.08, 1, 1] });
     tb.add(new T.ConeGeometry(0.17, 0.3, 3), tc.color, { p: [0, 0.7, 0.41], r: [Math.PI - 0.15, 0, 0], s: [1.2, 1, 0.35] });
-    const hat = new Builder();
+    const hat = new Builder().as(L.hat ? 'baked' : 'cloth');
     if (L.hat === 'orange') { hat.ball('#ff9320', 0, 0.55, 0, 0.17, 0.145, 0.17); hat.cyl('#3f7a2c', 0, 0.7, 0, 0.015, 0.02, 0.05); hat.ball('#54a03a', 0.07, 0.71, 0, 0.08, 0.015, 0.045, [0, 0, 0.3]); hat.add(new T.TorusGeometry(0.17, 0.035, 8, 24), tc.color, { p: [0, 0.45, 0], r: [Math.PI / 2, 0, 0] }); }
     else {
       const y = 0.44, z = -0.02; hat.cyl(tc.color, 0, y, z, 0.19, 0.18, 0.12, [0, 0, 0], 24); hat.cyl('#ffffff', 0, y + 0.1, z, 0.21, 0.19, 0.1, [0, 0, 0], 24);
@@ -209,21 +254,23 @@ globalThis.CP = globalThis.CP || {};
   }
   function bunBottom(b, y) { b.cyl('#f2c177', 0, y + 0.045, 0, 0.225, 0.205, 0.09, [0, 0, 0], 24); b.cyl('#fff0cf', 0, y + 0.092, 0, 0.215, 0.22, 0.012, [0, 0, 0], 24); }
   function bunTop(b, y) { b.add(new T.SphereGeometry(1, 24, 12, 0, 6.2832, 0, 1.6), '#dd8f3c', { p: [0, y, 0], s: [0.23, 0.18, 0.23] }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.05 * Math.sqrt(i); b.ball('#fff3d4', Math.cos(a) * r, y + 0.18 * Math.sqrt(1 - (r / 0.23) ** 2), Math.sin(a) * r, 0.018, 0.01, 0.011, [0, a, 0]); } }
-  function plateB(b) { b.cyl('#ffffff', 0, 0.025, 0, 0.33, 0.21, 0.05, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.315, 0.02, 8, 32), '#dfe7f5', { p: [0, 0.05, 0], r: [Math.PI / 2, 0, 0] }); b.cyl('#eaf0fa', 0, 0.045, 0, 0.23, 0.23, 0.02, [0, 0, 0], 28); }
+  function plateB(b) { b.as('china'); b.cyl('#ffffff', 0, 0.025, 0, 0.33, 0.21, 0.05, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.315, 0.02, 8, 32), '#dfe7f5', { p: [0, 0.05, 0], r: [Math.PI / 2, 0, 0] }); b.cyl('#eaf0fa', 0, 0.045, 0, 0.23, 0.23, 0.02, [0, 0, 0], 28); }
   const burn = b => { for (let i = 0; i < b.c.length; i += 3) { const v = (b.c[i] + b.c[i + 1] + b.c[i + 2]) / 3; b.c[i] = 0.018 + v * 0.03; b.c[i + 1] = b.c[i + 2] = 0.014 + v * 0.02; } return b; };
+  const FOODMAT = { lettuce: 'leaf', tomato: 'wet', meat: 'juicy', shrimp: 'wet', rice: 'grain', bun: 'baked' };
   const finished = ing => CP.INGS[ing].cook ? 'cook' : CP.INGS[ing].chop ? 'chop' : 'raw';
 
   function foodB(key) {
     const b = new Builder(), [kind, a, state] = key.split(':');
-    if (kind === 'ing') { FOOD[a][state === 'burnt' ? finished(a) : state](b); return state === 'burnt' ? burn(b) : b; }
+    if (kind === 'ing') { b.as(state === 'burnt' ? 'char' : FOODMAT[a]); FOOD[a][state === 'burnt' ? finished(a) : state](b); return state === 'burnt' ? burn(b) : b; }
     plateB(b);
-    const on = a ? a.split(',') : [], part = (i, x, y, z, s) => { const c = new Builder(); FOOD[i][finished(i)](c); b.merge(c, x, y, z, s); };
+    const on = a ? a.split(',') : [], part = (i, x, y, z, s) => { const c = new Builder().as(FOODMAT[i]); FOOD[i][finished(i)](c); b.merge(c, x, y, z, s); };
+    b.as('baked');
     if (on.includes('bun')) {
       bunBottom(b, 0.05); let y = 0.14;
       if (on.includes('meat')) { part('meat', 0, y, 0, 1.05); y += 0.13; } if (on.includes('lettuce')) { part('lettuce', 0, y - 0.03, 0, 1.05); y += 0.09; } bunTop(b, on.length === 1 ? y : y + 0.01);
     } else {
       const rice = on.includes('rice'), rest = on.filter(i => i !== 'rice'); if (rice) part('rice', rest.length ? -0.07 : 0, 0.04, rest.length ? -0.05 : 0, 1.08);
-      if (rice) rest.forEach(i => { const c = new Builder(), d = new Builder(); FOOD[i][finished(i)](c); for (let k = 0; k < c.p.length; k += 3) { const x = c.p[k], y = c.p[k + 1]; d.p.push(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, c.p[k + 2]); const n = c.n[k], m = c.n[k + 1]; d.n.push(n * 0.82 + m * 0.57, m * 0.82 - n * 0.57, c.n[k + 2]); } d.c = c.c; b.merge(d, 0.1, 0.13, 0.07, 0.82); });
+      if (rice) rest.forEach(i => { const c = new Builder().as(FOODMAT[i]), d = new Builder(); FOOD[i][finished(i)](c); for (let k = 0; k < c.p.length; k += 3) { const x = c.p[k], y = c.p[k + 1]; d.p.push(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, c.p[k + 2]); const n = c.n[k], m = c.n[k + 1]; d.n.push(n * 0.82 + m * 0.57, m * 0.82 - n * 0.57, c.n[k + 2]); } d.c = c.c; d.m = c.m; b.merge(d, 0.1, 0.13, 0.07, 0.82); });
       else if (rest.length === 1) part(rest[0], 0, 0.05, 0, 1);
       else { const order = ['lettuce', 'tomato', 'shrimp'].filter(i => rest.includes(i)); order.forEach((i, k) => part(i, i === 'lettuce' ? 0 : i === 'tomato' ? -0.07 : 0.07, 0.05 + k * 0.07, i === 'shrimp' ? 0.03 : 0, i === 'lettuce' ? 1.3 : 0.95)); }
     }
@@ -240,22 +287,22 @@ globalThis.CP = globalThis.CP || {};
     market: { a: '#b9774a', b: '#a96a40', side: '#6d4025', base: '#d9553f', top: '#ffe9c4', sea: ['#2f7d5f', '#5fae7f'], sky: '#ffc98f', sun: '#ffdcab', amb: ['#ffe9d2', '#9d6a4c'] },
     ice: { a: '#e3f4ff', b: '#cde9fb', side: '#8cc3e6', base: '#4a73b8', top: '#ffffff', sea: ['#1f5f9e', '#4b9bd0'], sky: '#b9e2f7', sun: '#ffffff', amb: ['#eaf6ff', '#a5c6e4'] },
   };
-  function counterB(b, th, x, z) { b.box(th.base, x, 0.3, z, 0.96, 0.62, 0.96, 0.07); b.box(th.top, x, 0.66, z, 1.0, 0.13, 1.0, 0.05); }
+  function counterB(b, th, x, z) { b.as('paint').box(th.base, x, 0.3, z, 0.96, 0.62, 0.96, 0.07); b.as('stone').box(th.top, x, 0.66, z, 1.0, 0.13, 1.0, 0.05); }
   function stationB(b, s, th) {
     const { x, z } = s;
     if (s.type === 'counter') counterB(b, th, x, z);
-    if (s.type === 'board') { counterB(b, th, x, z); b.box('#d99a55', x, 0.755, z, 0.78, 0.07, 0.62, 0.03); b.box('#c07f3c', x, 0.757, z, 0.68, 0.075, 0.03, 0.01); b.box('#dfe6ec', x + 0.33, 0.8, z - 0.33, 0.24, 0.02, 0.1, 0.01, [0, 0.3, 0]); b.box('#3a3134', x + 0.14, 0.81, z - 0.28, 0.17, 0.045, 0.05, 0.02, [0, 0.3, 0]); }
+    if (s.type === 'board') { counterB(b, th, x, z); b.as('wood').box('#d99a55', x, 0.755, z, 0.78, 0.07, 0.62, 0.03); b.box('#c07f3c', x, 0.757, z, 0.68, 0.075, 0.03, 0.01); b.as('steel').box('#dfe6ec', x + 0.33, 0.8, z - 0.33, 0.24, 0.02, 0.1, 0.01, [0, 0.3, 0]); b.as('paint').box('#3a3134', x + 0.14, 0.81, z - 0.28, 0.17, 0.045, 0.05, 0.02, [0, 0.3, 0]); }
     if (s.type === 'stove') {
-      b.box('#4b5260', x, 0.32, z, 0.98, 0.66, 0.98, 0.07); b.box('#2c313b', x, 0.67, z, 0.98, 0.09, 0.98, 0.04);
-      b.box('#1c1f26', x, 0.34, z + 0.48, 0.6, 0.32, 0.04, 0.03); for (const k of [-1, 0, 1]) b.cyl('#ff8a3c', x + k * 0.22, 0.58, z + 0.49, 0.045, 0.045, 0.05, [Math.PI / 2, 0, 0], 12);
+      b.as('enamel').box('#4b5260', x, 0.32, z, 0.98, 0.66, 0.98, 0.07); b.box('#2c313b', x, 0.67, z, 0.98, 0.09, 0.98, 0.04);
+      b.as('china').box('#1c1f26', x, 0.34, z + 0.48, 0.6, 0.32, 0.04, 0.03); b.as('paint'); for (const k of [-1, 0, 1]) b.cyl('#ff8a3c', x + k * 0.22, 0.58, z + 0.49, 0.045, 0.045, 0.05, [Math.PI / 2, 0, 0], 12);
       b.add(new T.TorusGeometry(0.27, 0.05, 8, 24), '#ff6a2b', { p: [x, 0.71, z], r: [Math.PI / 2, 0, 0] });
-      b.cyl('#20242c', x, 0.77, z, 0.38, 0.29, 0.1, [0, 0, 0], 26); b.cyl('#3b414d', x, 0.824, z, 0.33, 0.33, 0.012, [0, 0, 0], 26);
-      const d = x < 8 ? 1 : -1; b.box('#8a4b2a', x + d * 0.05, 0.8, z - 0.47, 0.09, 0.05, 0.3, 0.02);
+      b.as('iron').cyl('#20242c', x, 0.77, z, 0.38, 0.29, 0.1, [0, 0, 0], 26); b.cyl('#3b414d', x, 0.824, z, 0.33, 0.33, 0.012, [0, 0, 0], 26);
+      const d = x < 8 ? 1 : -1; b.as('wood').box('#8a4b2a', x + d * 0.05, 0.8, z - 0.47, 0.09, 0.05, 0.3, 0.02);
     }
     if (s.type === 'plates') { counterB(b, th, x, z); for (let i = 0; i < 5; i++) { const p = new Builder(); plateB(p); b.merge(p, x, 0.73 + i * 0.055, z, 1.12); } }
-    if (s.type === 'trash') { b.cyl('#5d6b7c', x, 0.36, z, 0.4, 0.33, 0.72, [0, 0, 0], 24); b.cyl('#1b2027', x, 0.73, z, 0.34, 0.34, 0.02, [0, 0, 0], 24); b.add(new T.TorusGeometry(0.39, 0.05, 8, 28), '#8b9aab', { p: [x, 0.73, z], r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 10; i++) b.box('#4c5968', x + Math.cos(i * 0.628) * 0.37, 0.36, z + Math.sin(i * 0.628) * 0.37, 0.04, 0.5, 0.04, 0.015, [0, -i * 0.628, 0]); }
+    if (s.type === 'trash') { b.as('enamel').cyl('#5d6b7c', x, 0.36, z, 0.4, 0.33, 0.72, [0, 0, 0], 24); b.cyl('#1b2027', x, 0.73, z, 0.34, 0.34, 0.02, [0, 0, 0], 24); b.add(new T.TorusGeometry(0.39, 0.05, 8, 28), '#8b9aab', { p: [x, 0.73, z], r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 10; i++) b.box('#4c5968', x + Math.cos(i * 0.628) * 0.37, 0.36, z + Math.sin(i * 0.628) * 0.37, 0.04, 0.5, 0.04, 0.015, [0, -i * 0.628, 0]); }
     if (s.type === 'crate') {
-      b.box('#8d5a2f', x, 0.3, z, 0.86, 0.56, 0.86, 0.03);
+      b.as('wood').box('#8d5a2f', x, 0.3, z, 0.86, 0.56, 0.86, 0.03);
       for (const y of [0.14, 0.36, 0.58]) for (const k of [-1, 1]) { b.box('#d79a58', x, y, z + k * 0.45, 0.98, 0.17, 0.07, 0.025); b.box('#d79a58', x + k * 0.45, y, z, 0.07, 0.17, 0.98, 0.025); }
       for (const [i, k] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.box('#b87a3e', x + i * 0.46, 0.36, z + k * 0.46, 0.12, 0.72, 0.12, 0.03);
       const n = s.ing === 'rice' || s.ing === 'bun' || s.ing === 'lettuce' ? [[-0.2, -0.18], [0.2, -0.16], [0, 0.2]] : [[-0.22, -0.2], [0.2, -0.2], [0.21, 0.2], [-0.2, 0.2], [0, 0.0]];
@@ -263,10 +310,10 @@ globalThis.CP = globalThis.CP || {};
     }
     if (s.type === 'deliver') {
       const c = CP.TEAMS[s.side], d = s.side ? 1 : -1;
-      b.box(c.dark, x, 0.3, z, 0.98, 0.62, 0.98, 0.07); b.box(c.color, x, 0.67, z, 1.04, 0.14, 1.04, 0.05); b.box('#ffffff', x, 0.735, z, 0.74, 0.03, 0.74, 0.02);
-      for (const k of [-1, 1]) b.cyl('#fff6e6', x + d * 0.42, 1.2, z + k * 0.46, 0.035, 0.035, 1.2);
-      for (let i = 0; i < 6; i++) b.box(i % 2 ? '#ffffff' : c.color, x + d * 0.22, 1.82, z - 0.5 + i * 0.2, 0.72, 0.07, 0.2, 0.03, [0, 0, d * 0.35]);
-      b.add(new T.SphereGeometry(0.1, 16, 8, 0, 6.2832, 0, 1.57), '#ffcf3d', { p: [x + d * 0.3, 0.74, z + 0.34] }); b.ball('#8a5b12', x + d * 0.3, 0.85, z + 0.34, 0.02);
+      b.as('paint').box(c.dark, x, 0.3, z, 0.98, 0.62, 0.98, 0.07); b.box(c.color, x, 0.67, z, 1.04, 0.14, 1.04, 0.05); b.as('china').box('#ffffff', x, 0.735, z, 0.74, 0.03, 0.74, 0.02);
+      b.as('paint'); for (const k of [-1, 1]) b.cyl('#fff6e6', x + d * 0.42, 1.2, z + k * 0.46, 0.035, 0.035, 1.2);
+      b.as('cloth'); for (let i = 0; i < 6; i++) b.box(i % 2 ? '#ffffff' : c.color, x + d * 0.22, 1.82, z - 0.5 + i * 0.2, 0.72, 0.07, 0.2, 0.03, [0, 0, d * 0.35]);
+      b.as('steel').add(new T.SphereGeometry(0.1, 16, 8, 0, 6.2832, 0, 1.57), '#ffcf3d', { p: [x + d * 0.3, 0.74, z + 0.34] }); b.ball('#8a5b12', x + d * 0.3, 0.85, z + 0.34, 0.02);
     }
   }
 
@@ -275,28 +322,28 @@ globalThis.CP = globalThis.CP || {};
     const th = THEME[map.id], b = new Builder(), g = new T.Group(), w = new CP.World({ map: CP.MAPS.indexOf(map), players: [] });
     map.grid.forEach((row, z) => [...row].forEach((c, x) => {
       if (c === '~') return;
-      if (map.id === 'ice') b.box((x + z) % 2 ? th.a : th.b, x, -0.3, z, 1.02, 0.6, 1.02, 0.03);
-      else if (map.id === 'market') { for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
-      else { b.box((x + z) % 2 ? th.a : th.b, x, -0.15, z, 1.01, 0.3, 1.01, 0.03); b.box(th.side, x, -0.6, z, 1.12, 0.7, 1.12, 0.12); }
+      if (map.id === 'ice') b.as('ice').box((x + z) % 2 ? th.a : th.b, x, -0.3, z, 1.02, 0.6, 1.02, 0.03);
+      else if (map.id === 'market') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
+      else { b.as('deck', (x + z) % 2).box((x + z) % 2 ? th.a : th.b, x, -0.15, z, 1.01, 0.3, 1.01, 0.03); b.as('wood').box(th.side, x, -0.6, z, 1.12, 0.7, 1.12, 0.12); }
     }));
     w.st.forEach(s => stationB(b, s, th));
-    decor(b, map.id);
+    b.as('plain'); decor(b, map.id);
     g.add(mesh(b));
     g.add(water(map, th));
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
-    const s = new Builder(); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
+    const s = new Builder().as(map.id === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);
     return g;
   };
   function palm(b, x, z, h, lean) {
-    b.ball('#f3d9a0', x, -1.05, z, 1.7, 0.5, 1.4);
-    b.add(tube([[x, -0.8, z], [x + lean * 0.3, h * 0.5, z], [x + lean, h, z]], 0.14), (a, y) => wave(y, 9, 0.3) ? '#7a5230' : '#9a6b40');
-    for (let i = 0; i < 8; i++) { const a = i * 0.785; b.ball(i % 2 ? '#3fa845' : '#2f8f3c', x + lean + Math.cos(a) * 0.75, h + 0.02, z + Math.sin(a) * 0.75, 0.85, 0.07, 0.24, [0, -a, -0.38]); }
+    b.as('sand').ball('#f3d9a0', x, -1.05, z, 1.7, 0.5, 1.4);
+    b.as('wood', 2).add(tube([[x, -0.8, z], [x + lean * 0.3, h * 0.5, z], [x + lean, h, z]], 0.14), (a, y) => wave(y, 9, 0.3) ? '#7a5230' : '#9a6b40');
+    b.as('leaf'); for (let i = 0; i < 8; i++) { const a = i * 0.785; b.ball(i % 2 ? '#3fa845' : '#2f8f3c', x + lean + Math.cos(a) * 0.75, h + 0.02, z + Math.sin(a) * 0.75, 0.85, 0.07, 0.24, [0, -a, -0.38]); }
     for (let i = 0; i < 3; i++) b.ball('#7a4a26', x + lean + Math.cos(i * 2.1) * 0.2, h - 0.15, z + Math.sin(i * 2.1) * 0.2, 0.15);
   }
   function boat(b, x, z, r, c, load) {
-    const t = new Builder(); t.add(BALL, (a, y) => y > -0.12 ? '#e9b872' : c, { s: [1.5, 0.42, 0.5] }); t.ball('#5b3318', 0, 0.24, 0, 1.2, 0.2, 0.38);
-    for (let i = 0; i < 7; i++) t.ball(load[i % load.length], -0.75 + i * 0.25, 0.4 + (i % 2) * 0.06, (i % 3 - 1) * 0.14, 0.15);
+    const t = new Builder().as('wood'); t.add(BALL, (a, y) => y > -0.12 ? '#e9b872' : c, { s: [1.5, 0.42, 0.5] }); t.ball('#5b3318', 0, 0.24, 0, 1.2, 0.2, 0.38);
+    t.as('baked'); for (let i = 0; i < 7; i++) t.ball(load[i % load.length], -0.75 + i * 0.25, 0.4 + (i % 2) * 0.06, (i % 3 - 1) * 0.14, 0.15);
     t.cyl('#8a5a30', 0.95, 0.9, 0, 0.03, 0.03, 1.5); t.add(new T.ConeGeometry(0.62, 0.34, 20), '#ecc97f', { p: [0.95, 1.65, 0] });
     const m = new T.Matrix4().makeRotationY(r), v = new T.Vector3(); for (const arr of [t.p, t.n]) for (let i = 0; i < arr.length; i += 3) { v.set(arr[i], arr[i + 1], arr[i + 2]).applyMatrix4(m); arr[i] = v.x; arr[i + 1] = v.y; arr[i + 2] = v.z; }
     b.merge(t, x, -0.85, z, 1.15);
@@ -305,10 +352,10 @@ globalThis.CP = globalThis.CP || {};
     if (id === 'island') {
       palm(b, -2.4, -2, 3.6, -0.9); palm(b, 19, -2.4, 4.2, 0.9); palm(b, 4.5, -4.5, 3.4, 0.7); palm(b, 13.5, -5, 3.9, -0.6); palm(b, -4, 6, 3.2, -0.7); palm(b, 20.6, 7, 3.4, 0.8);
       for (const [x, z, s] of [[-14, -22, 6], [3, -27, 8], [26, -23, 7]]) { b.ball('#5fb878', x, -1, z, s, s * 0.7, s * 0.6); b.ball('#8bd08a', x + s * 0.6, -1, z + 1, s * 0.7, s * 0.4, s * 0.5); }
-      for (let i = 0; i < 6; i++) b.ball('#9c8b7a', [-1.6, 18.3, -2, 7.5, 18.5, 1][i], -0.8, [10.6, 10.8, 2, -1.7, 3.5, -1.5][i], 0.5, 0.35, 0.42);
+      b.as('sand'); for (let i = 0; i < 6; i++) b.ball('#9c8b7a', [-1.6, 18.3, -2, 7.5, 18.5, 1][i], -0.8, [10.6, 10.8, 2, -1.7, 3.5, -1.5][i], 0.5, 0.35, 0.42);
     }
     if (id === 'market') {
-      boat(b, 8, 12, 0.1, '#c4452f', ['#f2952a', '#ffd23c']); boat(b, 8, -2.6, 0.1, '#2c7f86', ['#e8442f', '#8fce4a']); boat(b, -3, 3, 1.4, '#e0a02c', ['#8fce4a', '#ff7fa0']); boat(b, 20, 6, 1.7, '#3b5fb8', ['#ffd23c', '#e8442f']);
+      b.as('wood'); boat(b, 8, 12, 0.1, '#c4452f', ['#f2952a', '#ffd23c']); boat(b, 8, -2.6, 0.1, '#2c7f86', ['#e8442f', '#8fce4a']); boat(b, -3, 3, 1.4, '#e0a02c', ['#8fce4a', '#ff7fa0']); boat(b, 20, 6, 1.7, '#3b5fb8', ['#ffd23c', '#e8442f']);
       for (const [x, z, c] of [[-3, -5, '#e8604a'], [2.4, -5.6, '#3fa396'], [13.6, -5.6, '#efb23a'], [19, -5, '#7a62c9'], [-9, -7, '#efb23a'], [25, -7, '#e8604a']]) {
         b.box('#8a5634', x, 0.6, z, 3.8, 2.6, 2.4, 0.08); b.box('#4d2c18', x, 0.6, z + 1.2, 1, 1.6, 0.06, 0.03); for (const k of [-1, 1]) b.box('#ffdf9a', x + k * 1.25, 0.9, z + 1.21, 0.7, 0.7, 0.05, 0.03);
         for (const k of [-1, 1]) b.box(c, x, 2.5, z + k * 0.85, 4.5, 0.16, 2.2, 0.05, [k * 0.72, 0, 0]); b.cyl('#5b3318', x - 1.6, -1, z + 1, 0.1, 0.1, 2); b.cyl('#5b3318', x + 1.6, -1, z + 1, 0.1, 0.1, 2);
@@ -318,6 +365,7 @@ globalThis.CP = globalThis.CP || {};
       for (let i = 0; i < 12; i++) { const a = i * 2.4; b.cyl('#4faa52', 8 + Math.cos(a) * (10 + i * 0.3), -0.97, 5 + Math.sin(a) * (7 + i * 0.2), 0.5, 0.5, 0.04, [0, 0, 0], 18); if (i % 2) b.ball('#ff8fb4', 8 + Math.cos(a) * (10 + i * 0.3), -0.85, 5 + Math.sin(a) * (7 + i * 0.2), 0.2, 0.15, 0.2); }
     }
     if (id === 'ice') {
+      b.as('sand');
       for (const [x, z, s] of [[-5, -5, 2.4], [4, -8, 3], [13, -7, 2.6], [21, -4, 2.8], [-5, 8, 1.6], [21.5, 9, 1.5], [-13, -14, 5], [28, -15, 6]]) { b.add(new T.IcosahedronGeometry(1, 1), (a, y) => y > s * 0.35 - 1 ? '#ffffff' : '#a8d8f2', { p: [x, -0.8, z], s: [s, s * 1.15, s * 0.9], r: [0, x, 0.1] }); }
       for (const [x, z] of [[-1, -1.6], [17, -1.6], [-1.6, 9.6], [17.6, 9.6]]) { b.ball('#f5fbff', x, -0.7, z, 1.5, 0.55, 1.3); for (let i = 0; i < 3; i++) { b.add(new T.ConeGeometry(0.85 - i * 0.2, 1, 14), '#2f7a63', { p: [x, 0.5 + i * 0.6, z] }); b.add(new T.ConeGeometry(0.62 - i * 0.18, 0.5, 14), '#ffffff', { p: [x, 0.82 + i * 0.6, z] }); } }
       b.ball('#ffffff', 8, 0.1, -2.6, 0.8); b.ball('#ffffff', 8, 1.15, -2.6, 0.55); b.ball('#f5fbff', 8, -0.7, -2.6, 1.8, 0.5, 1.2); b.add(new T.ConeGeometry(0.09, 0.45, 10), '#ff8a2a', { p: [8, 1.15, -1.9], r: [1.57, 0, 0] }); for (const k of [-1, 1]) b.ball('#22262e', 8 + k * 0.2, 1.3, -2.1, 0.06); b.add(new T.TorusGeometry(0.5, 0.12, 8, 20), '#ea3b2e', { p: [8, 0.75, -2.6], r: [1.57, 0, 0] });
@@ -349,5 +397,14 @@ globalThis.CP = globalThis.CP || {};
     });
     const m = new T.Mesh(new T.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), mat); m.position.set(8, -1, 5); m.userData.water = true; return m;
   }
+  // แสงแวดล้อม: จำลองท้องฟ้า พื้น และกล่องไฟนุ่ม แล้วแปลงเป็น environment map (คนละชุดต่อ renderer)
+  CP.makeEnv = function (renderer, th) {
+    const s = new T.Scene(), geo = new T.SphereGeometry(20, 32, 24), P = geo.attributes.position, c = new Float32Array(P.count * 3);
+    const top = new T.Color(th.sky).lerp(new T.Color('#fff'), 0.25), hor = new T.Color('#fff').lerp(new T.Color(th.sun), 0.6), low = new T.Color(th.amb[1]).multiplyScalar(0.12); top.multiplyScalar(0.34); hor.multiplyScalar(0.42);
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 20; if (y > 0) col.copy(hor).lerp(top, Math.min(1, y * 1.8)); else col.copy(hor).lerp(low, Math.min(1, -y * 5)); c.set([col.r, col.g, col.b], i * 3); }
+    geo.setAttribute('color', new T.BufferAttribute(c, 3)); s.add(new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+    for (const [x, y, z, w, h, k] of [[-3, 11, 9, 6, 4, 9], [9, 9, -4, 4, 6, 4], [-11, 6, -3, 3, 6, 3]]) { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(th.sun).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }
+    const pm = new T.PMREMGenerator(renderer), rt = pm.fromScene(s, 0.02); pm.dispose(); s.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); return rt;
+  };
   Object.assign(CP, { Builder, solidMesh: mesh });
 }
