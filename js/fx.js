@@ -56,8 +56,8 @@ globalThis.CP = globalThis.CP || {};
     constructor() { this.rt = new T.WebGLRenderTarget(512, 288, { type: T.HalfFloatType }); this.cam = new T.PerspectiveCamera(); this.mat = new T.Matrix4(); this.key = ''; }
     update(r, scene, cam, map, water, w, h) {
       const E = cam.matrixWorld.elements, key = [E[12], E[13], E[14], E[8], E[9], w, h, map.id, map.userData.stage.visible].map(v => typeof v === 'number' ? v.toFixed(2) : v).join();
-      if (key === this.key) return; this.key = key;
-      const k = Math.min(0.5, 640 / Math.max(w, h)); this.rt.setSize(Math.max(2, w * k | 0), Math.max(2, h * k | 0));
+      this.n = (this.n || 0) + 1; if (key === this.key || (this.key && this.n < 4 && map.id === this.mid)) return; this.key = key; this.n = 0; this.mid = map.id; // กล้องขยับ: วาดใหม่ทุก 4 เฟรม
+      const k = Math.min(0.5, (CP.LITE ? 360 : 640) / Math.max(w, h)); this.rt.setSize(Math.max(2, w * k | 0), Math.max(2, h * k | 0));
       const c = this.cam, Y = -1, dir = new T.Vector3(); cam.getWorldDirection(dir);
       c.position.set(cam.position.x, 2 * Y - cam.position.y, cam.position.z); c.up.set(0, 1, 0).applyQuaternion(cam.quaternion); c.up.y *= -1;
       c.lookAt(c.position.x + dir.x, c.position.y - dir.y, c.position.z + dir.z); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
@@ -65,9 +65,9 @@ globalThis.CP = globalThis.CP || {};
       // ตัดส่วนที่อยู่ใต้ผิวน้ำด้วยระนาบ near แบบเฉียง
       const pl = new T.Plane(new T.Vector3(0, 1, 0), -Y).applyMatrix4(c.matrixWorldInverse), cp = new T.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), P = c.projectionMatrix.elements;
       const q = new T.Vector4((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w;
-      const hid = scene.children.filter(o => o !== map && !o.isLight && o.visible); hid.forEach(o => { o.visible = false; }); water.visible = false;
+      const hid = scene.children.filter(o => o !== map && !o.isLight && o.visible); hid.forEach(o => { o.visible = false; }); water.visible = false; map.userData.swap(true);
       const au = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.rt); r.render(scene, c); r.setRenderTarget(null); r.shadowMap.autoUpdate = au;
-      hid.forEach(o => { o.visible = true; }); water.visible = true;
+      hid.forEach(o => { o.visible = true; }); water.visible = true; map.userData.swap(false);
     }
   }
 

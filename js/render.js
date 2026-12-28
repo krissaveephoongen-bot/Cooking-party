@@ -8,12 +8,12 @@ globalThis.CP = globalThis.CP || {};
   class View {
     constructor(canvas, overlay) {
       this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFSoftShadowMap; film(this.r);
+      this.r.shadowMap.enabled = true; this.r.shadowMap.type = CP.LITE ? T.PCFShadowMap : T.PCFSoftShadowMap; film(this.r);
       canvas.addEventListener('webglcontextrestored', () => this.relight());
       this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(36, 1, 0.5, 120);
       this.hemi = new T.HemisphereLight('#fff', '#fff', 0.6); this.sun = new T.DirectionalLight('#fff', 3.1);
       this.sun.position.set(2, 17, 13); this.sun.target.position.set(8, 0, 6); this.sun.castShadow = true;
-      this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.normalBias = 0.04; this.sun.shadow.bias = -0.0004;
+      this.sun.shadow.mapSize.setScalar(CP.LITE ? 1024 : 2048); this.sun.shadow.normalBias = 0.04; this.sun.shadow.bias = -0.0004;
       Object.assign(this.sun.shadow.camera, { left: -15, right: 15, top: 14, bottom: -14, near: 1, far: 45 });
       this.scene.add(this.hemi, this.sun, this.sun.target);
       this.o = overlay; this.g = overlay.getContext('2d');
@@ -26,8 +26,8 @@ globalThis.CP = globalThis.CP || {};
       this.resize(); addEventListener('resize', () => this.resize());
     }
     resize() {
-      const w = innerWidth || 1, h = innerHeight || 1, d = Math.min(devicePixelRatio || 1, 2);
-      this.r.setPixelRatio(d * [1, 0.75, 0.6, 0.45][this.q || 0]); this.r.setSize(w, h, false); this.w = w; this.h = h;
+      const w = innerWidth || 1, h = innerHeight || 1, d = Math.min(devicePixelRatio || 1, CP.LITE ? 1.5 : 2);
+      this.r.setPixelRatio((CP.LITE ? Math.min(d, 1.35) : d) * [1, 0.8, 0.66, 0.5][this.q || 0]); this.r.setSize(w, h, false); this.w = w; this.h = h;
       this.o.width = w * d; this.o.height = h * d; this.g.setTransform(d, 0, 0, d, 0, 0);
       this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.snap = true;
     }
@@ -140,7 +140,7 @@ globalThis.CP = globalThis.CP || {};
       if (p.inv > 0 && a.m.visible) a.m.visible = Math.floor(t * 14) % 3 > 0;
     }
     lobby(slots, dt, cheer) {
-      this.t += dt; this.map.userData.stage.visible = true;
+      this.t += dt; this.map.userData.stage.visible = true; CP.setFur(this.actors, 12);
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return;
         a.hop = Math.max(0, (a.hop || 0) - dt); const k = a.hop / 0.45, up = Math.sin(k * Math.PI) * 0.5;
@@ -152,7 +152,7 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- เกม ---------- */
     game(w, dt, keys) {
-      this.t += dt; this.map.userData.stage.visible = false; this.camGame(w, dt);
+      this.t += dt; this.map.userData.stage.visible = false; CP.setFur(this.actors, (CP.LITE ? [5, 5, 4, 3] : [8, 7, 5, 4])[this.q || 0]); this.camGame(w, dt);
       const g = this.g; g.clearRect(0, 0, this.w, this.h);
       w.players.forEach((p, i) => this.pose(this.actors[i], p, dt));
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
@@ -230,10 +230,19 @@ globalThis.CP = globalThis.CP || {};
       if (!low && lob) for (let i = 0; i < 4; i++) f.put(2.2 + i * 2.9, 5.2, 11, 5.5, this.sun.color, 0.10 + 0.05 * Math.sin(t * 0.5 + i * 2.3), 1, 'shaft', -1.02, 1 + (i % 2) * 0.25);
     }
     adapt(dt) { // เครื่องช้า: ลดความละเอียดทีละขั้น
-      this.ft = lerp(this.ft || 0.016, dt, 0.03); this.fn = (this.fn || 0) + 1;
-      if (this.fn < 150 || this.ft < 0.027 || (this.q || 0) >= 3) return;
-      this.q = (this.q || 0) + 1; this.fn = 0; this.ft = 0.016;
-      if (this.q === 2) { CP.detail.value = 0; this.plain = true; this.relight(); this.sun.shadow.mapSize.set(1024, 1024); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+      // ใช้ค่ากลางของ 40 เฟรม เฟรมสะดุดครั้งเดียวจึงไม่ทำให้ภาพถูกลดคุณภาพ
+      const f = this.fts = this.fts || []; if (dt > 0) f.push(dt); if (f.length < 40) return;
+      const mid = f.sort((a, b) => a - b)[20], q = this.q || 0; this.fts = [];
+      if (this.trial) { // ลดจนสุดแล้วไม่เร็วขึ้นเลย = จอหรือโหมดประหยัดแบตจำกัดเฟรมเอง คืนคุณภาพเดิม
+        if (mid > this.trial.ft * 0.93 && q >= 3) { this.quality(this.trial.q); this.lock = true; return; }
+        if (mid <= this.trial.ft * 0.93) this.trial = null;
+      }
+      if (this.lock || mid < 0.0205 || q >= 3) return;
+      this.trial = this.trial || { ft: mid, q }; this.quality(q + 1);
+    }
+    quality(q) {
+      this.q = q; const plain = q >= 2;
+      if (plain !== !!this.plain) { this.plain = plain; CP.detail.value = plain ? 0 : 1; this.relight(); this.sun.shadow.mapSize.setScalar(plain ? (CP.LITE ? 768 : 1024) : CP.LITE ? 1024 : 2048); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
       this.resize();
     }
     finish(dt) {
