@@ -75,7 +75,8 @@ globalThis.CP = globalThis.CP || {};
       return go(s => s === s0 && CP.canAdd(s, h)) || trash();
     }
     // มือว่าง: เก็บของไหม้/ของค้างก่อน
-    const junk = go(s => mine(s) && ((s.type === 'cook' && (CP.phase(s) === 'burnt' || (CP.phase(s) === 'prep' && s.idle > 18 && s !== s0))) ||
+    const ours = s => w.players.some(q => q !== p && q.team === p.team && q.bot && q.bot.order && q.bot.order.r.m === s.method && s.in.every(i => q.bot.order.r.need.includes(i))); // เพื่อนกำลังทำอยู่ อย่าเก็บทิ้ง
+    const junk = go(s => mine(s) && ((s.type === 'cook' && (CP.phase(s) === 'burnt' || (CP.phase(s) === 'prep' && s.idle > 18 && s !== s0 && !ours(s)))) ||
       (s.type === 'board' && s.item && s.item.kind === 'ing' && (s.item.burnt || (s.idle > 16 && (s.item.owner === p.i ? !miss.includes(s.item.ing) : true))))));
     if (junk) return junk;
     if (!b.order) return null;

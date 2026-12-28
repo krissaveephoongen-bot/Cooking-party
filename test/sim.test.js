@@ -9,7 +9,7 @@ test('แผนที่สมมาตรและทุกสถานีใ�
   for (const m of CP.MAPS) {
     assert.equal(m.grid.length, CP.H);
     for (const r of m.grid) { assert.equal(r.length, CP.W, m.id + r); assert.equal(r, [...r].reverse().join('')); }
-    for (const c of 'CPDTltmsrcg123456') assert.ok(m.grid.join('').includes(c), m.id + ' ขาด ' + c);
+    for (const c of 'CPDT1234567' + Object.keys(CP.CRATES).join('')) assert.ok(m.grid.join('').includes(c), m.id + ' ขาด ' + c);
   }
 });
 

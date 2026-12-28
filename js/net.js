@@ -3,7 +3,7 @@
 // จึงทนต่อข้อความหาย ปุ่มกดส่งเป็นตัวนับสะสม ไม่ใช่เหตุการณ์
 globalThis.CP = globalThis.CP || {};
 {
-  const LET = { lettuce: 'l', tomato: 't', meat: 'm', shrimp: 's', rice: 'r', coconut: 'c', mango: 'g' };
+  const LET = Object.fromEntries(Object.entries(CP.CRATES).map(([k, i]) => [i, k]));
   const KEYS = Object.keys(CP.METHODS), EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'add', 'start', 'stir', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land'];
   const LIMIT = 3900; // ห้องของ claude.ai รับได้ 4 KiB
   const r = (v, k) => Math.round(v * k), num = (v, a = -1e6, b = 1e6) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; };

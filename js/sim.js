@@ -238,7 +238,7 @@ globalThis.CP = globalThis.CP || {};
     heat(s, dt) {
       const ph = phase(s);
       if (ph === 'cook') { s.cookP += dt / METHODS[s.method].time; if (s.cookP >= 1) { s.cookP = 1; s.burnP = 0; this.emit('cooked', { x: s.x, z: s.z, r: s.dish }); } }
-      else if (ph === 'done') { s.burnP += dt / BURN; if (s.burnP >= 1) { s.burnP = 1; this.emit('burnt', { x: s.x, z: s.z }); } }
+      else if (ph === 'done' && !METHODS[s.method].keep) { s.burnP += dt / BURN; if (s.burnP >= 1) { s.burnP = 1; this.emit('burnt', { x: s.x, z: s.z }); } }
     }
     stepPlayer(p, inp, dt) {
       p.chopping = p.stirring = false;

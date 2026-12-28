@@ -98,7 +98,7 @@
   }
   let bigT = 0; const big = (t, s = 1.2) => { const e = $('big'); e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); bigT = s; };
 
-  const CRUMB = { lettuce: '#8fd24f', tomato: '#e8352a', meat: '#e2686a', coconut: '#fffaf0', mango: '#ffb81f' };
+  const CRUMB = { lettuce: '#8fd24f', tomato: '#e8352a', meat: '#e2686a', coconut: '#fffaf0', mango: '#ffb81f', octopus: '#e58aa0', papaya: '#d9e58a' };
   // ป็อปอัปจานที่เสิร์ฟ: ต่อคิวแยกทีมละมุม โชว์ทีละจาน
   const served = [[], []], cardT = [0, 0];
   function plateCard(dt) {
@@ -277,6 +277,7 @@
   const STEP = {
     boil: ['ใส่ของลงหม้อน้ำ', 'น้ำเดือดปุด คนไปเรื่อย ๆ', 'ตักใส่ชามร้อน ๆ'], stir: ['ใส่ของลงกระทะ', 'ผัดไฟลุก สะบัดกระทะ', 'ตักขึ้นจาน'], curry: ['ใส่ของลงหม้อกะทิ', 'เคี่ยวจนน้ำแกงข้นได้สี', 'ตักใส่ชาม'],
     fry: ['วางของในตะแกรง', 'จุ่มลงน้ำมัน เขย่าตะแกรง', 'ยกขึ้นสะเด็ดน้ำมัน'], grill: ['เรียงของบนตะแกรง', 'พลิกทีละชิ้น ไฟลุกตามจังหวะ', 'เสียบไม้วางใบตอง'], dessert: ['ใส่ของลงชามเย็น', 'ตีครีมให้ขึ้นฟู', 'แต่งหน้าแล้วเสิร์ฟเย็น'],
+    set: ['วางของบนเสื่อไผ่', 'คีบเรียงทีละชิ้นให้สวย', 'ยกใส่จาน ไม่ต้องรีบ ไม่มีไหม้'],
   };
   let page = 0, step3 = -1;
   function openBook(i) {

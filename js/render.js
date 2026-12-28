@@ -59,7 +59,7 @@ globalThis.CP = globalThis.CP || {};
       const k = Math.max(0, Math.min(1, (t - t1 - 0.5) / 0.6)), pop = k * k * (3 - 2 * k); v.v.update(s, dt, t, 0.5, v.fx); if (k >= 1) v.v.g.visible = false; v.st.visible = k < 1;
       v.st.position.y = -pop * 3; v.v.g.position.y = -pop * 3; v.dish.visible = k > 0; v.dish.position.set(0, 1.05, 0); v.dish.rotation.y = t * 0.8; v.dish.scale.setScalar(Math.max(0.01, 1.55 * pop * (1 + Math.sin(pop * Math.PI) * 0.25)));
       if (k > 0 && Math.random() < dt * 5) v.fx.add({ x: (Math.random() - 0.5) * 1.3, y: 1 + Math.random() * 0.7, z: (Math.random() - 0.5) * 0.5, vy: 0.3, s: 0.12, c: '#ffe14a', a: 1, add: 0.6, shape: 'star', life: 0.8 });
-      if (k > 0 && r.m !== 'dessert' && Math.random() < dt * 4) v.fx.add({ x: (Math.random() - 0.5) * 0.4, y: 1.4, z: 0, vy: 0.6, s: 0.14, grow: 2.5, c: '#ffffff', a: 0.4, life: 1.2, shape: 'puff' });
+      if (k > 0 && !CP.METHODS[r.m].cold && Math.random() < dt * 4) v.fx.add({ x: (Math.random() - 0.5) * 0.4, y: 1.4, z: 0, vy: 0.6, s: 0.14, grow: 2.5, c: '#ffffff', a: 0.4, life: 1.2, shape: 'puff' });
       v.fx.flush(dt); this.ic.position.set(0, 3.1 - k * 0.15, 3.5); this.ic.lookAt(0, 1.02 + k * 0.13, 0); this.ir.render(this.is, this.ic);
       if (canvas.width !== this.irs) canvas.width = canvas.height = this.irs; const c = canvas.getContext('2d'); c.clearRect(0, 0, this.irs, this.irs); c.drawImage(this.ir.domElement, 0, 0);
       return t < t0 ? 0 : t < t1 ? 1 : 2;
@@ -214,7 +214,7 @@ globalThis.CP = globalThis.CP || {};
       }
       this.finish(dt);
     }
-    isHot(it) { const r = it.dish && CP.RECIPES.find(r => r.id === it.dish); return !!r && r.m !== 'dessert'; }
+    isHot(it) { const r = it.dish && CP.RECIPES.find(r => r.id === it.dish); return !!r && !CP.METHODS[r.m].cold; }
     squash(x, z) { for (const e of this.items.values()) if (Math.hypot(e.x - x, e.z - z) < 0.3) e.sq = 1; }
     steam(x, y, z, a = 0.42) { this.fx.add({ x: x + (Math.random() - 0.5) * 0.25, y, z: z + (Math.random() - 0.5) * 0.2, vx: (Math.random() - 0.5) * 0.2, vy: 0.75, s: 0.13, grow: 2.6, c: '#ffffff', a, life: 1.1, shape: 'puff', vr: 0.6 }); }
     /* ---------- เตา 6 แบบ ---------- */
