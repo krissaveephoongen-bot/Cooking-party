@@ -10,12 +10,14 @@ globalThis.CP = globalThis.CP || {};
     wood: [0.66, 0, 1], deck: [0.7, 0, 4], stone: [0.3, 0, 6], ice: [0.16, 0, 7], sand: [0.95, 0, 8],
     wet: [0.2, 0, 0], juicy: [0.32, 0, 0], baked: [0.45, 0, 0], grain: [0.7, 0, 0], char: [0.95, 0, 0],
   };
+  const LITE = CP.LITE = matchMedia('(pointer: coarse)').matches; // มือถือ/แท็บเล็ต
+  let low = false; // true = ปั้นแบบหยาบ ใช้เป็นตัวแทนตอนวาดเงาและภาพสะท้อน
   class Builder {
-    constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.mat = MAT.plain; this.dir = 0; this.k = 0; }
+    constructor() { this.i = []; this.p = []; this.n = []; this.c = []; this.m = []; this.mat = MAT.plain; this.dir = 0; this.k = 0; }
     as(name, dir = 0) { this.mat = MAT[name]; this.dir = dir; return this; } // ใช้กับทุกชิ้นที่ปั้นต่อจากนี้
     // color เป็น '#hex' หรือฟังก์ชัน (x,y,z) => '#hex' สำหรับลาย
     add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = {}) {
-      const g = geo.index ? geo.toNonIndexed() : geo.clone();
+      if (low && geo === BALL) geo = LOBALL; const g = geo.clone(), at = this.p.length / 3; if (g.index) for (const v of g.index.array) this.i.push(at + v); else for (let k = 0; k < g.attributes.position.count; k++) this.i.push(at + k);
       const sc = typeof s === 'number' ? [s, s, s] : s;
       g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...sc)));
       const P = g.attributes.position, N = g.attributes.normal, [ro, me, ki] = this.mat, seed = (this.k++ * 0.618) % 1;
@@ -31,13 +33,24 @@ globalThis.CP = globalThis.CP || {};
       const keep = this.dir; if (this.mat === MAT.wood) this.dir = w >= d && w >= h ? 0 : d >= h ? 1 : 2; // เสี้ยนไม้วิ่งตามด้านยาว
       this.add(rbox(w, h, d, rad), color, { p: [x, y, z], r }); this.dir = keep; return this;
     }
-    cyl(color, x, y, z, r1, r2, h, r, seg = 18) { return this.add(new T.CylinderGeometry(r1, r2, h, seg), color, { p: [x, y, z], r }); }
+    cyl(color, x, y, z, r1, r2, h, r, seg = 18) { return this.add(new T.CylinderGeometry(r1, r2, h, low ? Math.min(8, seg) : seg), color, { p: [x, y, z], r }); }
     merge(b, x = 0, y = 0, z = 0, s = 1) {
+      const at = this.p.length / 3; for (const v of b.i) this.i.push(at + v);
       for (let i = 0; i < b.p.length; i += 3) this.p.push(b.p[i] * s + x, b.p[i + 1] * s + y, b.p[i + 2] * s + z);
       for (const v of b.n) this.n.push(v); for (const v of b.c) this.c.push(v); for (const v of b.m) this.m.push(v); return this;
     }
+    // ตัดสามเหลี่ยมที่คว่ำหน้าลงทิ้ง กล้องอยู่เหนือพื้นเสมอจึงไม่มีทางเห็น
+    cull() {
+      const { p, i } = this, out = [];
+      for (let k = 0; k < i.length; k += 3) {
+        const a = i[k] * 3, b = i[k + 1] * 3, c = i[k + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        if (p[a + 1] < 1.2 && ny < -0.35 * Math.hypot(nx, ny, nz)) continue; out.push(i[k], i[k + 1], i[k + 2]);
+      }
+      this.i = out; return this;
+    }
     geo() {
-      const g = new T.BufferGeometry();
+      const g = new T.BufferGeometry(); g.setIndex(this.i);
       g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
       g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3));
       g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3));
@@ -45,9 +58,10 @@ globalThis.CP = globalThis.CP || {};
       return g;
     }
   }
-  const BALL = new T.SphereGeometry(1, 16, 12), TINY = new T.SphereGeometry(1, 8, 6), BALLHI = new T.SphereGeometry(1, 36, 26);
+  const BALL = new T.SphereGeometry(1, 16, 12), TINY = new T.SphereGeometry(1, 8, 6), BALLHI = new T.SphereGeometry(1, LITE ? 24 : 36, LITE ? 18 : 26), LOBALL = new T.SphereGeometry(1, 8, 6);
   function rbox(w, h, d, r) {
-    const n = 5, g = new T.BoxGeometry(1, 1, 1, n, n, n).toNonIndexed(), P = g.attributes.position, N = g.attributes.normal;
+    if (low) return new T.BoxGeometry(w, h, d);
+    const n = 3, g = new T.BoxGeometry(1, 1, 1, n, n, n), P = g.attributes.position, N = g.attributes.normal;
     r = Math.min(r, w / 2, h / 2, d / 2);
     const v = new T.Vector3(), half = 0.5 / n, b = [w / 2 - r, h / 2 - r, d / 2 - r];
     for (let i = 0; i < P.count; i++) {
@@ -100,11 +114,13 @@ globalThis.CP = globalThis.CP || {};
   const mesh = (b, shadow = true) => { const m = new T.Mesh(b.geo ? b.geo() : b, solid); m.castShadow = shadow; m.receiveShadow = true; return m; };
 
   /* ---------- ขนปุย: วาดผิวซ้อนกันหลายชั้น แต่ละชั้นเหลือแค่ปลายขน ---------- */
-  const SHELLS = matchMedia('(pointer: coarse)').matches ? 7 : 12;
+  const SHELLS = LITE ? 7 : 12, furK = { value: 1 }; // furK ยืดระยะชั้นขนเมื่อวาดน้อยชั้นลง
   const fur = new T.MeshLambertMaterial({ vertexColors: true }); // ขนไม่สะท้อนแสง ใช้วัสดุเบาได้ เพราะวาดซ้อนหลายชั้น
+  CP.setFur = (list, n) => { n = Math.min(SHELLS, n); furK.value = (SHELLS - 1) / (n - 1); for (const a of list) if (a) a.m.traverse(o => { if (o.material === fur) o.count = n; }); };
   fur.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aShell; attribute float aLen; varying float vS; varying vec3 vQ;')
-      .replace('#include <begin_vertex>', 'vS=aShell; vQ=position; vec3 transformed=position+normal*aShell*.062*aLen; transformed.y-=aShell*aShell*.026*aLen;');
+    s.uniforms.uFurK = furK;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFurK; attribute float aShell; attribute float aLen; varying float vS; varying vec3 vQ;')
+      .replace('#include <begin_vertex>', 'float sh=aShell*uFurK; vS=sh; vQ=position; vec3 transformed=position+normal*sh*.062*aLen; transformed.y-=sh*sh*.026*aLen;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vS; varying vec3 vQ;
       float fh(vec3 p){p=fract(p*vec3(.1031,.1130,.1370));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}`)
@@ -280,7 +296,7 @@ globalThis.CP = globalThis.CP || {};
       if (on.includes('meat')) { part('meat', 0, y, 0, 1.05); y += 0.13; } if (on.includes('lettuce')) { part('lettuce', 0, y - 0.03, 0, 1.05); y += 0.09; } bunTop(b, on.length === 1 ? y : y + 0.01);
     } else {
       const rice = on.includes('rice'), rest = on.filter(i => i !== 'rice'); if (rice) part('rice', rest.length ? -0.07 : 0, 0.04, rest.length ? -0.05 : 0, 1.08);
-      if (rice) rest.forEach(i => { const c = new Builder().as(FOODMAT[i]), d = new Builder(); FOOD[i][finished(i)](c); for (let k = 0; k < c.p.length; k += 3) { const x = c.p[k], y = c.p[k + 1]; d.p.push(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, c.p[k + 2]); const n = c.n[k], m = c.n[k + 1]; d.n.push(n * 0.82 + m * 0.57, m * 0.82 - n * 0.57, c.n[k + 2]); } d.c = c.c; d.m = c.m; b.merge(d, 0.1, 0.13, 0.07, 0.82); });
+      if (rice) rest.forEach(i => { const c = new Builder().as(FOODMAT[i]), d = new Builder(); FOOD[i][finished(i)](c); for (let k = 0; k < c.p.length; k += 3) { const x = c.p[k], y = c.p[k + 1]; d.p.push(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, c.p[k + 2]); const n = c.n[k], m = c.n[k + 1]; d.n.push(n * 0.82 + m * 0.57, m * 0.82 - n * 0.57, c.n[k + 2]); } d.c = c.c; d.m = c.m; d.i = c.i; b.merge(d, 0.1, 0.13, 0.07, 0.82); });
       else if (rest.length === 1) part(rest[0], 0, 0.05, 0, 1);
       else { const order = ['lettuce', 'tomato', 'shrimp'].filter(i => rest.includes(i)); order.forEach((i, k) => part(i, i === 'lettuce' ? 0 : i === 'tomato' ? -0.07 : 0.07, 0.05 + k * 0.07, i === 'shrimp' ? 0.03 : 0, i === 'lettuce' ? 1.3 : 0.95)); }
     }
@@ -329,19 +345,23 @@ globalThis.CP = globalThis.CP || {};
 
   /* ---------- ฉาก ---------- */
   CP.makeMap = function (map) {
-    const th = THEME[map.id], b = new Builder(), g = new T.Group(), w = new CP.World({ map: CP.MAPS.indexOf(map), players: [] });
-    map.grid.forEach((row, z) => [...row].forEach((c, x) => {
+    const th = THEME[map.id], g = new T.Group(), w = new CP.World({ map: CP.MAPS.indexOf(map), players: [] });
+    const floor = b => map.grid.forEach((row, z) => [...row].forEach((c, x) => {
       if (c === '~') return;
       if (map.id === 'ice') b.as('ice').box((x + z) % 2 ? th.a : th.b, x, -0.3, z, 1.02, 0.6, 1.02, 0.03);
       else if (map.id === 'market') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
       else { b.as('deck', (x + z) % 2).box((x + z) % 2 ? th.a : th.b, x, -0.15, z, 1.01, 0.3, 1.01, 0.03); b.as('wood').box(th.side, x, -0.6, z, 1.12, 0.7, 1.12, 0.12); }
     }));
-    w.st.forEach(s => {
+    const props = b => { w.st.forEach(s => {
       const n = b.p.length; stationB(b, s, th);
       for (let i = n; i < b.p.length; i += 3) { const k = 0.52 + 0.48 * Math.min(1, Math.max(0, b.p[i + 1]) / 0.5); for (let j = 0; j < 3; j++) b.c[i + j] *= k; } // เงาซอกโคนเคาน์เตอร์
     });
-    b.as('plain'); decor(b, map.id);
-    g.add(mesh(b));
+    b.as('plain'); decor(b, map.id); };
+    const b = new Builder(); floor(b); props(b); const full = mesh(b.cull(), false); g.add(full);
+    // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
+    low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
+    const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base);
+    g.userData.swap = on => { full.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
     g.add(water(map, th)); g.add(CP.floorAO(map, w.st));
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.id === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
