@@ -1,0 +1,599 @@
+[
+ {
+  "id": "greens",
+  "name": "ผักกาดสดจานเขียว",
+  "need": [
+   "lettuce"
+  ],
+  "file": "greens.svg"
+ },
+ {
+  "id": "tomatoplate",
+  "name": "มะเขือเทศสไลซ์",
+  "need": [
+   "tomato"
+  ],
+  "file": "tomatoplate.svg"
+ },
+ {
+  "id": "steak",
+  "name": "เนื้อย่างกระทะร้อน",
+  "need": [
+   "meat"
+  ],
+  "file": "steak.svg"
+ },
+ {
+  "id": "grillshrimp",
+  "name": "กุ้งย่าง",
+  "need": [
+   "shrimp"
+  ],
+  "file": "grillshrimp.svg"
+ },
+ {
+  "id": "rice",
+  "name": "ข้าวสวยร้อนๆ",
+  "need": [
+   "rice"
+  ],
+  "file": "rice.svg"
+ },
+ {
+  "id": "buns",
+  "name": "ขนมปังงากลม",
+  "need": [
+   "bun"
+  ],
+  "file": "buns.svg"
+ },
+ {
+  "id": "salad",
+  "name": "สลัดสวนหลังบ้าน",
+  "need": [
+   "lettuce",
+   "tomato"
+  ],
+  "file": "salad.svg"
+ },
+ {
+  "id": "beefwrap",
+  "name": "เมี่ยงเนื้อย่าง",
+  "need": [
+   "lettuce",
+   "meat"
+  ],
+  "file": "beefwrap.svg"
+ },
+ {
+  "id": "shrimpwrap",
+  "name": "เมี่ยงกุ้งย่าง",
+  "need": [
+   "lettuce",
+   "shrimp"
+  ],
+  "file": "shrimpwrap.svg"
+ },
+ {
+  "id": "greenonigiri",
+  "name": "ข้าวปั้นห่อผัก",
+  "need": [
+   "lettuce",
+   "rice"
+  ],
+  "file": "greenonigiri.svg"
+ },
+ {
+  "id": "greenroll",
+  "name": "ขนมปังไส้ผัก",
+  "need": [
+   "lettuce",
+   "bun"
+  ],
+  "file": "greenroll.svg"
+ },
+ {
+  "id": "beefskewer",
+  "name": "เนื้อเสียบไม้มะเขือเทศ",
+  "need": [
+   "tomato",
+   "meat"
+  ],
+  "file": "beefskewer.svg"
+ },
+ {
+  "id": "shrimpskewer",
+  "name": "กุ้งเสียบไม้มะเขือเทศ",
+  "need": [
+   "tomato",
+   "shrimp"
+  ],
+  "file": "shrimpskewer.svg"
+ },
+ {
+  "id": "stuffedtomato",
+  "name": "มะเขือเทศยัดข้าว",
+  "need": [
+   "tomato",
+   "rice"
+  ],
+  "file": "stuffedtomato.svg"
+ },
+ {
+  "id": "tomatotoast",
+  "name": "ขนมปังหน้ามะเขือเทศ",
+  "need": [
+   "tomato",
+   "bun"
+  ],
+  "file": "tomatotoast.svg"
+ },
+ {
+  "id": "surfturf",
+  "name": "กระทะร้อนบกทะเล",
+  "need": [
+   "meat",
+   "shrimp"
+  ],
+  "file": "surfturf.svg"
+ },
+ {
+  "id": "steakrice",
+  "name": "ข้าวหน้าเนื้อ",
+  "need": [
+   "rice",
+   "meat"
+  ],
+  "file": "steakrice.svg"
+ },
+ {
+  "id": "slider",
+  "name": "เบอร์เกอร์เนื้อล้วน",
+  "need": [
+   "meat",
+   "bun"
+  ],
+  "file": "slider.svg"
+ },
+ {
+  "id": "shrimprice",
+  "name": "ข้าวหน้ากุ้ง",
+  "need": [
+   "rice",
+   "shrimp"
+  ],
+  "file": "shrimprice.svg"
+ },
+ {
+  "id": "shrimproll",
+  "name": "ขนมปังไส้กุ้ง",
+  "need": [
+   "shrimp",
+   "bun"
+  ],
+  "file": "shrimproll.svg"
+ },
+ {
+  "id": "ricebread",
+  "name": "ขนมปังถ้วยไส้ข้าว",
+  "need": [
+   "rice",
+   "bun"
+  ],
+  "file": "ricebread.svg"
+ },
+ {
+  "id": "beefsalad",
+  "name": "สลัดเนื้อย่าง",
+  "need": [
+   "lettuce",
+   "tomato",
+   "meat"
+  ],
+  "file": "beefsalad.svg"
+ },
+ {
+  "id": "yum",
+  "name": "ยำกุ้งแซ่บ",
+  "need": [
+   "shrimp",
+   "tomato",
+   "lettuce"
+  ],
+  "file": "yum.svg"
+ },
+ {
+  "id": "gardenrice",
+  "name": "ข้าวหน้าสวนผัก",
+  "need": [
+   "lettuce",
+   "tomato",
+   "rice"
+  ],
+  "file": "gardenrice.svg"
+ },
+ {
+  "id": "veggieburger",
+  "name": "เบอร์เกอร์สวนผัก",
+  "need": [
+   "lettuce",
+   "tomato",
+   "bun"
+  ],
+  "file": "veggieburger.svg"
+ },
+ {
+  "id": "twinwrap",
+  "name": "เมี่ยงบกทะเล",
+  "need": [
+   "lettuce",
+   "meat",
+   "shrimp"
+  ],
+  "file": "twinwrap.svg"
+ },
+ {
+  "id": "riceburger",
+  "name": "เบอร์เกอร์ข้าว",
+  "need": [
+   "lettuce",
+   "meat",
+   "rice"
+  ],
+  "file": "riceburger.svg"
+ },
+ {
+  "id": "burger",
+  "name": "เบอร์เกอร์อุ้งเท้า",
+  "need": [
+   "bun",
+   "meat",
+   "lettuce"
+  ],
+  "file": "burger.svg"
+ },
+ {
+  "id": "shrimponigiri",
+  "name": "ข้าวปั้นหน้ากุ้ง",
+  "need": [
+   "lettuce",
+   "shrimp",
+   "rice"
+  ],
+  "file": "shrimponigiri.svg"
+ },
+ {
+  "id": "shrimpburger",
+  "name": "เบอร์เกอร์กุ้ง",
+  "need": [
+   "lettuce",
+   "shrimp",
+   "bun"
+  ],
+  "file": "shrimpburger.svg"
+ },
+ {
+  "id": "greenbreadbowl",
+  "name": "ขนมปังถ้วยข้าวผัก",
+  "need": [
+   "lettuce",
+   "rice",
+   "bun"
+  ],
+  "file": "greenbreadbowl.svg"
+ },
+ {
+  "id": "mixskewer",
+  "name": "ไม้ย่างรวมมิตร",
+  "need": [
+   "tomato",
+   "meat",
+   "shrimp"
+  ],
+  "file": "mixskewer.svg"
+ },
+ {
+  "id": "beeftomatorice",
+  "name": "ข้าวราดเนื้อมะเขือเทศ",
+  "need": [
+   "tomato",
+   "meat",
+   "rice"
+  ],
+  "file": "beeftomatorice.svg"
+ },
+ {
+  "id": "beeftoast",
+  "name": "ขนมปังหน้าเนื้อ",
+  "need": [
+   "tomato",
+   "meat",
+   "bun"
+  ],
+  "file": "beeftoast.svg"
+ },
+ {
+  "id": "shrimptomatorice",
+  "name": "ข้าวราดกุ้งมะเขือเทศ",
+  "need": [
+   "tomato",
+   "shrimp",
+   "rice"
+  ],
+  "file": "shrimptomatorice.svg"
+ },
+ {
+  "id": "shrimptoast",
+  "name": "ขนมปังหน้ากุ้ง",
+  "need": [
+   "tomato",
+   "shrimp",
+   "bun"
+  ],
+  "file": "shrimptoast.svg"
+ },
+ {
+  "id": "tomatobreadbowl",
+  "name": "ขนมปังถ้วยข้าวมะเขือเทศ",
+  "need": [
+   "tomato",
+   "rice",
+   "bun"
+  ],
+  "file": "tomatobreadbowl.svg"
+ },
+ {
+  "id": "twinrice",
+  "name": "ข้าวหน้าบกทะเล",
+  "need": [
+   "meat",
+   "shrimp",
+   "rice"
+  ],
+  "file": "twinrice.svg"
+ },
+ {
+  "id": "twinroll",
+  "name": "ขนมปังไส้บกทะเล",
+  "need": [
+   "meat",
+   "shrimp",
+   "bun"
+  ],
+  "file": "twinroll.svg"
+ },
+ {
+  "id": "beefbento",
+  "name": "กล่องข้าวเนื้อ",
+  "need": [
+   "meat",
+   "rice",
+   "bun"
+  ],
+  "file": "beefbento.svg"
+ },
+ {
+  "id": "shrimpbento",
+  "name": "กล่องข้าวกุ้ง",
+  "need": [
+   "shrimp",
+   "rice",
+   "bun"
+  ],
+  "file": "shrimpbento.svg"
+ },
+ {
+  "id": "grandsalad",
+  "name": "สลัดจานยักษ์",
+  "need": [
+   "lettuce",
+   "tomato",
+   "meat",
+   "shrimp"
+  ],
+  "file": "grandsalad.svg"
+ },
+ {
+  "id": "beefplate",
+  "name": "ข้าวราดเนื้อครบเครื่อง",
+  "need": [
+   "lettuce",
+   "tomato",
+   "meat",
+   "rice"
+  ],
+  "file": "beefplate.svg"
+ },
+ {
+  "id": "bigburger",
+  "name": "เบอร์เกอร์จัดเต็ม",
+  "need": [
+   "lettuce",
+   "tomato",
+   "meat",
+   "bun"
+  ],
+  "file": "bigburger.svg"
+ },
+ {
+  "id": "shrimpfullrice",
+  "name": "ข้าวหน้ากุ้งสวนผัก",
+  "need": [
+   "lettuce",
+   "tomato",
+   "shrimp",
+   "rice"
+  ],
+  "file": "shrimpfullrice.svg"
+ },
+ {
+  "id": "shrimpfullroll",
+  "name": "ขนมปังกุ้งครบเครื่อง",
+  "need": [
+   "lettuce",
+   "tomato",
+   "shrimp",
+   "bun"
+  ],
+  "file": "shrimpfullroll.svg"
+ },
+ {
+  "id": "gardenbreadbowl",
+  "name": "ขนมปังถ้วยสวนผัก",
+  "need": [
+   "lettuce",
+   "tomato",
+   "rice",
+   "bun"
+  ],
+  "file": "gardenbreadbowl.svg"
+ },
+ {
+  "id": "twinfullrice",
+  "name": "ข้าวหน้าบกทะเลผักสด",
+  "need": [
+   "lettuce",
+   "meat",
+   "shrimp",
+   "rice"
+  ],
+  "file": "twinfullrice.svg"
+ },
+ {
+  "id": "towerburger",
+  "name": "เบอร์เกอร์หอคอย",
+  "need": [
+   "lettuce",
+   "meat",
+   "shrimp",
+   "bun"
+  ],
+  "file": "towerburger.svg"
+ },
+ {
+  "id": "beefgreenbento",
+  "name": "กล่องข้าวเนื้อผักสด",
+  "need": [
+   "lettuce",
+   "meat",
+   "rice",
+   "bun"
+  ],
+  "file": "beefgreenbento.svg"
+ },
+ {
+  "id": "shrimpgreenbento",
+  "name": "กล่องข้าวกุ้งผักสด",
+  "need": [
+   "lettuce",
+   "shrimp",
+   "rice",
+   "bun"
+  ],
+  "file": "shrimpgreenbento.svg"
+ },
+ {
+  "id": "panrice",
+  "name": "ข้าวกระทะรวมมิตร",
+  "need": [
+   "tomato",
+   "meat",
+   "shrimp",
+   "rice"
+  ],
+  "file": "panrice.svg"
+ },
+ {
+  "id": "partytoast",
+  "name": "ขนมปังหน้าปาร์ตี้",
+  "need": [
+   "tomato",
+   "meat",
+   "shrimp",
+   "bun"
+  ],
+  "file": "partytoast.svg"
+ },
+ {
+  "id": "beefredbento",
+  "name": "กล่องข้าวเนื้อมะเขือเทศ",
+  "need": [
+   "tomato",
+   "meat",
+   "rice",
+   "bun"
+  ],
+  "file": "beefredbento.svg"
+ },
+ {
+  "id": "shrimpredbento",
+  "name": "กล่องข้าวกุ้งมะเขือเทศ",
+  "need": [
+   "tomato",
+   "shrimp",
+   "rice",
+   "bun"
+  ],
+  "file": "shrimpredbento.svg"
+ },
+ {
+  "id": "twinbreadbowl",
+  "name": "ขนมปังถ้วยบกทะเล",
+  "need": [
+   "meat",
+   "shrimp",
+   "rice",
+   "bun"
+  ],
+  "file": "twinbreadbowl.svg"
+ },
+ {
+  "id": "pizza",
+  "name": "พิซซ่ามาร์เกริต้า",
+  "need": [
+   "dough",
+   "cheese",
+   "tomato"
+  ],
+  "file": "pizza.svg"
+ },
+ {
+  "id": "takoyaki",
+  "name": "ทาโกะยากิ",
+  "need": [
+   "dough",
+   "octopus"
+  ],
+  "file": "takoyaki.svg"
+ },
+ {
+  "id": "sushi",
+  "name": "ซูชิหน้ากุ้ง",
+  "need": [
+   "rice",
+   "nori",
+   "shrimp"
+  ],
+  "file": "sushi.svg"
+ },
+ {
+  "id": "teppan",
+  "name": "เทปันยากิบกทะเล",
+  "need": [
+   "meat",
+   "shrimp",
+   "lettuce"
+  ],
+  "file": "teppan.svg"
+ },
+ {
+  "id": "somtam",
+  "name": "ส้มตำกุ้งสด",
+  "need": [
+   "papaya",
+   "tomato",
+   "shrimp"
+  ],
+  "file": "somtam.svg"
+ }
+]

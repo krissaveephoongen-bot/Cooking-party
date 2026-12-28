@@ -14,15 +14,43 @@ globalThis.CP = globalThis.CP || {};
     shrimp: { name: 'กุ้ง', cook: true },
     rice: { name: 'ข้าว', cook: true, verb: 'หุง' },
     bun: { name: 'ขนมปัง' },
+    dough: { name: 'แป้ง', cook: true, verb: 'อบ' },
+    cheese: { name: 'ชีส' },
+    octopus: { name: 'ปลาหมึก', chop: true, cook: true },
+    nori: { name: 'สาหร่าย' },
+    papaya: { name: 'มะละกอ', chop: true },
   };
 
+  // คะแนน = ของ×10 + สับ×10 + ขึ้นเตา×15 + โบนัส (3 อย่าง +15, 4 อย่าง +35) ภาพมาจาก id เดียวกันใน js/menu.js
+  // เพิ่มเมนูใหม่ให้ต่อท้าย เพราะโหมดออนไลน์อ้างด้วยลำดับ และจานหนึ่งใส่ได้ไม่เกิน 4 อย่าง
   CP.RECIPES = [
     { id: 'salad', name: 'สลัดสวนหลังบ้าน', need: ['lettuce', 'tomato'], pts: 40 },
     { id: 'shrimprice', name: 'ข้าวหน้ากุ้ง', need: ['rice', 'shrimp'], pts: 50 },
     { id: 'steakrice', name: 'ข้าวหน้าเนื้อ', need: ['rice', 'meat'], pts: 60 },
     { id: 'burger', name: 'เบอร์เกอร์อุ้งเท้า', need: ['bun', 'meat', 'lettuce'], pts: 80 },
     { id: 'yum', name: 'ยำกุ้งแซ่บ', need: ['shrimp', 'tomato', 'lettuce'], pts: 80 },
+    { id: 'tomatotoast', name: 'ขนมปังหน้ามะเขือเทศ', need: ['bun', 'tomato'], pts: 30 },
+    { id: 'shrimproll', name: 'ขนมปังไส้กุ้ง', need: ['bun', 'shrimp'], pts: 35 },
+    { id: 'slider', name: 'เบอร์เกอร์เนื้อล้วน', need: ['bun', 'meat'], pts: 45 },
+    { id: 'shrimpskewer', name: 'กุ้งเสียบไม้มะเขือเทศ', need: ['shrimp', 'tomato'], pts: 45 },
+    { id: 'veggieburger', name: 'เบอร์เกอร์สวนผัก', need: ['bun', 'lettuce', 'tomato'], pts: 65 },
+    { id: 'shrimpburger', name: 'เบอร์เกอร์กุ้ง', need: ['bun', 'shrimp', 'lettuce'], pts: 70 },
+    { id: 'beefsalad', name: 'สลัดเนื้อย่าง', need: ['meat', 'tomato', 'lettuce'], pts: 90 },
+    { id: 'mixskewer', name: 'ไม้ย่างรวมมิตร', need: ['meat', 'shrimp', 'tomato'], pts: 95 },
+    { id: 'beeftomatorice', name: 'ข้าวราดเนื้อมะเขือเทศ', need: ['rice', 'meat', 'tomato'], pts: 95 },
+    { id: 'riceburger', name: 'เบอร์เกอร์ข้าว', need: ['rice', 'meat', 'lettuce'], pts: 95 },
+    { id: 'twinrice', name: 'ข้าวหน้าบกทะเล', need: ['rice', 'meat', 'shrimp'], pts: 100 },
+    { id: 'shrimpfullrice', name: 'ข้าวหน้ากุ้งสวนผัก', need: ['rice', 'shrimp', 'tomato', 'lettuce'], pts: 125 },
+    { id: 'bigburger', name: 'เบอร์เกอร์จัดเต็ม', need: ['bun', 'meat', 'tomato', 'lettuce'], pts: 120 },
+    { id: 'towerburger', name: 'เบอร์เกอร์หอคอย', need: ['bun', 'meat', 'shrimp', 'lettuce'], pts: 125 },
+    { id: 'grandsalad', name: 'สลัดจานยักษ์', need: ['meat', 'shrimp', 'tomato', 'lettuce'], pts: 135 },
+    { id: 'pizza', name: 'พิซซ่ามาร์เกริต้า', need: ['dough', 'cheese', 'tomato'], pts: 70 },
+    { id: 'takoyaki', name: 'ทาโกะยากิ', need: ['dough', 'octopus'], pts: 60 },
+    { id: 'sushi', name: 'ซูชิหน้ากุ้ง', need: ['rice', 'nori', 'shrimp'], pts: 75 },
+    { id: 'teppan', name: 'เทปันยากิบกทะเล', need: ['meat', 'shrimp', 'lettuce'], pts: 95 },
+    { id: 'somtam', name: 'ส้มตำกุ้งสด', need: ['papaya', 'tomato', 'shrimp'], pts: 80 },
   ];
+  CP.orderTime = r => r.need.length > 3 ? 110 : 85; // วินาทีก่อนออร์เดอร์หมดอายุ
 
   // speed = วิ่ง, power = แรงพุ่งชน, chef = ความเร็วสับ
   CP.ANIMALS = [
@@ -37,13 +65,13 @@ globalThis.CP = globalThis.CP || {};
   ];
 
   // # เคาน์เตอร์  C เขียง  S เตา  P จาน  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
-  // l ผักกาด  t มะเขือเทศ  m เนื้อ  s กุ้ง  r ข้าว  b ขนมปัง
-  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', b: 'bun' };
+  // l ผักกาด  t มะเขือเทศ  m เนื้อ  s กุ้ง  r ข้าว  b ขนมปัง  d แป้ง  c ชีส  o ปลาหมึก  n สาหร่าย  p มะละกอ
+  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', b: 'bun', d: 'dough', c: 'cheese', o: 'octopus', n: 'nori', p: 'papaya' };
   CP.MAPS = [
     {
-      id: 'island', name: 'เกาะมะพร้าว', note: 'วัตถุดิบทั้งหมดกองอยู่กลางเกาะ แย่งกันเอาเอง', grip: 13,
+      id: 'island', name: 'เกาะมะพร้าว', note: 'วัตถุดิบกองกลางเกาะและริมหาดใช้ร่วมกัน แย่งกันเอาเอง', grip: 13,
       grid: [
-        '##CC#P.....P#CC##',
+        '##CC#P..o..P#CC##',
         '#...............#',
         'S.......l.......S',
         'S.......t.......S',
@@ -53,13 +81,13 @@ globalThis.CP = globalThis.CP || {};
         'S.......s.......S',
         'T.......r.......T',
         '.................',
-        '~..##.......##..~',
+        '~..##dcnpncd##..~',
       ],
     },
     {
       id: 'market', name: 'ตลาดน้ำ', note: 'เนื้อกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13,
       grid: [
-        '#CC#P..~~~..P#CC#',
+        '#CC#Pdc~~~cdP#CC#',
         '#......~~~......#',
         'S...............S',
         'S...............S',
@@ -69,23 +97,23 @@ globalThis.CP = globalThis.CP || {};
         'S...............S',
         'S...............S',
         'T..r...~~~...r..T',
-        '~..#...~~~...#..~',
+        '~..#npo~~~opn#..~',
       ],
     },
     {
       id: 'ice', name: 'ลานน้ำแข็ง', note: 'พื้นลื่น พุ่งแรงไปมีสิทธิ์ไถลลงทะเล', grip: 3.6,
       grid: [
-        '~~#CC#P...P#CC#~~',
+        '~~#CC#PdcdP#CC#~~',
         '~...............~',
         'S..l....m....l..S',
         'S..t.........t..S',
         '#.....~~.~~.....#',
         'D.....~~s~~.....D',
-        '#.....~~.~~.....#',
+        '#.....~~o~~.....#',
         'S..b.........b..S',
         'T..r....m....r..T',
         '~...............~',
-        '~~##..~~~~~..##~~',
+        '~~##np~~~~~pn##~~',
       ],
     },
   ];
