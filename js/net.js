@@ -1,0 +1,117 @@
+// ออนไลน์: (1) บีบสถานะเกมเป็นก้อนเล็ก (2) ช่องทางส่ง 2 แบบที่หน้าตาเหมือนกัน
+// หลักการ: เครื่องที่สร้างห้อง (โฮสต์) คำนวณเกมคนเดียว ทุกเครื่อง "ประกาศสถานะล่าสุดของตัวเอง" ซ้ำ ๆ
+// จึงทนต่อข้อความหาย ปุ่มกดส่งเป็นตัวนับสะสม ไม่ใช่เหตุการณ์
+globalThis.CP = globalThis.CP || {};
+{
+  const LET = { lettuce: 'l', tomato: 't', meat: 'm', shrimp: 's', rice: 'r', bun: 'b' };
+  const EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'sizzle', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land'];
+  const LIMIT = 3900; // ห้องของ claude.ai รับได้ 4 KiB
+  const r = (v, k) => Math.round(v * k), num = (v, a = -1e6, b = 1e6) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; };
+  const code = it => it.kind === 'plate' ? 'P' + it.on.map(i => LET[i]).join('') : LET[it.ing] + (it.burnt ? 3 : it.cooked ? 2 : it.chopped ? 1 : 0);
+  function item(id, c, prog = 0) {
+    c = String(c); id = num(id);
+    if (c[0] === 'P') return { id, kind: 'plate', on: [...c.slice(1, 5)].map(x => CP.CRATES[x]).filter(Boolean) };
+    const ing = CP.CRATES[c[0]]; if (!ing) return null; const s = +c[1], it = { id, kind: 'ing', ing, chopped: s > 0, cooked: s > 1, burnt: s > 2, chopP: 0, cookP: 0 };
+    if (CP.canChop(it)) it.chopP = prog; else it.cookP = prog; return it;
+  }
+  const bytes = o => new TextEncoder().encode(JSON.stringify(o)).length;
+
+  // events: [seq, เหตุการณ์] ล่าสุด, acks: เวลา input ล่าสุดของผู้เล่นแต่ละคน
+  function encode(w, events = [], acks = []) {
+    const g = {
+      t: r(w.t, 1000), f: r(w.left, 10), s: w.score,
+      p: w.players.map((p, i) => [r(p.x, 100), r(p.y, 100), r(p.z, 100), r(p.vx, 10), r(p.vz, 10), r(Math.atan2(p.fx, p.fz), 100), (p.ko ? 1 : 0) | (p.chopping ? 2 : 0) | (p.dashT > 0 ? 4 : 0), r(p.stun, 10), r(p.inv, 10), r(Math.max(0, p.gone), 10), p.carry ? p.carry.i : -1, p.hold ? p.hold.id : 0, p.hold ? code(p.hold) : 0, acks[i] || 0]),
+      c: w.st.flatMap((s, i) => s.item ? [[i, s.item.id, code(s.item), r(CP.canChop(s.item) ? s.item.chopP || 0 : s.item.cookP || 0, 100), r(s.burnP, 100)]] : []),
+      l: w.loose.slice(-24).map(l => [l.item.id, code(l.item), r(l.x, 100), r(l.y, 100), r(l.z, 100), l.hot ? 1 : 0]),
+      o: w.orders.map(o => [o.id, CP.RECIPES.indexOf(o.r), r(o.t, 10), o.gold ? 1 : 0]),
+      e: events.slice(-24).map(([n, e]) => [n, EV.indexOf(e.type), e.x === undefined ? 0 : r(e.x, 10), e.z === undefined ? 0 : r(e.z, 10), e.p ? e.p.i : -1, e.type === 'served' ? e.pts * 2 + e.team : e.type === 'chop' ? LET[e.ing] : e.big ? 1 : 0]),
+    };
+    if (w.over) g.k = w.players.map(p => Object.values(p.stat));
+    return g;
+  }
+  // ตัดของที่ไม่จำเป็นออกจนก้อนรวมไม่เกินเพดาน
+  function fit(o) { while (o.g && bytes(o) > LIMIT) { if (o.g.e.length) o.g.e.shift(); else if (o.g.l.length) o.g.l.shift(); else break; } return o; }
+
+  // เขียนสถานะลง World จำลองฝั่งผู้เล่นที่เข้าห้อง (ตำแหน่งคนเกลี่ยแยกต่างหาก) ข้อมูลมาจากเครื่องอื่น จึงกรองทุกค่า
+  function decode(w, g, seen) {
+    w.t = num(g.t) / 1000; w.left = num(g.f, 0, 3600) / 10; w.score = [num(g.s[0]), num(g.s[1])]; w.rush = w.left <= CP.RUSH; w.events = [];
+    w.players.forEach(p => { p.heldBy = null; });
+    w.players.forEach((p, i) => {
+      const a = g.p[i], fl = num(a[6]); p.ko = !!(fl & 1); p.chopping = !!(fl & 2); p.dashT = fl & 4 ? 0.1 : 0; p.stun = num(a[7]) / 10; p.inv = num(a[8]) / 10; p.gone = num(a[9]) / 10;
+      const c = w.players[a[10]]; p.carry = c && c !== p ? c : null; if (p.carry) c.heldBy = p; p.hold = a[11] ? item(a[11], a[12]) : null;
+    });
+    w.st.forEach(s => { s.item = null; }); for (const [i, id, c, pr, bu] of g.c) if (w.st[i]) { w.st[i].item = item(id, c, num(pr) / 100); w.st[i].burnP = num(bu) / 100; }
+    w.loose = g.l.slice(0, 40).flatMap(([id, c, x, y, z, hot]) => { const it = item(id, c); return it ? [{ item: it, x: num(x) / 100, y: num(y) / 100, z: num(z) / 100, hot: !!hot, age: 1 + w.t % 7, vx: 0, vy: 0, vz: 0 }] : []; });
+    w.orders = g.o.slice(0, 6).filter(o => CP.RECIPES[o[1]]).map(([id, k, t, gold]) => ({ id: num(id), r: CP.RECIPES[k], t: num(t) / 10, max: 85, gold: !!gold }));
+    let top = seen;
+    for (const [n, t, x, z, p, v] of g.e) {
+      if (!(n > seen) || !EV[t]) continue; top = Math.max(top, n); const e = { type: EV[t], x: num(x) / 10, z: num(z) / 10 }; if (w.players[p]) e.p = w.players[p];
+      if (!e.p && ['dash', 'respawn'].includes(e.type)) continue;
+      if (e.type === 'served') { e.team = num(v) & 1; e.pts = num(v) >> 1; } if (e.type === 'chop') e.ing = CP.CRATES[v] || 'lettuce'; if (e.type === 'splash') e.big = !!v; w.events.push(e);
+    }
+    if (g.k) w.players.forEach((p, i) => Object.keys(p.stat).forEach((k, j) => { p.stat[k] = num(g.k[i] && g.k[i][j]); }));
+    return top;
+  }
+
+  // ผู้เล่นออนไลน์ 1 คนในมุมมองโฮสต์: แปลงตัวนับปุ่มเป็นจังหวะกด
+  function remoteInput(rec) {
+    const i = rec.data && Array.isArray(rec.data.i) ? rec.data.i : null; if (!i) return {};
+    const out = { x: num(i[0], -100, 100) / 100, z: num(i[1], -100, 100) / 100, held: !!i[2], grab: false, act: false };
+    for (const [k, j] of [['grab', 3], ['act', 4]]) { const n = num(i[j], 0, 1e9); if (rec[k] === undefined || n < rec[k] || n - rec[k] > 3) rec[k] = n; else if (n > rec[k]) { rec[k]++; out[k] = true; } }
+    return out;
+  }
+
+  /* ---------- ช่องทางส่ง ----------
+     open(host, code, cb) → { me, publish(obj), close() }
+     cb.peers([{id, data}]) = ผู้อื่นในห้อง, cb.closed(ข้อความ) = หลุดถาวร */
+  const wait = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
+
+  async function viaRoom(host, code, cb) {
+    const room = await wait(claude.use('room'), 15000, 'หน้านี้ต่อออนไลน์ไม่ได้ ลองลงชื่อเข้าใช้ Claude แล้วเปิดใหม่');
+    if (!room) throw new Error('หน้านี้ต่อออนไลน์ไม่ได้ ต้องลงชื่อเข้าใช้ Claude และได้รับสิทธิ์เข้าหน้านี้');
+    const R = await wait(room.join('kp-' + code.toLowerCase()), 12000, 'เชื่อมต่อห้องไม่สำเร็จ ลองอีกครั้ง'); let shut = false, off, found;
+    const end = m => { if (!shut) { api.close(); cb.closed(m); } };
+    const api = { me: null, publish: o => { if (!shut) R.presence({ k: o }).catch(() => {}); }, close() { if (shut) return; shut = true; if (off) off(); R.leave().catch(() => {}); } };
+    const first = new Promise(ok => { found = ok; });
+    off = R.onPeers(({ peers }) => {
+      const me = peers.find(p => p.sameTab); if (me) api.me = me.peer;
+      const list = peers.filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.k && typeof p.presence.k === 'object').map(p => ({ id: p.peer, data: p.presence.k }));
+      if (me && (host || list.some(p => p.data.h))) found(); if (!shut) cb.peers(list.filter(p => host ? !p.data.h : p.data.h));
+    }, () => end('การเชื่อมต่อถูกตัด'));
+    try { await wait(first, 10000, host ? 'สร้างห้องไม่สำเร็จ ลองอีกครั้ง' : 'ไม่พบห้องรหัส ' + code); } catch (e) { api.close(); throw e; }
+    return api;
+  }
+
+  let lib;
+  const loadPeer = () => lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = ok; s.onerror = () => { lib = null; no(new Error('โหลดระบบออนไลน์ไม่สำเร็จ')); }; document.head.append(s); });
+  async function viaPeer(host, code, cb) {
+    await loadPeer(); const id = 'kuanpui-' + code.toLowerCase(), opt = CP.peerOptions || {}, peer = host ? new Peer(id, opt) : new Peer(opt);
+    let shut = false, n = 0, mine = null; const conns = new Map(), end = m => { if (!shut) { api.close(); cb.closed(m); } };
+    const api = {
+      me: host ? 'host' : null, publish(o) { mine = o; for (const c of conns.values()) if (c.conn.open && c.conn.dataChannel.bufferedAmount < 64000) c.conn.send({ d: o }); },
+      close() { if (shut) return; shut = true; clearInterval(beat); removeEventListener('pagehide', bye); for (const c of conns.values()) if (c.conn.open) c.conn.send({ bye: 1 }); setTimeout(() => peer.destroy(), 150); },
+    };
+    // สัญญาณชีพ: เงียบเกิน 8 วินาทีถือว่าหลุด (WebRTC เองกว่าจะรู้อาจนานครึ่งนาที)
+    const beat = setInterval(() => { for (const c of [...conns.values()]) { if (c.conn.open) c.conn.send({ b: 1 }); if (Date.now() - c.at > 8000) { c.gone(); c.conn.close(); } } }, 1000);
+    const bye = () => { for (const c of conns.values()) if (c.conn.open) c.conn.send({ bye: 1 }); }; addEventListener('pagehide', bye);
+    const tell = () => { if (!shut) cb.peers([...conns.values()].filter(c => c.data).map(c => ({ id: c.id, data: c.data }))); };
+    const wire = (conn, id) => {
+      const c = { conn, id, data: null, at: Date.now() }; conn.on('open', () => { conns.set(id, c); conn.send({ you: id, d: mine }); });
+      conn.on('data', m => { c.at = Date.now(); if (!m || typeof m !== 'object') return; if (m.bye) { gone(); return; } if (!host && m.you) api.me = String(m.you); if (m.d && typeof m.d === 'object') { c.data = m.d; tell(); } });
+      const gone = c.gone = () => { if (!conns.delete(id)) return; if (host) tell(); else end('โฮสต์ออกจากห้องแล้ว'); }; conn.on('close', gone); conn.on('iceStateChanged', s => { if (s === 'failed') gone(); });
+    };
+    try {
+      await wait(new Promise((ok, no) => {
+        peer.on('error', e => no(new Error({ 'peer-unavailable': 'ไม่พบห้องรหัส ' + code, 'unavailable-id': 'รหัสห้องซ้ำ ลองสร้างใหม่อีกครั้ง' }[e.type] || 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่')));
+        peer.on('disconnected', () => { if (!shut && !peer.destroyed) setTimeout(() => { if (!shut && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 2000); });
+        peer.on('open', () => { if (host) return ok(); if (conns.size) return; const c = peer.connect(id, { reliable: true, serialization: 'json' }); wire(c, 'host'); c.on('data', () => ok()); });
+        if (host) peer.on('connection', c => { if (conns.size >= 12) c.close(); else wire(c, 'c' + ++n); });
+      }), 20000, 'เชื่อมต่อไม่สำเร็จ เครือข่ายของคุณอาจบล็อกการต่อตรงระหว่างเครื่อง');
+    } catch (e) { api.close(); throw e; }
+    return api;
+  }
+
+  CP.net = { encode, decode, fit, bytes, num, remoteInput, LIMIT,
+    newCode: () => { const a = crypto.getRandomValues(new Uint8Array(5)), s = 'ACDEFGHJKMNPQRTUVWXY3467'; return [...a].map(x => s[x % s.length]).join(''); },
+    onClaude: () => !!(globalThis.claude && claude.use), open: (...a) => (CP.net.onClaude() ? viaRoom : viaPeer)(...a) };
+}

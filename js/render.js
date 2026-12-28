@@ -77,7 +77,7 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- กล้อง ---------- */
     camGame(w, dt) {
-      const humans = w ? w.players.filter(p => p.ctrl !== 'bot') : [];
+      const humans = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [];
       const dir = V.set(0, 1.5, 1).normalize().clone(), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
       const topPad = Math.min(0.3, 118 / this.h); // เว้นที่ให้แถบออร์เดอร์
       const need = d => { let ok = true; for (const x of [-0.7, 16.7]) for (const z of [-0.6, 10.5]) { const e = new T.Vector3(x, 0, z).sub(cen).sub(dir.clone().multiplyScalar(d)); const depth = -e.dot(dir), up = new T.Vector3(0, dir.z, -dir.y), yy = e.dot(up) / depth / tan, xx = e.x / depth / tan / this.cam.aspect; if (Math.abs(xx) > 0.985 || yy > 1 - topPad * 2 || yy < -0.98) ok = false; } return ok; };
@@ -170,6 +170,7 @@ globalThis.CP = globalThis.CP || {};
       let mi = 0; this.marks.forEach(m => m.visible = false);
       w.players.forEach((p, i) => {
         if (p.ctrl === 'bot' || p.gone > 0) return;
+        if (p.ctrl === 'net') { this.tag(p, p.label); return; }
         const s = p.stun > 0 || p.heldBy ? null : w.target(p);
         const m = this.marks[mi++]; if (s) { m.visible = true; m.position.set(s.x, 0.74 + Math.sin(this.t * 6) * 0.02, s.z); m.material.color.set(CP.TEAMS[p.team].color); }
         this.tag(p, keys[p.ctrl] || '');

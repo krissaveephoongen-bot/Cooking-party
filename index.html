@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ก๊วนปุยป่วนครัว</title>
-<meta name="claude:search" content="เกม 3D ทำอาหารแข่งกันแบบปาร์ตี้ ตัวละครเป็นสัตว์ขนปุยสวมหมวกเชฟ แบ่งสองทีมแย่งวัตถุดิบ สับ ย่าง จัดจาน เสิร์ฟ และพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียวกับบอทหรือหลายคนในเครื่องเดียว. A chaotic Thai 3D cooking battle party game with fluffy animal chefs, local multiplayer and bots.">
+<meta name="claude:search" content="เกม 3D ทำอาหารแข่งกันแบบปาร์ตี้ ตัวละครเป็นสัตว์ขนปุยสวมหมวกเชฟ แบ่งสองทีมแย่งวัตถุดิบ สับ ย่าง จัดจาน เสิร์ฟ และพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียวกับบอท หลายคนในเครื่องเดียว หรือออนไลน์ข้ามเครื่องด้วยรหัสห้อง. A chaotic Thai 3D cooking battle party game with fluffy animal chefs, online rooms, local multiplayer and bots.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,14 +15,14 @@
 <p id="load">ก๊วนปุยกำลังใส่ผ้ากันเปื้อน…</p>
 
 <main id="lobby" hidden>
-  <header><h1 id="title">ก๊วนปุยป่วนครัว</h1></header>
+  <header><h1 id="title">ก๊วนปุยป่วนครัว</h1><div id="roombar" hidden><span>ห้อง <b id="rcode"></b></span><small id="rcount" role="status"></small><button id="copyroom">คัดลอก</button><button id="leaveroom">ออก</button></div></header>
   <div id="cards"></div>
   <section class="panel">
     <div class="opt"><span>สนาม</span><div class="seg" id="maps"></div></div>
     <div class="opt"><span>บอท</span><div class="seg" id="levels"></div></div>
     <div class="opt"><span>เวลา</span><div class="seg" id="times"></div></div>
     <p id="mapnote"></p>
-    <div class="side"><button id="helpbtn">วิธีเล่น</button><button id="mute">ปิดเสียง</button></div>
+    <div class="side"><button id="onbtn">เล่นออนไลน์</button><button id="helpbtn">วิธีเล่น</button><button id="mute">ปิดเสียง</button></div>
     <button id="go" class="cta">เริ่มแข่ง!</button>
   </section>
 </main>
@@ -40,6 +40,16 @@
 
 <div id="result" hidden><h2 id="rtitle"></h2><div id="rscore"></div><div id="stand"></div><div class="foot"><ul id="awards"></ul><div class="acts"><button id="again" class="cta">แข่งอีกตา</button><button id="home">เปลี่ยนตัว / สนาม</button></div></div></div>
 
+<div id="online" class="modal" hidden><div class="sheet small">
+  <h2>เล่นออนไลน์</h2>
+  <label for="nick">ชื่อของคุณ</label><input id="nick" maxlength="12" autocomplete="off" placeholder="เพื่อนปุย">
+  <button id="mkroom" class="cta">สร้างห้อง</button>
+  <form id="joinform"><label for="code">หรือใส่รหัสที่เพื่อนส่งมา</label><div><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="รหัส 5 ตัว"><button id="joinroom">เข้าห้อง</button></div></form>
+  <p id="onmsg" role="status"></p>
+  <button id="onx">กลับ</button>
+</div></div>
+<div id="toast" role="status" hidden></div>
+
 <div id="help" class="modal" hidden><div class="sheet">
   <h2>วิธีเล่น</h2>
   <p>ออร์เดอร์ด้านบนใช้ร่วมกันสองทีม ทีมไหนเสิร์ฟก่อนได้คะแนน ครบเวลาใครมากกว่าชนะ</p>
@@ -47,6 +57,7 @@
   <table><thead><tr><th></th><th>เดิน</th><th>หยิบ / วาง</th><th>สับ / ขว้าง / พุ่งชน</th></tr></thead><tbody>
   <tr><th>ผู้เล่น 1</th><td>W A S D</td><td>J หรือ F</td><td>K หรือ G</td></tr><tr><th>ผู้เล่น 2</th><td>ลูกศร</td><td>, หรือ Num 1</td><td>. หรือ Num 2</td></tr><tr><th>จอยเกม</th><td>อนาล็อก</td><td>A</td><td>X</td></tr></tbody></table>
   <p>มือว่างแล้วพุ่งชนคู่แข่ง เขาจะทำของหล่น ชนซ้ำอีกทีจะสลบ ทีนี้อุ้มขึ้นมาแล้วเหวี่ยงลงน้ำได้เลย ขว้างของให้เพื่อนรับกลางอากาศก็ได้ กดชื่อใต้ตัวละครเพื่อเปลี่ยนว่าใครเป็นคนเล่น</p>
+  <p>เล่นข้ามเครื่อง: กด “เล่นออนไลน์” สร้างห้อง แล้วส่งรหัส 5 ตัวให้เพื่อน ที่ว่างจะเป็นบอท ใครหลุดบอทเล่นแทนให้</p>
   <h3>เมนู</h3><ul id="recipes"></ul>
   <button id="helpx" class="cta">เข้าใจแล้ว</button>
 </div></div>
@@ -55,6 +66,7 @@
 <script src="js/data.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/bot.js"></script>
+<script src="js/net.js"></script>
 <script src="js/models.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
