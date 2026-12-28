@@ -8,9 +8,10 @@ globalThis.CP = globalThis.CP || {};
   class View {
     constructor(canvas, overlay) {
       this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFSoftShadowMap;
+      this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFSoftShadowMap; film(this.r);
+      canvas.addEventListener('webglcontextrestored', () => this.relight());
       this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(36, 1, 0.5, 120);
-      this.hemi = new T.HemisphereLight('#fff', '#fff', 1.45); this.sun = new T.DirectionalLight('#fff', 2.3);
+      this.hemi = new T.HemisphereLight('#fff', '#fff', 0.6); this.sun = new T.DirectionalLight('#fff', 3.1);
       this.sun.position.set(2, 17, 13); this.sun.target.position.set(8, 0, 6); this.sun.castShadow = true;
       this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.normalBias = 0.04; this.sun.shadow.bias = -0.0004;
       Object.assign(this.sun.shadow.camera, { left: -15, right: 15, top: 14, bottom: -14, near: 1, far: 45 });
@@ -19,7 +20,7 @@ globalThis.CP = globalThis.CP || {};
       this.items = new Map(); this.actors = []; this.floats = []; this.shake = 0; this.t = 0;
       this.parts = []; this.pm = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ roughness: 0.8 }), 260);
       this.pm.frustumCulled = false; this.pm.setColorAt(0, C.set('#fff')); this.scene.add(this.pm);
-      this.marks = [0, 1, 2, 3].map(() => { const m = new T.Mesh(markGeo(), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.95 })); m.visible = false; this.scene.add(m); return m; });
+      this.marks = [0, 1, 2, 3].map(() => { const m = new T.Mesh(markGeo(), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.95, toneMapped: false })); m.visible = false; this.scene.add(m); return m; });
       this.eye = new T.Vector3(8, 20, 20); this.look = new T.Vector3(8, 0, 5);
       this.resize(); addEventListener('resize', () => this.resize());
     }
@@ -32,10 +33,10 @@ globalThis.CP = globalThis.CP || {};
     icon(key, size = 96) { // เรนเดอร์โมเดลอาหารเป็นภาพไอคอน
       this.icons = this.icons || {}; if (this.icons[key]) return this.icons[key];
       if (!this.is) {
-        this.is = new T.Scene(); this.is.add(new T.HemisphereLight('#fff', '#ffe2c0', 2.2)); const l = new T.DirectionalLight('#fff', 2.4); l.position.set(-1, 3, 2); this.is.add(l);
-        this.ir = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); this.ir.setSize(size, size); this.ic = new T.PerspectiveCamera(24, 1, 0.1, 10);
+        this.is = new T.Scene(); this.is.add(new T.HemisphereLight('#fff', '#ffe2c0', 1.6)); const l = new T.DirectionalLight('#fff', 2.4); l.position.set(-1, 3, 2); this.is.add(l);
+        this.ir = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); this.ir.setSize(size, size); film(this.ir); this.is.environment = CP.makeEnv(this.ir, CP.THEME.island).texture; this.ic = new T.PerspectiveCamera(24, 1, 0.1, 10);
       }
-      const geo = CP.foodGeo(key), m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+      const geo = CP.foodGeo(key), m = new T.Mesh(geo, CP.solid);
       geo.computeBoundingSphere(); const c = geo.boundingSphere.center, r = geo.boundingSphere.radius;
       this.ic.position.set(c.x, c.y + r * 3.1, c.z + r * 3.7); this.ic.lookAt(c); this.is.add(m); this.ir.render(this.is, this.ic); this.is.remove(m);
       return this.icons[key] = this.ir.domElement.toDataURL();
@@ -46,8 +47,9 @@ globalThis.CP = globalThis.CP || {};
       const m = CP.MAPS[i], th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
       this.water = this.map.children.find(c => c.userData.water);
       this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, 34, 75);
-      this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]);
+      this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); this.relight();
     }
+    relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } this.env = CP.makeEnv(this.r, CP.THEME[CP.MAPS[this.mapI].id]); this.scene.environment = this.env.texture; }
     setActors(list) { // [{animal, team}]
       const key = list.map(a => a ? a.animal + '-' + a.team : 'x');
       list.forEach((a, i) => {
@@ -55,7 +57,7 @@ globalThis.CP = globalThis.CP || {};
         if (this.actors[i]) { this.scene.remove(this.actors[i].m); this.actors[i].m.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.dispose) o.dispose(); }); this.actors[i] = null; }
         if (!a) return;
         const m = CP.makeAnimal(a.animal, a.team); m.scale.setScalar(S); this.scene.add(m);
-        const ring = new T.Mesh(new T.RingGeometry(0.4, 0.5, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: CP.TEAMS[a.team].color, transparent: true, opacity: 0.85, depthWrite: false })); this.scene.add(ring);
+        const ring = new T.Mesh(new T.RingGeometry(0.4, 0.5, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: CP.TEAMS[a.team].color, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); this.scene.add(ring);
         m.userData.ring = ring; this.actors[i] = { m, key: key[i], ry: 0, lx: 0, lz: 0, pop: 1, chop: 0, blink: Math.random() * 4 };
         this.actors[i].dispose = () => this.scene.remove(ring);
       });
@@ -189,7 +191,7 @@ globalThis.CP = globalThis.CP || {};
       this.ft = lerp(this.ft || 0.016, dt, 0.03); this.fn = (this.fn || 0) + 1;
       if (this.fn < 150 || this.ft < 0.027 || (this.q || 0) >= 3) return;
       this.q = (this.q || 0) + 1; this.fn = 0; this.ft = 0.016;
-      if (this.q === 2) { this.sun.shadow.mapSize.set(1024, 1024); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+      if (this.q === 2) { CP.detail.value = 0; this.plain = true; this.relight(); this.sun.shadow.mapSize.set(1024, 1024); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
       this.resize();
     }
     finish(dt) {
@@ -212,6 +214,7 @@ globalThis.CP = globalThis.CP || {};
     tag(p, label) { if (!label) return; const [x, y] = this.project(p.x, p.y + 1.95, p.z), g = this.g; g.font = '600 14px Mitr, sans-serif'; const w = g.measureText(label).width + 16; this.rr(x - w / 2, y - 22, w, 22, 11, CP.TEAMS[p.team].color); g.beginPath(); g.moveTo(x - 6, y - 1); g.lineTo(x + 6, y - 1); g.lineTo(x, y + 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x, y - 10); }
     pill(x, y, key, label, c) { const g = this.g; g.font = '600 13px Mitr, sans-serif'; const kw = Math.max(20, g.measureText(key).width + 12), w = kw + g.measureText(label).width + 16; this.rr(x - w / 2, y - 11, w, 22, 11, '#fffaf0'); this.rr(x - w / 2 + 2, y - 9, kw, 18, 9, c); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(key, x - w / 2 + 2 + kw / 2, y + 1); g.textAlign = 'left'; g.fillStyle = '#2b1a1e'; g.fillText(label, x - w / 2 + kw + 7, y + 1); }
   }
+  function film(r) { r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.8; } // โทนแบบฟิล์ม ส่วนสว่างไม่ไหม้
   function markGeo() { const b = new CP.Builder(); for (const [i, k] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { b.box('#fff', i * 0.4, 0, k * 0.52, 0.28, 0.07, 0.07, 0.03); b.box('#fff', i * 0.52, 0, k * 0.4, 0.07, 0.07, 0.28, 0.03); } return b.geo(); }
   CP.View = View;
 }
