@@ -3,9 +3,9 @@ globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, col = new T.Color();
 
-  // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
+  // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ 9=ใบไม้ (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
   const MAT = {
-    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 0], leaf: [0.55, 0, 0], gloss: [0.08, 0, 0], china: [0.16, 0, 0],
+    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 0], leaf: [0.55, 0, 9], gloss: [0.08, 0, 0], china: [0.16, 0, 0],
     iron: [0.42, 0.75, 0], steel: [0.28, 0.9, 0], enamel: [0.32, 0.25, 0], glow: [0.5, 0, 0],
     wood: [0.66, 0, 1], deck: [0.7, 0, 4], stone: [0.3, 0, 6], ice: [0.16, 0, 7], sand: [0.95, 0, 8],
     wet: [0.2, 0, 0], juicy: [0.32, 0, 0], baked: [0.45, 0, 0], grain: [0.7, 0, 0], char: [0.95, 0, 0],
@@ -58,18 +58,18 @@ globalThis.CP = globalThis.CP || {};
     return g;
   }
   const VIVID = 'float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,1.22),0.);'; // ชดเชยสีที่ tone mapping ดึงให้ซีด
-  const solid = CP.solid = new T.MeshStandardMaterial({ vertexColors: true }), detail = CP.detail = { value: 1 };
+  const solid = CP.solid = new T.MeshStandardMaterial({ vertexColors: true }), detail = CP.detail = { value: 1 }, sss = CP.sss = { value: new T.Color('#fff') };
   // พื้นผิวคำนวณสดใน shader: สี ความเงา และรอยนูนมาจากลายเดียวกัน (ไม่ใช้ไฟล์ภาพ จึงเปิดจาก file:// ได้)
   solid.onBeforeCompile = s => {
-    s.uniforms.uDetail = detail;
+    s.uniforms.uDetail = detail; s.uniforms.uSss = sss;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vMat; varying vec3 vP; uniform float uDetail;
+      varying vec4 vMat; varying vec3 vP; uniform float uDetail; uniform vec3 uSss;
       float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
       // x = ความสว่าง, y = ความสูง (หน่วยโลก), z = บวกเพิ่ม roughness
       vec3 surface(){
-        int k=int(vMat.z+.5); if(k==0||uDetail<.5) return vec3(1.,0.,0.);
+        int k=int(vMat.z+.5); if(k==0||k==9||uDetail<.5) return vec3(1.,0.,0.);
         if(k<6){
           int d=k>3?k-4:k-1; vec3 q=d==0?vP.xyz:d==1?vP.zyx:vP.yxz; // q.x = ตามเสี้ยน
           float ac=q.z+q.y*.83, sd=vMat.w*37., gap=0.;
@@ -85,9 +85,16 @@ globalThis.CP = globalThis.CP || {};
       }`)
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); diffuseColor.rgb*=sf.x; if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+sf.z,.05,1.);')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        if(vMat.z>6.5&&uDetail>.5){ // subsurface scattering แบบประมาณ: แสงซึมเลยขอบเงา และทะลุใบไม้จากด้านหลัง
+          float nl=dot(normal,directionalLights[0].direction), wr=max(0.,(nl+.7)/1.7)-max(0.,nl);
+          reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*(vMat.z>8.5?vec3(.75,.8,.2)*max(0.,.35-nl)*.3:uSss*wr*.22);
+        }
+        #endif`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        if(vMat.z>.5&&uDetail>.5){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
+        if(vMat.z>.5&&vMat.z<8.5&&uDetail>.5){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
           vec3 gr=sign(dt)*(dFdx(sf.y)*r1+dFdy(sf.y)*r2); normal=normalize(max(abs(dt),1e-9)*normal-gr); }`);
   };
   const mesh = (b, shadow = true) => { const m = new T.Mesh(b.geo ? b.geo() : b, solid); m.castShadow = shadow; m.receiveShadow = true; return m; };
@@ -104,7 +111,10 @@ globalThis.CP = globalThis.CP || {};
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*vQ*40.; vec3 cell=floor(q); float hh=fh(cell+50.); vec3 off=vec3(fh(cell+11.),fh(cell+23.),fh(cell+37.))*.36-.18;
       if(vS>0.){ if(length(fract(q)-.5+off)>.8*(1.-vS*.72)||hh<vS*.8) discard; }
-      diffuseColor.rgb*=mix(.74,1.12,vS)*(.93+.14*hh)*1.62;`);
+      diffuseColor.rgb*=mix(.74,1.12,vS)*(.93+.14*hh)*1.62;`)
+      .replace('#include <opaque_fragment>', `float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5); // ขอบขนรับแสงฟ้า
+      outgoingLight+=(diffuseColor.rgb*.6+.12)*rim*(.25+.75*vS)*max(0.,.55+.45*normalize(vNormal).y);
+      #include <opaque_fragment>`);
   };
   // calm = จุดที่ขนต้องสั้น (รอบตา จมูก) จะได้ไม่บังหน้า: [x, y, z, รัศมี]
   function furry(b, calm = []) {
@@ -326,10 +336,13 @@ globalThis.CP = globalThis.CP || {};
       else if (map.id === 'market') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
       else { b.as('deck', (x + z) % 2).box((x + z) % 2 ? th.a : th.b, x, -0.15, z, 1.01, 0.3, 1.01, 0.03); b.as('wood').box(th.side, x, -0.6, z, 1.12, 0.7, 1.12, 0.12); }
     }));
-    w.st.forEach(s => stationB(b, s, th));
+    w.st.forEach(s => {
+      const n = b.p.length; stationB(b, s, th);
+      for (let i = n; i < b.p.length; i += 3) { const k = 0.52 + 0.48 * Math.min(1, Math.max(0, b.p[i + 1]) / 0.5); for (let j = 0; j < 3; j++) b.c[i + j] *= k; } // เงาซอกโคนเคาน์เตอร์
+    });
     b.as('plain'); decor(b, map.id);
     g.add(mesh(b));
-    g.add(water(map, th));
+    g.add(water(map, th)); g.add(CP.floorAO(map, w.st));
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.id === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);
@@ -382,13 +395,18 @@ globalThis.CP = globalThis.CP || {};
     }
     const tex = new T.DataTexture(data, w, h); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
     const mat = new T.ShaderMaterial({
-      uniforms: { t: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(th.sky) } },
-      vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `varying vec3 w;uniform float t;uniform sampler2D m;uniform vec3 a,b,s;
+      uniforms: { t: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(th.sky) }, sun: { value: new T.Color(th.sun) }, rt: { value: null }, tm: { value: new T.Matrix4() }, on: { value: 0 } },
+      vertexShader: 'varying vec3 w;varying vec4 q;uniform mat4 tm;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;q=tm*p;gl_Position=projectionMatrix*viewMatrix*p;}',
+      fragmentShader: `varying vec3 w;varying vec4 q;uniform float t,on;uniform sampler2D m,rt;uniform vec3 a,b,s,sun;
         float n(vec2 p){return sin(p.x*1.3+t*.7+sin(p.y*1.1+t*.4))*sin(p.y*1.7-t*.5+sin(p.x*.8));}
         void main(){vec2 u=(w.xz-vec2(8.,5.))/vec2(${X.toFixed(1)},${Z.toFixed(1)})+.5;
         float d=(u.x<0.||u.y<0.||u.x>1.||u.y>1.)?3.:texture2D(m,u).r*3.;
         float k=n(w.xz)*.5+.5; vec3 c=mix(b,a,smoothstep(0.,2.4,d+k*.5));
+        vec2 cp=w.xz*1.5; float ca=0.; for(int i=0;i<2;i++){ float g=float(i)*2.1; cp+=vec2(sin(cp.y*1.3+t*.8+g),cos(cp.x*1.2-t*.7+g))*.7; ca+=abs(sin(cp.x+g)*sin(cp.y-g)); } // caustics ในน้ำตื้น
+        c+=sun*pow(max(0.,1.-ca*.85),5.)*.38*smoothstep(2.2,.2,d);
+        vec2 rn=vec2(n(w.xz*1.9+7.),n(w.zx*1.6-4.)); // ภาพสะท้อน เข้มขึ้นเมื่อมองเฉียง (fresnel)
+        vec3 ve=normalize(cameraPosition-w); float fr=.10+.62*pow(1.-max(0.,ve.y),2.2);
+        if(on>.5){ vec3 rf=min(texture2D(rt,q.xy/q.w+rn*vec2(.004,.010)).rgb,vec3(1.)); c=mix(c,rf,fr*(.8+.2*k)); }
         float wob=n(w.xz*2.3)*.12; float f=(1.-smoothstep(.13,.2,d+wob))*step(.03,d)+.55*(1.-smoothstep(0.,.07,abs(d+wob-.55-.2*sin(t*1.2)))); c*=mix(.62,1.,smoothstep(0.,.06,d));
         float g=smoothstep(.965,.985,n(w.xz*.9+3.)); c=mix(c,vec3(1.),clamp(f*.8+g*.45,0.,1.));
         c=mix(c,s,smoothstep(14.,48.,length(w.xz-vec2(8.,8.))));gl_FragColor=vec4(c,1.);
