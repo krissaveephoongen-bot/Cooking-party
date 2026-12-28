@@ -66,7 +66,7 @@ globalThis.CP = globalThis.CP || {};
       const live = new Set(this.actors.filter(Boolean).map(a => a.m.userData.ring));
       this.rings = (this.rings || []).filter(r => live.has(r) || (this.scene.remove(r), false)); live.forEach(r => this.rings.includes(r) || this.rings.push(r));
     }
-    clearWorld() { for (const m of this.items.values()) this.scene.remove(m.m); this.items.clear(); this.hot.clear(); this.fx.list = []; this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
+    clearWorld() { for (const m of this.items.values()) { this.scene.remove(m.m); CP.dropFood(m.m); } this.items.clear(); this.hot.clear(); this.fx.list = []; this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
 
     puff(x, y, z, n, color, o = {}) {
       for (let i = 0; i < n; i++) {
@@ -157,7 +157,7 @@ globalThis.CP = globalThis.CP || {};
       w.players.forEach((p, i) => this.pose(this.actors[i], p, dt));
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
         const key = CP.itemKey(it); let e = this.items.get(it.id);
-        if (!e || e.key !== key) { const old = e; if (e) this.scene.remove(e.m); e = { key, m: CP.makeFood(key), x: old ? old.x : x, y: old ? old.y : y, z: old ? old.z : z, pop: 0 }; this.items.set(it.id, e); this.scene.add(e.m); }
+        if (!e || e.key !== key) { const old = e; if (e) { this.scene.remove(e.m); CP.dropFood(e.m); } e = { key, m: CP.makeFood(key), x: old ? old.x : x, y: old ? old.y : y, z: old ? old.z : z, pop: 0 }; this.items.set(it.id, e); this.scene.add(e.m); }
         const k = Math.min(1, dt * 28); e.x = lerp(e.x, x, k); e.y = lerp(e.y, y, k); e.z = lerp(e.z, z, k); e.pop = Math.min(1, e.pop + dt * 5); e.sq = Math.max(0, (e.sq || 0) - dt * 7);
         e.m.position.set(e.x, e.y, e.z); e.m.rotation.y = ry; const z1 = s * 1.12 * (1 + Math.sin(e.pop * Math.PI) * 0.25), sq = Math.sin(e.sq * Math.PI) * 0.3; e.m.rotation.x = 0; e.m.scale.set(z1 * (1 + sq * 0.6), z1 * (1 - sq), z1 * (1 + sq * 0.6)); seen.add(it.id);
       };
@@ -168,13 +168,14 @@ globalThis.CP = globalThis.CP || {};
         const fl = this.flip(s, it, dt); put(it, s.x, TOPY[s.type] + wob + Math.sin(fl * Math.PI) * 0.62, s.z);
         this.items.get(it.id).m.rotation.x = fl * Math.PI * 2; if (s.type !== 'stove' && this.isHot(it) && Math.random() < dt * 3) this.steam(s.x, 1, s.z);
         if (s.type === 'stove') {
+          if (!it.burnt) CP.setCook(this.items.get(it.id).m, it.ing, it.cooked ? 0 : it.cookP, it.cooked ? Math.max(0, (s.burnP - 0.12) / 0.88) : 0);
           this.fry(s, it, dt);
           if (!it.cooked) this.bar(s.x, 1.5, s.z, it.cookP, '#ffb52e');
           else if (!it.burnt && s.burnP > 0.35) this.warn(s.x, 1.7, s.z, s.burnP);
           else if (!it.burnt) this.tick(s.x, 1.6, s.z);
         } else if (it.kind === 'ing' && it.chopP > 0 && !it.chopped) this.bar(s.x, 1.5, s.z, it.chopP, '#5fc04a');
       }
-      for (const [id, e] of this.items) if (!seen.has(id)) { this.scene.remove(e.m); this.items.delete(id); }
+      for (const [id, e] of this.items) if (!seen.has(id)) { this.scene.remove(e.m); CP.dropFood(e.m); this.items.delete(id); }
       let mi = 0; this.marks.forEach(m => m.visible = false);
       w.players.forEach((p, i) => {
         if (p.ctrl === 'bot' || p.gone > 0) return;
