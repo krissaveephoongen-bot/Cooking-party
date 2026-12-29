@@ -8,10 +8,10 @@ function make() {
 }
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  // รุ่นที่ขึ้นเว็บอยู่ตอนนี้ หน้าที่เปิดค้างไว้ถามเพื่อรู้ว่าต้องโหลดใหม่ (ไม่แตะฐานข้อมูล เปิดดูตรง ๆ ได้)
+  if (req.query.op === 'ver') { res.status(200).json({ ver: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || '', sim: globalThis.CP.SIM }); return; }
   // รับเฉพาะ JSON จากหน้าเว็บเดียวกัน เว็บอื่นจึงสั่งแทนผู้เล่นไม่ได้
   if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '') || (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)) { res.status(405).json({ error: 'method' }); return; }
-  // รุ่นที่ขึ้นเว็บอยู่ตอนนี้ หน้าที่เปิดค้างไว้ถามเพื่อรู้ว่าต้องโหลดใหม่ (ไม่แตะฐานข้อมูล)
-  if (req.query.op === 'ver') { res.status(200).json({ ver: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || '', sim: globalThis.CP.SIM }); return; }
   if (!process.env.DATABASE_URL) { res.status(503).json({ error: 'off' }); return; }
   try {
     handle = handle || make(); const token = (new RegExp(NAME + '=([\\w-]{20,80})').exec(req.headers.cookie || '') || [])[1], ip = String(req.headers['x-real-ip'] || '');
