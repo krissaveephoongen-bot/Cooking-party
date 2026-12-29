@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-for (const f of ['data', 'sim', 'bot', 'story']) require(`../js/${f}.js`);
+for (const f of ['data', 'sim', 'bot', 'tale', 'story']) require(`../js/${f}.js`);
 const M = CP.MISSIONS, DAY = 864e5; let now = new Date(2027, 0, 5, 12).getTime(); CP.clock = () => now;
 const copy = (s, shop) => new CP.Story(JSON.parse(JSON.stringify(s.save())), shop);
 const play = (s, n) => { for (let i = 0; i < n; i++) { if (!s.left) now += DAY; assert.ok(s.win(s.next)); } };
@@ -36,7 +36,7 @@ test('ซ่อมร้านต้องมีดาวพอ ทำบทก�
 test('เล่นจนจบได้สุดยอดภัตตาคาร บทพูดมาครบตามลำดับ และเซฟกลับมาเหมือนเดิม', () => {
   let s = new CP.Story(), heard = []; const hear = () => s.talk().forEach(t => { heard.push(t.id); s.seen[t.id] = 1; });
   CP.MAPS.forEach((_, c) => { hear(); play(s, s.list(c).length); hear(); CP.TASKS.filter(k => k.ch === c).forEach(k => assert.ok(s.build(k.id, k.styles ? 1 : 0), k.id)); s = copy(s); assert.equal(s.level, c + 1); assert.equal(s.stars(), 0); }); hear();
-  assert.equal(s.rank, 'สุดยอดภัตตาคาร'); assert.equal(s.next, null); assert.deepEqual(heard, ['o0', 'c0', 'o1', 'c1', 'o2', 'c2', 'o3', 'c3', 'o4', 'c4', 'o5', 'c5', 'o6', 'c6', 'end']);
+  assert.equal(s.rank, 'สุดยอดภัตตาคาร'); assert.equal(s.next, null); assert.deepEqual(heard, [...[0, 1, 2, 3, 4, 5].flatMap(c => ['b' + c, 'o' + c, 'm' + c, 'c' + c]), 'b6', 'o6', 'm6', 'bg', 'c6', 'bz', 'end']);
 });
 test('เซฟแยกตามร้าน ร้านที่เวอร์ชันนี้ไม่รู้จักไม่หาย', () => {
   const s = new CP.Story({ v: 9, coins: 7, shops: { beach: { n: 3, x: 1 } } }); play(s, 1); const f = s.save(); assert.deepEqual(f.shops.beach, { n: 3, x: 1 }); assert.equal(f.coins, 7); assert.equal(f.shops.home.n, 1); assert.equal(new CP.Story(f, 'beach').n, 3);
@@ -55,4 +55,11 @@ test('ห้ามไหม้: ไหม้ครั้งเดียวจบ
 });
 for (const part of [0, 1]) test(`ทุกภารกิจทำสำเร็จได้ในเวลาที่ให้ โดยเหลือเวลาให้คนพอสมควร (ครึ่งที่ ${part + 1})`, () => {
   const bad = []; for (const m of M.filter(m => m.n % 2 === part)) { let ok = 0; for (let seed = 1; seed < 3; seed++) { const w = world(m, { seed, players: [{ animal: 0, team: 0, ctrl: 'bot' }] }); while (!w.over) w.step(1 / 60, w.players.map(p => CP.botInput(w, p, 1 / 60))); if (w.won && w.t < m.time * 0.75) ok++; } if (!ok) bad.push(`${m.n} ${m.title}`); } assert.deepEqual(bad, []);
+});
+
+test('ทุกภารกิจมีคำขอกับคำขอบคุณ ทุกบทมีสตอรี่บอร์ดกับบทกลางเรื่อง และอ้างคนกับจานที่มีจริง', () => {
+  assert.equal(CP.SAY.length, 100); for (const m of M) assert.ok(m.ask.length > 8 && m.thanks.length > 5, m.n); assert.equal(new Set(CP.SAY.flat()).size, 200);
+  const ok = k => k === 'me' || k === 'b' || CP.CAST[k], moods = ['Neutral', 'Blink', 'Focus', 'Laugh', 'Happy', 'Angry', 'Sad', 'Excited', 'Shocked', 'Sleepy', 'Confused', 'Cheeky', 'Scared', 'Proud', 'Crying', 'Disgusted', 'Panicked', 'Loved', 'Tired']; assert.equal(CP.BOARDS.length, 7); assert.equal(CP.BEATS.length, 7);
+  for (const [k, mood, text] of [...CP.CHAPTERS.flatMap(c => [...c.open, ...c.close]), ...CP.BEATS.flat(), ...CP.FINALE]) { assert.ok(ok(k) && moods.includes(mood) && text, text); }
+  for (const p of [...CP.BOARDS.flat(2), ...CP.BOARD_END.flat()]) { assert.ok(p.cap || p.say); assert.ok(p.at === 'shop' || CP.MAPS[p.c]); for (const [k, , , , mood] of p.cast || []) assert.ok(ok(k) && moods.includes(mood)); if (p.say) assert.ok(ok(p.say[0])); for (const [k] of p.props || []) if (k.startsWith('plate:')) assert.ok(CP.RECIPES.some(r => r.id === k.slice(6)), k); }
 });

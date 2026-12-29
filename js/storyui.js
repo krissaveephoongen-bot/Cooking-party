@@ -7,7 +7,10 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
   const task = id => CP.TASKS.find(k => k.id === id), img = (id, s = 0) => `<img src="${id === 'art' ? CP.artIcon(s) : c.view.icon(`part:${id}:${s}`, 160)}" alt="" draggable="false">`;
   const mins = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, wait = () => { const m = story.wait; return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60 ? m % 60 + ' นาที' : ''}`.trim() : `${m} นาที`; };
   const thumb = m => c.icon('plate:' + m.r.id, ''), tag = m => `<b class="qtag ${m.kind}">${CP.JOBS[m.kind][0]}</b>`;
-  const busy = () => talk || pick || !$('qcard').hidden;
+  // คนในเรื่อง → ตัวละคร ชุด ชื่อ
+  const who = k => k === 'me' ? { animal: c.me(), wear: c.wear(), team: 0, name: CP.ANIMALS[c.me()].name } : k === 'b' ? { animal: R.pal, wear: '', team: 1, name: CP.ANIMALS[R.pal].name } : { animal: CP.ANIMALS.findIndex(a => a.id === CP.CAST[k].animal), wear: CP.castWear(k), team: 0, name: CP.CAST[k].name };
+  const board = CP.BoardUI({ view: c.view, S: c.S, who, resto: () => R, story }), shut = () => { R.pk = ''; R.sync(story); R.snap = true; };
+  const busy = () => board.on || talk || pick || !$('qcard').hidden;
 
   /* ---------- หน้าร้าน ---------- */
   function draw() {
@@ -22,10 +25,11 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
 
   /* ---------- บทสนทนา ---------- */
   function flow() { // เล่นบทที่ค้างอยู่ทีละตอน แล้วตามด้วยการ์ดปลดล็อก
-    if (talk || pick || !$('qcard').hidden) return; const t = pending.shift() || story.talk()[0]; if (!t) { draw(); return; }
+    if (board.on || talk || pick || !$('qcard').hidden) return; const t = pending.shift() || story.talk()[0]; if (!t) { draw(); return; }
+    if (t.kind === 'board') { board.open(t.pages, `บทที่ ${t.c + 1} ${CP.CHAPTERS[t.c].title}`, () => { story.seen[t.id] = 1; save(); shut(); flow(); }); draw(); return; }
     talk = { ...t, i: 0 }; R.focus = t.focus || null; line(); draw(); $('qnext').focus({ preventScroll: true });
   }
-  function line() { const [who, mood, text] = talk.lines[talk.i], a = who === 'b' ? R.pal : c.me(); talk.who = who; talk.mood = mood; $('qface').src = c.view.portrait(a, mood, who === 'b' ? '' : c.wear(), who === 'b' ? 1 : 0); $('qwho').textContent = CP.ANIMALS[a].name; $('qline').textContent = text.replace(/ ๆ/g, '\u00a0ๆ'); $('qline').className = ''; void $('qline').offsetWidth; $('qline').className = 'in'; $('qsay').classList.toggle('mine', who === 'me'); $('qskip').hidden = talk.lines.length < 2 || talk.i === talk.lines.length - 1; }
+  function line() { const [k, mood, text] = talk.lines[talk.i], p = who(k); talk.who = k; talk.mood = mood; $('qface').src = c.view.portrait(p.animal, mood, p.wear, p.team); $('qwho').textContent = p.name; $('qline').textContent = text.replace(/ ๆ/g, '\u00a0ๆ'); $('qline').className = ''; void $('qline').offsetWidth; $('qline').className = 'in'; $('qsay').classList.toggle('mine', k === 'me'); $('qskip').hidden = talk.lines.length < 2 || talk.i === talk.lines.length - 1; }
   function next(skip) {
     if (!talk) return; if (!skip && ++talk.i < talk.lines.length) { line(); return; } const t = talk; talk = null; R.focus = null; if (t.id) { story.seen[t.id] = 1; save(); }
     if (t.up) { party = 3.5; card(`<h2>ร้านเลื่อนขั้น!</h2><p class="qbig">${story.rank}</p><p>ระดับ ${story.level} จาก ${CP.CHAPTERS.length}</p><button class="cta" data-ok>เยี่ยมไปเลย</button>`); c.S.play('rush'); }
@@ -53,20 +57,20 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
   /* ---------- สมุดสูตรและการ์ดภารกิจ ---------- */
   function album() { // สมุดสูตร: หน้าที่เก็บได้ กับแถวภารกิจของแต่ละครัว
     const now = story.next, ch = story.chapter;
-    card(`<h2>สมุดสูตรของยาย <span class="qn">${story.pages}/${story.allPages}</span></h2>${CP.MAPS.map((k, i) => { const open = story.open(i), L = story.list(i); return `<section class="${open ? '' : 'shut'}"><h3>${open ? '' : '<svg aria-hidden="true"><use href="#i-lock"/></svg>'}${i + 1}. ${k.name} <small>${open ? `ภารกิจ ${story.count(i)}/${L.length}` : `จบ${CP.MAPS[i - 1].name}ก่อน`}</small></h3><div class="qdots">${L.map(m => `<i class="${m.n <= story.n ? 'on' : m === now ? 'now' : ''} ${m.kind === 'page' ? '' : 'job'}" title="${m.n}"></i>`).join('')}</div><div class="qdishes">${L.filter(m => m.kind === 'page').map(m => { const got = m.n <= story.n, on = m === now; return `<button ${on ? 'data-now' : 'disabled'} class="${got ? 'got' : ''}">${thumb(m)}<span>${open ? m.r.name : '???'}</span>${open ? c.rate(m.r) : ''}${got ? '<em>เก็บแล้ว</em>' : ''}</button>`; }).join('')}</div></section>`; }).join('')}<button data-ok class="cta">ปิดสมุด</button>`, true);
+    card(`<h2>สมุดสูตรของยาย <span class="qn">${story.pages}/${story.allPages}</span></h2>${CP.MAPS.map((k, i) => { const open = story.open(i), L = story.list(i); return `<section class="${open ? '' : 'shut'}"><h3>${open ? '' : '<svg aria-hidden="true"><use href="#i-lock"/></svg>'}${i + 1}. ${k.name} <small>${open ? `ภารกิจ ${story.count(i)}/${L.length}` : `จบ${CP.MAPS[i - 1].name}ก่อน`}</small>${story.seen['b' + i] ? `<button class="qre" data-board="${i}">ดูสตอรี่บอร์ด</button>` : ''}</h3><div class="qdots">${L.map(m => `<i class="${m.n <= story.n ? 'on' : m === now ? 'now' : ''} ${m.kind === 'page' ? '' : 'job'}" title="${m.n}"></i>`).join('')}</div><div class="qdishes">${L.filter(m => m.kind === 'page').map(m => { const got = m.n <= story.n, on = m === now; return `<button ${on ? 'data-now' : 'disabled'} class="${got ? 'got' : ''}">${thumb(m)}<span>${open ? m.r.name : '???'}</span>${open ? c.rate(m.r) : ''}${got ? '<em>เก็บแล้ว</em>' : ''}</button>`; }).join('')}</div></section>`; }).join('')}${story.seen.end ? '<button data-board="7">ดูสตอรี่บอร์ดตอนจบ</button>' : ''}<button data-ok class="cta">ปิดสมุด</button>`, true);
     const s = $('qcardin').querySelectorAll('section')[ch]; if (s && ch) $('qcardin').scrollTop = s.offsetTop - 60;
   }
   function mission() {
     const m = story.next; if (!m) { R.party(); c.S.play('rush'); return; } if (!story.left) { rest(); return; }
     const k = CP.MAPS[m.c], one = m.dishes.length === 1, T = story.time(m), extra = T - m.time;
     const art = one ? `<img src="${c.view.icon('plate:' + m.r.id, 320)}" alt="">` : `<div class="qset n${m.dishes.length}">${m.dishes.map((r, i) => `<figure>${m.queue ? `<b>${i + 1}</b>` : ''}<img src="${c.view.icon('plate:' + r.id, 200)}" alt=""><figcaption>${r.name}</figcaption></figure>`).join('')}</div>`;
-    card(`<div class="qmis">${art}<div><p>ภารกิจ ${m.n}/${story.total} · ${k.name}</p><h2>${m.title}</h2><p>${tag(m)} ${one ? `${c.chip(m.r.m)} ${c.rate(m.r, true)}` : ''}</p>${one ? `<ul>${c.needs(m.r)}</ul>` : ''}<p>${CP.JOBS[m.kind][1]}</p><p><b>เวลา ${mins(T)}</b>${extra ? ` <span class="qplus">เพิ่มให้ ${extra} วินาที</span>` : ''} ได้ ★ 1 ดวง${m.kind === 'page' ? ' กับหน้าสูตร' : ''}</p><p class="qhaz">${c.haz(k)}</p></div></div><div class="qact"><button data-ok>ไว้ก่อน</button><button data-go class="cta">เริ่มทำ!</button></div>`, true); $('qcardin').querySelector('.cta').focus({ preventScroll: true });
+    card(`<div class="qmis">${art}<div><p>ภารกิจ ${m.n}/${story.total} · ${k.name}</p><h2>${m.title}</h2><div class="qask"><img src="${c.view.portrait(who('k' + m.c).animal, 'Happy', who('k' + m.c).wear)}" alt=""><span><b>${who('k' + m.c).name}</b>${m.ask}</span></div><p>${tag(m)} ${one ? `${c.chip(m.r.m)} ${c.rate(m.r, true)}` : ''}</p>${one ? `<ul>${c.needs(m.r)}</ul>` : ''}<p>${CP.JOBS[m.kind][1]}</p><p><b>เวลา ${mins(T)}</b>${extra ? ` <span class="qplus">เพิ่มให้ ${extra} วินาที</span>` : ''} ได้ ★ 1 ดวง${m.kind === 'page' ? ' กับหน้าสูตร' : ''}</p><p class="qhaz">${c.haz(k)}</p></div></div><div class="qact"><button data-ok>ไว้ก่อน</button><button data-go class="cta">เริ่มทำ!</button></div>`, true); $('qcardin').querySelector('.cta').focus({ preventScroll: true });
   }
   function rest() { const n = story.stars(), can = story.tasks().some(k => k.cost <= n); card(`<h2>วันนี้พอแค่นี้ก่อน</h2><p>ทำภารกิจครบ ${story.day.max} ข้อแล้ว พรุ่งนี้มีให้อีก ${CP.DAILY.each} ข้อ</p><p class="qbig">อีก ${wait()}</p><p>${can ? 'ยังมีดาวเหลือ ซ่อมร้านต่อได้เลย' : 'ระหว่างนี้เปลี่ยนแบบของในร้าน หรือไปเล่นอิสระกับแบทเทิลได้ไม่จำกัด'}</p><div class="qact">${can ? '<button data-jobs>งานในร้าน</button>' : '<button data-free>ไปเล่นอิสระ</button>'}<button data-ok class="cta">ตกลง</button></div>`); }
 
   $('resto').addEventListener('click', e => {
     if (e.target.closest('#qsay') && !e.target.closest('#qskip')) { c.S.play('ui'); next(); return; }
-    const b = e.target.closest('button'); if (!b) return; c.S.start(); c.S.play('ui'); const d = b.dataset;
+    const b = e.target.closest('button'); if (!b) return; c.S.start(); c.S.play('ui'); const d = b.dataset; if (d.board) { const i = +d.board, end = i > 6; card(''); board.open(end ? CP.BOARD_END : CP.BOARDS[i], end ? 'ตอนจบ' : `บทที่ ${i + 1} ${CP.CHAPTERS[i].title}`, () => { shut(); draw(); album(); }); draw(); return; }
     if (b.id === 'qskip') next(true); else if (b.id === 'qback') c.home(); else if (b.id === 'qjobs') jobs(); else if (b.id === 'qbook') album(); else if (b.id === 'qcook' || 'now' in d) mission(); else if ('jobs' in d) jobs(); else if ('free' in d) c.free();
     else if (d.job) build(d.job); else if (d.re) { card(''); styles(d.re, false); } else if (d.st) { story.restyle(pick.id, +d.st); save(); R.sync(story); R.pop(pick.id); swatch(); $('qstyles').children[+d.st].focus({ preventScroll: true }); } else if (b.id === 'qpok') chosen();
     else if ('go' in d) { const m = story.next; card(''); if (m && story.left) c.cook(m); else draw(); } else if ('ok' in d) { card(''); flow(); if (!busy()) $('qcook').focus({ preventScroll: true }); }
@@ -78,10 +82,11 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
   let tick = 0;
   function frame(dt) {
     if ((tick += dt) > 20 || story.left !== lastLeft) { tick = 0; if (!busy()) draw(); } // นับถอยหลังโควตา และเติมเองตอนขึ้นวันใหม่
+    if (board.on) return; // หน้าการ์ตูนบังทั้งจอ
     const u = c.view.u, h = innerHeight, w = innerWidth, side = pick && w > h; let bottom = talk ? $('qsay').getBoundingClientRect().height + 10 * u : pick && !side ? $('qpick').offsetHeight + 10 * u : document.querySelector('.qfoot').offsetHeight; if (party > 0) { party -= dt; R.show = Math.max(R.show, 0.1); }
     R.update(dt, [0, side ? Math.min(0.5, ($('qpick').offsetWidth + 16 * u) / w) : 0, Math.min(0.2, 60 * u / h), Math.min(0.5, bottom / h)], talk);
     if (!busy()) { const done = [], top = 90 * u, low = h - document.querySelector('.qfoot').offsetHeight - 30 * u; for (const b of $('qpins').children) { let [x, y] = R.project(R.spot(task(b.dataset.job))); x = Math.max(34 * u, Math.min(w - 34 * u, x)); y = Math.max(top, Math.min(low, y)); for (let n = 0; n < 6; n++) for (const q of done) if (Math.abs(q[0] - x) < 58 * u && Math.abs(q[1] - y) < 62 * u) x = Math.min(w - 34 * u, q[0] + (x < q[0] ? -60 : 60) * u); done.push([x, y]); b.style.transform = `translate(${x}px,${y + Math.sin(R.t * 3 + done.length) * 3}px) translate(-50%,-50%)`; } }
   }
-  function back() { if (talk) next(true); else if (pick) chosen(); else if (!$('qcard').hidden) { card(''); flow(); } else c.home(); }
+  function back() { if (board.on) board.close(); else if (talk) next(true); else if (pick) chosen(); else if (!$('qcard').hidden) { card(''); flow(); } else c.home(); }
   return { story, enter, frame, back, win(m) { const ok = story.win(m); save(); return ok; }, lose(m) { story.lose(m); save(); }, wait, get resto() { return R; }, save };
 };
