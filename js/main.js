@@ -22,8 +22,8 @@
   const on = { role: null, link: null, code: '', peers: new Map(), gid: 0, seq: 0, ev: [], sent: 0, mine: -1 }; // สถานะออนไลน์
   const view = new CP.View($('gl'), $('ov')); let mode = 'lobby', w = null, count = 0, acc = 0, last = 0, cheer = null, overT = 0, slow = 1;
   const teamOf = i => i >> 1, ctrlName = c => ({ p1: 'คุณ', p2: 'ผู้เล่น 2', bot: 'บอท' }[c] || 'จอย ' + c.slice(3));
-  const icon = (k, alt = '') => `<img src="${view.icon(k)}" alt="${alt}" draggable="false">`, need = i => `ing:${i}:${CP.INGS[i].chop ? 'chop' : 'raw'}`, svg = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  const how = i => CP.INGS[i].chop ? 'สับ' : 'หยิบ', chip = m => `<b class="chip" style="background:${CP.METHODS[m].color}">${CP.METHODS[m].name}</b>`;
+  const icon = (k, alt = '') => `<img src="${view.icon(k)}" alt="${alt}" draggable="false">`, need = (i, m) => `ing:${i}:${CP.prepOf(i, m) ? 'chop' : 'raw'}`, svg = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const how = (i, m) => CP.prepOf(i, m) || 'หยิบ', chip = m => `<b class="chip" style="background:${CP.METHODS[m].color}">${CP.METHODS[m].name}</b>`;
   const PAGES = [...new Set(Object.keys(CP.METHODS).flatMap(k => CP.MAPS.flatMap(m => m.menu).filter(r => r.m === k)))].sort((a, b) => a.star - b.star); // เรียงจากดาวน้อยไปมาก ดาวเท่ากันเรียงตามวิธีทำ
   const pic = id => `art/ui/map-${id}.jpg`, bird = (a, t, w = CP.PLAIN) => icon(`animal:${a}:${t}:${w}`);
 
@@ -155,7 +155,7 @@
   /* ---------- วิธีเล่น ---------- */
   function drawHelp() {
     const card = (n, t, d, ...k) => `<li class="card"><em>${n}</em><div>${k.map(x => icon(x)).join('')}</div><h3>${t}</h3><p>${d}</p></li>`;
-    $('steps').innerHTML = card(1, 'หยิบ', 'เอาวัตถุดิบจากลังตามที่ตั๋วบอก', 'ing:shrimp:raw', 'ing:tomato:raw') + card(2, 'สับ', 'ชิ้นที่เขียนว่าสับ ต้องผ่านเขียงก่อน', 'ing:tomato:chop') + card(3, 'ทำ', 'ใส่เตาที่ป้ายตรงกับตั๋ว กดค้างช่วยให้ไวขึ้น', 'plate:tomyum') + card(4, 'เสิร์ฟ', 'ถือจานเปล่าไปตักก่อนไหม้ ส่งที่ช่องสีทีมตัวเอง', 'plate:bbqshrimp');
+    $('steps').innerHTML = card(1, 'หยิบ', 'เอาวัตถุดิบจากลังตามที่ตั๋วบอก', 'ing:shrimp:raw', 'ing:tomato:raw') + card(2, 'เตรียม', 'สับ นวด หรือรีดบนเขียง ส่วนไข่ทอดใช้กระทะเล็ก', 'ing:tomato:chop', 'ing:dough:chop') + card(3, 'ทำ', 'ใส่เตาที่ป้ายตรงกับตั๋ว กดค้างช่วยให้ไวขึ้น', 'plate:tomyum') + card(4, 'เสิร์ฟ', 'ถือจานเปล่าไปตักก่อนไหม้ ส่งที่ช่องสีทีมตัวเอง', 'plate:bbqshrimp');
     const K = onPad() ? ['', '', ''] : ['คลิกซ้าย หรือ F', 'คลิกขวา หรือ G', 'คลิกขวาตอนมือว่าง'], P = onPad() ? ['', ''] : [`<span>W A S D เดิน</span>`, `<span>ผู้เล่น 2: ลูกศร , .</span>`];
     $('keys').innerHTML = [['grab', 'หยิบ วาง'], ['knife', 'สับ ทำ ขว้าง'], ['dash', 'พุ่งชนคู่แข่ง']].map(([n, t], i) => `<span class="k-${n}"><i>${svg(n)}</i><b>${t}${K[i] ? `<small>${K[i]}</small>` : ''}</b></span>`).join('') + (P[0] ? `<p>${P.join('')}</p>` : '');
   }
@@ -259,13 +259,13 @@
     if (quest) { put($('s0'), w.sent + '/' + quest.dishes.length); put($('time'), mmss(Math.ceil(w.left))); } else { put($('s0'), w.score[0]); if (solo()) { const g = w.map.goals, k = g.filter(v => w.score[0] >= v).length; put($('s1'), k < 3 ? g[k] : 'ครบ!'); const e = $('s1').previousElementSibling; if (e.k !== k || !e.firstElementChild) { e.k = k; e.innerHTML = coins(k); } } else put($('s1'), w.score[1]); put($('time'), mmss(Math.ceil(w.left))); }
     const key = w.orders.map(o => o.id).join(); if (key !== ticketsKey) {
       ticketsKey = key; const box = $('orders'), old = new Map([...box.children].map(c => [c.dataset.id, c])), keep = new Set(w.orders.map(o => '' + o.id)); for (const [id, c] of old) if (!keep.has(id)) c.remove(); box.classList.toggle('four', w.orders.length > 3);
-      for (const o of w.orders) if (!old.has('' + o.id)) { const d = document.createElement('div'); d.className = 'ticket' + (o.gold ? ' gold' : ''); d.dataset.id = o.id; d.innerHTML = `<div class="life"><i></i></div><div class="dish">${icon('plate:' + o.r.id, o.r.name)}<span><b></b>${chip(o.r.m)}</span></div><ul>${o.r.need.map(i => `<li>${icon(`ing:${i}:raw`, CP.INGS[i].name)}<small>${how(i)}</small></li>`).join('')}</ul>`; box.append(d); }
+      for (const o of w.orders) if (!old.has('' + o.id)) { const d = document.createElement('div'); d.className = 'ticket' + (o.gold ? ' gold' : ''); d.dataset.id = o.id; d.innerHTML = `<div class="life"><i></i></div><div class="dish">${icon('plate:' + o.r.id, o.r.name)}<span><b></b>${chip(o.r.m)}</span></div><ul>${o.r.need.map(i => `<li>${icon(`ing:${i}:raw`, CP.INGS[i].name)}<small>${how(i, o.r.m)}</small></li>`).join('')}</ul>`; box.append(d); }
     }
     for (const o of w.orders) { const c = $('orders').querySelector(`[data-id="${o.id}"]`), k = o.t / o.max; const pc = Math.round(k * 60); if (c.pc !== pc) { c.pc = pc; c.querySelector('.life i').style.transform = `scaleX(${k})`; c.classList.toggle('late', k < 0.25); } put(c.querySelector('.dish b'), o.r.pts * (o.gold || w.rush ? 2 : 1)); }
   }
   let bigT = 0; const big = (t, s = 1.2) => { const e = $('big'); e.textContent = t; e.classList.toggle('num', typeof t === 'number'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); bigT = s; };
 
-  const CRUMB = { lettuce: '#8fd24f', tomato: '#e8352a', meat: '#e2686a', coconut: '#fffaf0', mango: '#ffb81f', octopus: '#e58aa0', papaya: '#d9e58a' };
+  const CRUMB = { lettuce: '#8fd24f', tomato: '#e8352a', meat: '#e2686a', coconut: '#fffaf0', mango: '#ffb81f', octopus: '#e58aa0', papaya: '#d9e58a', dough: '#fff6e2', noodle: '#fff0c8' };
   // ป้ายจานที่เสิร์ฟ: ต่อคิวกัน โชว์ทีละจาน หลบให้ป้ายเตือนอันตรายก่อน
   const served = []; let cardT = 0;
   function plateCard(dt) {
@@ -284,7 +284,7 @@
   function fx() {
     if (on.role === 'host') for (const e of w.events) on.ev.push([++on.seq, e]); if (on.ev.length > 24) on.ev = on.ev.slice(-24);
     const v = view; for (const e of w.events) {
-      S.play(e.type === 'stir' ? 'stir_' + e.m : e.type === 'start' ? 'start_' + e.r.m : e.type); const a = e.p && v.actors[e.p.i]; feel(e);
+      S.play(e.type === 'chop' && CP.INGS[e.ing].verb ? 'knead' : e.type === 'stir' ? 'stir_' + e.m : e.type === 'start' ? 'start_' + e.r.m : e.type); const a = e.p && v.actors[e.p.i]; feel(e);
       switch (e.type) {
         case 'chop': v.squash(e.x, e.z); v.puff(e.x, 0.95, e.z, 3, CRUMB[e.ing], { v: 1.2, up: 1.6, s: 0.05, life: 0.4 }); break;
         case 'served': if (e.p && (guest() ? e.p.i === on.mine : !['bot', 'net'].includes(e.p.ctrl)) && collect(e.o.r.id)) v.float(e.x, 2.3, e.z, 'เมนูใหม่!', '#ffffff', 26); served.push({ r: e.o.r, pts: e.pts, team: e.team }); v.sparkle(e.x, 1.2, e.z, '#ffe14a', 14); for (let i = 0; i < 5; i++) v.steam(e.x, 1, e.z); v.float(e.x, 1.6, e.z, '+' + e.pts, '#ffe14a', 34); v.puff(e.x, 1, e.z, 22, ['#ffe14a', CP.TEAMS[e.team].color, '#ffffff'], { v: 2.6, up: 4, s: 0.1, life: 0.9 }); $('s' + e.team).classList.remove('bump'); void $('s' + e.team).offsetWidth; $('s' + e.team).classList.add('bump'); break;
@@ -488,7 +488,7 @@
   function openBook(i) {
     page = (i + PAGES.length) % PAGES.length; step3 = -1; const r = PAGES[page], m = CP.METHODS[r.m]; if (mode !== 'book') go('book');
     $('bkname').textContent = r.name; $('bkm').innerHTML = chip(r.m); $('bkstar').innerHTML = rate(r); $('bkpts').textContent = r.pts + ' คะแนน';
-    $('bkstep').innerHTML = [['เตรียม', r.need.map(k => how(k) + CP.INGS[k].name).join(' '), r.need.map(k => icon(need(k))).join('')], [m.name, `ยืน${m.verb}ให้เสร็จไว`, icon('stove:' + r.m)], ['เสิร์ฟ', `ตักใส่${CP.WARES[CP.wareOf(r.id)]}${m.keep ? ' ไม่มีไหม้' : 'ก่อนไหม้'}`, icon('plate:' + r.id)]].map(([t, d, p]) => `<li><div>${p}</div><h3>${t}</h3><p>${d}</p></li>`).join('');
+    $('bkstep').innerHTML = [['เตรียม', r.need.map(k => how(k, r.m) + CP.INGS[k].name).join(' '), r.need.map(k => icon(need(k, r.m))).join('')], [m.name, `ยืน${m.verb}ให้เสร็จไว`, icon('stove:' + r.m)], ['เสิร์ฟ', `ตักใส่${CP.WARES[CP.wareOf(r.id)]}${m.keep ? ' ไม่มีไหม้' : 'ก่อนไหม้'}`, icon('plate:' + r.id)]].map(([t, d, p]) => `<li><div>${p}</div><h3>${t}</h3><p>${d}</p></li>`).join('');
     $('bkin').innerHTML = CP.MAPS.filter(m => m.menu.includes(r)).map(m => `<span><img class="thumb" src="${pic(m.id)}" alt="">${m.name}</span>`).join('');
   }
   function turnBook(dt) { const k = view.preview($('bkc'), PAGES[page], dt); if (k !== step3) { step3 = k; [...$('bkstep').children].forEach((e, i) => e.classList.toggle('on', i === k)); } }
@@ -499,10 +499,10 @@
   const HINTS = { p1: ['คลิกซ้าย', 'คลิกขวา'], p2: [',', '.'], pad1: ['A', 'X'], pad2: ['A', 'X'], pad3: ['A', 'X'], pad4: ['A', 'X'] };
   I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
-  ui = CP.StoryUI({ made: id => made.has(id), view, S, icon, rate, chip, haz, toast, cook, home: () => lobby('home'), free: () => lobby('solo'), me: () => cfg.slots[0].animal, wear: () => mineWear(cfg.slots[0].animal), needs: r => r.need.map(k => `<li>${icon(need(k))}<span>${CP.INGS[k].name}<small>${how(k)}</small></span></li>`).join('') });
+  ui = CP.StoryUI({ made: id => made.has(id), view, S, icon, rate, chip, haz, toast, cook, home: () => lobby('home'), free: () => lobby('solo'), me: () => cfg.slots[0].animal, wear: () => mineWear(cfg.slots[0].animal), needs: r => r.need.map(k => `<li>${icon(need(k, r.m))}<span>${CP.INGS[k].name}<small>${how(k, r.m)}</small></span></li>`).join('') });
   CP.debug = { ui, shop, cook, view, cfg, start, enter, go, openWear, openPick, openSetup, openBook, finish, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, get at() { return here(); }, on, connect };
   // เตรียมโมเดลอาหารไว้ก่อน จะได้ไม่สะดุดตอนหยิบชิ้นแรก ภาพของครัวแรกทำระหว่างหน้าโหลด
-  const warm = [...CP.RECIPES.flatMap(r => [() => view.icon('plate:' + r.id, 320), () => view.img('plate:' + r.id)]), ...Object.keys(CP.INGS).flatMap(i => [...['raw', CP.INGS[i].chop && 'chop', 'burnt'].filter(Boolean).map(s => () => CP.foodGeo(`ing:${i}:${s}`)), () => CP.foodGeo('bit:' + i), () => view.img(`ing:${i}:raw`), () => view.img(need(i))])];
+  const warm = [...CP.RECIPES.flatMap(r => [() => view.icon('plate:' + r.id, 320), () => view.img('plate:' + r.id)]), ...Object.keys(CP.INGS).flatMap(i => [...['raw', (CP.INGS[i].chop || CP.INGS[i].pan) && 'chop', 'burnt'].filter(Boolean).map(s => () => CP.foodGeo(`ing:${i}:${s}`)), () => CP.foodGeo('bit:' + i), () => view.img(`ing:${i}:raw`), () => view.img(need(i))])];
   const first = [...CP.MAPS[cfg.map].menu.map(r => () => view.icon('plate:' + r.id)), ...seated().map(s => () => bird(s.animal, 0)), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i');
   (function boot() { const f = first.shift(); if (f) { f(); fill.style.animation = 'none'; fill.style.width = 40 + 60 * (1 - first.length / total) + '%'; setTimeout(boot, 0); return; }
     $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase());

@@ -26,6 +26,10 @@ test('ทำครบทุกเมนูตั้งแต่ก่อนท�
     const board = find(s => s.type === 'board'), pot = find(s => s.method === r.m && s.side === 0), side = w.tile(pot.x + 1, pot.z) === '.' ? [-1, 0] : [0, -1], drain = () => types.push(...w.events.splice(0).map(e => e.type));
     for (const ing of r.need) {
       p.hold = w.ing(ing, p);
+      if (CP.prepOf(ing, r.m) === 'ทอด') { // ไข่ทอดสุกเองในกระทะเล็ก
+        const pan = find(s => s.type === 'pan'), d = [[0, -1], [-1, 0], [1, 0], [0, 1]].find(([a, b]) => w.tile(pan.x - a, pan.z - b) === '.');
+        face(p, pot, ...side); assert.match(w.grab(p, false), /ต้องทอดก่อน/); face(p, pan, ...d); press({ grab: true }); assert.ok(pan.item); idle(w, 120 * 4); assert.ok(pan.item.chopped); face(p, pan, ...d); press({ grab: true });
+      }
       if (CP.INGS[ing].chop) {
         face(p, pot, ...side); press({ grab: true }); assert.ok(p.hold && !pot.in.includes(ing), 'ยังไม่สับ ใส่ไม่ได้');
         face(p, board, 0, -1); press({ grab: true }); for (let i = 0; i < 260 && !board.item.chopped; i++) press({ held: true }); press({ grab: true });

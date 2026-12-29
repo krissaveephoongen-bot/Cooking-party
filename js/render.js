@@ -2,7 +2,7 @@
 globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, V = new T.Vector3(), M = new T.Matrix4(), Q = new T.Quaternion(), C = new T.Color(), S = 0.84;
-  const TOPY = { counter: 0.725, board: 0.795, plates: 1.02, deliver: 0.76 };
+  const TOPY = { counter: 0.725, board: 0.795, pan: 0.815, plates: 1.02, deliver: 0.76 };
   const still = matchMedia('(prefers-reduced-motion: reduce)'), AZ = new T.Vector3(0, 0, 1), lerp = (a, b, k) => a + (b - a) * k;
 
   class View {
@@ -224,8 +224,8 @@ globalThis.CP = globalThis.CP || {};
       const g = this.g; g.clearRect(0, 0, this.w, this.h); const dim = this.flying && this.fly > 0.12 ? 0 : 1; if (dim !== this.dim) { this.dim = dim; g.canvas.style.opacity = dim; } // กล้องบินอยู่ ซ่อนป้าย
       this.gloom = this.haz.update(w, dt, this);
       w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.actors[i].m.scale.setScalar(S); this.pose(this.actors[i], p, dt); });
-      const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
-        const key = CP.itemKey(it); let e = this.items.get(it.id);
+      const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1, frying = false) => {
+        const key = frying ? 'ing:egg:chop' : CP.itemKey(it); let e = this.items.get(it.id);
         if (!e || e.key !== key) { const old = e; if (e) this.scene.remove(e.m); e = { key, m: CP.makeFood(key), x: old ? old.x : x, y: old ? old.y : y, z: old ? old.z : z, pop: 0 }; this.items.set(it.id, e); this.scene.add(e.m); }
         const k = Math.min(1, dt * 28); e.x = lerp(e.x, x, k); e.y = lerp(e.y, y, k); e.z = lerp(e.z, z, k); e.pop = Math.min(1, e.pop + dt * 5); e.sq = Math.max(0, (e.sq || 0) - dt * 7);
         e.m.position.set(e.x, e.y, e.z); e.m.rotation.y = ry; const z1 = s * 1.12 * (1 + Math.sin(e.pop * Math.PI) * 0.25), sq = Math.sin(e.sq * Math.PI) * 0.3; e.m.rotation.x = 0; e.m.scale.set(z1 * (1 + sq * 0.6), z1 * (1 - sq), z1 * (1 + sq * 0.6)); seen.add(it.id);
@@ -233,11 +233,14 @@ globalThis.CP = globalThis.CP || {};
       w.players.forEach((p, i) => { if (p.hold) put(p.hold, p.x + p.fx * 0.52, p.y + 0.55 + Math.abs(Math.sin(p.walk * 5.2)) * 0.05, p.z + p.fz * 0.52, this.actors[i].ry); if (p.hold && this.isHot(p.hold) && Math.random() < dt * 4) this.steam(p.x + p.fx * 0.52, p.y + 0.8, p.z + p.fz * 0.52, 0.32, CP.steamy(p.hold.dish)); });
       for (const l of w.loose) put(l.item, l.x, l.y - 0.1, l.z, l.age * (l.hot ? 9 : 0));
       for (const s of w.st) {
-        if (!s.item) continue; const it = s.item; put(it, s.x, TOPY[s.type], s.z);
+        if (!s.item) continue; const it = s.item; const fry = s.type === 'pan' && CP.canFry(it); put(it, s.x, TOPY[s.type], s.z, 0, undefined, fry);
+        if (fry && Math.random() < dt * 14) { const a = Math.random() * 6.28, d = 0.12 + Math.random() * 0.12; this.fx.add({ x: s.x + Math.cos(a) * d, y: 0.86, z: s.z + Math.sin(a) * d, vy: 0.5, s: 0.024, grow: 1.6, c: '#fff2c0', a: 0.9, life: 0.35, shape: 'puff' }); } if (fry && Math.random() < dt * 3) this.steam(s.x, 1, s.z, 0.3);
+        if (s.type === 'board' && CP.canChop(it) && CP.INGS[it.ing].verb && w.players.some(p => p.chopping && w.target(p) === s)) this.pinRoll(s, dt);
         if (this.isHot(it) && Math.random() < dt * 3) this.steam(s.x, 1, s.z, 0.42, CP.steamy(it.dish));
         if (it.kind === 'ing' && it.chopP > 0 && !it.chopped) this.bar(s.x, 1.5, s.z, it.chopP, '#5fc04a');
       }
       for (const [id, e] of this.items) if (!seen.has(id)) { this.scene.remove(e.m); this.items.delete(id); }
+      for (const q of this.pins || []) if (q.on && !--q.on) q.m.visible = false;
       this.kitchen(w, dt);
       let mi = 0; this.marks.forEach(m => m.visible = false);
       w.players.forEach((p, i) => {
@@ -278,6 +281,10 @@ globalThis.CP = globalThis.CP || {};
         const [px, py] = this.project(q.s.x, y - 0.62, q.s.z); this.g.globalAlpha = a; this.text(Math.max(70, Math.min(this.w - 70, px)), py + 8, q.r.name, '#ffffff', this.w < 1000 ? 15 : 19); this.g.globalAlpha = 1;
       }
     }
+    pinRoll(s, dt) { // ไม้นวดแป้งกลิ้งไปมาบนเขียง
+      if (!this.pins) this.pins = []; let q = this.pins.find(q => q.s === s); if (!q) { q = this.pins.find(q => !q.on) || null; if (!q) { q = { m: CP.makePin() }; this.scene.add(q.m); this.pins.push(q); } q.s = s; q.t = 0; }
+      q.on = 2; q.t += dt * 8; q.m.visible = true; q.m.position.set(s.x + Math.sin(q.t) * 0.14, 0.99, s.z); q.m.rotation.set(0, 0, -Math.sin(q.t) * 2.2);
+    }
     present(x, z, r, w) { const s = w.station(x, z); if (!s || s.type !== 'cook') return; const m = CP.makeFood('plate:' + r.id); m.castShadow = false; this.scene.add(m); this.shows = this.shows.filter(q => q.s !== s || (this.scene.remove(q.m), false)); this.shows.push({ m, s, r, t: 0 }); }
     sign(s, M) { // ป้ายชื่อวิธีทำ วางด้านนอกของเตา
       const g = this.g, out = s.side ? 1 : -1, [x, y] = this.project(s.x + out * 0.56, 0.7, s.z + 0.1), z = this.w < 1000 ? 12 : 14, mid = this.project(s.x, 0.9, s.z)[0]; if (mid < -8 || mid > this.w + 8) return; g.font = `600 ${z}px Mitr, sans-serif`;
@@ -286,7 +293,7 @@ globalThis.CP = globalThis.CP || {};
     needs(w, s) { // ก่อนทำ: ใส่อะไรไปแล้ว ขาดอะไร (อิงออร์เดอร์ที่ค้างอยู่ก่อน)
       const ok = r => s.menu.includes(r) && s.in.every(i => r.need.includes(i)), o = w.orders.find(o => ok(o.r)), r = o ? o.r : s.menu.find(ok); if (!r) return;
       const [x, y] = this.project(s.x, 1.75, s.z), g = this.g, z = this.w < 1000 ? 22 : 28, n = r.need.length, W = n * z + 10; this.rr(x - W / 2 - 2, y - z / 2 - 5, W + 4, z + 10, 11, '#2b1a1e'); this.rr(x - W / 2, y - z / 2 - 3, W, z + 6, 9, '#fffaf0');
-      r.need.forEach((i, k) => { const m = this.img(`ing:${i}:${CP.INGS[i].chop ? 'chop' : 'raw'}`), has = s.in.includes(i), l = x - W / 2 + 5 + k * z; g.globalAlpha = has ? 1 : 0.38 + Math.sin(this.t * 5) * 0.14; if (m.complete) g.drawImage(m, l, y - z / 2, z, z); g.globalAlpha = 1; if (has) { g.beginPath(); g.arc(l + z - 5, y + z / 2 - 4, 5, 0, 7); g.fillStyle = '#2f9e4f'; g.fill(); } });
+      r.need.forEach((i, k) => { const m = this.img(`ing:${i}:${CP.prepOf(i, s.method) ? 'chop' : 'raw'}`), has = s.in.includes(i), l = x - W / 2 + 5 + k * z; g.globalAlpha = has ? 1 : 0.38 + Math.sin(this.t * 5) * 0.14; if (m.complete) g.drawImage(m, l, y - z / 2, z, z); g.globalAlpha = 1; if (has) { g.beginPath(); g.arc(l + z - 5, y + z / 2 - 4, 5, 0, 7); g.fillStyle = '#2f9e4f'; g.fill(); } });
     }
     ready(s) { // เสร็จแล้ว รอจานมาตัก วงแหวนคือเวลาก่อนไหม้
       const bad = s.burnP > 0.55, k = bad ? 1 + Math.sin(this.t * (10 + s.burnP * 16)) * 0.09 : 1 + Math.sin(this.t * 4) * 0.03, R = (this.w < 1000 ? 17 : 22) * k, [x, y] = this.project(s.x, 1.8, s.z), g = this.g, m = this.img('plate:' + s.dish.id);
