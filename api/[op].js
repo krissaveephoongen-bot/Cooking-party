@@ -1,0 +1,19 @@
+// ทางเข้าเดียวของ API: POST /api/<คำสั่ง> ข้อมูลเป็น JSON  กติกาทั้งหมดอยู่ใน server/core.js
+const { neon } = require('@neondatabase/serverless'), core = require('../server/core.js');
+let handle; const NAME = '__Host-cp';
+function make() {
+  const sql = neon(process.env.DATABASE_URL);
+  return core({ q: (t, p) => sql.query(t, p), tx: L => sql.transaction(L.map(([t, p]) => sql.query(t, p))) },
+    { google: process.env.GOOGLE_CLIENT_ID || '', certs: async () => (await (await fetch('https://www.googleapis.com/oauth2/v3/certs')).json()).keys });
+}
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  // รับเฉพาะ JSON จากหน้าเว็บเดียวกัน เว็บอื่นจึงสั่งแทนผู้เล่นไม่ได้
+  if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '') || (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)) { res.status(405).json({ error: 'method' }); return; }
+  if (!process.env.DATABASE_URL) { res.status(503).json({ error: 'off' }); return; }
+  try {
+    handle = handle || make(); const token = (new RegExp(NAME + '=([\\w-]{20,80})').exec(req.headers.cookie || '') || [])[1], ip = String(req.headers['x-real-ip'] || '');
+    const r = await handle({ op: String(req.query.op), body: req.body, token, ip });
+    if (r.token !== undefined) res.setHeader('Set-Cookie', `${NAME}=${r.token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${r.token ? 15552000 : 0}`); res.status(r.status).json(r.body);
+  } catch (e) { console.error(req.query.op, e.message); res.status(500).json({ error: 'server' }); }
+};

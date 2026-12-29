@@ -1,0 +1,12 @@
+create table if not exists players (id uuid primary key, name text not null, google_sub text unique, created timestamptz not null default now());
+create table if not exists sessions (hash text primary key, player uuid not null references players on delete cascade, expires timestamptz not null);
+create index if not exists sessions_player on sessions (player);
+create table if not exists stories (player uuid primary key references players on delete cascade, save jsonb not null, extra jsonb not null default '{}', rev int not null default 0);
+create table if not exists runs (id uuid primary key, player uuid not null references players on delete cascade, kind text not null, spec jsonb not null, status text not null default 'open', result jsonb, started timestamptz not null default now(), ended timestamptz);
+create index if not exists runs_player on runs (player, status);
+create table if not exists seats (run uuid not null references runs on delete cascade, seat int not null, player uuid not null references players on delete cascade, score int, primary key (run, seat), unique (run, player));
+create table if not exists scores (run uuid not null, key text not null, kind text not null, map text not null, score int not null, a uuid not null references players on delete cascade, b uuid references players on delete cascade, at timestamptz not null default now(), primary key (run, key));
+create index if not exists scores_board on scores (kind, map, score desc);
+create index if not exists scores_a on scores (a);
+create index if not exists scores_b on scores (b);
+create table if not exists hits (k text not null, win bigint not null, n int not null, primary key (k, win));

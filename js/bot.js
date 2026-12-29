@@ -63,7 +63,7 @@ globalThis.CP = globalThis.CP || {};
       const done = o => (h && h.dish) || CP.phase(pot(o)) === 'done';
       const opts = w.orders.filter(o => fits(o) && (o.t > 22 || done(o)));
       const val = o => (done(o) && !mates.includes(o) ? 500 : 0) + o.r.pts * (o.gold ? 1.6 : 1) - o.r.need.length * 14 + pot(o).in.length * 20 - (mates.includes(o) ? 400 : mates.some(q => q.r.m === o.r.m) ? 150 : 0) + w.rnd() * 25;
-      b.order = opts.sort((a, c) => val(c) - val(a))[0] || null;
+      let top = -1e9; b.order = null; for (const o of opts) { const v = val(o); if (v > top) { top = v; b.order = o; } } // สุ่มใบละครั้ง ไม่สุ่มในตัวเรียง เพราะแต่ละเบราว์เซอร์เรียงด้วยจำนวนครั้งไม่เท่ากัน
     }
     const s0 = b.order && pot(b.order), ph = s0 && CP.phase(s0), miss = b.order && !s0.dish ? b.order.r.need.filter(i => !s0.in.includes(i)) : [];
 
@@ -100,17 +100,17 @@ globalThis.CP = globalThis.CP || {};
     const b = p.bot, inp = { x: 0, z: 0, grab: false, act: false, held: false }, L = w.level;
     b.cd = (b.cd || 0) - dt; b.fcd = (b.fcd === undefined ? 5 : b.fcd) - dt; b.rt = (b.rt || 0) - dt;
     if (p.gone || p.stun > 0 || p.heldBy) { b.goal = null; b.fight = null; return inp; }
-    const move = (x, z) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, m = Math.min(1, d * 3); inp.x = dx / d * m; inp.z = dz / d * m; return d; };
+    const move = (x, z) => { const dx = x - p.x, dz = z - p.z, d = CP.M.hypot(dx, dz) || 1, m = Math.min(1, d * 3); inp.x = dx / d * m; inp.z = dz / d * m; return d; };
 
     const follow = c => {
       let from = b.f.prev[c], guard = 200;
       while (from >= 0 && b.f.prev[from] >= 0 && guard--) { c = from; from = b.f.prev[c]; }
-      move(c % W, (c / W) | 0); const m = Math.hypot(inp.x, inp.z) || 1; inp.x /= m; inp.z /= m;
+      move(c % W, (c / W) | 0); const m = CP.M.hypot(inp.x, inp.z) || 1; inp.x /= m; inp.z /= m;
     };
     const unstick = () => { // วัดจากระยะที่ขยับได้จริง ถ้าติดให้เบี่ยงออกข้าง
       b.sx = b.sx ?? p.x; b.sz = b.sz ?? p.z; b.st = (b.st || 0) + dt;
-      if (b.st > 0.8) { if (Math.hypot(p.x - b.sx, p.z - b.sz) < 0.5 && !(b.side > 0)) { b.side = 0.35 + w.rnd() * 0.5; b.sd = w.rnd() * 6.28; } b.st = 0; b.sx = p.x; b.sz = p.z; }
-      if (b.side > 0) { b.side -= dt; inp.x = Math.cos(b.sd); inp.z = Math.sin(b.sd); inp.act = false; }
+      if (b.st > 0.8) { if (CP.M.hypot(p.x - b.sx, p.z - b.sz) < 0.5 && !(b.side > 0)) { b.side = 0.35 + w.rnd() * 0.5; b.sd = w.rnd() * 6.28; } b.st = 0; b.sx = p.x; b.sz = p.z; }
+      if (b.side > 0) { b.side -= dt; inp.x = CP.M.cos(b.sd); inp.z = CP.M.sin(b.sd); inp.act = false; }
       return inp;
     };
     // คลื่น ลม หรือเรือเอียง: รีบไปเกาะเคาน์เตอร์ที่ใกล้ที่สุด แล้วค่อยทำต่อเมื่อคลื่นผ่าน
@@ -122,12 +122,12 @@ globalThis.CP = globalThis.CP || {};
         b.fight = null; const held = w.braced(p), g = b.goal;
         if (!held) {
           if (b.rt <= 0 || !b.f) { b.rt = 0.22; b.f = field(w, p); }
-          const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => w.station(p.x + a, p.z + b)).find(s => s && Math.hypot(s.x - p.x, s.z - p.z) < 1.15);
-          if (near) { const m = Math.hypot(near.x - p.x, near.z - p.z); inp.x = (near.x - p.x) / m; inp.z = (near.z - p.z) / m; return inp; }
+          const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => w.station(p.x + a, p.z + b)).find(s => s && CP.M.hypot(s.x - p.x, s.z - p.z) < 1.15);
+          if (near) { const m = CP.M.hypot(near.x - p.x, near.z - p.z); inp.x = (near.x - p.x) / m; inp.z = (near.z - p.z) / m; return inp; }
           let c = -1, d = 1e8; for (const s of w.st) for (const [x, z] of access(w, s)) { const v = b.f.dist[z * W + x]; if (v < d) { d = v; c = z * W + x; } }
           if (c >= 0) { if (d < 1.5) move(c % W, (c / W) | 0); else follow(c); } return inp;
         }
-        if (!g || !g.spot || Math.hypot(g.spot[0] - p.x, g.spot[1] - p.z) > 0.3) { b.rt = Math.min(b.rt, 0); return inp; }
+        if (!g || !g.spot || CP.M.hypot(g.spot[0] - p.x, g.spot[1] - p.z) > 0.3) { b.rt = Math.min(b.rt, 0); return inp; }
       }
     }
     // จังหวะหาเรื่อง
@@ -136,11 +136,11 @@ globalThis.CP = globalThis.CP || {};
       if (ko && b.cd <= 0) { b.cd = 0.5; if (w.rnd() < L.fight + 0.3) { inp.grab = true; b.goal = null; return inp; } }
       if (b.fcd <= 0) { // ออกล่าคู่แข่งที่ใกล้ที่สุดเป็นพัก ๆ
         b.fcd = (9 + w.rnd() * 9) / (0.5 + L.fight);
-        const q = w.players.filter(q => q.team !== p.team && !q.gone && !q.heldBy && q.inv <= 0).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0];
-        if (q && w.rnd() < L.fight + 0.35 && Math.hypot(q.x - p.x, q.z - p.z) < 9) { b.fight = q; b.ft = 5; }
+        const q = w.players.filter(q => q.team !== p.team && !q.gone && !q.heldBy && q.inv <= 0).sort((a, c) => CP.M.hypot(a.x - p.x, a.z - p.z) - CP.M.hypot(c.x - p.x, c.z - p.z))[0];
+        if (q && w.rnd() < L.fight + 0.35 && CP.M.hypot(q.x - p.x, q.z - p.z) < 9) { b.fight = q; b.ft = 5; }
       }
       if (b.fight) {
-        const q = b.fight, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1;
+        const q = b.fight, dx = q.x - p.x, dz = q.z - p.z, d = CP.M.hypot(dx, dz) || 1;
         if ((b.ft -= dt) <= 0 || q.gone || q.heldBy || q.inv > 0) { b.fight = null; b.rt = 0; }
         else {
           if (b.rt <= 0) { b.rt = 0.22; b.f = field(w, p); }
@@ -153,16 +153,16 @@ globalThis.CP = globalThis.CP || {};
     }
     if (b.rt <= 0) { b.rt = 0.22; b.f = field(w, p); b.goal = decide(w, p, b.f); }
     const g = b.goal;
-    if (!g) { b.wt = (b.wt || 0) + dt; move(p.home[0] + Math.sin(b.wt), p.home[1] + Math.cos(b.wt * 0.7)); return inp; }
+    if (!g) { b.wt = (b.wt || 0) + dt; move(p.home[0] + CP.M.sin(b.wt), p.home[1] + CP.M.cos(b.wt * 0.7)); return inp; }
 
-    const [gx, gz] = g.spot, near = Math.hypot(gx - p.x, gz - p.z);
+    const [gx, gz] = g.spot, near = CP.M.hypot(gx - p.x, gz - p.z);
     if (near > 0.3) {
       if (near < 0.8) move(gx, gz); else follow(gz * W + gx);
       b.arr = 0; return unstick();
     }
     b.st = 0; b.sx = p.x; b.sz = p.z; b.side = 0;
     // ถึงแล้ว หันหน้าเข้าสถานีแล้วลงมือ
-    const dx = g.s.x - p.x, dz = g.s.z - p.z, d = Math.hypot(dx, dz) || 1;
+    const dx = g.s.x - p.x, dz = g.s.z - p.z, d = CP.M.hypot(dx, dz) || 1;
     const facing = (p.fx * dx + p.fz * dz) / d > 0.93;
     if (!facing) { inp.x = dx / d * 0.3; inp.z = dz / d * 0.3; }
     b.arr = (b.arr || 0) + dt;

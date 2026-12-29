@@ -46,8 +46,9 @@ for (let base = 0; base < CP.MAPS.length; base++) test('แบทเทิลเ
 
 test('เล่นคนเดียว: คนเดียวทำเหรียญแรกได้ทุกครัว', () => {
   CP.MAPS.forEach((m, map) => {
-    const w = new CP.World({ map, level: 0, seed: 3, players: [bots[0]] });
-    while (!w.over) { w.step(DT, w.players.map(p => CP.botInput(w, p, DT))); w.events.length = 0; }
-    assert.ok(w.score[0] >= m.goals[0] * 0.8, `${m.id} ${w.score[0]}`); assert.equal(w.score[1], 0); assert.ok(m.goals[0] < m.goals[1] && m.goals[1] < m.goals[2]);
+    const got = [3, 4, 5, 6, 7].map(seed => { // ค่ากลางของ 5 เกม เกมเดียวขึ้นกับดวงมากไป
+      const w = new CP.World({ map, level: 0, seed, players: [bots[0]] });
+      while (!w.over) { w.step(DT, w.players.map(p => CP.botInput(w, p, DT))); w.events.length = 0; } assert.equal(w.score[1], 0); return w.score[0];
+    }).sort((a, b) => a - b); assert.ok(got[2] >= m.goals[0] * 0.8, `${m.id} ${got}`); assert.ok(m.goals[0] < m.goals[1] && m.goals[1] < m.goals[2]);
   });
 });
