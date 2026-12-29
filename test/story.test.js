@@ -85,3 +85,12 @@ test('ของที่ขึ้นเว็บต้องไม่เปิ�
 test('ปิดโควตา: เล่นต่อเนื่องได้ครบ 100 ข้อในวันเดียว แต่ยังต้องผ่านตามลำดับ', () => {
   CP.DAILY.on = false; try { const s = new CP.Story(); for (const m of M) { assert.ok(s.can(m)); if (M[m.n]) assert.ok(!s.can(M[m.n])); assert.ok(s.win(m)); } assert.equal(s.next, null); assert.equal(s.day.used, 0); const f = new CP.Story({ v: 1, day: { d: s.day.d, used: 10, max: 10 }, shops: { home: { n: 10 } } }); assert.ok(f.can(M[10])); } finally { CP.DAILY.on = true; }
 });
+test('ตัวสอนเล่นชี้ทางได้จนเสิร์ฟ และไม่เปลี่ยนผลเกม', () => {
+  require('../js/bot.js'); const DT = 1 / 120;
+  const run = (m, guide) => { // บอทเล่นแทนคน เทียบเกมที่มีกับไม่มีตัวสอน
+    const w = new CP.World({ map: CP.questStage(m), duration: m.time, quest: m, seed: 9, level: 0, players: [{ animal: 0, team: 0, ctrl: 'bot' }] }), brain = {}, log = []; let n = 0;
+    while (!w.over) { if (guide && n++ % 18 === 0) { const g = CP.nextStep(w, w.players[0], brain); if (g) log.push(g.s.type + ':' + g.verb); } w.step(DT, [CP.botInput(w, w.players[0], DT)]); w.events.length = 0; } return { w, log };
+  };
+  for (const m of [M[0], M[3], M[5]]) { const a = run(m), b = run(m, true); assert.deepEqual([b.w.t, b.w.won, b.w.seed, b.w.score, b.w.players[0].x], [a.w.t, a.w.won, a.w.seed, a.w.score, a.w.players[0].x]); assert.ok(b.w.won); for (const k of ['crate:grab', 'plates:grab', 'deliver:grab', ...(m.r && m.r.sea ? ['seas:grab'] : [])]) assert.ok(b.log.includes(k), m.title + ' ' + k + ' ' + [...new Set(b.log)]); }
+});
+test('สองภารกิจแรกไม่มีอุปสรรค ข้อที่สามมีตามปกติ', () => { for (const [i, calm] of [[0, true], [1, true], [2, false]]) { const w = new CP.World({ map: CP.questStage(M[i]), duration: 90, quest: M[i], players: [{ animal: 0, team: 0, ctrl: 'p1' }] }); let hit = false; while (w.t < 60) { w.t += 0.5; hit = hit || !!CP.hazard(w); } assert.equal(hit, !calm); } });

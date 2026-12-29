@@ -102,6 +102,9 @@ globalThis.CP = globalThis.CP || {};
     return best;
   }
 
+  // ขั้นต่อไปที่คนเล่นควรทำ { s: สถานี, spot, verb } ใช้ชี้ทางเท่านั้น ห้ามเปลี่ยนอะไรในเกม แม้แต่ลำดับเลขสุ่ม (เซิร์ฟเวอร์เล่นซ้ำโดยไม่มีตัวสอน)
+  CP.nextStep = (w, p, brain) => { const { seed } = w, { bot, want, wantSea } = p; p.bot = brain; try { return decide(w, p, field(w, p)); } finally { p.bot = bot; p.want = want; p.wantSea = wantSea; w.seed = seed; } };
+
   CP.botInput = function (w, p, dt) {
     const b = p.bot, inp = { x: 0, z: 0, grab: false, act: false, held: false }, L = w.level;
     b.cd = (b.cd || 0) - dt; b.fcd = (b.fcd === undefined ? 5 : b.fcd) - dt; b.rt = (b.rt || 0) - dt;

@@ -95,7 +95,7 @@ globalThis.CP = globalThis.CP || {};
     const work = dishes.reduce((n, r) => n + WORK[r.star], 0), loose = 1.45 - c * 0.05; // บทหลัง ๆ เวลาตึงขึ้น
     const time = kind === 'page' ? CP.QUEST_TIME[dishes[0].star] : kind === 'fast' ? 25 + work * loose : 40 + work * loose;
     return { c, kind, dishes, r: dishes[0], title: title || dishes[0].name, time: Math.round(time / 5) * 5, clean: kind === 'clean', queue: kind === 'queue' };
-  })).map((m, i) => ({ ...m, n: i + 1, ask: CP.SAY[i][0], thanks: CP.SAY[i][1] }));
+  })).map((m, i) => ({ ...m, n: i + 1, calm: i < 2, /* สองข้อแรกไม่มีอุปสรรคประจำครัว ให้หัดทำอาหารก่อน */ ask: CP.SAY[i][0], thanks: CP.SAY[i][1] }));
 
   /* ---------- โควตาต่อวัน ----------
      นับเฉพาะภารกิจที่ทำสำเร็จ แพ้แล้วลองใหม่ไม่เสียสิทธิ์  วันแรกได้มากกว่าเพื่อให้จบบทแรกและเห็นร้านโตหนึ่งขั้น */

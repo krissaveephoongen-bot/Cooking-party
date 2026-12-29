@@ -19,7 +19,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
   // จังหวะอุปสรรคของด่าน คิดจากเวลาในเกมล้วน ๆ ทุกเครื่องในห้องออนไลน์จึงตรงกันเอง
   // null = สงบ, warn 0-1 = กำลังเตือน, k 0-1 = แรงแค่ไหน, u = เกิดมาแล้วกี่วินาที, fx fz = แรงที่พัดคนและของ, n = รอบที่
   const hazard = w => {
-    const W = w.map.wave || w.map.hazard; if (!W) return null; const n = Math.floor(w.t / W.every), c = w.t % W.every - (W.every - W.warn - W.hold), dir = CP.M.sin(n * 2.4 + 1) > 0 ? 1 : -1, type = W.type || 'tilt'; if (c < 0) return null;
+    const W = w.map.wave || w.map.hazard; if (!W || (w.quest && w.quest.calm)) return null; const n = Math.floor(w.t / W.every), c = w.t % W.every - (W.every - W.warn - W.hold), dir = CP.M.sin(n * 2.4 + 1) > 0 ? 1 : -1, type = W.type || 'tilt'; if (c < 0) return null;
     if (c < W.warn) return { type, n, dir, warn: c / W.warn, k: 0, left: W.warn - c, u: 0, fx: 0, fz: 0, front: 20 };
     const u = c - W.warn, q = Math.max(0, Math.min(1, u / 0.7, (W.hold - u) / 0.7)), a = u / W.hold, h = { type, n, dir, warn: 1, k: q * q * (3 - 2 * q), left: 0, u, fx: 0, fz: 0, front: 20 };
     if (type === 'tilt' || type === 'wind') h.fx = dir * h.k * W.push;

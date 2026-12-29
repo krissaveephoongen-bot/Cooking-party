@@ -26,14 +26,14 @@
 <section class="scr" id="home" hidden>
   <h1 class="logo" lang="en">Cooking <em>Party</em></h1>
   <div class="tr"><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button class="ic net" data-go="acc" aria-label="บัญชี" hidden><svg><use href="#i-me"/></svg></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
+  <nav class="side" id="homenav" aria-label="ของฉัน"></nav>
   <div class="hero"><i class="spot" data-i="0"></i><button class="plate0" id="heroname" data-pick="0"></button></div>
   <div class="tiles">
-    <button class="tile battle" id="gobattle"><span><b>แบทเทิล</b>2 ต่อ 2 แย่งออร์เดอร์กัน</span><i id="tduel" aria-hidden="true"></i></button>
-    <button class="tile story" id="gostory"><span><b>เนื้อเรื่อง</b><small id="tstory"></small></span></button>
+    <button class="tile battle" id="gobattle"><span><b>แบทเทิล</b>2 ต่อ 2</span><i id="tduel" aria-hidden="true"></i></button>
+    <button class="tile net" id="onbtn"><span><b id="tnet"></b><small id="tnets"></small></span></button>
     <button class="tile free" id="gosolo"><span><b>เล่นอิสระ</b><small id="tsolo"></small></span></button>
-    <button class="tile net" id="onbtn"><span><b>ออนไลน์</b>ใส่รหัสห้อง</span></button>
+    <button class="tile story" id="gostory"></button>
   </div>
-  <nav class="bar four" id="homenav"></nav>
 </section>
 
 <section class="scr" id="solo" hidden>
@@ -137,7 +137,8 @@
   <div id="time" role="timer">3:00</div><div id="orders"></div>
   <div class="score s1"><span>ทีมอัญชัน</span><b id="s1">0</b></div>
   <button id="fullbtn" class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button id="pausebtn" class="ic" aria-label="หยุดพัก"><svg><use href="#i-pause"/></svg></button>
-  <div id="low"><div id="dish" hidden></div><div id="rushbar" hidden><b lang="en">x2</b>ทุกจานได้คะแนนสองเท่า</div><div id="wave" role="alert" hidden><svg><use href="#i-wave"/></svg><p><b></b><span></span></p><em></em></div></div>
+  <div id="garrow" aria-hidden="true" hidden><i></i></div>
+  <div id="low"><div id="guide" role="status" hidden></div><div id="dish" hidden></div><div id="rushbar" hidden><b lang="en">x2</b>ทุกจานได้คะแนนสองเท่า</div><div id="wave" role="alert" hidden><svg><use href="#i-wave"/></svg><p><b></b><span></span></p><em></em></div></div>
   <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tdash"><svg aria-hidden="true"><use href="#i-dash"/></svg><i></i><span>พุ่งชน</span></button><button id="tact"><svg aria-hidden="true"><use href="#i-knife"/></svg><span>ทำ</span></button><button id="tgrab"><svg aria-hidden="true"><use href="#i-grab"/></svg><span>หยิบ</span></button></div>
   <div id="coach" role="status" hidden></div>
   <div id="shade" hidden></div><div id="cards" hidden></div>
@@ -205,6 +206,7 @@
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/board.js"></script>
 <script src="js/storyui.js"></script>
 <script src="js/main.js"></script>
