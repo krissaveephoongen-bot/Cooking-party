@@ -129,7 +129,7 @@
 <section class="scr" id="resto" hidden>
   <header class="qtop"><button class="ic back" id="qback" aria-label="กลับหน้าแรก"><svg aria-hidden="true"><use href="#i-back"/></svg></button><div class="qrank"><b id="qrank"></b><small id="qlevel"></small><i class="qbar"><i id="qbar"></i></i></div><div id="qday" class="tag"></div><div id="qstar" class="medals" aria-label="ดาวที่ใช้ได้"><i class="qs">★</i><b id="qstars">0</b></div></header>
   <div id="qpins"></div>
-  <div class="qfoot bar"><button id="qjobs"><svg aria-hidden="true"><use href="#i-hammer"/></svg><span>งานในร้าน</span><em id="qbadge"></em></button><button id="qbook"><svg aria-hidden="true"><use href="#i-page"/></svg><span>สมุดสูตร</span><small id="qpages"></small></button><button id="qcook" class="cta"></button></div>
+  <div class="qfoot bar"><button id="qjobs"><svg aria-hidden="true"><use href="#i-hammer"/></svg><span>งานในร้าน</span><em id="qbadge"></em></button><button id="qbook"><svg aria-hidden="true"><use href="#i-page"/></svg><span>สมุดสูตร</span><small id="qpages"></small></button><button id="qshops" hidden><svg aria-hidden="true"><use href="#i-shop"/></svg><span>สลับร้าน</span></button><button id="qcook" class="cta"></button></div>
   <div id="qpick" class="card" hidden><b id="qpname"></b><div id="qstyles" role="group" aria-label="แบบ"></div><button id="qpok" class="cta">ใช้แบบนี้</button></div>
   <div id="qsay" class="card" role="dialog" aria-label="บทสนทนา" hidden><img id="qface" alt=""><div class="qbox"><b id="qwho"></b><p id="qline" aria-live="polite"></p></div><button id="qskip">ข้าม</button><button id="qnext" class="cta">ต่อไป</button></div>
   <div id="qboard" hidden><div class="qbh"><h2><span id="qbtitle"></span><small id="qbpage"></small></h2><button id="qbskip">ข้าม</button><button id="qbnext" class="cta">ต่อไป</button></div><div id="qgrid" aria-live="polite"></div></div>
@@ -160,6 +160,7 @@
 </section>
 <div id="toast" role="status" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9l1.500-5h13L20 9M5 11v9h14v-9M4 9h16v1a2.700 2.700 0 0 1-5.300 0 2.700 2.700 0 0 1-5.400 0A2.700 2.700 0 0 1 4 10zM10 20v-5h4v5"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></symbol>
   <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3.500c0 3.500 1.500 5 3.800 5M17 5h3.500c0 3.500-1.500 5-3.800 5M12 15v4M8 20.500h8"/></symbol>
   <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.200"/><path d="M4 21c.5-4.500 3.500-6.500 8-6.500s7.500 2 8 6.500"/></symbol>
@@ -213,7 +214,7 @@
 <script src="js/story.js"></script>
 <script src="js/real.js"></script>
 <script src="js/props.js"></script><script src="js/scenery.js"></script>
-<script src="js/annex.js"></script>
+<script src="js/annex.js"></script><script src="js/shop2.js"></script>
 <script src="js/resto.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>

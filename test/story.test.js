@@ -17,14 +17,21 @@ test('ดาวที่ได้ในแต่ละบทพอดีกั�
   assert.equal(new Set(CP.TASKS.map(k => k.id)).size, CP.TASKS.length); assert.ok(CP.TASKS.every(k => !k.styles || k.styles.length === 3));
 });
 test('ภารกิจอัปเกรด: ของต่อเติมภาคสองทุกชิ้นมีภารกิจของตัวเอง ผ่านแล้วดาวพอสร้างทันที และสร้างก่อนผ่านไม่ได้', () => {
-  const two = CP.TASKS.filter(k => k.ch >= CP.PART_ONE), s = new CP.Story(); assert.equal(two.length, 21); assert.equal(new Set(M.filter(m => m.up).map(m => m.up)).size, 21); assert.ok(two.every(k => M[k.from - 1].up === k.id && M[k.from - 1].c === k.ch));
-  while (s.next) { if (s.gate || M[s.n].c > 0) for (let k; (k = CP.TASKS.find(k => k.ch < CP.PART_ONE && s.ready(k) && s.stars() >= k.cost));) s.build(k.id); const m = s.next; if (m.up) assert.equal(s.build(m.up), false, m.up); play(s, 1); if (m.up) { assert.ok(s.build(m.up), m.up); assert.equal(s.stars(), 0); } }
+  const two = CP.TASKS.filter(k => k.ch >= CP.PART_ONE), s = new CP.Story(); assert.equal(two.length, 34); assert.equal(new Set(M.filter(m => m.up).map(m => m.up)).size, 21); assert.ok(two.filter(k => k.from).every(k => M[k.from - 1].up === k.id && M[k.from - 1].c === k.ch));
+  while (s.next) { if (s.gate || M[s.n].c > 0) for (let k; (k = CP.TASKS.find(k => k.ch < CP.PART_ONE && s.ready(k) && s.stars(0) >= k.cost));) s.build(k.id); const m = s.next; if (m.up) assert.equal(s.build(m.up), false, m.up); play(s, 1); if (m.up) { for (const k of CP.TASKS.slice(0, CP.TASKS.findIndex(k => k.id === m.up))) if (!k.from) s.build(k.id); assert.ok(s.build(m.up), m.up); } }
   assert.equal(s.level, 14);
 });
 test('เซฟเก่าที่จบ 100 ภารกิจ: ซ่อมครบแล้วไปต่อได้ทันที ยังซ่อมไม่ครบต้องซ่อมก่อน', () => {
   const built = Object.fromEntries(CP.TASKS.filter(k => k.ch < CP.PART_ONE).map(k => [k.id, 0])), seen = { end: 1, bz: 1, bg: 1 }; for (let i = 0; i < 7; i++) for (const q of 'bomc') seen[q + i] = 1;
   let s = new CP.Story({ v: 1, shops: { home: { n: 100, built, seen } } }); assert.equal(s.next.n, 101); assert.ok(!s.gate && s.can(s.next)); assert.deepEqual(s.talk().map(t => t.id), ['b7', 'o7']);
   delete built.fountain; delete seen.end; delete seen.bz; s = new CP.Story({ v: 1, shops: { home: { n: 100, built, seen } } }); assert.ok(s.gate); assert.equal(s.can(s.next), false); assert.deepEqual(s.talk(), []); assert.ok(s.build('fountain')); assert.ok(s.can(s.next)); assert.deepEqual(s.talk().map(t => t.id), ['bz', 'end', 'b7', 'o7']);
+});
+test('หลายร้าน: ดาวแยกกระเป๋า ฉายาสุดท้ายยังไม่ถูกใช้ และเซฟเดิมไม่เสียของต่อเติมที่สร้างไว้', () => {
+  assert.ok(!CP.CHAPTERS.some(c => c.rank.includes('สุดยอด'))); CP.SHOPS.forEach((S, i) => { const inS = c => c >= S.from && c < S.to; assert.equal(CP.TASKS.filter(k => inS(k.ch)).reduce((n, k) => n + k.cost, 0), M.filter(m => inS(m.c)).length); assert.ok(CP.TASKS.filter(k => inS(k.ch)).every(k => CP.shopOf(k.ch) === i)); });
+  const one = CP.TASKS.filter(k => k.ch < CP.PART_ONE), up = CP.TASKS.filter(k => k.from), save = (n, L) => new CP.Story({ v: 1, shops: { home: { n, built: Object.fromEntries(L.map(k => [k.id, 0])), seen: {} } } });
+  for (const n of [101, 120, 150, 177, 200]) { const L = [...one, ...up.filter(k => k.from <= n)], s = save(n, L); assert.deepEqual(L.filter(k => !(k.id in s.built)).map(k => k.id), [], 'n=' + n); assert.equal(s.stars(0), 0); assert.ok(s.stars(1) >= 0); assert.equal(s.at, 1); s.view = 0; assert.equal(s.rank, CP.CHAPTERS[6].rank); assert.equal(s.stars(), 0); }
+  const s = save(200, [...one, ...up]); for (let k; (k = s.tasks()[0]);) assert.ok(s.build(k.id), k.id); assert.equal(s.level, 14); assert.equal(s.stars(1), 0);
+  const g = save(100, one.filter(k => k.ch < 6)); g.view = 1; assert.equal(g.active, 0);
 });
 test('โจทย์ใหม่: ลูกค้าใจร้อนลุกแล้วแพ้ งานใหญ่รับทีละสามใบ พายุมาถี่กว่าปกติ', () => {
   let m = M.find(m => m.kind === 'hurry' && m.dishes.length === 3), w = world(m); const late = w.orders[0]; while (!w.over) w.step(1 / 60, []); assert.equal(w.fail, 'late'); assert.equal(w.won, false); assert.ok(late.max < m.time - 5);
@@ -49,10 +56,10 @@ test('ซ่อมร้านต้องมีดาวพอ ทำบทก�
   for (const id of ['clear', 'floor', 'stove', 'table']) { assert.equal(s.level, 0); assert.ok(s.build(id)); assert.equal(s.build(id), false); }
   assert.equal(s.level, 1); assert.equal(s.stars(), 0); assert.ok(s.restyle('floor', 2)); assert.equal(s.stars(), 0); assert.equal(s.restyle('floor', 3), false); assert.equal(s.restyle('walls', 0), false);
 });
-test('เล่นจนจบได้สุดยอดภัตตาคาร บทพูดมาครบตามลำดับ และเซฟกลับมาเหมือนเดิม', () => {
+test('เล่นจนจบสองร้าน บทพูดมาครบตามลำดับ และเซฟกลับมาเหมือนเดิม', () => {
   let s = new CP.Story(), heard = []; const hear = () => s.talk().forEach(t => { heard.push(t.id); s.seen[t.id] = 1; });
   CP.CHAPTERS.forEach((_, c) => { hear(); play(s, s.list(c).length); hear(); CP.TASKS.filter(k => k.ch === c).forEach(k => assert.ok(s.build(k.id, k.styles ? 1 : 0), k.id)); s = copy(s); assert.equal(s.level, c + 1); assert.equal(s.stars(), 0); }); hear();
-  assert.equal(s.rank, 'ภัตตาคารเจ็ดดาว'); assert.equal(s.next, null); assert.deepEqual(heard, [...[0, 1, 2, 3, 4, 5].flatMap(c => ['b' + c, 'o' + c, 'm' + c, 'c' + c]), 'b6', 'o6', 'm6', 'bg', 'c6', 'bz', 'end', ...[7, 8, 9, 10, 11, 12, 13].flatMap(c => ['b' + c, 'o' + c, 'm' + c, 'c' + c]), 'by', 'fin']);
+  assert.equal(s.rank, 'ภัตตาคารริมน้ำ'); assert.equal(s.next, null); assert.deepEqual(heard, [...[0, 1, 2, 3, 4, 5].flatMap(c => ['b' + c, 'o' + c, 'm' + c, 'c' + c]), 'b6', 'o6', 'm6', 'bg', 'c6', 'bz', 'end', ...[7, 8, 9, 10, 11, 12, 13].flatMap(c => ['b' + c, 'o' + c, 'm' + c, 'c' + c]), 'by', 'fin']);
 });
 test('เซฟแยกตามร้าน ร้านที่เวอร์ชันนี้ไม่รู้จักไม่หาย', () => {
   const s = new CP.Story({ v: 9, coins: 7, shops: { beach: { n: 3, x: 1 } } }); play(s, 1); const f = s.save(); assert.deepEqual(f.shops.beach, { n: 3, x: 1 }); assert.equal(f.coins, 7); assert.equal(f.shops.home.n, 1); assert.equal(new CP.Story(f, 'beach').n, 3);

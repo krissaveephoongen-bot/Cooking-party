@@ -175,14 +175,15 @@ globalThis.CP = globalThis.CP || {};
   /* ---------- สนามหญ้า: ใบหญ้าจริง ลมพัด เว้นที่ที่มีของวาง ---------- */
   const mask = { value: new T.Vector4() }; // ระเบียง, น้ำพุ, รูปปั้น, สกู๊ตเตอร์กับกระดาน
   const cuts = { value: Array.from({ length: 11 }, () => new T.Vector3()) }; // จุดที่หญ้าหลบของต่อเติม
+  const edge = { value: -99 }; // หญ้าหยุดที่ z นี้ (ร้านที่มีแม่น้ำอยู่ข้างหลัง)
   function lawn() {
     const n = CP.LITE ? 45000 : 90000, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -0.75, 0.45, 0, 0.75, 0.45, 0, 0, 1, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
     const a = new Float32Array(n * 4), b = new Float32Array(n * 4); let s = 21, k = 0; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     while (k < n) { const far = r() < 0.16, near = r() < 0.75, x = (r() - 0.5) * (near ? 40 : 62), z = far ? 18.5 + r() * 9 : near ? -9 + r() * 20 : -13 + r() * 24; if (Math.abs(x) < 8.55 && z > -5.5 && z < 4.45) continue; if (Math.abs(x) < 1.42 && z > 4) continue; if (z > 10.95 && z < 18.4) continue; a.set([x, z, r() * 6.283, 0.13 + r() * r() * 0.2], k * 4); C.set(['#5f7d35', '#6f8a3d', '#4e6f30', '#8b8f4c'][r() * 4 | 0]); b.set([C.r, C.g, C.b, r()], k * 4); k++; }
     g.setAttribute('iA', new T.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new T.InstancedBufferAttribute(b, 4)); g.instanceCount = n;
     const m = new T.MeshStandardMaterial({ roughness: 0.72, side: T.DoubleSide }); m.onBeforeCompile = q => {
-      soft(q); q.uniforms.uTime = clock; q.uniforms.uMask = mask; q.uniforms.uCut = cuts;
-      q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iA,iB; varying vec4 vG; uniform float uTime; uniform vec4 uMask; uniform vec3 uCut[11];').replace('#include <begin_vertex>', `float hy=position.y,H=iA.w; vec2 w=iA.xy; float ax=abs(w.x);
+      soft(q); q.uniforms.uTime = clock; q.uniforms.uMask = mask; q.uniforms.uCut = cuts; q.uniforms.uEdge = edge;
+      q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iA,iB; varying vec4 vG; uniform float uTime; uniform vec4 uMask; uniform vec3 uCut[11]; uniform float uEdge;').replace('#include <begin_vertex>', `float hy=position.y,H=iA.w; vec2 w=iA.xy; float ax=abs(w.x); if(w.y<uEdge) H=0.;
         if(uMask.x>.5&&ax>2.05&&ax<7.95&&w.y>4.4&&w.y<9.75) H=0.; if(uMask.y>.5&&length(w-vec2(0.,9.4))<1.75) H=0.; if(uMask.z>.5&&abs(w.x+10.8)<1.05&&abs(w.y-6.2)<1.05) H=0.; if(uMask.w>.5&&abs(w.x-2.5)<.65&&abs(w.y-9.3)<.5) H=0.; for(int i=0;i<11;i++) if(length(w-uCut[i].xy)<uCut[i].z) H=0.;
         float wv=sin(uTime*1.6+w.x*.55+w.y*.4)*.5+sin(uTime*2.9+w.x*1.7)*.2, bend=(.35+iB.w*.5)*hy*hy*H, c=cos(iA.z),d=sin(iA.z);
         vec3 transformed=vec3(w.x+c*position.x*.016+d*bend+wv*hy*hy*H*.32,-.1+hy*H,w.y+d*position.x*.016-c*bend); vG=vec4(iB.rgb,hy);`);
@@ -242,5 +243,5 @@ uniform sampler2D t; uniform vec2 px; void main(){ vec2 c=texture2D(t,v).xy; flo
       draw(r, set('out', { t: this.a.texture, ao: shade ? this.ao[1].texture : this.no, bl: this.b[0].texture, px: px(this.a) }), null); r.autoClear = ac; CP.hdr.value = 1; scene.backgroundIntensity = 1;
     }
   }
-  CP.Real = { room, material, tune, soft, envOf, skyOf, mapSky, env, foliage, lawn, Floor, Post, mir, mask, cuts, clock };
+  CP.Real = { room, material, tune, soft, envOf, skyOf, mapSky, env, foliage, lawn, Floor, Post, mir, mask, cuts, edge, clock };
 }

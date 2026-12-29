@@ -1,4 +1,4 @@
-// ฉากร้านในโหมดเนื้อเรื่อง: เริ่มจากลานร้างหลังพายุ แล้วโตทีละชิ้นตามงานใน CP.TASKS จนเป็นสุดยอดภัตตาคาร
+// ฉากร้านในโหมดเนื้อเรื่อง: เริ่มจากลานร้างหลังพายุ แล้วโตทีละชิ้นตามงานใน CP.TASKS จนเต็มร้าน แล้วไปต่อร้านถัดไป
 // พิกัด: ห้องกว้าง x -8..8 ลึก z -5..4 เปิดด้านหน้า (z บวก) ให้กล้องมองเข้ามา พื้นอยู่ที่ y = 0
 globalThis.CP = globalThis.CP || {};
 {
@@ -164,8 +164,11 @@ globalThis.CP = globalThis.CP || {};
   };
   // จุดนั่งของแขก: [งานที่ต้องมี, x, y, z, มุมหัน]
   Object.assign(PART, CP.annex({ cube, ring, rnd, mix, tuft, GOLD, WOOD, DARK, stool }));
-  const SEAT = [['table', -4.32, 0.3, 1, PI / 2], ['table', -2.08, 0.3, 1, -PI / 2], ['tables', 1.48, 0.3, 1.5, PI / 2], ['tables', 3.72, 0.3, 1.5, -PI / 2], ['bar', 5.2, 0.3, -2, PI / 2], ['music', 5.12, 0.4, 2.4, PI / 2], ['terrace', -6.12, 0.3, 6.9, PI / 2], ['terrace', 6.12, 0.3, 6.9, -PI / 2], ['loft', -5.12, 4.87, -3.7, PI / 2], ['loft', 5.12, 4.87, -3.7, -PI / 2], ['tea', -6.62, 0.38, 10, PI / 2], ['tea', -4.78, 0.38, 10, -PI / 2]];
-  const PLATE = [['table', -3.2, 0.86, 1], ['tables', 2.6, 0.86, 1.5], ['tables', -5.7, 0.86, 3], ['tables', 2.4, 0.86, -1.2], ['bar', 6.05, 1.24, -2.6], ['bar', 6.05, 1.24, -1.4], ['terrace', -5, 0.86, 6.9], ['terrace', 5, 0.86, 6.9], ['loft', -4, 5.42, -3.7], ['loft', 4, 5.42, -3.7]];
+  const TWO = CP.shop2({ cube, ring, rnd, mix, pane, pot, tableB, stool, house, tree, GOLD, WOOD, DARK }); Object.assign(PART, TWO.parts);
+  { const L = PART.lantern; PART.lantern = (b, s, r) => { L(b, s, r); if (!(r && r.icon)) for (const x of [-7.9, -1.95, 1.95, 7.9]) { b.as('wood').cyl('#6d4025', x, 1.95, 4.42, 0.05, 0.07, 3.95, undefined, 12); b.as('steel').ball(GOLD, x, 3.98, 4.42, 0.09); } }; PART.riverlight = b => { PART.fairy(b); b.as('wood'); for (const x of [-7.9, 7.9]) b.cyl('#fff6e6', x, 2.1, 4, 0.07, 0.09, 4.2); }; }
+  const MOVE = { aquarium: [-9.05, 0, 2.1] }, DEP = { tables: ['table'], loft: ['walls'], u1: ['f2'], u2: ['f2'], u3: ['f2'], f2: ['u1', 'u2', 'u3'] }; // MOVE = ของที่ย้ายที่จากพิกัดเดิม, DEP = ชิ้นที่ต้องปั้นใหม่เมื่อชิ้นอื่นเปลี่ยน
+  const SEAT = [['table', -4.32, 0.3, 1, PI / 2], ['table', -2.08, 0.3, 1, -PI / 2], ['tables', 1.48, 0.3, 1.5, PI / 2], ['tables', 3.72, 0.3, 1.5, -PI / 2], ['bar', 5.2, 0.3, -2, PI / 2], ['music', 5.12, 0.4, 2.4, PI / 2], ['terrace', -6.12, 0.3, 6.9, PI / 2], ['terrace', 6.12, 0.3, 6.9, -PI / 2], ['loft', -5.12, 4.87, -3.7, PI / 2], ['loft', 5.12, 4.87, -3.7, -PI / 2], ['tea', -6.62, 0.38, 10, PI / 2], ['tea', -4.78, 0.38, 10, -PI / 2], ['dine', -6.12, 0.3, 6.9, PI / 2], ['dine', 6.12, 0.3, 6.9, -PI / 2], ['bake', -6.72, 0.3, 1.4, PI / 2], ['seabar', 6.72, 0.3, 1.6, -PI / 2], ['balcony', 6.62, 4.68, -3, -PI / 2]];
+  const PLATE = [['table', -3.2, 0.86, 1], ['tables', 2.6, 0.86, 1.5], ['tables', -5.7, 0.86, 3], ['tables', 2.4, 0.86, -1.2], ['bar', 6.05, 1.24, -2.6], ['bar', 6.05, 1.24, -1.4], ['terrace', -5, 0.86, 6.9], ['terrace', 5, 0.86, 6.9], ['loft', -4, 5.42, -3.7], ['loft', 4, 5.42, -3.7], ['dine', -5, 0.86, 6.9], ['dine', 5, 0.86, 6.9], ['bake', -5.6, 0.86, 1.4], ['seabar', 5.6, 0.86, 1.6], ['balcony', 5.5, 5.24, -3]];
 
   const prism = (w, h, d) => { // หลังคาจั่ว หันหน้าจั่วไปด้านข้าง
     const a = w / 2, e = d / 2, P = [[-a, 0, e, a, 0, e, a, h, 0, -a, h, 0], [a, 0, -e, -a, 0, -e, -a, h, 0, a, h, 0]], p = [], g = new T.BufferGeometry(); for (const q of P) for (const k of [0, 1, 2, 0, 2, 3]) p.push(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; };
@@ -208,7 +211,7 @@ globalThis.CP = globalThis.CP || {};
   }
 
   // ภาพย่อของงานแต่ละแบบ ใช้ในรายการงานและตัวเลือกแบบ
-  CP.partB = key => { const [, id, s] = key.split(':'), b = new CP.Builder(); if (id === 'clear') wreck(b); else if (id === 'sign') b.as('wood').box('#7d4b2c', 0, 0, 0, 7.2, 1.9, 0.24, 0.12).as('paint').box('#ea3b2e', 0, 0, 0.1, 6.7, 1.4, 0.2, 0.1).as('steel').box(GOLD, 0, 0.98, 0, 7.4, 0.12, 0.34, 0.04).box(GOLD, 0, -0.98, 0, 7.4, 0.12, 0.34, 0.04); else PART[id](b, +s, { style: () => 0, icon: true }); return b; };
+  CP.partB = key => { const [, id, s] = key.split(':'), b = new CP.Builder(); if (id === 'shop') for (const k of +s ? ['u1', 'u2', 'u3', 'f2', 'k1', 'bake', 'seabar'] : ['floor', 'walls', 'roof', 'kitchen', 'table', 'tables', 'window']) PART[k](b, k === 'u2' ? 1 : k === 'u3' ? 2 : 0, { style: q => ({ u2: 1, u3: 2 })[q] || 0, has: q => q === 'f2' }); else if (id === 'clear') wreck(b); else if (id === 'sign') b.as('wood').box('#7d4b2c', 0, 0, 0, 7.2, 1.9, 0.24, 0.12).as('paint').box('#ea3b2e', 0, 0, 0.1, 6.7, 1.4, 0.2, 0.1).as('steel').box(GOLD, 0, 0.98, 0, 7.4, 0.12, 0.34, 0.04).box(GOLD, 0, -0.98, 0, 7.4, 0.12, 0.34, 0.04); else PART[id](b, +s, { style: () => 0, icon: true }); return b; };
 
   const PAINT = { // ภาพวาดบนผนัง
     gran: (c, w, h) => { c.fillStyle = '#ffdf9e'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8694a'; c.beginPath(); c.arc(w / 2, h * 1.12, w * 0.46, 0, 7); c.fill(); c.fillStyle = '#c99566'; c.beginPath(); c.ellipse(w / 2, h * 0.52, w * 0.27, w * 0.25, 0, 0, 7); c.fill(); for (const k of [-1, 1]) { c.beginPath(); c.arc(w / 2 + k * w * 0.22, h * 0.36, w * 0.07, 0, 7); c.fill(); } c.fillStyle = '#f3ece6'; c.beginPath(); c.arc(w / 2, h * 0.3, w * 0.15, 0, 7); c.arc(w / 2, h * 0.16, w * 0.09, 0, 7); c.fill(); c.strokeStyle = '#2b1a1e'; c.lineWidth = w * 0.022; c.lineCap = 'round'; for (const k of [-1, 1]) { c.beginPath(); c.arc(w / 2 + k * w * 0.11, h * 0.51, w * 0.045, PI, 0); c.stroke(); c.beginPath(); c.arc(w / 2 + k * w * 0.11, h * 0.51, w * 0.085, 0, 7); c.stroke(); } c.beginPath(); c.arc(w / 2, h * 0.58, w * 0.06, 0.3, PI - 0.3); c.stroke(); },
@@ -217,15 +220,24 @@ globalThis.CP = globalThis.CP || {};
   };
   const art = {}; CP.artIcon = s => art[s] = art[s] || words('', 260, 200, PAINT[['gran', 'sea', 'fruit'][s]]).image.toDataURL();
 
+  // ที่ตั้งของแต่ละร้าน ลำดับเดียวกับ CP.SHOPS
+  const LOT = [{ town, edge: -99, bulbs: [[-4.6, 2.75, 0.2], [4.6, 2.75, 0.2], [0, 2.9, 0.6]] }, { town: TWO.town, river: TWO.river, edge: -5.9, bulbs: [[-5.5, 2.8, -1.7], [5.5, 2.8, -1.7], [0, 2.8, -1.7]] }];
+
   class Resto {
     constructor(view) {
-      this.v = view; const s = this.scene = new T.Scene(); s.background = CP.Real.skyOf(view.r).rt.texture; s.fog = new T.Fog('#c3d3df', 42, 95);
+      this.v = view; const s = this.scene = new T.Scene(); this.parts = {}; this.walk = { i: 0, x: -0.6, z: 2.4, d: 1, wait: 1 }; s.background = CP.Real.skyOf(view.r).rt.texture; s.fog = new T.Fog('#c3d3df', 42, 95);
       this.hemi = new T.HemisphereLight('#dcebff', '#8a7355', 0.3); const l = this.sun = new T.DirectionalLight('#ffe0b4', 4.2); l.position.copy(CP.SUN).multiplyScalar(26); l.target.position.set(0, 0, 1); l.castShadow = true; l.shadow.mapSize.setScalar(CP.LITE ? 2048 : 4096); l.shadow.normalBias = 0.035; l.shadow.bias = -0.0005; Object.assign(l.shadow.camera, { left: -14, right: 14, top: 13, bottom: -13, near: 1, far: 48 }); s.add(this.hemi, l, l.target); this.bulbs = [[-4.6, 2.75, 0.2], [4.6, 2.75, 0.2], [0, 2.9, 0.6]].map(p => { const q = new T.PointLight('#ffb765', 0, 11, 1.7); q.position.set(...p); s.add(q); return q; }); this.post = view.post; this.glass = new CP.Real.Floor();
       this.fx = new CP.Soft(s); this.t = 0; this.built = {}; this.parts = {}; this.cast = {}; this.plates = []; this.pops = []; this.eye = new T.Vector3(); this.look = new T.Vector3(); this.snap = true; this.yaw = 0; this.focus = null; this.show = 0; this.last = -1;
-      const put = f => { const m = this.solid(f); s.add(m); return m; }; this.town = put(town); this.lawn = CP.Real.lawn(); s.add(this.lawn); this.dirt = put(dirt); this.wild = put(wreck); this.dishes = []; this.walk = { i: 0, x: -0.6, z: 2.4, d: 1, wait: 1 };
+      const put = f => { const m = this.solid(f); s.add(m); return m; }; this.lawn = CP.Real.lawn(); s.add(this.lawn); this.dirt = put(dirt); this.wild = put(wreck); this.use(0); this.dishes = [];
     }
     solid(f) { // ปั้นแล้วได้กลุ่มเดียว: เนื้อแข็งหนึ่งชิ้นกับใบไม้หนึ่งชุด
       const b = new RB(), g = new T.Group(); f(b); const m = new T.Mesh(b.geo(), CP.Real.material(this.v.r)); m.castShadow = m.receiveShadow = true; m.userData.own = true; g.add(m); if (b.fol) { const l = CP.Real.foliage(b.fol, b.fol.length + 9); l.userData.own = true; g.add(l); } return g;
+    }
+    // สลับร้าน: ฉากเดียวกัน ทิ้งของร้านเดิมทั้งหมดก่อนปั้นร้านใหม่ จึงหนักเท่าร้านเดียวเสมอ
+    use(sh) {
+      if (this.shop === sh) return; this.shop = sh; for (const id in this.parts) this.drop(this.parts[id]); this.parts = {}; this.built = {}; this.pops = []; this.pk = ''; if (this.town) this.drop(this.town); if (this.river) { this.drop(this.river); this.river.userData.mat.dispose(); this.river = null; }
+      this.town = this.solid(LOT[sh].town); this.scene.add(this.town); if (LOT[sh].river) this.scene.add(this.river = LOT[sh].river()); CP.Real.edge.value = LOT[sh].edge; (this.old || []).forEach(g => this.drop(g)); this.old = sh ? Object.keys(TWO.X).map(id => { const g = this.solid(b => TWO.old(b, id)); g.userData.id = id; this.scene.add(g); return g; }) : []; this.bulbs.forEach((q, i) => q.position.set(...LOT[sh].bulbs[i])); this.snap = true; this.tick = 0;
+      Object.assign(this.walk, { i: 0, x: -0.6, z: 2.4, wait: 1, load: false }); if (this.tray) { this.scene.remove(this.tray); this.tray = null; }
     }
     style(id) { return this.built[id] || 0; }
     has(id) { return id in this.built; }
@@ -234,22 +246,25 @@ globalThis.CP = globalThis.CP || {};
     drop(o) { this.scene.remove(o); o.traverse(q => { if (q.geometry && q.userData.own) { q.geometry.dispose(); if (q.dispose) q.dispose(); else if (q.material.map) { q.material.map.dispose(); q.material.dispose(); } } }); }
     part(id) { // สร้างชิ้นใหม่ตามแบบที่เลือกอยู่
       const old = this.parts[id]; if (old) this.drop(old); delete this.parts[id]; if (!this.has(id) || id === 'clear') return; const g = this.parts[id] = new T.Group(), s = this.style(id);
-      if (PART[id]) g.add(this.solid(b => PART[id](b, s, this)));
+      if (MOVE[id]) g.position.set(...MOVE[id]); if (PART[id]) g.add(this.solid(b => PART[id](b, s, this)));
       const pic = (tex, x, y, z, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex, roughness: 0.6 })); m.position.set(x, y, z); m.userData.own = true; g.add(m); return m; };
       if (id === 'sign') { g.add(this.solid(b => { b.as('wood').box('#7d4b2c', 0, 5.35, -3.5, 7.2, 1.35, 0.24, 0.12); b.as('steel').box(GOLD, 0, 6.02, -3.48, 7.3, 0.09, 0.3, 0.04).box(GOLD, 0, 4.68, -3.48, 7.3, 0.09, 0.3, 0.04); for (const x of [-3, 3]) b.as('iron').box('#3a3134', x, 5.2, -3.9, 0.1, 0.1, 0.9, 0.02); b.as('glow'); for (let i = 0; i < 15; i++) for (const y of [4.68, 6.02]) b.ball('#fff0b8', -3.5 + i * 0.5, y, -3.3, 0.06); }));
         pic(words('Cooking Party', 1024, 180, (c, w, h, t) => { c.fillStyle = '#ea3b2e'; c.fillRect(0, 0, w, h); c.font = '700 122px Mitr, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 26; c.strokeStyle = '#2b1a1e'; c.strokeText(t, w / 2, h / 2 + 6); c.fillStyle = '#ffe9a0'; c.fillText(t, w / 2, h / 2 + 6); }), 0, 5.35, -3.365, 6.8, 1.14); }
+      if (id === 'sign2') pic(words('Cooking Party', 1024, 150, (c, w, h, t) => { c.fillStyle = '#7a2f22'; c.fillRect(0, 0, w, h); c.font = '700 104px Mitr, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe2a0'; c.fillText(t, w / 2, h / 2 + 5); }), 0, 4.68, -0.69, 4.8, 0.7);
+      if (id === 'bake') { const m = new T.Mesh(new T.BoxGeometry(3.66, 0.66, 0.8), new T.MeshStandardMaterial({ color: '#dff6ff', transparent: true, opacity: 0.14, roughness: 0.05 })); m.position.set(-5.5, 1.23, -2.1); m.userData.own = true; g.add(m); ['eggtart', 'berrycake', 'crepe', 'pudding', 'berrycake'].forEach((k, i) => { const f = CP.makeFood('plate:' + k); f.position.set(-6.9 + i * 0.7, 0.9, -2.05); f.scale.setScalar(0.72); g.add(f); }); }
       if (id === 'art') this.pictures(pic, s);
       if (id === 'cake') { const m = new T.Mesh(new T.BoxGeometry(2.36, 0.92, 0.92), new T.MeshStandardMaterial({ color: '#dff6ff', transparent: true, opacity: 0.16, roughness: 0.05 })); m.position.set(2.4, 1.29, -4.1); m.userData.own = true; g.add(m); ['eggtart', 'berrycake', 'pudding', 'mangorice', 'berrycake', 'eggtart'].forEach((k, i) => { const f = CP.makeFood('plate:' + k); f.position.set(1.6 + (i % 3) * 0.8, i < 3 ? 0.86 : 1.34, -3.95 - (i < 3 ? 0 : 0.1)); f.scale.setScalar(0.72); g.add(f); }); }
-      this.scene.add(g); if (id === 'loft') this.top();
+      this.scene.add(g); this.top();
     }
-    top() { const y = this.has('loft') ? 3.2 : 0; for (const id of ['roof', 'sign', 'star']) if (this.parts[id]) this.parts[id].position.y = y; }
+    top() { const y = this.has('loft') ? 3.2 : 0; for (const id of ['roof', 'sign']) if (this.parts[id]) this.parts[id].position.y = y; for (const g of this.old) g.visible = !this.has(g.userData.id); const p = this.parts, hi = this.has('f2'); if (p.star) { p.star.position.y = this.high(); p.star.visible = this.has('u1'); } if (p.sign2) p.sign2.position.set(0, hi ? 0.12 : 0, hi ? 0.98 : 0); }
+    high() { return this.has('f2') ? 3.9 : -0.9; } // ดาวบนยอดร้านสอง ตั้งบนดาดฟ้าหรือสันหลังคา
     pictures(pic, s) { // ภาพวาดบนผนัง
       const o = [['gran', 'sea', 'fruit'], ['sea', 'gran', 'fruit'], ['fruit', 'gran', 'sea']][s], at = [[2.4, 2.95, 1.9, 1.15], [-1.35, 2.85, 0.78, 1.03], [7.1, 3, 0.64, 0.84]];
       at.forEach(([x, y, w, h], i) => pic(words('', Math.round(w * 200), Math.round(h * 200), PAINT[o[i]]), x, y, -4.84, w, h));
     }
     sync(story) { // ทำให้ฉากตรงกับเซฟ สร้างใหม่เฉพาะชิ้นที่เปลี่ยน
-      const now = { ...story.built }, was = this.built; this.built = now; this.wild.visible = !('clear' in now); this.level = story.level; this.home = !!(story.seen && story.seen.bz); // จบเรื่องแล้วยายอยู่ที่ร้านด้วย
-      for (const k of CP.TASKS) if (now[k.id] !== was[k.id] || (k.id === 'tables' && now.table !== was.table) || (k.id === 'loft' && now.walls !== was.walls)) this.part(k.id); this.top();
+      this.use(story.at || 0); const now = {}, was = this.built, mine = CP.TASKS.filter(k => CP.shopOf(k.ch) === this.shop); for (const k of mine) if (k.id in story.built) now[k.id] = story.built[k.id]; this.built = now; this.wild.visible = !this.shop && !('clear' in now); this.level = story.level; this.home = !!(story.seen && story.seen.bz); // จบเรื่องแล้วยายอยู่ที่ร้านด้วย
+      for (const k of mine) if (now[k.id] !== was[k.id] || (k.id in now && (DEP[k.id] || []).some(q => now[q] !== was[q]))) this.part(k.id); this.top();
       const got = CP.MAPS.flatMap((m, c) => m.menu.filter(r => story.has(c, r))).map(r => r.id), key = got.length + JSON.stringify(Object.keys(now)); if (key !== this.pk) { this.pk = key; this.plates.forEach(p => this.scene.remove(p)); this.plates = PLATE.filter(p => this.has(p[0])).map(([, x, y, z], i) => { const f = CP.makeFood('plate:' + (got[(got.length * 5 - 1 - i * 5) % got.length] || 'bbqshrimp')); f.position.set(x, y, z); f.scale.setScalar(1.05); this.scene.add(f); return f; }); } this.crowd();
     }
     actor(key, animal, team, wear) { const k = animal + ':' + team + ':' + wear, a = this.cast[key]; if (a && a.k === k) return a; if (a) this.scene.remove(a.m); const m = CP.makeAnimal(animal, team, wear); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); m.scale.setScalar(0.92); m.userData.ring = new T.Object3D(); m.userData.stars.visible = false; this.scene.add(m); return this.cast[key] = { m, k, ry: 0, lx: 0, lz: 0, pop: 1, blink: Object.keys(this.cast).length * 1.37, step: 0, chop: 0 }; }
@@ -260,11 +275,11 @@ globalThis.CP = globalThis.CP || {};
     pop(id) { const g = this.parts[id], [x, y, z] = this.spot(CP.TASKS.find(q => q.id === id)); this.pops.push({ g, t: 0 }); for (let i = 0; i < 5; i++) this.fx.burst(9, { x: x + (Math.random() - 0.5) * 3, y: y * Math.random() + 0.2, z: z + 0.4, s: 0.45, grow: 2.2, c: ['#ffffff', '#f3e3cb'], a: 0.85, life: 0.9, shape: 'puff', drag: 2 }, 3, 1.4); this.fx.burst(26, { x, y: y + 0.4, z: z + 0.6, s: 0.26, c: ['#ffffff', '#ffe14a', '#ff9fc0'], a: 1, add: 0.9, shape: 'star', life: 1.2, drag: 1.5 }, 3.4, 3); }
     party() { this.show = 9; }
     project(p) { V.set(...p).project(this.v.cam); return [(V.x * 0.5 + 0.5) * this.v.w, (0.5 - V.y * 0.5) * this.v.h]; }
-    spot(k) { const p = [...k.at]; if (this.has('loft') && ['roof', 'sign', 'star'].includes(k.id)) p[1] += 3.2; return p; }
+    spot(k) { const p = [...k.at]; if (this.has('loft') && ['roof', 'sign'].includes(k.id)) p[1] += 3.2; if (k.id === 'star') p[1] += this.high(); return p; }
     camera(dt, wide) { // wide = สัดส่วนจอที่ว่างจริง [ซ้าย, ขวา, บน, ล่าง] (0-1) เว้นที่ให้แผงข้อความ
       const cam = this.v.cam, tan = Math.tan(cam.fov * PI / 360), f = this.focus && CP.TASKS.find(k => k.id === this.focus), [l, r, t, b] = wide, vw = 1 - l - r, vh = 1 - t - b; let c, half, tall, up = 0.42;
-      if (f) { const p = this.spot(f), big = ['floor', 'walls', 'roof', 'loft', 'tables', 'clear', 'fairy', 'terrace'].includes(f.id); c = [p[0] * (big ? 0.35 : 0.85), Math.max(1.2, p[1] * 0.75), p[2] * 0.7]; half = big ? 8.2 : 4.3; tall = big ? 4.6 : 2.9; }
-      else { const L = this.level, out = this.has('terrace') || this.has('fairy') ? 1 : 0, hi = this.has('loft') ? 1 : 0; c = [0, 1.7 + (this.has('roof') ? 0.5 : 0) + hi * 1.75 - out * 0.3, 0.6 + out * 2]; const far = CP.TASKS.reduce((n, k) => (k.ch >= CP.PART_ONE && this.has(k.id) && k.id !== 'truck' ? Math.max(n, Math.abs(k.at[0])) : n), 0); half = Math.max(hi ? 10.4 : L ? 9.1 : 8.6, Math.min(14.5, far + 1)); /* ของต่อเติมนอกตัวร้าน กล้องถอยให้เห็น */ tall = 4.3 + (this.has('roof') ? 0.6 : 0) + out * 1 + hi * 1.9 + (this.has('star') ? 0.9 : 0) + (this.has('truck') ? 0.7 : 0); if (this.has('truck')) c[2] += 1.8; }
+      if (f) { const p = this.spot(f), big = ['floor', 'walls', 'roof', 'loft', 'tables', 'clear', 'fairy', 'terrace', 'u1', 'u2', 'u3', 'f2', 'dine', 'pier', 'balcony', 'riverlight', 'lantern'].includes(f.id); c = [p[0] * (big ? 0.35 : 0.85), Math.max(1.2, p[1] * 0.75), p[2] * 0.7]; if (f.id === 'f2' || f.id === 'balcony') c = [0, 4.6, -1]; half = big ? 8.2 : 4.3; tall = big ? 4.6 : 2.9; }
+      else { const L = this.level, out = this.has('terrace') || this.has('fairy') || this.has('dine') ? 1 : 0, hi = this.has('loft') || this.has('f2') ? 1 : 0; c = [0, 1.7 + (this.has('roof') || this.has('u1') ? 0.5 : 0) + hi * 1.75 - out * 0.3, 0.6 + out * 2]; const far = CP.TASKS.reduce((n, k) => (k.ch >= CP.PART_ONE && this.has(k.id) && k.id !== 'truck' ? Math.max(n, Math.abs(k.at[0])) : n), 0); half = Math.max(hi ? 10.4 : L ? 9.1 : 8.6, Math.min(cam.aspect < 0.8 ? 11.2 : 14.5, far + 1)); /* ของต่อเติมนอกตัวร้าน กล้องถอยให้เห็น */ tall = 4.3 + (this.has('roof') || this.has('u1') ? 0.6 : 0) + out * 1 + hi * 1.9 + (this.has('star') ? 0.9 : 0) + (this.has('truck') ? 0.7 : 0); if (this.has('truck')) c[2] += 1.8; }
       const d = Math.max(half / (tan * cam.aspect * vw), tall / (tan * vh)), yaw = this.yaw + (f ? Math.max(-0.35, Math.min(0.35, -f.at[0] * 0.05)) : still.matches ? 0 : Math.sin(this.t * 0.12) * 0.05), n = V.set(Math.sin(yaw), up, Math.cos(yaw)).normalize().clone(), right = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), upv = n.clone().cross(right), look = new T.Vector3(...c).addScaledVector(right, (r - l) * d * tan * cam.aspect).addScaledVector(upv, (t - b) * d * tan);
       this.scene.fog.near = d + 22; this.scene.fog.far = d + 75; // จอแนวตั้งกล้องอยู่ไกล หมอกต้องไม่บังร้าน
       const eye = look.clone().addScaledVector(n, d), a = this.snap ? 1 : 1 - Math.exp(-3.2 * dt); this.snap = false; this.eye.lerp(eye, a); this.look.lerp(look, a); cam.up.set(0, 1, 0); cam.position.copy(this.eye); cam.lookAt(this.look); cam.updateMatrixWorld();
@@ -278,12 +293,12 @@ globalThis.CP = globalThis.CP || {};
       this.t += dt; const t = this.t, v = this.v, fx = this.fx, H = id => this.has(id); this.camera(dt, wide); v.g.clearRect(0, 0, v.w, v.h); const fun = this.show > 0; if (fun) this.show -= dt;
       for (const q of [...this.pops]) { q.t += dt; const k = Math.min(1, q.t / 0.75); if (q.g) { const s = ease(k) * (1 + Math.sin(k * PI) * 0.09); q.g.scale.set(1, Math.max(0.01, s), 1); } if (k >= 1) { if (q.g) q.g.scale.set(1, 1, 1); this.pops.splice(this.pops.indexOf(q), 1); } }
       // เจ้าของร้านเดินเสิร์ฟ พี่เลี้ยงยืนรับแขก
-      const L = H('table') && H('stove') ? [[-4.6, -1.4], [-0.7, -1.1], [-0.7, 2.6], [-0.7, -1.1]] : [[-1.1, 2.6]], w = this.walk, to = L[w.i % L.length], dx = to[0] - w.x, dz = to[1] - w.z, far = Math.hypot(dx, dz), sp = 1.7; let vx = 0, vz = 0;
+      const L = this.shop ? H('k1') ? [[-1, -3], [0, -0.6], [0.2, 2.6], [0, -0.6]] : [[-1.1, 2.6]] : H('table') && H('stove') ? [[-4.6, -1.4], [-0.7, -1.1], [-0.7, 2.6], [-0.7, -1.1]] : [[-1.1, 2.6]], w = this.walk, to = L[w.i % L.length], dx = to[0] - w.x, dz = to[1] - w.z, far = Math.hypot(dx, dz), sp = 1.7; let vx = 0, vz = 0;
       if (talk) { w.x += (-1.1 - w.x) * Math.min(1, dt * 6); w.z += (2.6 - w.z) * Math.min(1, dt * 6); w.i = 0; w.wait = 1; w.load = false; } else if (w.wait > 0) w.wait -= dt; else if (far < 0.06) { if (w.i % L.length === 0) w.load = L.length > 1; if (w.i % L.length === 2) w.load = false; w.wait = w.i % 2 ? 0 : 1.6; w.i++; } else { vx = dx / far * sp; vz = dz / far * sp; w.x += vx * Math.min(dt, far / sp); w.z += vz * Math.min(dt, far / sp); w.d = Math.atan2(dx, dz); }
       w.walk = (w.walk || 0) + (vx || vz ? sp * dt : 0); const idle = !vx && !vz; this.stand('me', w.x, w.z, talk ? 0.35 : idle && w.i % L.length === 1 ? PI : idle ? 0.2 : w.d, dt, { vx, vz, walk: w.walk, hold: w.load, mood: talk && talk.who === 'me' ? talk.mood : fun ? 'Laugh' : 'Happy', cheer: fun, hop: talk && talk.who === 'me' ? Math.abs(Math.sin(t * 7)) * 0.05 : 0 });
       if (w.load && !this.tray) { this.tray = CP.makeFood('plate:' + (CP.RECIPES[Math.random() * CP.RECIPES.length | 0].id)); this.scene.add(this.tray); } else if (!w.load && this.tray) { this.scene.remove(this.tray); this.tray = null; } if (this.tray) { const r = this.cast.me.ry; this.tray.position.set(w.x + Math.sin(r) * 0.52, 0.55, w.z + Math.cos(r) * 0.52); }
       this.stand('pal', 1.1, 2.7, talk ? -0.35 : Math.sin(t * 0.4) * 0.5, dt, { mood: talk && talk.who === 'b' ? talk.mood : fun ? 'Loved' : this.level ? 'Happy' : 'Neutral', wave: !talk && !fun && t % 9 < 1.6, cheer: fun, hop: talk && talk.who === 'b' ? Math.abs(Math.sin(t * 7)) * 0.05 : 0 });
-      if (this.cast.gran) this.stand('gran', 2.7, 3, -0.3 + Math.sin(t * 0.35) * 0.3, dt, { mood: talk && talk.who === 'g' ? talk.mood : 'Loved', cheer: fun });
+      if (this.cast.gran) this.stand('gran', this.shop ? 2.1 : 2.7, this.shop ? 3.5 : 3, -0.3 + Math.sin(t * 0.35) * 0.3, dt, { mood: talk && talk.who === 'g' ? talk.mood : 'Loved', cheer: fun });
       this.guests(dt, fun);
       // แสงไฟ ไอน้ำ เปลวไฟ น้ำพุ
       const glow = (x, y, z, s, a, c = '#ffd98a') => fx.put(x, y, z, s, c, a, 1);
@@ -291,30 +306,31 @@ globalThis.CP = globalThis.CP || {};
       if (H('lamps')) for (const x of [-4.6, 0, 4.6]) for (const z of x ? [-1.4, 1.4] : [-2.6]) glow(x, 3.05, z, 1, 0.4);
       if (H('hearth')) { glow(-7.3, 0.5, -0.7, 1.5, 0.5 + Math.sin(t * 9) * 0.1, '#ff8a2a'); if (Math.random() < dt * 22) fx.add({ x: -7.42, y: 0.25, z: -0.7 + (Math.random() - 0.5) * 0.6, vy: 1.1, s: 0.2, grow: 0.3, c: ['#ffb52e', '#ff6a1f'][Math.random() * 2 | 0], a: 0.95, add: 0.8, life: 0.55 }); }
       if (H('chandelier')) { glow(0, 3.5, 0.8, 2, 0.42); if (Math.random() < dt * 3) fx.add({ x: (Math.random() - 0.5) * 2, y: 3 + Math.random() * 0.7, z: 0.9, s: 0.14, c: '#ffffff', a: 1, add: 1, shape: 'star', life: 0.6 }); }
-      if (H('fairy')) for (let i = 1; i < 8; i++) glow(-7.9 + i * 1.97, 3.05, 9.4, 0.55, 0.28 + Math.sin(t * 2 + i * 1.9) * 0.14, ['#ffd35c', '#ff9a8a', '#8fe0c0'][i % 3]);
+      if (H('fairy') || H('riverlight')) for (let i = 1; i < 8; i++) glow(-7.9 + i * 1.97, 3.05, 9.4, 0.55, 0.28 + Math.sin(t * 2 + i * 1.9) * 0.14, ['#ffd35c', '#ff9a8a', '#8fe0c0'][i % 3]);
       if (H('lantern')) for (let i = 0; i < 12; i++) glow(i < 6 ? -7.4 + i * 1.04 : 2.2 + (i - 6) * 1.04, 3.3, 4.6, 0.75, 0.3 + Math.sin(t * 1.7 + i) * 0.06, '#ff9a4a');
       if (H('oven')) { glow(12.6, 1.1, 3.2, 0.9, 0.5 + Math.sin(t * 10) * 0.1, '#ff8a2a'); if (Math.random() < dt * 4) this.steam(12.6, 2.5, 1.85); }
+      if (this.shop) { for (const id in TWO.X) if (H(id)) glow(TWO.X[id], 3.2, -2.1, 1.2, 0.4); if (H('post')) for (const x of [-2.98, -2.02, 2.02, 2.98]) glow(x, 2.68, 5.1, 0.8, 0.34); if (H('k1') && Math.random() < dt * 5) this.steam(Math.random() < 0.5 ? -1.5 : -0.55, 1.5, -4.3); if (H('bake')) glow(-6.95, 0.95, -3.7, 1, 0.45 + Math.sin(t * 9) * 0.1, '#ff8a2a'); if (H('sign2')) glow(0, 4.8, H('f2') ? 0.4 : -0.5, 3, 0.12); }
       if (H('neon')) glow(-8.2, 3.05, 11, 2.6, 0.3 + (Math.sin(t * 23) > 0.97 ? -0.2 : 0), ['#ff5fa8', '#4fd0ff', '#ffd23b'][this.style('neon')]);
       if (H('pine')) for (let i = 0; i < 10; i++) { const a = i * 2.4, y = 0.9 + i * 0.36; glow(10 + Math.cos(a) * 1.4 * (1 - i * 0.095), y, -1.8 + Math.sin(a) * 1.4 * (1 - i * 0.095), 0.4, 0.25 + Math.sin(t * 3 + i * 2) * 0.2, ['#ffe08a', '#ff8a7a', '#8fd8ff'][i % 3]); }
-      if (H('lighthouse')) glow(12.9, 6, -3.6, 2.2 + Math.sin(t * 1.4) * 1.1, 0.45 + Math.sin(t * 1.4) * 0.3); if (H('aquarium') && Math.random() < dt * 3) fx.add({ x: 7.3 + (Math.random() - 0.5) * 0.5, y: 0.8, z: 1.0, vy: 0.45, s: 0.045, c: '#e6fbff', a: 0.8, life: 1.7 });
+      if (H('lighthouse')) glow(12.9, 6, -3.6, 2.2 + Math.sin(t * 1.4) * 1.1, 0.45 + Math.sin(t * 1.4) * 0.3); if (H('aquarium') && Math.random() < dt * 3) fx.add({ x: -1.75 + (Math.random() - 0.5) * 0.5, y: 0.8, z: 3.1, vy: 0.45, s: 0.045, c: '#e6fbff', a: 0.8, life: 1.7 });
       if (H('wheel') && Math.random() < dt * 14) fx.add({ x: -16.05, y: 1.4, z: 5.8 + (Math.random() - 0.5) * 0.3, vx: -0.3, vy: -0.6, g: 3, s: 0.07, c: '#e6fbff', a: 0.85, life: 0.6 });
-      if (H('star')) { const y = 7.4 + (H('loft') ? 3.2 : 0); glow(0, y, -3.3, 3.4, 0.28 + Math.sin(t * 2) * 0.08, '#ffe08a'); if (Math.random() < dt * 4) fx.add({ x: (Math.random() - 0.5) * 2, y: y + (Math.random() - 0.5) * 2, z: -3.2, s: 0.16, c: '#ffffff', a: 1, add: 1, shape: 'star', life: 0.7 }); }
+      if (H('star')) { const y = 7.4 + this.high(); glow(0, y, -3.3, 3.4, 0.28 + Math.sin(t * 2) * 0.08, '#ffe08a'); if (Math.random() < dt * 4) fx.add({ x: (Math.random() - 0.5) * 2, y: y + (Math.random() - 0.5) * 2, z: -3.2, s: 0.16, c: '#ffffff', a: 1, add: 1, shape: 'star', life: 0.7 }); }
       if (H('gate')) glow(0, 3.6, 4.8, 2.4, 0.18); if (H('sign')) glow(0, 5.3 + (H('loft') ? 3.2 : 0), -3, 3, 0.12);
       if (H('music') && Math.random() < dt * 1.6) fx.add({ x: 5.8, y: 1.6, z: 2.5, vx: (Math.random() - 0.5) * 0.5, vy: 0.7, s: 0.13, c: ['#ffd35c', '#ff9fc0', '#9fc8ff'][Math.random() * 3 | 0], a: 1, shape: 'star', add: 0.3, life: 1.8, vr: 1 });
       if (H('fountain')) for (let i = 0; i < 2; i++) if (Math.random() < dt * 60) { const a = Math.random() * 6.28; fx.add({ x: 0, y: 1.85, z: 9.4, vx: Math.cos(a) * 0.75, vz: Math.sin(a) * 0.75, vy: 2.4, g: 6.5, s: 0.09, c: '#dff8ff', a: 0.95, life: 0.95 }); }
-      if (!H('clear') && Math.random() < dt * 1.5) fx.add({ x: -9, y: 1 + Math.random() * 3, z: Math.random() * 6 - 2, vx: 2.6, vy: -0.25, s: 0.1, vr: 3, shape: 'leaf', c: ['#b98a4a', '#8cae4a'][Math.random() * 2 | 0], a: 0.95, life: 6 });
+      if (!this.shop && !H('clear') && Math.random() < dt * 1.5) fx.add({ x: -9, y: 1 + Math.random() * 3, z: Math.random() * 6 - 2, vx: 2.6, vy: -0.25, s: 0.1, vr: 3, shape: 'leaf', c: ['#b98a4a', '#8cae4a'][Math.random() * 2 | 0], a: 0.95, life: 6 });
       if (fun && Math.random() < dt * 5) { const x = (Math.random() - 0.5) * 17, y = 6 + Math.random() * 4.5, c = ['#ffd35c', '#ff7a8a', '#8fe0ff', '#b58aff', '#8fe08a'][Math.random() * 5 | 0]; fx.burst(24, { x, y, z: -5, s: 0.24, c: [c, '#ffffff', c], a: 1, add: 0.9, shape: 'star', life: 1.4, g: 1.6, drag: 1.2 }, 3.4, 1.5); }
       fx.flush(dt); this.paint();
     }
     ready() { // ค่าของแสงและพื้นที่เปลี่ยนตามของที่สร้างแล้ว
-      const H = id => this.has(id), R = CP.Real, t = this.t; R.clock.value = t; R.mask.value.set(H('terrace'), H('fountain'), H('statue'), H('board')); R.room.value = H('walls') ? H('roof') || H('loft') ? 1 : 0.6 : 0;
-      const L = H('lamps') ? 9 : 0; this.bulbs[0].intensity = L + (H('hearth') ? 5 + Math.sin(t * 9) : 0); this.bulbs[1].intensity = L; this.bulbs[2].intensity = L * 0.7 + (H('chandelier') ? 14 : 0);
+      const H = id => this.has(id), R = CP.Real, t = this.t; R.clock.value = t; R.mask.value.set(H('terrace') || H('dine'), H('fountain'), H('statue'), H('board')); R.room.value = H('walls') ? H('roof') || H('loft') ? 1 : 0.6 : 0;
+      const L = H('lamps') ? 9 : 0; this.bulbs[0].intensity = L + (H('hearth') ? 5 + Math.sin(t * 9) : 0); this.bulbs[1].intensity = L; this.bulbs[2].intensity = L * 0.7 + (H('chandelier') ? 14 : 0); if (this.shop) ['u2', 'u3', 'u1'].forEach((id, i) => { this.bulbs[i].intensity = H(id) ? 13 : 0; });
       Object.values(CP.ANNEX_CUT).forEach((q, i) => R.cuts.value[i].set(q[0], q[1], H(Object.keys(CP.ANNEX_CUT)[i]) ? q[2] : 0));
     }
     paint() {
       const v = this.v; this.ready(); if (v.plain) { CP.Real.mir.on.value = 0; v.r.render(this.scene, v.cam); return; }
       const lite = CP.LITE && v.q > 0, odd = (this.tick = (this.tick || 0) + 1) & 1; this.sun.shadow.autoUpdate = !lite; if (odd || this.tick < 4) this.sun.shadow.needsUpdate = true; // มือถือ: เงากับพื้นสะท้อนผลัดกันวาดคนละเฟรม
-      if (this.has('floor')) { if (!lite || !odd || !this.glass.rt) this.glass.draw(v.r, this.scene, v.cam, [this.town, this.lawn, this.dirt, this.wild, this.parts.floor, this.parts.rug, this.parts.terrace, this.parts.gate].filter(Boolean)); else CP.Real.mir.on.value = 1; } else CP.Real.mir.on.value = 0;
+      if (this.has('floor')) { if (!lite || !odd || !this.glass.rt) this.glass.draw(v.r, this.scene, v.cam, [this.town, this.lawn, this.dirt, this.river, this.wild, this.parts.floor, this.parts.rug, this.parts.terrace, this.parts.gate].filter(Boolean)); else CP.Real.mir.on.value = 1; } else CP.Real.mir.on.value = 0;
       this.post.render(v.r, this.scene, v.cam, !!CP.GFX[v.q || 0][1]);
     }
     guests(dt, fun) { const t = this.t; SEAT.forEach(([id, x, y, z, f], i) => { if (this.cast['s' + i]) this.stand('s' + i, x, z, f + Math.sin(t * 0.5 + i) * 0.12, dt, { y, mood: ['Happy', 'Laugh', 'Loved', 'Excited'][(i + (t / 5 | 0)) % 4], cheer: fun, hold: id === 'music' }); }); }

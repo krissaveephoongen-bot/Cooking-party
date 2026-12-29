@@ -25,11 +25,11 @@ globalThis.CP = globalThis.CP || {};
       ['k4', 'Laugh', 'ยายปุยลูกค้าประจำเฮีย นั่งเก้าอี้แดงทุกคืน จนอาทิตย์ก่อนก็หายไป'],
       ['me', 'Excited', 'งั้นทำให้หอมที่สุดในตลาด เผื่อยายเดินกลับมา'],
     ], close: [['k4', 'Loved', 'ใต้เก้าอี้แดงมีโน้ตอีกใบ “ร้านดังแล้วอย่าลืมคนที่ยืนต่อแถวตั้งแต่วันแรก”'], ['b', 'Laugh', 'โทรศัพท์ร้านดังทั้งคืน จองโต๊ะยาวไปถึงเดือนหน้าแล้ว']] },
-    { title: 'ซึ้งร้อนกลางหิมะ', rank: 'ภัตตาคาร', open: [
+    { title: 'ซึ้งร้อนกลางหิมะ', rank: 'ร้านดังในเมือง', open: [
       ['k5', 'Happy', 'ยายเพิ่งไปเมื่อเช้า รอยเท้ายังอยู่บนหิมะเลย แต่ลมแรงแบบนี้ตามไม่ทันหรอก'],
       ['me', 'Sad', 'คลาดกันอีกแล้ว…'], ['k5', 'Loved', 'งั้นอุ่นท้องก่อน แล้วเอาหน้าติ่มซำกลับไปให้ครบ'],
     ], close: [['k5', 'Happy', 'โน้ตใบนี้ยายเขียนมือสั่นเลย “เหลืออีกครัวเดียว ยายรออยู่ที่โต๊ะ”'], ['me', 'Shocked', 'รออยู่ที่โต๊ะ? โต๊ะไหน?'], ['b', 'Excited', 'มีตั๋วเรือยอชต์สองใบสอดอยู่ในโน้ต!']] },
-    { title: 'โต๊ะสุดท้ายกลางทะเล', rank: 'สุดยอดภัตตาคาร', open: [
+    { title: 'โต๊ะสุดท้ายกลางทะเล', rank: 'ร้านอันดับหนึ่งของเมือง', open: [
       ['k6', 'Proud', 'ผมถือหน้าสุดท้ายไว้ให้ แต่ต้องทำเมนูของทุกครัวบนเรือผมให้ได้ก่อน'],
       ['b', 'Scared', 'เรือเอียงนะ หันเข้าเคาน์เตอร์ไว้ตอนคลื่นมา'],
     ], close: [['g', 'Loved', 'ยายตามเก็บหน้าสูตรไปฝากไว้ทีละครัว อยากรู้ว่าเอ็งจะเดินมาถึงไหม'], ['me', 'Crying', 'ร้อยภารกิจเลยนะยาย!'], ['g', 'Laugh', 'ก็ร้อยพอดีไง ไป กลับบ้าน ยายอยากเห็นร้านของเรา']] },
@@ -67,11 +67,15 @@ globalThis.CP = globalThis.CP || {};
     t(6, 'loft', 6, 'ต่อชั้นสอง', [4.6, 5.6, -3.8], 'ชั้นสองเห็นวิวทั้งเมือง โต๊ะนี้ต้องจองข้ามปี'),
     t(6, 'gate', 4, 'ซุ้มทางเข้ากับพรมแดง', [0, 3.6, 4.6], 'เดินเข้ามาแล้วรู้สึกเป็นคนสำคัญ', ['เสาทอง', 'ซุ้มดอกไม้', 'ซุ้มหินขาว']),
     t(6, 'statue', 4, 'รูปปั้นยาย', [-10.8, 3.2, 6.2], 'ยายถือทัพพีคู่ใจ มองร้านของเราอยู่ตรงนี้แล้ว'),
-    t(6, 'fountain', 4, 'น้ำพุหน้าร้าน', [0, 2, 9.4], 'นี่แหละ… สุดยอดภัตตาคาร!'),
+    t(6, 'fountain', 4, 'น้ำพุหน้าร้าน', [0, 2, 9.4], 'จากลานร้าง… กลายเป็นร้านอันดับหนึ่งของเมือง!'),
   ];
   // ภาคสอง (js/tale2.js): บทต่อจากเดิม ใช้ครัวเดิมซ้ำด้วยโจทย์ใหม่ และของต่อเติมร้านที่ต้องผ่าน "ภารกิจอัปเกรด" ของมันก่อน
   const P2 = CP.PART2 || { chapters: [], tasks: [], plan: [] }, ONE = CP.PART_ONE = CP.CHAPTERS.length;
   CP.CHAPTERS.push(...P2.chapters); CP.TASKS.push(...P2.tasks.map(a => t(...a)));
+  // ร้านแต่ละแห่ง: บท from ถึงก่อน to เป็นของร้านนั้น ดาวแยกกระเป๋ากัน  เพิ่มร้านใหม่ = เพิ่มบท งาน และหนึ่งบรรทัดตรงนี้ (ฉากอยู่ที่ LOT ใน js/resto.js)
+  // ชื่อระดับไต่ข้ามร้าน: ร้านแรกจบที่ร้านดัง ร้านสองจบที่ภัตตาคาร คำว่า "สุดยอดภัตตาคาร" เก็บไว้ให้ร้านสุดท้ายของเกม
+  CP.SHOPS = [{ name: 'ร้านคุณยาย', zero: 'ลานร้าง', from: 0, to: ONE }, { name: 'สาขาริมน้ำ', zero: 'ตึกเก่าริมน้ำ', from: ONE, to: CP.CHAPTERS.length }];
+  const shopOf = CP.shopOf = c => Math.max(0, CP.SHOPS.findIndex(s => c < s.to));
   const mapOf = c => c % CP.MAPS.length; // บทที่ c เล่นที่ครัวไหน
 
   /* ---------- 100 ภารกิจ เรียงตามลำดับเล่น ----------
@@ -90,7 +94,7 @@ globalThis.CP = globalThis.CP || {};
     ['sushi', 'tempura', 'set:sushi+sushi|นักดำน้ำสองคน', 'takoyaki', 'fast:tempura|ทันก่อนพระอาทิตย์ตก', 'queue:takoyaki+sushi|คู่รักสั่งเพิ่ม', 'ramen', 'clean:tempura+takoyaki|กรอบทองไม่มีดำ', 'okonomiyaki', 'fast:takoyaki|เรือเที่ยวสุดท้าย', 'set:ramen+sushi+tempura|ช่างภาพแสงเย็น', 'bibimbap', 'queue:sushi+okonomiyaki+tempura|นักชิมปลอมตัว', 'clean:ramen+bibimbap|ข้าวก้นหม้อต้องพอดี', 'set:sushi+takoyaki+ramen+bibimbap|เทศกาลโคมลอยน้ำ'],
     ['mooping', 'porkfry', 'fast:mooping|วินมอเตอร์ไซค์รอหน้าร้าน', 'friedrice', 'set:porkfry+friedrice+mooping|กะดึกโรงพยาบาล', 'omeletrice', 'clean:friedrice+omeletrice|ไข่ต้องเหลืองนวล', 'kale', 'queue:mooping+mooping+kale|แถวยาวหน้าเตา', 'fast:kale|ลูกค้าจอดรถรอ', 'padthai', 'set:padthai+padthai+mooping|ทัวร์ลงสองโต๊ะ', 'queue:friedrice+padthai+omeletrice|ดารามากินเงียบ ๆ', 'clean:kale+padthai+porkfry|กระทะร้อนแต่ห้ามไหม้', 'set:padthai+kale+omeletrice+mooping|คืนปิดถนนคนเดิน'],
     ['hakao', 'steamegg', 'set:hakao+steamegg|มื้อเช้ากลางหิมะ', 'baopork', 'fast:steamegg|นักสกีมือชา', 'queue:baopork+hakao+hakao|เข่งซ้อนเข่ง', 'spaghetti', 'clean:baopork+spaghetti|เส้นลวกพอดี', 'set:spaghetti+steamegg+hakao|ครอบครัวหมีขาว', 'teppan', 'fast:baopork|รถไฟจอดห้านาที', 'queue:teppan+spaghetti|เชฟคู่แข่งมาลองของ', 'clean:teppan+steamegg+hakao|กระทะเหล็กของปู่', 'set:baopork+baopork+teppan|ทีมกู้ภัยหิมะ', 'queue:spaghetti+hakao+teppan+steamegg|กรรมการดาวทองมาแล้ว', 'set:teppan+spaghetti+baopork+hakao|งานเลี้ยงข้ามปี'],
-    ['grillsquid', 'grillfish', 'mooping', 'set:grillsquid+grillfish+mooping|ลูกเรือเปลี่ยนกะ', 'clearsoup', 'fast:grillfish|กัปตันเหลือเวลาไม่มาก', 'tomyum', 'clean:mooping+tomyum|คลื่นโยกก็ห้ามไหม้', 'tempura', 'queue:clearsoup+tempura+grillsquid|ดาดฟ้าชั้นหนึ่ง', 'steamfish', 'fast:tempura|ก่อนคลื่นลูกถัดไป', 'set:tomyum+steamfish+mooping|โต๊ะเจ้าของเรือ', 'clean:grillfish+tempura+clearsoup|เชฟรับเชิญบนเรือ', 'queue:steamfish+tomyum+grillfish|นักวิจารณ์สามสำนัก', 'set:tempura+tempura+mooping+clearsoup|งานแต่งกลางทะเล', 'clean:tomyum+steamfish+grillsquid|หน้าสุดท้ายของยาย', 'queue:tomyum+steamfish+tempura+grillfish|มื้อเปิดภัตตาคาร'],
+    ['grillsquid', 'grillfish', 'mooping', 'set:grillsquid+grillfish+mooping|ลูกเรือเปลี่ยนกะ', 'clearsoup', 'fast:grillfish|กัปตันเหลือเวลาไม่มาก', 'tomyum', 'clean:mooping+tomyum|คลื่นโยกก็ห้ามไหม้', 'tempura', 'queue:clearsoup+tempura+grillsquid|ดาดฟ้าชั้นหนึ่ง', 'steamfish', 'fast:tempura|ก่อนคลื่นลูกถัดไป', 'set:tomyum+steamfish+mooping|โต๊ะเจ้าของเรือ', 'clean:grillfish+tempura+clearsoup|เชฟรับเชิญบนเรือ', 'queue:steamfish+tomyum+grillfish|นักวิจารณ์สามสำนัก', 'set:tempura+tempura+mooping+clearsoup|งานแต่งกลางทะเล', 'clean:tomyum+steamfish+grillsquid|หน้าสุดท้ายของยาย', 'queue:tomyum+steamfish+tempura+grillfish|มื้อเปิดร้านใหม่'],
   ];
   const LAST = () => CP.CHAPTERS.length;
   CP.QUEST_TIME = [0, 120, 150, 180]; // วินาทีของภารกิจสูตรใหม่ ตามดาวความยาก
@@ -123,7 +127,8 @@ globalThis.CP = globalThis.CP || {};
       const ob = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), file = ob(save), s = ob(ob(file.shops)[shop]); this.shop = shop; this.file = file; const int = (v, a, b) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : a); this.built = {}; this.seen = {};
       this.n = int(s.n, 0, CP.MISSIONS.length); this.tries = int(s.tries, 0, 99); // n = ภารกิจที่ทำสำเร็จแล้ว, tries = แพ้ภารกิจปัจจุบันมากี่ครั้ง
       const d = ob(file.day); this.day = { d: int(d.d, 0, 1e6), used: int(d.used, 0, 99), max: d.max === CP.DAILY.first ? CP.DAILY.first : CP.DAILY.each }; if (!this.day.d) this.day = { d: today(), used: 0, max: this.n ? CP.DAILY.each : CP.DAILY.first };
-      for (const k of CP.TASKS) { const v = ob(s.built)[k.id]; if (Number.isInteger(v) && v >= 0 && v < (k.styles || [0]).length && this.stars() >= k.cost && this.ready(k)) this.built[k.id] = v; }
+      for (const k of CP.TASKS) { const v = ob(s.built)[k.id]; if (Number.isInteger(v) && v >= 0 && v < (k.styles || [0]).length && this.stars(shopOf(k.ch)) >= k.cost && (k.from ? this.n >= k.from : this.ready(k))) this.built[k.id] = v; } // ของที่ผ่านภารกิจอัปเกรดแล้วยังอยู่เสมอ แม้เพิ่มงานใหม่แทรกในบทก่อนหน้า
+      if (this.view > this.active) this.view = null;
       for (const k in ob(s.seen)) this.seen[k] = 1;
     }
     // โควตา: ขึ้นวันใหม่จึงเติม ย้อนนาฬิกากลับไม่ได้เพิ่ม
@@ -144,15 +149,21 @@ globalThis.CP = globalThis.CP || {};
     get pages() { return CP.MISSIONS.filter(m => m.kind === 'page' && m.n <= this.n).length; }
     get allPages() { return CP.MISSIONS.filter(m => m.kind === 'page').length; }
     get total() { return CP.MISSIONS.length; }
-    stars() { return this.n - CP.TASKS.reduce((n, k) => n + (k.id in this.built ? k.cost : 0), 0); }
+    // ร้านที่กำลังทำเนื้อเรื่องอยู่ กับร้านที่กำลังเปิดดู (view ตั้งจากหน้าจอ ไม่ลงเซฟ)
+    get active() { return this.level < ONE ? 0 : this.next ? shopOf(this.next.c) : CP.SHOPS.length - 1; }
+    get at() { return this.view ?? this.active; }
+    stars(sh = this.at) { const S = CP.SHOPS[sh], own = CP.MISSIONS.reduce((n, m) => n + (m.n <= this.n && m.c >= S.from && m.c < S.to ? 1 : 0), 0); return own - CP.TASKS.reduce((n, k) => n + (k.id in this.built && shopOf(k.ch) === sh ? k.cost : 0), 0); }
+    items(sh = this.at) { return CP.TASKS.filter(k => shopOf(k.ch) === sh); } // งานทั้งหมดของร้านนั้น
     // งานเปิดให้ทำเมื่อบทก่อนหน้าซ่อมครบ และงานแรกสุดคือเก็บซาก
     ready(k) { return !(k.id in this.built) && this.n >= (k.from || 0) && (k.id === 'clear' || 'clear' in this.built) && CP.TASKS.every(q => q.ch >= k.ch || q.id in this.built); }
-    tasks() { return CP.TASKS.filter(k => this.ready(k)); }
-    build(id, style = 0) { const k = CP.TASKS.find(k => k.id === id); if (!k || !this.ready(k) || this.stars() < k.cost) return false; this.built[id] = 0; return this.restyle(id, style); }
+    tasks(sh = this.at) { return this.items(sh).filter(k => this.ready(k)); }
+    build(id, style = 0) { const k = CP.TASKS.find(k => k.id === id); if (!k || !this.ready(k) || this.stars(shopOf(k.ch)) < k.cost) return false; this.built[id] = 0; return this.restyle(id, style); }
     restyle(id, style) { const k = CP.TASKS.find(k => k.id === id); if (!(id in this.built) || !(style >= 0 && style < (k.styles || [0]).length)) return false; this.built[id] = style; return true; }
     parts(c) { return CP.TASKS.filter(k => k.ch === c); } // งานในร้านของบทนั้น
-    get level() { let n = 0; while (n < LAST() && CP.TASKS.every(k => k.ch !== n || k.id in this.built)) n++; return n; } // 0 = ลานร้าง … 7 = สุดยอดภัตตาคาร
-    get rank() { return this.level ? CP.CHAPTERS[this.level - 1].rank : 'ลานร้าง'; }
+    get level() { let n = 0; while (n < LAST() && CP.TASKS.every(k => k.ch !== n || k.id in this.built)) n++; return n; } // 0 = ลานร้าง … 7 = ร้านแรกเสร็จ 14 = ร้านสองเสร็จ
+    get step() { const S = CP.SHOPS[this.at]; return Math.max(S.from, Math.min(S.to - 1, this.level)); } // บทที่ร้านนี้กำลังซ่อมอยู่
+    get rank() { return this.rankOf(this.at); }
+    rankOf(sh) { const S = CP.SHOPS[sh], n = Math.min(this.level, S.to); return n > S.from ? CP.CHAPTERS[n - 1].rank : S.zero; }
     // บทสนทนาที่ยังไม่ได้เล่น เรียงตามลำดับเรื่อง
     talk() {
       const out = [], ONE_DONE = this.level >= ONE, add = (id, c, kind, o) => { if (!this.seen[id]) out.push({ id, c, kind, ...o }); };
