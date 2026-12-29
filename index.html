@@ -12,58 +12,111 @@
 <body>
 <canvas id="gl" aria-label="ฉากเกม"></canvas>
 <canvas id="ov" aria-hidden="true"></canvas>
-<p id="load">เชฟกำลังใส่ผ้ากันเปื้อน…</p>
+<div id="load" role="status"><h1 class="logo" lang="en">Cooking <em>Party</em></h1><div class="bar"><div class="prog"><i></i></div><p>กำลังใส่ผ้ากันเปื้อน…</p></div></div>
 
-<main id="lobby" hidden>
-  <header><h1 id="title" lang="en">Cooking Party</h1><div id="roombar" hidden><span>ห้อง <b id="rcode"></b></span><small id="rcount" role="status"></small><button id="copyroom">คัดลอก</button><button id="leaveroom">ออก</button></div></header>
-  <div id="cards"></div>
-  <section class="panel">
-    <div class="seg" id="modes" role="group" aria-label="โหมด"></div>
-    <div class="step" id="maps"></div>
-    <div id="mapinfo"><div id="mapmenu" role="group" aria-label="เมนูของครัวนี้"></div><p id="mapnote"></p></div>
-    <div class="side"><button id="onbtn">เล่นออนไลน์</button><button id="bookbtn">เมนูอาหาร</button><button id="helpbtn">วิธีเล่น</button><button id="optbtn">ตั้งค่า</button></div>
-    <button id="go" class="cta">เริ่มแข่ง!</button>
-  </section>
+<main id="ui">
+<section class="scr" id="home" hidden>
+  <h1 class="logo" lang="en">Cooking <em>Party</em></h1>
+  <div class="tr"><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
+  <div class="hero"><i class="spot" data-i="0"></i><button class="plate0" id="heroname" data-pick="0"></button></div>
+  <div class="tiles">
+    <button class="tile battle" id="gobattle"><span><b>แบทเทิล</b>2 ต่อ 2 แย่งออร์เดอร์กัน</span><i id="tduel" aria-hidden="true"></i></button>
+    <button class="tile solo" id="gosolo"><span><b>เล่นคนเดียว</b><small id="tsolo"></small></span><i id="tdish" aria-hidden="true"></i></button>
+    <button class="tile net" id="onbtn"><span><b>ออนไลน์</b>ใส่รหัสห้อง</span></button>
+  </div>
+  <nav class="bar four" id="homenav"></nav>
+</section>
+
+<section class="scr" id="solo" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เลือกครัว</h2><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p></header>
+  <div class="card kitchen"><img id="kpic" alt=""><div class="kinfo"><p class="kname"><b id="kname" aria-live="polite"></b><span class="tag" id="kkind"></span></p><p id="knote"></p><div class="goals" id="kgoals"></div><div class="dishes" id="kmenu" role="group" aria-label="เมนูของครัวนี้"></div></div></div>
+  <div class="bar"><div class="strip" id="maps" role="group" aria-label="ครัว"></div><button id="go" class="cta" data-start>เข้าครัว</button></div>
+</section>
+
+<section class="scr" id="room" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2 id="roomt">ห้องแข่ง</h2><button id="invite" class="blue">ชวนเพื่อนออนไลน์</button><button id="copyroom" class="sun" hidden aria-label="คัดลอกรหัสห้อง"><small>รหัส</small><b id="rcode"></b><svg><use href="#i-copy"/></svg></button></header>
+  <span class="team t0">ทีมพริก</span><span class="team t1">ทีมอัญชัน</span><strong class="vs" lang="en" aria-hidden="true">VS</strong>
+  <div id="seats"></div>
+  <div class="bar"><img class="thumb" id="rpic" alt=""><p class="rinfo"><b id="rmap"></b><span id="rset"></span></p><div class="dishes dark" id="rmenu" role="group" aria-label="เมนูรอบนี้"></div><button id="setbtn">ตั้งด่าน</button><button id="gob" class="cta" data-start>เริ่มแข่ง!</button></div>
+</section>
+
+<section class="scr" id="online" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เล่นออนไลน์</h2></header>
+  <div class="duo"><div class="card pad"><h3>เปิดห้องใหม่</h3><p>คุณเป็นหัวห้อง เลือกฉากและเมนูได้ แล้วส่งรหัสให้เพื่อน ที่ว่างจะเป็นบอท</p><button id="mkroom" class="cta">สร้างห้อง</button></div>
+  <form class="card pad" id="joinform"><h3><label for="code">มีรหัสจากเพื่อน</label></h3><div class="code"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="onmsg"><div aria-hidden="true" id="boxes"><i></i><i></i><i></i><i></i><i></i></div></div><p id="onmsg" role="status"></p><button id="joinroom" class="blue">เข้าห้อง</button></form></div>
+  <div class="bar"><label for="nick">ชื่อที่เพื่อนเห็น</label><input id="nick" maxlength="12" autocomplete="off" placeholder="เพื่อนปุย"></div>
+</section>
+
+<section class="scr" id="setup" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งด่านและเมนู</h2><button id="sroll"><svg><use href="#i-dice"/></svg>สุ่มเมนู</button></header>
+  <div class="setcols"><div class="card stage"><img id="spic" alt=""><div class="step" id="smap"></div><div class="seg" id="levels" role="group" aria-label="ระดับบอท"></div><div class="seg" id="times" role="group" aria-label="เวลา"></div></div>
+  <div class="card picks"><div class="chips" id="sfilter" role="group" aria-label="วิธีทำ"></div><div id="sgrid"></div></div></div>
+  <div class="bar"><b id="scount" role="status"></b><div class="dishes dark" id="schosen"></div><p id="smsg" role="status"></p><button id="sclear">ล้าง</button><button id="sok" class="cta">ใช้ชุดนี้</button></div>
+</section>
+
+<section class="scr" id="pick" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เลือกตัวละคร</h2></header>
+  <div id="pgrid"></div><div class="stagebox"><i class="spot" data-i="me"></i><span class="drag"><svg><use href="#i-turn"/></svg>ลากเพื่อหมุน</span></div>
+  <div class="card pad" id="pinfo"></div>
+  <div class="bar"><button id="pwear"><svg><use href="#i-wear"/></svg>แต่งตัว</button><button id="pok" class="cta"></button></div>
+</section>
+
+<section class="scr" id="wear" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ห้องแต่งตัว</h2><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p></header>
+  <div id="wstage"><div class="wcol"><button id="wslot0" data-s="0"></button><button id="wslot1" data-s="1"></button></div><i class="spot" data-i="me"></i><div class="wcol"><button id="wslot2" data-s="2"></button><button id="wslot3" data-s="3"></button></div></div>
+  <div class="card" id="wbag"><div class="chips" id="wtabs" role="group" aria-label="ช่องแต่งตัว"></div><div id="wgrid"></div><p id="wmsg" role="status"></p></div>
+  <div class="bar"><div id="wdye" role="group" aria-label="สี"></div><button id="wbare">ถอดหมด</button><button id="wroll" class="ic" aria-label="สุ่มชุด"><svg><use href="#i-dice"/></svg></button><button id="wok" class="cta">ใส่ชุดนี้</button></div>
+</section>
+
+<section class="scr" id="menu" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เมนูอาหาร</h2><p class="medals"><b id="mcount"></b><span>จาน</span></p></header>
+  <div class="card picks full"><div class="chips" id="mfilter" role="group" aria-label="วิธีทำ"></div><div id="mgrid"></div></div>
+</section>
+
+<section class="scr" id="book" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2 id="bkname" aria-live="polite"></h2><button id="bkprev" class="ic" aria-label="จานก่อนหน้า"><svg><use href="#i-back"/></svg></button><button id="bknext" class="ic" aria-label="จานถัดไป"><svg><use href="#i-next"/></svg></button></header>
+  <canvas id="bkc" width="420" height="420" role="img" aria-label="ภาพขั้นตอนการทำจานนี้"></canvas>
+  <div class="card pad bkinfo"><p><span id="bkm"></span><span id="bkstar"></span><b id="bkpts"></b></p><ol id="bkstep"></ol></div>
+  <div class="bar"><b>เจอจานนี้ใน</b><div id="bkin"></div><button id="bkx">ปิดเมนู</button></div>
+</section>
+
+<section class="scr" id="help" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>วิธีเล่น</h2></header>
+  <ol id="steps"></ol>
+  <div class="bar"><div id="keys"></div><button class="cta" data-back>เข้าใจแล้ว</button></div>
+</section>
+
+<section class="scr" id="result" hidden>
+  <div id="rduel"><h2 id="rtitle"></h2><div id="rscore"></div><ul id="awards"></ul><div id="stand"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div></div>
+  <div id="rsolo"><i class="spot" data-i="0"></i><div class="card pad" id="rcard"></div></div>
+  <div class="bar"><button id="home2"><svg><use href="#i-home"/></svg><span>หน้าแรก</span></button><button id="change">เปลี่ยนด่าน</button><button id="again" data-start></button><button id="nextk" class="cta">ครัวถัดไป</button></div>
+</section>
+
+<section class="scr" id="rotate" hidden>
+  <div class="card pad"><i class="round"><svg><use href="#i-turn"/></svg></i><h2>หมุนจอแนวนอน</h2><p>เห็นครัวเต็มจอและเล่นลื่นกว่า ถ้าจอไม่หมุน ให้ปิดล็อกการหมุนก่อน</p></div>
+  <i class="spot" data-i="0"></i><div class="bar"><button id="upright">เล่นแนวตั้งต่อ</button></div>
+</section>
 </main>
 
 <div id="hud" hidden>
+  <i class="rail"></i>
   <div class="score s0"><span>ทีมพริก</span><b id="s0">0</b></div>
-  <div class="mid"><div id="time" role="timer">3:00</div><div id="orders"></div></div>
-  <div id="wave" role="alert" hidden><b></b><i></i></div>
+  <div id="time" role="timer">3:00</div><div id="orders"></div>
   <div class="score s1"><span>ทีมอัญชัน</span><b id="s1">0</b></div>
-  <button id="pausebtn" aria-label="หยุดพัก"><i></i><i></i></button>
-  <div id="dish0" class="served d0" hidden></div><div id="dish1" class="served d1" hidden></div>
-  <div id="big" aria-live="assertive"></div>
+  <button id="pausebtn" class="ic" aria-label="หยุดพัก"><svg><use href="#i-pause"/></svg></button>
+  <div id="low"><div id="dish" hidden></div><div id="rushbar" hidden><b lang="en">x2</b>ทุกจานได้คะแนนสองเท่า</div><div id="wave" role="alert" hidden><svg><use href="#i-wave"/></svg><p><b></b><span></span></p><em></em></div></div>
   <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tdash"><svg aria-hidden="true"><use href="#i-dash"/></svg><i></i><span>พุ่งชน</span></button><button id="tact"><svg aria-hidden="true"><use href="#i-knife"/></svg><span>ทำ</span></button><button id="tgrab"><svg aria-hidden="true"><use href="#i-grab"/></svg><span>หยิบ</span></button></div>
+  <div id="shade" hidden></div><div id="cards" hidden></div>
+  <div id="big" aria-live="assertive"></div><p id="bigsub"></p>
 </div>
 
-<div id="pause" class="modal" hidden><div class="sheet small"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="restart">เริ่มใหม่</button><button id="optbtn2">ตั้งค่า</button><button id="quit">กลับหน้าแรก</button></div></div>
+<div id="pause" hidden><div class="card pad"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="optbtn2"><svg><use href="#i-gear"/></svg>ตั้งค่า</button><button id="restart" data-start><svg><use href="#i-redo"/></svg>เริ่มใหม่</button><button id="quit"><svg><use href="#i-exit"/></svg>ออกจากเกม</button></div></div>
 
-<div id="result" hidden><h2 id="rtitle"></h2><div id="rscore"></div><div id="stand"></div><div class="foot"><ul id="awards"></ul><div class="acts"><button id="again" class="cta">แข่งอีกตา</button><button id="nextk">ครัวถัดไป</button><button id="home">เปลี่ยนตัว / สนาม</button></div></div></div>
-
-<div id="online" class="modal" hidden><div class="sheet small">
-  <h2>เล่นออนไลน์</h2>
-  <label for="nick">ชื่อของคุณ</label><input id="nick" maxlength="12" autocomplete="off" placeholder="เพื่อนปุย">
-  <button id="mkroom" class="cta">สร้างห้อง</button>
-  <form id="joinform"><label for="code">หรือใส่รหัสที่เพื่อนส่งมา</label><div><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="รหัส 5 ตัว"><button id="joinroom">เข้าห้อง</button></div></form>
-  <p id="onmsg" role="status"></p>
-  <button id="onx">กลับ</button>
-</div></div>
-<div id="setup" class="modal" hidden><div class="sheet st">
-  <div class="srow"><h2>ตั้งด่านและเมนู</h2><div class="step" id="smap"></div></div>
-  <div class="srow"><div class="seg" id="levels" role="group" aria-label="ระดับบอท"></div><div class="seg" id="times" role="group" aria-label="เวลา"></div></div>
-  <div class="srow"><b id="scount" role="status"></b><button id="sclear">ล้าง</button><button id="sroll">สุ่มเมนู</button></div>
-  <div id="sgrid"></div>
-  <p id="smsg" role="status"></p>
-  <div class="srow end"><button id="sx">กลับ</button><button id="sok" class="cta"></button></div>
-</div></div>
-<div id="book" class="modal" hidden><div class="sheet bk">
-  <button id="bkprev" class="turn" aria-label="จานก่อนหน้า">‹</button>
-  <canvas id="bkc" width="420" height="420" role="img" aria-label="ภาพขั้นตอนการทำจานนี้"></canvas>
-  <div class="bkinfo"><p><span id="bkm"></span><span id="bkpts"></span><span id="bkn"></span></p><h2 id="bkname" aria-live="polite"></h2><ul id="bkneed"></ul><ol id="bkstep"></ol><button id="bkx" class="cta">ปิดเมนู</button></div>
-  <button id="bknext" class="turn" aria-label="จานถัดไป">›</button>
-</div></div>
-<div id="opts" class="modal" hidden><div class="sheet op"><h2>ตั้งค่า</h2><div id="optrows"></div><p id="optnote" role="status"></p><button id="optx" class="cta">เสร็จแล้ว</button></div></div>
+<section class="scr" id="opts" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งค่า</h2></header>
+  <div class="optcols"><div class="card pad" id="optrows"></div><div class="card" id="optshow"><p>ตัวอย่างบนจอ</p><div id="optpic"><i class="k"></i><i class="g"></i><i class="a"></i><i class="d"></i></div></div></div>
+</section>
+<div id="toast" role="status" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-grab" viewBox="0 0 24 24"><path d="M8 12V5.500a1.5 1.5 0 0 1 3 0V11V3.800a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v7V8a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.800L3.5 14.300a1.5 1.5 0 0 1 2.3-1.900L8 14.500z"/></symbol>
   <symbol id="i-wear" viewBox="0 0 24 24"><path d="M8 3 2.5 6.5 5 11l2-1v11h10V10l2 1 2.5-4.5L16 3a4 4 0 0 1-8 0z"/></symbol>
@@ -72,31 +125,20 @@
   <symbol id="i-pan" viewBox="0 0 24 24"><path d="M2 12h14v2a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5zM16 13l6-3M6 8c-1-1.5 1-2.5 0-4M11 8c-1-1.5 1-2.5 0-4"/></symbol>
   <symbol id="i-throw" viewBox="0 0 24 24"><path d="M3 19C5 9 11 5 19 7M14 3l5.5 4L15 12"/><circle cx="6" cy="20" r="1.5"/></symbol>
   <symbol id="i-dash" viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.3 2.8h3.4l.5 2.7 1.7.7 2.3-1.6 2.4 2.4-1.6 2.3.7 1.7 2.7.5v3.4l-2.7.5-.7 1.7 1.6 2.3-2.4 2.4-2.3-1.6-1.7.7-.5 2.7h-3.4l-.5-2.7-1.7-.7-2.3 1.6-2.4-2.4 1.6-2.3-.7-1.7-2.7-.5v-3.4l2.7-.5.7-1.7-1.6-2.3 2.4-2.4 2.3 1.6 1.7-.7z" transform="translate(1.2 1.2) scale(.9)"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8.500h15l-4-3.500M20 15.500H5l4 3.500"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1.500"/><path d="M5.500 15H4V4h11v1.500"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M13 7V4H5v16h8v-3M10 12h11M17.500 8.500 21 12l-3.500 3.500"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.500 12 4l8 7.500V20h-5v-5.500H9V20H4z"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M5 9.500A8 8 0 1 1 4.500 14M4.500 4v5.500H10"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M4 13.500C2 9 7 6 12 6s10 2.500 9 6.500c-.600 2.500-4 4-8 4.200M16 13l-3.500 3.700 3.700 3.300"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 9c3-4 5.500-4 8.500-1s6 3 10.500-1.500M2 17c3-4 5.500-4 8.500-1s6 3 10.500-1.500"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
 </defs></svg>
-<div id="wear" hidden>
-  <div id="wstage"><h2 id="wname"></h2>
-    <div class="wcol"><button id="wslot0" data-s="0"></button><button id="wslot1" data-s="1"></button></div>
-    <div class="wcol"><button id="wslot2" data-s="2"></button><button id="wslot3" data-s="3"></button></div></div>
-  <section id="wbag"><h3 id="wtitle"></h3><div id="wgrid"></div><p id="wmsg" role="status"></p><div id="wdye" role="group" aria-label="สี"></div>
-    <div class="wact"><button id="wroll">สุ่มชุด</button><button id="wbare">ถอดหมด</button><button id="wok" class="cta">เสร็จแล้ว</button></div></section>
-</div>
-<div id="toast" role="status" hidden></div>
-
-<div id="rotate" class="modal" hidden><div class="sheet small"><i class="phone" aria-hidden="true"></i><h2>หมุนจอแนวนอน</h2><p>เห็นครัวกว้างกว่าและเล่นลื่นกว่า ถ้าจอไม่หมุน ให้ปิดล็อกการหมุนของเครื่องก่อน</p><button id="upright">เล่นแนวตั้งต่อ</button></div></div>
-<div id="help" class="modal" hidden><div class="sheet">
-  <h2>วิธีเล่น</h2>
-  <p><b>เล่นคนเดียว</b> มี 7 ครัว แต่ละครัวมีเมนูของตัวเอง ทำคะแนนใน 3 นาทีเก็บครัวละ 3 เหรียญ</p>
-  <p><b>แบทเทิล</b> สองทีมแย่งออร์เดอร์ชุดเดียวกัน ใครเสิร์ฟก่อนได้คะแนน หัวห้องเลือกฉากกับเมนูก่อนเริ่ม หรือกดสุ่มเมนูก็ได้</p>
-  <p><b>ดาว ★</b> คือความยากของจาน ตั้งแต่ ★ ง่าย ถึง ★★★ ยาก ยิ่งยากยิ่งได้คะแนนเยอะ</p>
-  <ol><li>หยิบวัตถุดิบจากลัง</li><li>ชิ้นที่ตั๋วเขียนว่าสับ เอาไปสับบนเขียงก่อน</li><li>ใส่เตาที่ป้ายตรงกับตั๋ว ของครบเมื่อไรเตาทำเอง ยืนกดค้างช่วยทำจะเสร็จเร็วขึ้น</li><li>เสร็จแล้วถือจานเปล่าไปตักก่อนไหม้ แล้ววางที่ช่องเสิร์ฟสีทีมตัวเอง</li></ol>
-  <table><thead><tr><th></th><th>เดิน</th><th>หยิบ / วาง</th><th>สับ / ทำอาหาร / ขว้าง / พุ่งชน</th></tr></thead><tbody>
-  <tr><th>ผู้เล่น 1</th><td>W A S D</td><td>คลิกซ้าย (หรือ F)</td><td>คลิกขวา (หรือ G)</td></tr><tr><th>ผู้เล่น 2</th><td>ลูกศร</td><td>, หรือ Num 1</td><td>. หรือ Num 2</td></tr><tr><th>จอยเกม</th><td>อนาล็อก</td><td>A</td><td>X</td></tr><tr><th>ปุ่มบนจอ</th><td>วงล้อ</td><td>ปุ่มเขียว</td><td>ปุ่มส้ม และปุ่มฟ้าพุ่งชน</td></tr></tbody></table><p>เปลี่ยนวิธีควบคุม ขนาดปุ่ม และฝั่งของปุ่มได้ที่ “ตั้งค่า”</p>
-  <p>มือว่างแล้วพุ่งชนคู่แข่ง เขาจะทำของหล่น ชนซ้ำอีกทีจะสลบ ทีนี้อุ้มขึ้นมาแล้วเหวี่ยงลงน้ำได้เลย ขว้างของให้เพื่อนรับกลางอากาศก็ได้ กดชื่อใต้ตัวละครเพื่อเปลี่ยนว่าใครเป็นคนเล่น และลากที่ตัวละครเพื่อหมุนดูรอบตัวได้</p>
-  <p><b>แต่งตัว</b> กดรูปเสื้อที่การ์ดตัวละคร เลือกช่องหมวก แว่น ชุด หรือติดหลัง แล้วหยิบของจากตู้เสื้อผ้า ของบางชิ้นต้องเก็บเหรียญจากโหมดเล่นคนเดียวก่อน</p>
-  <p>เล่นข้ามเครื่อง: กด “เล่นออนไลน์” สร้างห้อง แล้วส่งรหัส 5 ตัวให้เพื่อน ที่ว่างจะเป็นบอท ใครหลุดบอทเล่นแทนให้</p>
-  <h3>เมนู (กดดูทีละจาน)</h3><ul id="recipes"></ul>
-  <button id="helpx" class="cta">เข้าใจแล้ว</button>
-</div></div>
 
 <script src="vendor/three.min.js"></script>
 <script src="js/data.js"></script>
