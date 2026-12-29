@@ -84,7 +84,7 @@ module.exports = function (db, env) {
     async start(b, c) {
       if (b.sim !== CP.SIM) no(409, 'reload'); await limit('start:' + c.me, 20, MIN);
       const seed = crypto.randomInt(1, 2 ** 31), animal = Number.isInteger(b.animal) && CP.ANIMALS[b.animal] ? b.animal : 0, one = [{ animal, team: 0, ctrl: 'p1' }]; let spec;
-      if (b.kind === 'solo') { if (!CP.MAPS[b.map]) no(400, 'bad'); spec = { map: b.map, duration: 180, seed, level: 0, players: one }; }
+      if (b.kind === 'solo') { const menu = (Array.isArray(b.menu) ? b.menu.slice(0, 12) : []).map(i => CP.RECIPES[i]).filter(Boolean); if (!CP.MAPS[b.map] || !CP.roundOk(b.map, menu)) no(400, 'bad'); spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: 0, players: one }; }
       else if (b.kind === 'story') { const s = story((await db.q('select save from stories where player = $1', [c.me]))[0].save), m = s.next; if (!m || m.n !== b.n) no(409, 'sync'); if (!s.left) no(403, 'quota'); spec = { map: m.c, mission: m.n, duration: s.time(m), seed, level: 0, players: one }; }
       else if (b.kind === 'team') {
         const M = CP.MAPS[b.map], L = Array.isArray(b.slots) && b.slots.length === 4 ? b.slots : [], menu = CP.cleanMenu(b.menu); if (!M || !L.length || !CP.LEVELS[b.level] || !L.every(s => CP.ANIMALS[obj(s).animal]) || !CP.houseMenu(menu, M) || !L[0].human) no(400, 'bad');
@@ -105,7 +105,8 @@ module.exports = function (db, env) {
       const r = await one("update runs set status = 'check', ended = now() where id = $1 and player = $2 and (status = 'open' or (status = 'check' and ended < now() - interval '1 minute')) returning kind, spec, extract(epoch from now() - started) * 1000 as ms", [b.id, c.me]);
       if (!r) { const old = await one("select status, result from runs where id = $1 and player = $2 and status in ('done', 'bad')", [b.id, c.me]); if (!old) no(409, 'run'); if (old.status === 'bad') no(422, old.result.bad); return { ...old.result, state: await state(c.me) }; }
       const S = r.spec, m = S.mission && CP.MISSIONS[S.mission - 1], bad = async why => { await db.q("update runs set status = 'bad', result = $2 where id = $1", [b.id, JSON.stringify({ bad: why })]); no(422, why); };
-      const res = CP.replay({ ...S, map: S.menu ? CP.buildStage(S.map, CP.cleanMenu(S.menu)) : S.map, quest: m ? { ...m } : null }, b.logs); if (res.bad) await bad(res.bad);
+      const res = CP.replay({ ...S, map: m ? CP.questStage(m) : r.kind === 'solo' && S.menu ? CP.focusStage(S.map, S.menu.map(i => CP.RECIPES[i])) : S.menu ? CP.buildStage(S.map, CP.cleanMenu(S.menu)) : S.map, // ครัวแบบเดียวกับที่เครื่องผู้เล่นใช้
+        quest: m ? { ...m } : null }, b.logs); if (res.bad) await bad(res.bad);
       const w = res.w, took = Number(r.ms); if (took < w.t * 1000 - 500) await bad('fast'); if (took > w.t * 1000 + PAUSE + (m ? DAY : MIN)) await bad('late'); // จบเร็วกว่าเวลาจริง = เร่งเวลา, ช้าไปมาก = พักไว้วางแผน
       const out = { kind: r.kind, score: w.score[0], scores: w.score, won: w.won, claim: Number.isFinite(b.score) ? Math.round(b.score) : null };
       if (m) { let ok = false; await change(c.me, q => { const s = story(q.save); if (s.next !== CP.MISSIONS[S.mission - 1]) return null; if (w.won) { if (!s.win(s.next)) return null; ok = true; } else s.lose(s.next); return { save: s.save() }; }); out.counted = ok; }

@@ -3,16 +3,17 @@ globalThis.CP = globalThis.CP || {};
 if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมาก่อนแล้ว บรรทัดนี้ใช้ตอนรันใน Node
 {
   const W = 17, H = 11, R = 0.36, GRAV = 20, TOP = 0.8;
-  const BURN = 15, CHOP = 1.7, RUSH = 30, HASTE = 1.3;
+  const BURN = 15, CHOP = 1.7, PAN = 3.5, RUSH = 30, HASTE = 1.3;
   const INGS = CP.INGS, METHODS = CP.METHODS, KEYS = Object.keys(METHODS);
 
-  const ready = i => i.kind === 'ing' && !i.burnt && (!INGS[i.ing].chop || i.chopped);
+  const ready = (i, m) => i.kind === 'ing' && !i.burnt && !!CP.prepOf(i.ing, m) === !!i.chopped; // เตรียมถูกแบบสำหรับเตาวิธี m แล้ว
+  const canFry = i => i.kind === 'ing' && !!INGS[i.ing].pan && !i.chopped && !i.burnt;
   const canChop = i => i.kind === 'ing' && INGS[i.ing].chop && !i.chopped && !i.burnt;
   const match = (s, on) => s.menu.find(r => r.need.length === on.length && on.every(i => r.need.includes(i))) || null;
   // สถานะของสถานีทำอาหาร: empty → prep (ของยังไม่ครบ) → cook → done → burnt
   const phase = s => !s.in.length ? 'empty' : !s.dish ? 'prep' : s.cookP < 1 ? 'cook' : s.burnP < 1 ? 'done' : 'burnt';
-  const canAdd = (s, i) => s.type === 'cook' && !s.dish && ready(i) && !s.in.includes(i.ing) &&
-    s.menu.some(r => r.need.includes(i.ing) && s.in.every(k => r.need.includes(k)));
+  const suits = (s, i) => s.type === 'cook' && i.kind === 'ing' && !s.dish && !s.in.includes(i.ing) &&
+    s.menu.some(r => r.need.includes(i.ing) && s.in.every(k => r.need.includes(k))), canAdd = (s, i) => suits(s, i) && ready(i, s.method);
 
   // จังหวะอุปสรรคของด่าน คิดจากเวลาในเกมล้วน ๆ ทุกเครื่องในห้องออนไลน์จึงตรงกันเอง
   // null = สงบ, warn 0-1 = กำลังเตือน, k 0-1 = แรงแค่ไหน, u = เกิดมาแล้วกี่วินาที, fx fz = แรงที่พัดคนและของ, n = รอบที่
@@ -34,16 +35,16 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
   class World {
     constructor({ map = 0, players, duration = 180, level = 1, seed = 1, quest = null }) { // quest = ภารกิจเนื้อเรื่อง { dishes: [สูตร], queue: ออร์เดอร์มาทีละใบ, clean: ห้ามไหม้ }
       this.quest = quest; this.won = false; this.sent = 0; this.fail = '';
-      this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.level = CP.LEVELS[level];
+      this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.wares = CP.waresIn(this.map.menu); this.level = CP.LEVELS[level];
       this.seed = seed >>> 0; this.t = 0; this.left = duration; this.over = false;
       this.score = [0, 0]; this.events = []; this.loose = []; this.orders = [];
       this.nextId = 1; this.orderT = 7; this.lastRecipe = ''; this.rush = false; this.prey = [];
       this.st = []; this.at = {};
       this.map.grid.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === '.' || c === '~') return;
-        const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash' }[c];
+        const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash', E: 'pan' }[c];
         const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[CP.COOKERS.indexOf(c)], in: [], dish: null, cookP: 0, burnP: 0 };
-        s.menu = this.map.menu.filter(r => r.m === s.method);
+        s.menu = this.map.menu.filter(r => r.m === s.method); if (type === 'plates') s.wares = this.wares;
         this.st.push(s); this.at[x + ',' + z] = s;
       }));
       const spawns = [[3, 4], [3, 7], [13, 4], [13, 7]];
@@ -82,10 +83,11 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
     /* ---------- ออร์เดอร์ ---------- */
     spawnOrder() {
       const pool = this.map.menu.filter(r => r.id !== this.lastRecipe && this.orders.filter(o => o.r === r).length < 2 && !(this.t < 15 && r.pts > 60));
-      if (!pool.length) { const rest = this.map.menu.filter(r => r.id !== this.lastRecipe), low = Math.min(...rest.map(r => r.pts)); pool.push(...rest.filter(r => r.pts === low)); }
+      if (!pool.length) { const M = this.map.menu, rest = M.length > 1 ? M.filter(r => r.id !== this.lastRecipe) : M, low = Math.min(...rest.map(r => r.pts)); pool.push(...rest.filter(r => r.pts === low)); }
       const r = pool[Math.floor(this.rnd() * pool.length)];
       this.lastRecipe = r.id;
-      const o = { id: this.nextId++, r, t: 85, max: 85, gold: this.t > 25 && this.rnd() < 0.18 };
+      const life = 85 + 12 * Math.max(0, r.need.filter(i => CP.prepOf(i, r.m)).length - 1); // เตรียมหลายอย่าง ลูกค้ารอนานขึ้น
+      const o = { id: this.nextId++, r, t: life, max: life, gold: this.t > 25 && this.rnd() < 0.18 };
       this.orders.push(o); this.emit('order', { o });
     }
     wanted(dish, gold) { return this.orders.find(o => o.r.id === dish && (o.gold || !gold)); }
@@ -102,7 +104,15 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
 
     /* ---------- ไอเทม ---------- */
     ing(ing, p) { return { id: this.nextId++, kind: 'ing', ing, chopped: false, burnt: false, chopP: 0, owner: p.i }; }
-    plate(p, dish = null) { return { id: this.nextId++, kind: 'plate', dish, owner: p.i }; }
+    plate(p, dish = null, ware = dish ? CP.wareOf(dish) : 'plate') { return { id: this.nextId++, kind: 'plate', dish, ware, owner: p.i }; }
+    // ภาชนะที่น่าจะต้องใช้ตอนนี้: จานที่เสร็จแล้ว > จานที่ใกล้เสร็จ > ออร์เดอร์ที่ใกล้หมดเวลา โดยหักใบที่เพื่อนถืออยู่แล้ว
+    wareFor(p) {
+      if (this.wares.includes(p.want)) return p.want;
+      const alone = this.players.every(q => q.team === p.team), held = this.players.filter(q => q !== p && q.team === p.team && q.hold && q.hold.kind === 'plate' && !q.hold.dish).map(q => q.hold.ware);
+      const L = this.st.filter(s => s.type === 'cook' && s.dish && phase(s) !== 'burnt' && (alone || s.side === -1 || s.side === p.team)).sort((a, b) => (phase(b) === 'done') - (phase(a) === 'done') || b.cookP - a.cookP).map(s => s.dish.id);
+      for (const id of [...L, ...[...this.orders].sort((a, b) => a.t - b.t).map(o => o.r.id)]) { const k = CP.wareOf(id), i = held.indexOf(k); if (i < 0) return k; held.splice(i, 1); }
+      return this.wares[0];
+    }
     put(s, item) { s.item = item; s.idle = 0; }
     empty(s) { s.in = []; s.dish = null; s.cookP = s.burnP = s.idle = 0; }
     // ใส่วัตถุดิบลงเตา ครบสูตรเมื่อไรเริ่มทำเอง
@@ -112,7 +122,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
     }
     accepts(s, item) {
       if (s.item) return false;
-      return s.type === 'counter' || (s.type === 'board' && item.kind === 'ing');
+      return s.type === 'counter' || (s.type === 'board' && item.kind === 'ing') || (s.type === 'pan' && canFry(item));
     }
     addLoose(item, x, y, z, vx = 0, vy = 0, vz = 0, by = null) {
       this.loose.push({ item, x, y, z, vx, vy, vz, by, age: 0, hot: CP.M.hypot(vx, vz) > 4 });
@@ -170,20 +180,24 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
           return null;
         }
         if (s.type === 'plates') {
-          if (h.kind === 'plate' && !h.dish) { drop(); return 'เก็บคืน'; }
+          if (h.kind === 'plate' && !h.dish) { // กดซ้ำที่ชั้น = เปลี่ยนภาชนะไปเรื่อย ๆ ครบทุกแบบแล้วจึงเก็บคืน
+            const L = this.wares, k = L[(L.indexOf(h.ware) + 1) % L.length]; if (k === (h.first || h.ware)) { drop(); return 'เก็บคืน'; }
+            if (doit) { h.first = h.first || h.ware; h.ware = k; this.emit('pick', { p }); } return 'เปลี่ยนเป็น' + CP.WARES[k];
+          }
           return null;
         }
         if (s.type === 'cook') {
           if (h.kind === 'plate') {
             if (h.dish || phase(s) !== 'done') return null;
-            if (doit) { h.dish = s.dish.id; this.empty(s); this.emit('plate', { p, x: s.x, z: s.z }); } return 'ตักใส่จาน';
+            const k = CP.wareOf(s.dish.id); if (h.ware !== k) return doit ? null : 'ต้องใช้' + CP.WARES[k];
+            if (doit) { h.dish = s.dish.id; this.empty(s); this.emit('plate', { p, x: s.x, z: s.z }); } return 'ตักใส่' + CP.WARES[k];
           }
-          if (!canAdd(s, h)) return null;
+          if (!canAdd(s, h)) return !doit && !h.burnt && !h.chopped && suits(s, h) ? 'ต้อง' + CP.prepOf(h.ing, s.method) + 'ก่อน' : null;
           if (doit) { p.hold = null; this.add(s, h, p); } return 'ใส่' + METHODS[s.method].tool;
         }
         if (!s.item) {
           if (!this.accepts(s, h)) return null;
-          if (doit) this.put(s, h); drop(); return 'วาง';
+          if (doit) { this.put(s, h); if (s.type === 'pan') this.emit('sizzle', { x: s.x, z: s.z }); } drop(); return s.type === 'pan' ? 'ทอดไข่' : 'วาง';
         }
         return null;
       }
@@ -191,9 +205,9 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       if (v) { if (doit) { p.carry = v; v.heldBy = p; v.stun = Math.max(v.stun, 1.8); this.emit('lift', { p }); } return 'อุ้ม!'; }
       if (s) {
         if (s.type === 'crate') return take(doit ? this.ing(s.ing, p) : null);
-        if (s.type === 'plates') return take(doit ? this.plate(p) : null);
+        if (s.type === 'plates') return take(doit ? this.plate(p, null, this.wareFor(p)) : null);
         if (s.type === 'cook') {
-          const ph = phase(s), back = burnt => { const it = this.ing(burnt ? s.in[0] : s.in.pop(), p); it.burnt = burnt; it.chopped = burnt || !!INGS[it.ing].chop; if (burnt) this.empty(s); else s.idle = 0; return it; };
+          const ph = phase(s), back = burnt => { const it = this.ing(burnt ? s.in[0] : s.in.pop(), p); it.burnt = burnt; it.chopped = burnt || !!CP.prepOf(it.ing, s.method); if (burnt) this.empty(s); else s.idle = 0; return it; };
           if (ph === 'prep') { take(doit ? back(false) : null); return 'หยิบออก'; }
           if (ph === 'burnt') { take(doit ? back(true) : null); return 'เอาของไหม้ออก'; }
         }
@@ -207,7 +221,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       const s = this.target(p);
       if (p.carry) return 'เหวี่ยง!';
       if (p.hold) return s && s.type === 'board' && !s.item && canChop(p.hold) ? 'วาง' : 'ขว้าง';
-      if (s && s.type === 'board' && s.item && canChop(s.item)) return 'สับ (กดค้าง)';
+      if (s && s.type === 'board' && s.item && canChop(s.item)) return CP.prepOf(s.item.ing) + ' (กดค้าง)';
       if (s && s.type === 'cook' && phase(s) === 'cook') return METHODS[s.method].verb + ' (กดค้าง)';
       return null;
     }
@@ -257,7 +271,8 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       this.orderT -= dt;
       if (!this.quest && (this.orders.length < 2 || (this.orderT <= 0 && this.orders.length < 4))) { this.spawnOrder(); this.orderT = this.rush ? 5 : 9; }
       for (const s of this.st) {
-        s.idle += dt; if (s.dish) this.heat(s, dt);
+        s.idle += dt; if (s.type === 'pan' && s.item && canFry(s.item) && (s.item.chopP += dt / PAN) >= 1) { s.item.chopP = 1; s.item.chopped = true; s.idle = 0; this.emit('chopped', { x: s.x, z: s.z }); }
+        if (s.dish) this.heat(s, dt);
       }
       this.hz = hazard(this); if (this.map.hazard && this.map.hazard.type === 'gull') this.stepGull(this.hz);
       this.players.forEach((p, i) => this.stepPlayer(p, inputs[i] || {}, dt));
@@ -268,7 +283,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       if (!h) { this.prey = []; return; }
       if (this.preyN !== h.n) {
         this.preyN = h.n; this.prey = [0, 1].map(k => {
-          const at = x => (x < 8 ? 0 : 1) === k, s = this.st.filter(s => s.item && at(s.x)).sort((a, b) => b.idle - a.idle)[0], l = this.loose.find(l => at(l.x) && l.y < 0.5), p = this.players.find(p => p.team === k && p.hold && !p.gone);
+          const at = x => (x < 8 ? 0 : 1) === k, s = this.st.filter(s => s.item && s.type !== 'pan' && at(s.x)).sort((a, b) => b.idle - a.idle)[0], l = this.loose.find(l => at(l.x) && l.y < 0.5), p = this.players.find(p => p.team === k && p.hold && !p.gone);
           return s ? { s, x: s.x, z: s.z } : l ? { l, x: l.x, z: l.z } : p ? { p, x: p.x, z: p.z } : null;
         }).filter(Boolean);
       }
@@ -418,5 +433,5 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       }
     }
   }
-  Object.assign(CP, { World, hazard, sweep, holes, tilt, W, H, ready, canChop, canAdd, match, phase, RUSH });
+  Object.assign(CP, { World, hazard, sweep, holes, tilt, W, H, ready, canChop, canFry, canAdd, match, phase, RUSH });
 }

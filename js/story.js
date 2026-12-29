@@ -100,6 +100,7 @@ globalThis.CP = globalThis.CP || {};
   /* ---------- โควตาต่อวัน ----------
      นับเฉพาะภารกิจที่ทำสำเร็จ แพ้แล้วลองใหม่ไม่เสียสิทธิ์  วันแรกได้มากกว่าเพื่อให้จบบทแรกและเห็นร้านโตหนึ่งขั้น */
   CP.DAILY = { first: 10, each: 5 };
+  CP.OPEN_ALL = true; // เปิดทุกด่านชั่วคราว: เลือกภารกิจไหนก็ได้ ไม่มีโควตา ทุกครัวไม่ล็อก (ตั้ง false เพื่อกลับไปปลดล็อกตามเรื่อง)
   CP.clock = () => Date.now(); // เทสต์เปลี่ยนเวลาได้ตรงนี้
   CP.zone = null; // นาทีที่เร็วกว่า UTC ถ้ามีบัญชีจะใช้เวลาไทยเหมือนเซิร์ฟเวอร์ (420)
   const local = () => { const t = CP.clock(); return t + (CP.zone ?? -new Date(t).getTimezoneOffset()) * 6e4; }, today = () => Math.floor(local() / 864e5); // วันตามเวลาเครื่อง ขึ้นวันใหม่ตอนเที่ยงคืน
@@ -115,7 +116,7 @@ globalThis.CP = globalThis.CP || {};
       for (const k in ob(s.seen)) this.seen[k] = 1;
     }
     // โควตา: ขึ้นวันใหม่จึงเติม ย้อนนาฬิกากลับไม่ได้เพิ่ม
-    get left() { if (today() > this.day.d) this.day = { d: today(), used: 0, max: CP.DAILY.each }; return Math.max(0, this.day.max - this.day.used); }
+    get left() { if (CP.OPEN_ALL) return Infinity; if (today() > this.day.d) this.day = { d: today(), used: 0, max: CP.DAILY.each }; return Math.max(0, this.day.max - this.day.used); }
     get wait() { return Math.ceil((864e5 - local() % 864e5) / 6e4) + Math.max(0, this.day.d - today()) * 1440; } // นาทีจนกว่าจะเติม
     list(c) { return CP.MISSIONS.filter(m => m.c === c); }
     has(c, r) { return CP.MISSIONS.some(m => m.c === c && m.kind === 'page' && m.r === r && m.n <= this.n); }
@@ -123,9 +124,10 @@ globalThis.CP = globalThis.CP || {};
     full(c) { return this.count(c) === this.list(c).length; }
     open(c) { return c === 0 || this.full(c - 1); } // ทำภารกิจครัวก่อนหน้าครบแล้วจึงเข้าได้
     get next() { return CP.MISSIONS[this.n] || null; }
+    can(m) { return !!m && (CP.OPEN_ALL || (m === this.next && this.left > 0)); } // เล่นภารกิจนี้ตอนนี้ได้ไหม
     get chapter() { return this.next ? this.next.c : LAST() - 1; }
-    time(m) { return m.time + Math.round(m.time * 0.15 * Math.min(3, this.tries) / 5) * 5; } // แพ้แล้วได้เวลาเพิ่ม 15% ต่อครั้ง สูงสุดสามครั้ง
-    win(m) { if (m !== this.next || !this.left) return false; this.n++; this.day.used++; this.tries = 0; return true; }
+    time(m) { return m !== this.next ? m.time : m.time + Math.round(m.time * 0.15 * Math.min(3, this.tries) / 5) * 5; } // แพ้แล้วได้เวลาเพิ่ม 15% ต่อครั้ง สูงสุดสามครั้ง
+    win(m) { if (m !== this.next || !this.left) return false; this.n++; if (!CP.OPEN_ALL) this.day.used++; this.tries = 0; return true; }
     lose(m) { if (m === this.next) this.tries = Math.min(99, this.tries + 1); }
     get pages() { return CP.MISSIONS.filter(m => m.kind === 'page' && m.n <= this.n).length; }
     get allPages() { return CP.MISSIONS.filter(m => m.kind === 'page').length; }

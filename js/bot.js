@@ -43,7 +43,7 @@ globalThis.CP = globalThis.CP || {};
     };
     const mine = s => s.side === p.team;
     // ที่ที่เพื่อนบอทจองไว้ ไม่ไปแย่ง
-    const busy = new Set(w.players.filter(q => q !== p && q.team === p.team && q.bot && q.bot.goal && ['board', 'counter'].includes(q.bot.goal.s.type)).map(q => q.bot.goal.s));
+    const busy = new Set(w.players.filter(q => q !== p && q.team === p.team && q.bot && q.bot.goal && ['board', 'counter', 'pan'].includes(q.bot.goal.s.type)).map(q => q.bot.goal.s));
     const go = (test, verb = 'grab') => { const n = near(test); return n && { ...n, verb }; };
     const trash = () => go(s => s.type === 'trash' && mine(s));
 
@@ -67,20 +67,22 @@ globalThis.CP = globalThis.CP || {};
     }
     const s0 = b.order && pot(b.order), ph = s0 && CP.phase(s0), miss = b.order && !s0.dish ? b.order.r.need.filter(i => !s0.in.includes(i)) : [];
 
+    p.want = b.order ? CP.wareOf(b.order.r.id) : ''; // ภาชนะที่จะหยิบ
     if (h && h.kind === 'plate') {
       if (h.dish) return b.order ? go(s => s.type === 'deliver' && mine(s)) : trash();
-      if (ph === 'done') return go(s => s === s0);
+      if (ph === 'done' && h.ware === p.want) return go(s => s === s0);
       return go(s => s.type === 'plates' && mine(s));
     }
     if (h) {
       if (h.burnt || !miss.includes(h.ing)) return trash();
       if (CP.canChop(h)) return go(s => s.type === 'board' && mine(s) && !s.item) || go(s => s.type === 'board' && mine(s), 'wait');
+      if (CP.canFry(h) && CP.prepOf(h.ing, s0.method)) return go(s => s.type === 'pan' && mine(s) && !s.item) || go(s => s.type === 'pan' && mine(s), 'wait');
       return go(s => s === s0 && CP.canAdd(s, h)) || trash();
     }
     // มือว่าง: เก็บของไหม้/ของค้างก่อน
     const ours = s => w.players.some(q => q !== p && q.team === p.team && q.bot && q.bot.order && q.bot.order.r.m === s.method && s.in.every(i => q.bot.order.r.need.includes(i))); // เพื่อนกำลังทำอยู่ อย่าเก็บทิ้ง
     const junk = go(s => mine(s) && ((s.type === 'cook' && (CP.phase(s) === 'burnt' || (CP.phase(s) === 'prep' && s.idle > 18 && s !== s0 && !ours(s)))) ||
-      (s.type === 'board' && s.item && s.item.kind === 'ing' && (s.item.burnt || (s.idle > 16 && (s.item.owner === p.i ? !miss.includes(s.item.ing) : true))))));
+      (['board', 'pan'].includes(s.type) && s.item && s.item.kind === 'ing' && (s.item.burnt || (s.item.chopped && b.order && !CP.prepOf(s.item.ing, b.order.r.m)) || (s.idle > 16 && (s.item.owner === p.i ? !miss.includes(s.item.ing) : true))))));
     if (junk) return junk;
     if (!b.order) return null;
     if (ph === 'done') return go(s => s.type === 'plates' && mine(s));
@@ -91,6 +93,7 @@ globalThis.CP = globalThis.CP || {};
       const s = w.st.find(s => s.item && s.item.kind === 'ing' && s.item.ing === i && s.item.owner === p.i && mine(s) && !s.item.burnt);
       if (!s) consider(go(t => t.type === 'crate' && t.ing === i && (t.side === -1 || mine(t))), 3);
       else if (s.type === 'board' && CP.canChop(s.item)) consider(go(t => t === s, 'chop'), 1);
+      else if (s.type === 'pan' && CP.canFry(s.item)) consider(go(t => t === s, 'wait'), 8); // ไข่ยังไม่สุก ไปทำอย่างอื่นก่อน
       else consider(go(t => t === s), 1);
     }
     return best;

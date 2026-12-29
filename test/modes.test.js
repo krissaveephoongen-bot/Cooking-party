@@ -52,3 +52,11 @@ test('เล่นคนเดียว: คนเดียวทำเหรี
     }).sort((a, b) => a - b); assert.ok(got[2] >= m.goals[0] * 0.8, `${m.id} ${got}`); assert.ok(m.goals[0] < m.goals[1] && m.goals[1] < m.goals[2]);
   });
 });
+
+test('เล่นอิสระ: รอบละ 3 จาน ครัวเหลือเฉพาะของที่ใช้ และเล่นไปเรื่อย ๆ ได้เจอครบทุกเมนู', () => {
+  const rnd = lcg(5); CP.MAPS.forEach((m, i) => {
+    const met = {}; for (let n = 0; n < m.menu.length; n++) { const menu = CP.roundMenu(i, r => (met[r.id] || 0) * 6, rnd), s = CP.focusStage(i, menu), w = new CP.World({ map: s, players: [] }); assert.equal(new Set(menu).size, CP.ROUND); menu.forEach(r => { met[r.id] = (met[r.id] || 0) + 1; });
+      assert.ok(s.grid.every(r => r.length === 17 && r === [...r].reverse().join(''))); assert.deepEqual(uniq(w.st.filter(t => t.type === 'cook').map(t => t.method)).sort(), uniq(menu.map(r => r.m)).sort(), m.id); assert.deepEqual(uniq(w.st.filter(t => t.type === 'crate').map(t => t.ing)).sort(), uniq(menu.flatMap(r => r.need)).sort()); }
+    assert.equal(Object.keys(met).length, m.menu.length, m.id + ' ' + Object.keys(met));
+  });
+});

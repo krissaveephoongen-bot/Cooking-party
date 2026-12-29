@@ -4,13 +4,14 @@
 globalThis.CP = globalThis.CP || {};
 {
   const LET = Object.fromEntries(Object.entries(CP.CRATES).map(([k, i]) => [i, k]));
-  const KEYS = Object.keys(CP.METHODS), EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'add', 'start', 'stir', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land', 'snatch', 'shoo'];
+  const KEYS = Object.keys(CP.METHODS), EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'add', 'start', 'stir', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land', 'snatch', 'shoo', 'sizzle'];
   const LIMIT = 3900; // ห้องของ claude.ai รับได้ 4 KiB
   const r = (v, k) => Math.round(v * k), num = (v, a = -1e6, b = 1e6) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; };
-  const code = it => it.kind === 'plate' ? 'P' + (it.dish ? CP.RECIPES.findIndex(r => r.id === it.dish) : '') : LET[it.ing] + (it.burnt ? 2 : it.chopped ? 1 : 0);
+  const WARE = Object.keys(CP.WARES); // จานเปล่า = P ภาชนะเปล่าแบบอื่น = P-ลำดับ
+  const code = it => it.kind === 'plate' ? 'P' + (it.dish ? CP.RECIPES.findIndex(r => r.id === it.dish) : WARE.indexOf(it.ware) > 0 ? '-' + WARE.indexOf(it.ware) : '') : LET[it.ing] + (it.burnt ? 2 : it.chopped ? 1 : 0);
   function item(id, c, prog = 0) {
     c = String(c); id = num(id);
-    if (c[0] === 'P') return { id, kind: 'plate', dish: (CP.RECIPES[c.slice(1) || -1] || { id: null }).id };
+    if (c[0] === 'P') { const dish = (CP.RECIPES[c.slice(1) || -1] || { id: null }).id; return { id, kind: 'plate', dish, ware: dish ? CP.wareOf(dish) : WARE[-c.slice(1)] || 'plate' }; }
     const ing = CP.CRATES[c[0]]; if (!ing) return null; const s = +c[1], it = { id, kind: 'ing', ing, chopped: s > 0, burnt: s > 1, chopP: prog }; return it;
   }
   const bytes = o => new TextEncoder().encode(JSON.stringify(o)).length;

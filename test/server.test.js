@@ -18,7 +18,8 @@ function play(r, o, humans) {
   return { w, logs };
 }
 const me1 = [{ animal: 0, team: 0, ctrl: 'p1' }], SIM = CP.SIM;
-const solo = async (S, u, map = 0) => { const r = (await u.call('start', { kind: 'solo', map, animal: 0, sim: SIM })).body; const g = play(r, { map, level: 0, players: me1 }, [0]); return { r, ...g }; };
+const MENU = CP.roundMenu(0, () => 0, () => 0), ids = MENU.map(r => CP.RECIPES.indexOf(r));
+const solo = async (S, u, map = 0) => { const r = (await u.call('start', { kind: 'solo', map, menu: ids, animal: 0, sim: SIM })).body; const g = play(r, { map: CP.focusStage(map, MENU), level: 0, players: me1 }, [0]); return { r, ...g }; };
 
 test('เลขรุ่นกติกาตรงกับไฟล์ (ถ้าไม่ผ่านให้รัน node tools/simver.js)', () => assert.equal(CP.SIM, require('../tools/simver.js')()));
 
@@ -27,7 +28,7 @@ test('กติกาไม่พึ่งของที่แต่ละเ�
 });
 
 test('เล่นเดี่ยว: เซิร์ฟเวอร์คิดคะแนนเองได้ตรง และการโกงไม่ผ่าน', async () => {
-  const S = await boot(), a = S.user(); assert.equal((await a.call('start', { kind: 'solo', map: 0, sim: SIM })).status, 401);
+  const S = await boot(), a = S.user(); assert.equal((await a.call('start', { kind: 'solo', map: 0, menu: ids, sim: SIM })).status, 401);
   assert.equal((await a.call('me', {})).body.player, null); const st = (await a.call('me', { create: 1 })).body; assert.match(st.player.name, /^ปุย\d{4}$/); assert.ok(a.token.length > 40);
   const g = await solo(S, a), score = g.w.score[0]; assert.ok(score > 0);
   assert.equal((await a.call('submit', { id: g.r.id, logs: g.logs, score })).body.error, 'fast', 'ส่งทันทีหลังเริ่ม = เร่งเวลา');
@@ -35,18 +36,20 @@ test('เล่นเดี่ยว: เซิร์ฟเวอร์คิด
   const ok = x.status === 200 ? x : y; assert.equal(ok.body.score, h.w.score[0], 'ไม่สนคะแนนที่อ้าง'); assert.equal(ok.body.rank, 1); assert.equal((await S.db.q('select * from scores')).length, 1, 'ส่งซ้ำได้แต้มครั้งเดียว');
   assert.equal((await a.call('submit', { id: h.r.id, logs: h.logs })).body.score, h.w.score[0], 'เน็ตหลุดแล้วส่งซ้ำ ได้คำตอบเดิม');
   const j = await solo(S, a); await S.age(j.r.id, 3000); assert.equal((await a.call('submit', { id: j.r.id, logs: j.logs })).body.error, 'late');
-  for (const [logs, why] of [[null, 'shape'], [[[1, 0, 0]], 'shape'], [[[1, 500, 0, 0]], 'shape'], [[[1e9, 0, 0, 0]], 'shape'], [[[60, 0, 0, 0]], 'short'], [[Array.from({ length: 21600 }, (_, i) => [1, 0, 0, i % 2 * 2]).flat()], 'macro'], [{ length: 1 }, 'shape']]) { const k = (await a.call('start', { kind: 'solo', map: 0, sim: SIM })).body; await S.age(k.id, 185); assert.equal((await a.call('submit', { id: k.id, logs })).body.error, why); }
+  for (const [logs, why] of [[null, 'shape'], [[[1, 0, 0]], 'shape'], [[[1, 500, 0, 0]], 'shape'], [[[1e9, 0, 0, 0]], 'shape'], [[[60, 0, 0, 0]], 'short'], [[Array.from({ length: 21600 }, (_, i) => [1, 0, 0, i % 2 * 2]).flat()], 'macro'], [{ length: 1 }, 'shape']]) { const k = (await a.call('start', { kind: 'solo', map: 0, menu: ids, sim: SIM })).body; await S.age(k.id, 185); assert.equal((await a.call('submit', { id: k.id, logs })).body.error, why); }
   const b = S.user(); await b.call('me', { create: 1 }); const k = await solo(S, a); await S.age(k.r.id, 185); assert.equal((await b.call('submit', { id: k.r.id, logs: k.logs })).body.error, 'run', 'ส่งแทนรอบของคนอื่นไม่ได้');
-  assert.equal((await a.call('start', { kind: 'solo', map: 0, sim: 'old' })).body.error, 'reload');
+  assert.equal((await a.call('start', { kind: 'solo', map: 0, menu: ids, sim: 'old' })).body.error, 'reload');
+  for (const menu of [undefined, ids.slice(1), [ids[0], ids[0], ids[1]], [...ids.slice(1), CP.RECIPES.findIndex(r => r.id === 'padthai')]]) assert.equal((await a.call('start', { kind: 'solo', map: 0, menu, sim: SIM })).body.error, 'bad', 'เมนูที่สุ่มไม่ได้จริงไม่นับอันดับ');
   const bd = (await b.call('board', { kind: 'solo', map: 'island', week: 1 })).body.rows; assert.equal(bd.length, 1); assert.equal(bd[0].score, h.w.score[0]); assert.equal(bd[0].me, false); assert.ok(!JSON.stringify(bd).includes(st.player.id), 'ไม่เปิดเผยเลขบัญชี');
 });
 
-test('เนื้อเรื่อง: ชนะต้องเล่นจริง โควตาอยู่ที่เซิร์ฟเวอร์ และเซฟปลอมไม่ผ่าน', async () => {
+test('เนื้อเรื่อง: ชนะต้องเล่นจริง โควตาอยู่ที่เซิร์ฟเวอร์ และเซฟปลอมไม่ผ่าน', async t => { const open = CP.OPEN_ALL;
+  CP.OPEN_ALL = false; t.after(() => { CP.OPEN_ALL = open; });
   const S = await boot(), a = S.user(); let st = (await a.call('me', { create: 1, save: { shops: { home: { n: 100, built: { clear: 0 } } }, day: { d: 1, used: 0, max: 10 } } })).body; const n0 = st.story.shops.home.n; assert.ok(n0 < 100, 'ยกเซฟเก่ามาได้ไม่เกินที่เล่นได้จริง ' + n0);
   const b = S.user(); st = (await b.call('me', { create: 1 })).body; assert.equal(st.story.shops.home.n, 0);
   await b.call('save', { save: { shops: { home: { n: 50, built: { clear: 0 }, seen: { b0: 1 } } }, day: { d: 1, used: 0, max: 99 } } }); st = (await b.call('me', {})).body; assert.equal(st.story.shops.home.n, 0); assert.deepEqual(st.story.shops.home.built, {}, 'ไม่มีดาวซ่อมไม่ได้'); assert.equal(st.story.shops.home.seen.b0, 1);
   assert.equal((await b.call('start', { kind: 'story', n: 5, sim: SIM })).body.error, 'sync');
-  const m = CP.MISSIONS[0], go = async () => { const r = (await b.call('start', { kind: 'story', n: 1, animal: 0, sim: SIM })).body; return { r, ...play(r, { map: m.c, level: 0, players: me1, quest: { ...m } }, [0]) }; };
+  const m = CP.MISSIONS[0], go = async () => { const r = (await b.call('start', { kind: 'story', n: 1, animal: 0, sim: SIM })).body; return { r, ...play(r, { map: CP.questStage(m), level: 0, players: me1, quest: { ...m } }, [0]) }; };
   const g = await go(); assert.ok(g.w.won); await S.age(g.r.id, g.w.t + 3); const idle = await b.call('submit', { id: g.r.id, logs: [[Math.ceil(g.r.duration * 120) + 1, 0, 0, 0]] }); assert.equal(idle.body.error, 'fast');
   const h = await go(); await S.age(h.r.id, h.w.t + 3); const r = (await b.call('submit', { id: h.r.id, logs: h.logs })).body; assert.equal(r.counted, true); assert.equal(r.state.story.shops.home.n, 1); assert.equal(r.state.story.day.used, 1);
   await S.db.q("update stories set save = jsonb_set(save, '{day,used}', '10')"); assert.equal((await b.call('start', { kind: 'story', n: 2, sim: SIM })).body.error, 'quota');
