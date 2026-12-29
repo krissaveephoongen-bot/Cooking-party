@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert');
 for (const f of ['data', 'sim', 'bot', 'tale', 'story']) require(`../js/${f}.js`);
-CP.OPEN_ALL = false; // เทสต์กติกาเต็มของเนื้อเรื่อง
+CP.OPEN_ALL = false; CP.DAILY.on = true; // เทสต์กติกาเต็มของเนื้อเรื่อง รวมโควตา
 const M = CP.MISSIONS, DAY = 864e5; let now = new Date(2027, 0, 5, 12).getTime(); CP.clock = () => now;
 const copy = (s, shop) => new CP.Story(JSON.parse(JSON.stringify(s.save())), shop);
 const play = (s, n) => { for (let i = 0; i < n; i++) { if (!s.left) now += DAY; assert.ok(s.win(s.next)); } };
@@ -82,3 +82,6 @@ test('เปิดตามลำดับ: ผ่านแล้วข้อถ
   assert.equal(s.left, 0); assert.ok(!s.can(M[s.n])); assert.ok(s.can(M[0])); const n = s.n, d = s.day.used; assert.equal(s.win(M[0]), false); assert.equal(s.n, n); assert.equal(s.day.used, d);
 });
 test('ของที่ขึ้นเว็บต้องไม่เปิดทุกด่านค้างไว้', () => assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/story.js'), 'utf8'), /CP\.OPEN_ALL = false;/));
+test('ปิดโควตา: เล่นต่อเนื่องได้ครบ 100 ข้อในวันเดียว แต่ยังต้องผ่านตามลำดับ', () => {
+  CP.DAILY.on = false; try { const s = new CP.Story(); for (const m of M) { assert.ok(s.can(m)); if (M[m.n]) assert.ok(!s.can(M[m.n])); assert.ok(s.win(m)); } assert.equal(s.next, null); assert.equal(s.day.used, 0); const f = new CP.Story({ v: 1, day: { d: s.day.d, used: 10, max: 10 }, shops: { home: { n: 10 } } }); assert.ok(f.can(M[10])); } finally { CP.DAILY.on = true; }
+});
