@@ -137,7 +137,7 @@ globalThis.CP = globalThis.CP || {};
       const a = this.snap ? 1 : 1 - Math.exp(-k * dt); this.snap = false;
       this.eye.lerp(eye, a); this.look.lerp(look, a); this.shake *= Math.exp(-7 * dt);
       this.cam.position.copy(this.eye).add(V.set(Math.sin(this.t * 71) * this.shake, Math.sin(this.t * 83) * this.shake, 0));
-      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } this.cam.up.set(0, 0, -1); this.cam.lookAt(V); } // หัวเรือชี้ขึ้นจอเสมอ เห็นแค่ดาดฟ้าเอียงซ้ายขวา
+      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } const b = this.flying ? Math.min(1, this.fly / 0.35) : 0; this.cam.up.set(-Math.sin(r) * b, Math.cos(r) * b, b - 1); this.cam.lookAt(V); } // มุมเล่น: หัวเรือชี้ขึ้นจอเสมอ เห็นแค่ดาดฟ้าเอียงซ้ายขวา กล้องบิน (b = 1): ขอบฟ้าต้องอยู่ระดับ ไม่งั้นภาพตะแคง
       else { this.cam.up.set(0, 1, 0); this.cam.lookAt(this.look); }
     }
 
