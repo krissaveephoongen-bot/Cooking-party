@@ -98,7 +98,7 @@ globalThis.CP = globalThis.CP || {};
     },
     terrace(b, s) {
       b.as('deck', 1).box('#c89058', -5, -0.1, 7.1, 5.6, 0.2, 5, 0.04).box('#c89058', 5, -0.1, 7.1, 5.6, 0.2, 5, 0.04);
-      for (const x of [-5, 5]) { const z = 6.9, C = [['#e0523f', '#fffaf0'], ['#2f86b5', '#e9fbff'], ['#c9a45c', '#b18a45']][s]; tableB(b, x, z, 0); const u = z - 1.15; b.as('paint').cyl('#f4ede0', x, 1.55, u, 0.05, 0.05, 3.1).cyl(DARK, x, 0.08, u, 0.3, 0.36, 0.16); for (let i = 0; i < 12; i++) b.as(s === 2 ? 'leaf' : 'cloth').add(new T.ConeGeometry(1.5, 0.62, 3, 1, false, i * PI / 6, PI / 6), C[i % 2], { p: [x, 3.1, u] }); b.as('steel').ball(GOLD, x, 3.45, u, 0.08); }
+      for (const x of [-5, 5]) { const z = 6.9, C = [['#e0523f', '#fffaf0'], ['#2f86b5', '#e9fbff'], ['#c9a45c', '#b18a45']][s]; tableB(b, x, z, 0); const u = z - 1.15; b.as('paint').cyl(DARK, x, 0.08, u, 0.3, 0.36, 0.16); CP.parasol(b, x, 2.8, u, { R: 1.55, H: 0.6, n: s === 2 ? 28 : 10, c: C, thatch: s === 2, drop: 0.18, thick: 0.05, pole: s === 2 ? '#8a6238' : '#f4ede0', mat: s === 2 ? 'wood' : 'paint' }); }
       for (const x of [-7.6, 7.6]) { b.as('wood').box('#a5693a', x, 0.28, 7.1, 0.45, 0.56, 4.6, 0.05); b.as('leaf'); for (let i = 0; i < 12; i++) b.ball(i % 2 ? '#58b45a' : '#3f9a4c', x + (i % 3 - 1) * 0.08, 0.68, 5 + i * 0.38, 0.27, 0.25, 0.27); b.as('juicy'); for (let i = 0; i < 9; i++) b.ball(['#ff7a8a', '#ffffff', '#ffd35c'][i % 3], x - Math.sign(x) * 0.18, 0.86, 5.1 + i * 0.5, 0.075); }
     },
     fairy(b) {

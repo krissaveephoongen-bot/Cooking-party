@@ -725,19 +725,12 @@ globalThis.CP = globalThis.CP || {};
     b.cyl('#5a4334', x, 3.42, z, 0.1, 0.1, 4.8, [0, 0, Math.PI / 2], 12); for (let i = 0; i < 9; i++) b.box(K, x - 2.1 + i * 0.525, -0.02, z + 2, 0.06, 0.74, 0.06, 0.01); b.box('#6b4a33', x, 0.36, z + 2, 4.3, 0.07, 0.1, 0.02); for (let i = 0; i < 4; i++) b.box('#7f5f44', x + 1.4, -0.62 - i * 0.16, z + 2.2 + i * 0.16, 0.8, 0.05, 0.2, 0.01);
     b.as('grit').cyl('#8c4f38', x - 1.6, -0.1, z + 1.7, 0.2, 0.15, 0.5, undefined, 18).cyl('#7d4531', x - 1.2, -0.2, z + 1.72, 0.14, 0.1, 0.34, undefined, 16);
   }
-  function boat(b, x, z, r, c, load) {
-    const t = new Builder().as('wood'); t.add(BALL, (a, y) => y > -0.12 ? '#e9b872' : c, { s: [1.5, 0.42, 0.5] }); t.ball('#5b3318', 0, 0.24, 0, 1.2, 0.2, 0.38);
-    t.as('baked'); for (let i = 0; i < 7; i++) t.ball(load[i % load.length], -0.75 + i * 0.25, 0.4 + (i % 2) * 0.06, (i % 3 - 1) * 0.14, 0.15);
-    t.cyl('#8a5a30', 0.95, 0.9, 0, 0.03, 0.03, 1.5); t.add(new T.ConeGeometry(0.62, 0.34, 20), '#ecc97f', { p: [0.95, 1.65, 0] });
-    const m = new T.Matrix4().makeRotationY(r), v = new T.Vector3(); for (const arr of [t.p, t.n]) for (let i = 0; i < arr.length; i += 3) { v.set(arr[i], arr[i + 1], arr[i + 2]).applyMatrix4(m); arr[i] = v.x; arr[i + 1] = v.y; arr[i + 2] = v.z; }
-    b.merge(t, x, -0.85, z, 1.15);
-  }
   function decor(b, id) {
     if (id === 'market') {
-      b.as('wood'); boat(b, 8, 12, 0.1, '#c4452f', ['#f2952a', '#ffd23c']); boat(b, 8, -2.6, 0.1, '#2c7f86', ['#e8442f', '#8fce4a']); boat(b, -3, 3, 1.4, '#e0a02c', ['#8fce4a', '#ff7fa0']); boat(b, 20, 6, 1.7, '#3b5fb8', ['#ffd23c', '#e8442f']);
+      b.as('wood'); for (const [x, z, r, c, load, shade] of [[8, 12, 0.1, '#b8402e', ['mango', 'banana', 'coconut'], null], [8, -2.6, 0.1, '#2f7a80', ['tomato', 'greens', 'lime'], ['#d8543c', '#f3e6cc']], [-3, 3, 1.4, '#c98f2e', ['lime', 'dragon', 'banana'], ['#3f8f8a', '#f3e6cc']], [20, 6, 1.7, '#38589c', ['mango', 'coconut', 'greens'], ['#e2a83a', '#f6ead2']]]) CP.sampan(b, Builder, x, -0.85, z, r, c, load, shade, low);
       for (const [x, z, c, w] of [[-3, -5.2, '#9c5240', 0], [2.4, -5.8, '#5a7d70', 1], [13.6, -5.8, '#a9803f', 2], [19, -5.2, '#6d6486', 3], [-9, -7.4, '#a9803f', 1], [25, -7.4, '#9c5240', 2], [-15.4, -9.6, '#5a7d70', 3], [31.4, -9.6, '#6d6486', 0]]) stilt(b, x, z, c, w);
-      for (let i = 0; i < 13; i++) { const x = -0.6 + i * 1.43, y = 3 - Math.sin(i / 12 * Math.PI) * 0.6; b.ball(['#ff4d3a', '#ffb52e', '#ff7fa0'][i % 3], x, y, -1.3, 0.2, 0.25, 0.2); b.cyl('#ffd86b', x, y - 0.27, -1.3, 0.06, 0.06, 0.06); b.cyl('#ffd86b', x, y + 0.25, -1.3, 0.06, 0.06, 0.05); }
-      for (const x of [-1, 17]) b.cyl('#5b3318', x, 1, -1.3, 0.09, 0.11, 4.2);
+      b.as('cloth'); for (let i = 0; i < 13; i++) { const x = -0.6 + i * 1.43, y = 3 - Math.sin(i / 12 * Math.PI) * 0.6; b.ball(['#ff4d3a', '#ffb52e', '#ff7fa0'][i % 3], x, y, -1.3, 0.2, 0.25, 0.2); b.cyl('#ffd86b', x, y - 0.27, -1.3, 0.06, 0.06, 0.06); b.cyl('#ffd86b', x, y + 0.25, -1.3, 0.06, 0.06, 0.05); }
+      b.as('wood'); for (const x of [-1, 17]) b.cyl('#5b3318', x, 1, -1.3, 0.09, 0.11, 4.2);
     }
     if (id === 'ice') {
       b.as('sand');
