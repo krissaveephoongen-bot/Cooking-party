@@ -62,7 +62,7 @@ globalThis.CP = globalThis.CP || {};
       const mates = w.players.filter(q => q !== p && q.team === p.team && q.bot && q.bot.order).map(q => q.bot.order);
       const done = o => (h && h.dish) || CP.phase(pot(o)) === 'done';
       const opts = w.orders.filter(o => fits(o) && (o.t > 22 || done(o)));
-      const val = o => (done(o) && !mates.includes(o) ? 500 : 0) + o.r.pts * (o.gold ? 1.6 : 1) - o.r.need.length * 14 + pot(o).in.length * 20 - (mates.includes(o) ? 400 : mates.some(q => q.r.m === o.r.m) ? 150 : 0) + w.rnd() * 25;
+      const val = o => (done(o) && !mates.includes(o) ? 500 : 0) + o.r.pts * (o.gold ? 1.6 : 1) - o.r.need.length * 14 + pot(o).in.length * 20 - (w.quest && w.quest.due ? o.t * 6 : 0) - (mates.includes(o) ? 400 : mates.some(q => q.r.m === o.r.m) ? 150 : 0) + w.rnd() * 25;
       let top = -1e9; b.order = null; for (const o of opts) { const v = val(o); if (v > top) { top = v; b.order = o; } } // สุ่มใบละครั้ง ไม่สุ่มในตัวเรียง เพราะแต่ละเบราว์เซอร์เรียงด้วยจำนวนครั้งไม่เท่ากัน
     }
     const s0 = b.order && pot(b.order), ph = s0 && CP.phase(s0), miss = b.order && !s0.dish ? b.order.r.need.filter(i => !s0.in.includes(i)) : [];

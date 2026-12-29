@@ -63,9 +63,9 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
           stat: { served: 0, pts: 0, chop: 0, cook: 0, bonk: 0, ko: 0, splash: 0, fell: 0 },
         };
       });
-      if (quest) (quest.queue ? quest.dishes.slice(0, 1) : quest.dishes).forEach(r => this.ask(r)); else { this.spawnOrder(); this.spawnOrder(); }
+      if (quest) quest.dishes.slice(0, quest.queue ? 1 : quest.open || 9).forEach((r, i) => this.ask(r, quest.due && quest.due[i])); else { this.spawnOrder(); this.spawnOrder(); }
     }
-    ask(r) { this.orders.push({ id: this.nextId++, r, t: this.left, max: this.left, gold: false }); }
+    ask(r, part) { const t = part ? this.left * part : this.left; this.orders.push({ id: this.nextId++, r, t, max: t, gold: false }); } // part = สัดส่วนเวลาของใบนี้ (ลูกค้าใจร้อน)
     rnd() { // mulberry32
       let t = (this.seed = (this.seed + 0x6D2B79F5) >>> 0);
       t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -99,7 +99,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       this.score[p.team] += pts; p.stat.served++; p.stat.pts += pts;
       this.orders.splice(this.orders.indexOf(o), 1);
       this.emit('served', { x: s.x, z: s.z, team: p.team, pts, o, p });
-      if (this.quest) { const q = this.quest; if (++this.sent >= q.dishes.length) { this.won = this.over = true; this.emit('over'); } else if (q.queue) this.ask(q.dishes[this.sent]); }
+      if (this.quest) { const q = this.quest; if (++this.sent >= q.dishes.length) { this.won = this.over = true; this.emit('over'); } else if (q.queue) this.ask(q.dishes[this.sent]); else if (q.open && q.dishes[this.sent + q.open - 1]) this.ask(q.dishes[this.sent + q.open - 1]); }
       return true;
     }
 
@@ -294,7 +294,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       this.t += dt; this.left -= dt;
       if (!this.rush && !this.quest && this.left <= RUSH) { this.rush = true; this.emit('rush'); }
       if (this.left <= 0) { this.left = 0; this.over = true; this.emit('over'); return; }
-      for (const o of [...this.orders]) if ((o.t -= dt) <= 0) { this.orders.splice(this.orders.indexOf(o), 1); this.emit('expire', { o }); }
+      for (const o of [...this.orders]) if ((o.t -= dt) <= 0) { this.orders.splice(this.orders.indexOf(o), 1); this.emit('expire', { o }); if (this.quest && this.quest.due) { this.over = true; this.fail = 'late'; this.emit('over'); return; } }
       this.orderT -= dt;
       if (!this.quest && (this.orders.length < 2 || (this.orderT <= 0 && this.orders.length < 4))) { this.spawnOrder(); this.orderT = this.rush ? 5 : 9; }
       for (const s of this.st) {

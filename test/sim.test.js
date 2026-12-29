@@ -20,7 +20,7 @@ test('แผนที่สมมาตรและทุกสถานีใ�
 const face = (p, s, dx, dz) => { p.x = s.x - dx * 0.95; p.z = s.z - dz * 0.95; p.fx = dx; p.fz = dz; p.vx = p.vz = 0; };
 test('ทำครบทุกเมนูตั้งแต่ก่อนทำจนเสิร์ฟ', () => {
   for (const r of CP.RECIPES) {
-    const map = CP.MAPS.findIndex(m => m.menu.includes(r)); assert.ok(map >= 0, r.id + ' ไม่มีฉาก');
+    const at = CP.MAPS.findIndex(m => m.menu.includes(r)), map = r.guest ? CP.buildStage(0, [r]) : at; assert.ok(r.guest || at >= 0, r.id + ' ไม่มีฉาก');
     const w = mk({ ctrl: 'p1', map }), p = w.players[0], press = o => w.step(DT, [o]), find = f => w.st.find(f), types = [];
     w.orders = [{ id: 99, r, t: 80, max: 80 }];
     const board = find(s => s.type === 'board'), pot = find(s => s.method === r.m && s.side === 0), side = w.tile(pot.x + 1, pot.z) === '.' ? [-1, 0] : [0, -1], drain = () => types.push(...w.events.splice(0).map(e => e.type));

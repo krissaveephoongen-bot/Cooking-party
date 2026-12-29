@@ -56,6 +56,14 @@ test('เนื้อเรื่อง: ชนะต้องเล่นจร
   CP.DAILY.on = false; assert.ok((await b.call('start', { kind: 'story', n: 2, sim: SIM })).body.id); assert.ok((await b.call('start', { kind: 'story', n: 3, sim: SIM })).body.error); CP.DAILY.on = true; // ปิดโควตาแล้วไปต่อได้ แต่ข้ามลำดับไม่ได้
 });
 
+test('ภาคสอง: ด่านใจร้อนกับงานใหญ่ เซิร์ฟเวอร์เล่นซ้ำได้ผลตรงกับหน้าเว็บ', async () => {
+  const S = await boot(), b = S.user(); await b.call('me', { create: 1 }); CP.DAILY.on = false; try {
+    for (const n of [108, 114]) { const m = CP.MISSIONS[n - 1]; await S.db.q(`update stories set save = '${JSON.stringify({ v: 1, day: { d: 1, used: 0, max: 99 }, shops: { home: { n: n - 1, built: {}, seen: {} } } })}'`);
+      const r = (await b.call('start', { kind: 'story', n, animal: 0, sim: SIM })).body; assert.ok(r.id, JSON.stringify(r)); const h = play(r, { map: CP.questStage(m), level: 0, players: me1, quest: { ...m } }, [0]); assert.ok(h.w.won, n + ''); await S.age(r.id, h.w.t + 3);
+      const o = (await b.call('submit', { id: r.id, logs: h.logs })).body; assert.equal(o.counted, true, n + ' ' + JSON.stringify(o).slice(0, 200)); assert.equal(o.state.story.shops.home.n, n); }
+  } finally { CP.DAILY.on = true; }
+});
+
 test('ทีม: ได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน', async () => {
   const S = await boot(), P = [S.user(), S.user(), S.user()]; for (const p of P) await p.call('me', { create: 1 }); await P[0].call('name', { name: 'ก้าบ' }); await P[1].call('name', { name: 'โข่ง' });
   const M = CP.MAPS[0], menu = M.menu.map(r => CP.RECIPES.indexOf(r)), slots = [0, 1, 2, 3].map(i => ({ animal: i, human: i < 3 })), spec = { kind: 'team', map: 0, menu, level: 0, slots, sim: SIM };

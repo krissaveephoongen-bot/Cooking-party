@@ -108,6 +108,14 @@ globalThis.CP = globalThis.CP || {};
     { id: 'omeletrice', m: 'fry', name: 'ข้าวไข่เจียว', need: ['rice', 'egg'], sea: 'fishsauce', pts: 55 },
     { id: 'grillsquid', m: 'grill', name: 'หมึกย่าง', need: ['octopus'], sea: 'curry', pts: 40 },
     { id: 'grillfish', m: 'grill', name: 'ปลาเผาเกลือ', need: ['fish'], sea: 'salt', pts: 35 },
+    // จานรับเชิญของภาคสอง ไม่อยู่ในเมนูประจำครัวไหน เปิดสูตรจากเนื้อเรื่องแล้วใช้ตั้งด่านแบทเทิลได้
+    { id: 'homok', m: 'steam', name: 'ห่อหมกปลา', need: ['fish', 'coconut', 'egg'], sea: 'shrimppaste', pts: 90, guest: true },
+    { id: 'khaosoi', m: 'curry', name: 'ข้าวซอยหมู', need: ['noodle', 'coconut', 'meat'], sea: 'curry', pts: 110, sauce: '#dc8a2c', guest: true },
+    { id: 'crepe', m: 'dessert', name: 'เครปสตรอว์เบอร์รี', need: ['dough', 'egg', 'berry'], sea: 'sugar', pts: 80, sauce: '#fff1d8', guest: true },
+    { id: 'donburi', m: 'set', name: 'ข้าวหน้าปลาสด', need: ['rice', 'fish', 'nori'], sea: 'soy', pts: 70, guest: true },
+    { id: 'drunken', m: 'stir', name: 'เส้นผัดขี้เมาหมึก', need: ['noodle', 'octopus', 'lettuce'], sea: 'oyster', pts: 110, guest: true },
+    { id: 'macaroni', m: 'bake', name: 'มักกะโรนีอบชีส', need: ['noodle', 'cheese', 'milk'], sea: 'salt', pts: 85, guest: true },
+    { id: 'seastew', m: 'boil', name: 'ซุปทะเลกัปตัน', need: ['fish', 'octopus', 'tomato'], sea: 'pepper', pts: 95, sauce: '#e0622c', guest: true },
   ];
 
   // speed = วิ่ง, power = แรงพุ่งชน, chef = ความเร็วสับ
@@ -130,7 +138,7 @@ globalThis.CP = globalThis.CP || {};
   CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya', x: 'egg', w: 'noodle', f: 'fish', k: 'milk', b: 'berry' };
   // ภาชนะ: จานไหนใส่อะไร ไม่ระบุ = จาน
   CP.WARES = { plate: 'จาน', bowl: 'ชาม', glass: 'แก้ว', basket: 'เข่ง', board: 'ถาดไม้' };
-  const WARE = { bowl: ['tomyum', 'clearsoup', 'redcurry', 'greencurry', 'ramen', 'bibimbap', 'steamegg'], glass: ['mangoshake', 'berryshake', 'cocoshake', 'twinshake'], basket: ['baopork', 'hakao'], board: ['pizza', 'shrimppizza', 'sushi', 'teppan'] };
+  const WARE = { bowl: ['tomyum', 'clearsoup', 'redcurry', 'greencurry', 'ramen', 'bibimbap', 'steamegg', 'khaosoi', 'donburi', 'seastew'], glass: ['mangoshake', 'berryshake', 'cocoshake', 'twinshake'], basket: ['baopork', 'hakao'], board: ['pizza', 'shrimppizza', 'sushi', 'teppan'] };
   CP.wareOf = id => Object.keys(WARE).find(k => WARE[k].includes(id)) || 'plate';
   CP.waresIn = menu => Object.keys(CP.WARES).filter(k => menu.some(r => CP.wareOf(r.id) === k));
   CP.COOKERS = '123456789B'; // ตัวอักษรของเตาในผัง เรียงตาม CP.METHODS
@@ -316,7 +324,10 @@ globalThis.CP = globalThis.CP || {};
     }).join(''));
     return { ...m, menu, grid: withPan(grid, menu), key: m.id + '=' + menu.map(r => r.id) };
   };
-  CP.questStage = q => CP.focusStage(q.c, uniq(q.dishes));
+  CP.questStage = q => { // เมนูของครัวเองใช้ผังเดิม เมนูแลกมาจากครัวอื่นจัดเตากับลังใหม่
+    const M = CP.MAPS[q.map], menu = uniq(q.dishes), s = menu.every(r => M.menu.includes(r)) ? CP.focusStage(q.map, menu) : { ...CP.buildStage(q.map, menu), kitchen: M.kitchen };
+    if (!q.storm) return s; const k = M.wave ? 'wave' : 'hazard', h = s[k]; return { ...s, [k]: { ...h, every: Math.max(h.warn + h.hold + 3, Math.round(h.every * 0.6)) }, key: s.key + '~' }; // พายุเข้า: มาถี่ขึ้น แรงเท่าเดิม
+  };
   // เลือกเมนูของรอบ: ต้องมีจานเปิดเกม เตาไม่เกิน 3 แบบ คะแนนเฉลี่ยใกล้กับทั้งครัว แล้วเลือกชุดที่ cost รวมน้อยสุด
   CP.roundMenu = (base, cost = () => 0, rnd = Math.random) => {
     const M = CP.MAPS[base].menu, n = Math.min(CP.ROUND, M.length), avg = L => L.reduce((a, r) => a + r.pts, 0) / L.length, all = [], go = (i, L) => { if (L.length === n) { all.push(L); return; } for (let k = i; k < M.length; k++) go(k + 1, [...L, M[k]]); }; go(0, []);

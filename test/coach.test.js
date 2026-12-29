@@ -13,4 +13,4 @@ const follow = (o, r) => {
   return { w, steps };
 };
 test('รอบฝึก: ทำตามครูแล้วผ่านครบทั้ง 6 ขั้น ไม่มีอุปสรรค', () => { const P = CP.practice(), { w, steps } = follow(P); assert.ok(w.won); assert.deepEqual([...steps].sort(), [0, 1, 2, 3, 4, 5]); assert.equal(CP.hazard(w), null); });
-test('ครูสอนได้ครบทุกเมนู', () => { for (const r of CP.RECIPES) { const i = CP.MAPS.findIndex(m => m.menu.includes(r)), s = CP.focusStage(i, [r]), { w } = follow({ map: { ...s, hazard: null, wave: null } }, r); assert.ok(w.score[0] >= r.pts, r.id); } });
+test('ครูสอนได้ครบทุกเมนู', () => { for (const r of CP.RECIPES) { const i = CP.MAPS.findIndex(m => m.menu.includes(r)), s = i < 0 ? CP.buildStage(0, [r]) : CP.focusStage(i, [r]), { w } = follow({ map: { ...s, hazard: null, wave: null } }, r); assert.ok(w.score[0] >= r.pts, r.id); } });

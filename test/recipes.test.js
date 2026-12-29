@@ -7,7 +7,7 @@ test('คลังภาพ 2D วาดได้ครบทุกภาพ', (
 });
 
 test('แต่ละฉากออกเฉพาะเมนูของตัวเองครบทุกจาน และทุกจานมีฉาก', () => {
-  assert.deepEqual(CP.MAPS.filter(m => !m.reuse).flatMap(m => m.menu.map(r => r.id)).sort(), CP.RECIPES.map(r => r.id).sort());
+  assert.deepEqual(CP.MAPS.filter(m => !m.reuse).flatMap(m => m.menu.map(r => r.id)).sort(), CP.RECIPES.filter(r => !r.guest).map(r => r.id).sort());
   CP.MAPS.forEach((m, map) => {
     const seen = new Set();
     for (let seed = 1; seed <= 12; seed++) {
