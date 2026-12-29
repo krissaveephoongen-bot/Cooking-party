@@ -300,10 +300,10 @@ globalThis.CP = globalThis.CP || {};
       }
     }
     // ลูกศรของครูสอนครัว ชี้สถานีเป้าหมาย ถ้าอยู่นอกจอชี้ที่ขอบ
-    guide(c) {
-      const g = this.g, R = this.w < 1000 ? 15 : 20, hop = Math.abs(Math.sin(this.t * 5)) * 12, [x0, y0] = this.project(c.x, 1.55, c.z), x = Math.max(40, Math.min(this.w - 40, x0)), y = Math.max(130, Math.min(this.h - 60, y0)) - hop - 34;
+    guide(c, top = 100) {
+      const g = this.g, R = this.w < 1000 ? 15 : 20, hop = Math.abs(Math.sin(this.t * 5)) * 12, [x0, y0] = this.project(c.x, 1.55, c.z), x = Math.max(40, Math.min(this.w - 40, x0)), up = y0 - 62 < top, f = up ? -1 : 1, y = up ? Math.max(top + 34, this.project(c.x, 0.4, c.z)[1] + 34) + hop : Math.min(this.h - 60, y0) - hop - 34; // ชิดขอบบนหรือโดนตั๋วบัง ชี้ขึ้นจากข้างล่างแทน
       this.fx.put(c.x, 0.78, c.z, 1.25 + Math.sin(this.t * 5) * 0.08, '#ffe14a', 0.55, 1, 'ring');
-      const d = k => { g.beginPath(); g.moveTo(x - R * 0.45 * k, y - R * 1.5); g.lineTo(x + R * 0.45 * k, y - R * 1.5); g.lineTo(x + R * 0.45 * k, y - R * 0.2); g.lineTo(x + R * k, y - R * 0.2); g.lineTo(x, y + R * 1.05 * k); g.lineTo(x - R * k, y - R * 0.2); g.lineTo(x - R * 0.45 * k, y - R * 0.2); g.closePath(); }; g.lineJoin = 'round'; d(1); g.lineWidth = 9; g.strokeStyle = '#2b1a1e'; g.stroke(); g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke(); g.fillStyle = '#ffcb2e'; g.fill();
+      g.beginPath(); [[-0.45, -1.5], [0.45, -1.5], [0.45, -0.2], [1, -0.2], [0, 1.05], [-1, -0.2], [-0.45, -0.2]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + R * a, y + R * b * f)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#2b1a1e'; g.stroke(); g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke(); g.fillStyle = '#ffcb2e'; g.fill();
     }
     pinRoll(s, dt) { // ไม้นวดแป้งกลิ้งไปมาบนเขียง
       if (!this.pins) this.pins = []; let q = this.pins.find(q => q.s === s); if (!q) { q = this.pins.find(q => !q.on) || null; if (!q) { q = { m: CP.makePin() }; this.scene.add(q.m); this.pins.push(q); } q.s = s; q.t = 0; }

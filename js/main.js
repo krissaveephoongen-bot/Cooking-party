@@ -209,7 +209,7 @@
     if (guest()) return; on.gid++; on.ev = []; for (const p of on.peers.values()) p.grab = p.act = p.dash = undefined;
     S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; view.setMap(stage());
     w = new CP.World({ map: stage(), level: cfg.level, duration: coach ? coach.duration : quest ? ui.story.time(quest) : solo() ? 180 : cfg.time, quest: coach ? coach.quest : quest, seed: t ? t.seed : (Math.random() * 1e9) | 0, players: seated().map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); label();
-    mode = 'count'; actors(); count = 3.6; overT = 0; slow = 1; late = 0; show('hud'); pads(); $('hud').classList.toggle('alone', solo()); $('hud').querySelector('.s0 span').textContent = quest ? (quest.clean ? 'ห้ามไหม้' : 'ภารกิจ') : solo() ? 'คะแนน' : CP.TEAMS[0].name; $('hud').classList.toggle('quest', !!quest); $('quit').lastChild.textContent = quest ? 'กลับร้าน' : 'ออกจากเกม'; $('hud').querySelector('.s1 span').textContent = CP.TEAMS[1].name; $('big').textContent = ''; $('hud').classList.remove('rush');
+    mode = 'count'; actors(); count = 3.6; overT = 0; slow = 1; late = 0; show('hud'); pads(); $('hud').classList.toggle('alone', solo()); $('hud').querySelector('.s0 span').textContent = quest ? (quest.clean ? 'ห้ามไหม้' : 'ภารกิจ') : solo() ? 'คะแนน' : CP.TEAMS[0].name; $('hud').classList.toggle('quest', !!(quest || coach)); $('quit').lastChild.textContent = quest ? 'กลับร้าน' : 'ออกจากเกม'; $('hud').querySelector('.s1 span').textContent = CP.TEAMS[1].name; $('big').textContent = ''; $('hud').classList.remove('rush');
     ticketsKey = ''; intro(); hud(); document.activeElement && document.activeElement.blur();
   }
   const label = () => w.players.forEach((p, i) => { p.label = cfg.slots[i].ctrl === 'net' ? cfg.slots[i].name : ''; });
@@ -374,7 +374,7 @@
   }
   // ครูสอนครัว: ลูกศรชี้สถานี กับแถบบอกขั้นตอน ใช้ในรอบฝึกและภารกิจแรก
   let said = ''; function teach() {
-    const on = !!w && mode === 'play' && (coach || (quest && quest.n === 1)), p = on && w.players.find(p => p.ctrl === 'p1'), c = p && CP.coach(w, p), box = $('coach'); if (box.hidden !== !c) box.hidden = !c; if (!c) { said = ''; return; } view.guide(c);
+    const on = !!w && mode === 'play' && (coach || (quest && quest.n === 1)), p = on && w.players.find(p => p.ctrl === 'p1'), c = p && CP.coach(w, p), box = $('coach'); if (box.hidden !== !c) box.hidden = !c; if (!c) { said = ''; return; } view.guide(c, $('orders').getBoundingClientRect().bottom);
     const key = !c.key ? '' : onPad() ? `ปุ่ม${c.key === 'act' ? 'ทำ' : 'หยิบ'}` : c.key === 'act' ? 'คลิกขวา หรือ G' : 'คลิกซ้าย หรือ F', id = c.step + c.text + key; if (id === said) return; said = id;
     box.innerHTML = `<ol>${CP.COACH.map(([t, i], k) => `<li class="${k < c.step ? 'ok' : k === c.step ? 'now' : ''}">${svg(k < c.step ? 'check' : i)}<span>${t}</span></li>`).join('')}</ol><p>${c.text}${key ? `<kbd>${key}</kbd>` : ''}</p>`;
   }
