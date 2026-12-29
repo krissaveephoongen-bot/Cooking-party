@@ -158,6 +158,18 @@
     } w.events.length = 0;
   }
 
+  /* ---------- ลากหมุนตัวละครในหน้าเลือกตัวและหน้าผล ---------- */
+  const drags = new Map(); let turned = false; try { turned = !!localStorage.getItem('kuanpui-turn'); } catch (e) { /* โชว์คำใบ้ตามปกติ */ }
+  const canTurn = e => (mode === 'lobby' || mode === 'result') && !e.target.closest('button, .card, .panel, .modal, #roombar, #awards, input') ? view.pick(e.clientX, e.clientY) : -1;
+  addEventListener('pointerdown', e => { if (e.button) return; const i = canTurn(e); if (i < 0 || [...drags.values()].some(d => d.i === i)) return; const a = view.actors[i]; a.drag = true; a.spin = 0; drags.set(e.pointerId, { i, a, x: e.clientX, t: e.timeStamp, v: 0, far: 0 }); document.body.classList.add('turning'); });
+  addEventListener('pointermove', e => {
+    const d = drags.get(e.pointerId); if (!d) { if (e.pointerType === 'mouse') document.body.classList.toggle('canturn', canTurn(e) >= 0); return; }
+    const by = (e.clientX - d.x) * 0.012, s = Math.max(0.004, (e.timeStamp - d.t) / 1000); d.far += Math.abs(e.clientX - d.x); d.v = d.v * 0.5 + by / s * 0.5; d.x = e.clientX; d.t = e.timeStamp; view.turn(d.i, by, 0);
+    if (d.far > 30 && !turned) { turned = true; try { localStorage.setItem('kuanpui-turn', '1'); } catch (e) { /* ไม่จำก็ได้ */ } }
+  });
+  const drop = e => { const d = drags.get(e.pointerId); if (!d) return; drags.delete(e.pointerId); d.a.drag = false; if (d.far < 6) { d.a.turn = 0; view.hop(d.i); } else d.a.spin = e.timeStamp - d.t > 90 ? 0 : Math.max(-14, Math.min(14, d.v)); if (!drags.size) document.body.classList.remove('turning'); }; // แตะเฉย ๆ = หันกลับมาข้างหน้า
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+
   /* ---------- ลูปหลัก ---------- */
   function lobbyCam(dt) { // จัดให้ตัวละครยืนตรงกับการ์ดของตัวเอง
     const row = mode === 'result' ? $('stand') : $('cards'), r = row.getBoundingClientRect(); if (!r.width) return; const n = 4, cols = mode === 'result' || row.children.length < 4 ? Array.from({ length: n }, (_, i) => r.left + r.width * (i + 0.5) / n) : [...row.children].map(c => { const b = c.getBoundingClientRect(); return b.left + b.width / 2; });
@@ -168,7 +180,7 @@
     requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); view.adapt(dt);
     if (on.role === 'host') pubHost(); if (guest() && w && ['count', 'play', 'over'].includes(mode)) { guestFrame(dt, now); return; }
     if (mode === 'book') turnBook(dt);
-    if (['lobby', 'help', 'online', 'book', 'setup', 'result'].includes(mode)) { lobbyCam(dt); view.lobby(seated(), dt, cheer); I.clear(); return; }
+    if (['lobby', 'help', 'online', 'book', 'setup', 'result'].includes(mode)) { lobbyCam(dt); view.lobby(seated(), dt, cheer); if (mode === 'lobby' && !turned) view.turnHint(); I.clear(); return; }
     if (mode === 'pause') { return; }
     if (mode === 'count') { const c = Math.ceil(count - 0.6); count -= dt; const n = Math.ceil(count - 0.6); if (n !== c || $('big').textContent === '') { if (n > 0) { big(n, 9); S.play('beep'); } else { big('ลุย!', 0.9); S.play('go'); mode = 'play'; S.music(true); I.clear(); } } }
     if (mode === 'play') {
