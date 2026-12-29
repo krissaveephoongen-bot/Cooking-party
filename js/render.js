@@ -2,7 +2,8 @@
 globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, V = new T.Vector3(), M = new T.Matrix4(), Q = new T.Quaternion(), C = new T.Color(), S = 0.84;
-  const TOPY = { counter: 0.725, board: 0.795, seas: 0.73, pan: 0.815, plates: 1.02, deliver: 0.76 };
+  const smoothstep = v => { const t = Math.min(1, Math.max(0, v * 1.6 - 0.3)); return t * t * (3 - 2 * t); };
+  const TOPY = { counter: 0.725, board: 0.795, seas: 0.73, pan: 0.815, ricer: 0.875, plates: 1.02, deliver: 0.76 };
   const still = matchMedia('(prefers-reduced-motion: reduce)'), AZ = new T.Vector3(0, 0, 1), lerp = (a, b, k) => a + (b - a) * k;
 
   // ระดับความละเอียด: [เทียบกับจอ, เงาซอก, ภาพเต็มขั้น] ระดับ 3-4 ตัดขั้นแต่งภาพกับแสงสะท้อนออก
@@ -44,7 +45,8 @@ globalThis.CP = globalThis.CP || {};
       if (!this.bl) { const k = document.createElement('canvas'); k.width = k.height = 128; const g = k.getContext('2d'), d = g.createRadialGradient(64, 64, 20, 64, 64, 64); d.addColorStop(0, 'rgba(70,38,14,.45)'); d.addColorStop(0.62, 'rgba(70,38,14,.22)'); d.addColorStop(1, 'rgba(70,38,14,0)'); g.fillStyle = d; g.fillRect(0, 0, 128, 128); this.bl = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k), transparent: true, depthWrite: false, toneMapped: false })); this.is.add(this.bl); }
       this.bl.visible = on; if (on) { geo.computeBoundingBox(); const b = geo.boundingBox; this.bl.position.set(c.x + 0.025, b.min.y - 0.004, c.z + 0.03); this.bl.scale.set((b.max.x - b.min.x) * 1.04, 1, (b.max.z - b.min.z) * 1.04); }
     }
-    icon(key, size = 96) { // เรนเดอร์โมเดลอาหารเป็นภาพไอคอน
+    icon(key, size = 96) { // ภาพปั้นพิเศษถ้ามี ไม่มีก็เรนเดอร์โมเดลอาหาร
+      if (CP.dishPic(key)) return CP.dishPic(key);
       this.icons = this.icons || {}; const id = key + size; if (this.icons[id]) return this.icons[id];
       this.studio(size); if (this.pv) this.pv.g.visible = false; const far = key.startsWith('part:') ? 120 : 20; if (this.ic.far !== far) { this.ic.far = far; this.ic.updateProjectionMatrix(); }
       if (/^(animal|stove):/.test(key)) return this.icons[id] = this.figure(key);
@@ -84,7 +86,7 @@ globalThis.CP = globalThis.CP || {};
       return t < t0 ? 0 : t < tc ? 1 : t < t1 ? 2 : 3;
     }
     closePreview() { const v = this.pv; if (!v) return; v.v.dispose(); this.is.remove(v.g); v.st.geometry.dispose(); v.fx.list = []; v.fx.flush(0); this.pv = null; }
-    img(key) { const m = this.imgs = this.imgs || {}; if (!m[key]) { m[key] = new Image(); m[key].src = this.icon(key); } return m[key]; }
+    img(key) { const m = this.imgs = this.imgs || {}; if (!m[key]) { m[key] = new Image(); m[key].src = this.icon(key); } return m[key]; } // วาดลงจอเมื่อ naturalWidth > 0 เท่านั้น
     setMap(m) { // รับข้อมูลฉากจาก CP.MAPS หรือ CP.buildStage
       const key = m.key || m.id; if (this.mapK === key) return; this.mapK = key; this.stage = m;
       if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.free) { o.userData.free.dispose(); o.material.dispose(); } }); }
@@ -265,11 +267,16 @@ globalThis.CP = globalThis.CP || {};
       w.players.forEach((p, i) => { if (p.hold) put(p.hold, p.x + p.fx * 0.52, p.y + 0.55 + Math.abs(Math.sin(p.walk * 5.2)) * 0.05, p.z + p.fz * 0.52, this.actors[i].ry); if (p.hold && this.isHot(p.hold) && Math.random() < dt * 4) this.steam(p.x + p.fx * 0.52, p.y + 0.8, p.z + p.fz * 0.52, 0.32, CP.steamy(p.hold.dish)); });
       for (const l of w.loose) put(l.item, l.x, l.y - 0.1, l.z, l.age * (l.hot ? 9 : 0));
       for (const s of w.st) {
-        if (!s.item) continue; const it = s.item; const fry = s.type === 'pan' && CP.canFry(it); put(it, s.x, TOPY[s.type], s.z, 0, undefined, fry);
+        if (!s.item) continue; const it = s.item; if (s.type === 'ricer' && CP.canFry(it)) { this.bar(s.x, 1.7, s.z, it.chopP, '#5fc04a'); if (Math.random() < dt * 5) this.steam(s.x + 0.1, 1.3, s.z - 0.1, 0.34); continue; } // ฝาปิดอยู่ มองไม่เห็นข้าว
+        const fry = s.type === 'pan' && CP.canFry(it); if (s.type === 'ricer' && Math.random() < dt * 4) this.steam(s.x, 1.15, s.z, 0.4); put(it, s.x, TOPY[s.type], s.z, 0, undefined, fry);
         if (fry && Math.random() < dt * 14) { const a = Math.random() * 6.28, d = 0.12 + Math.random() * 0.12; this.fx.add({ x: s.x + Math.cos(a) * d, y: 0.86, z: s.z + Math.sin(a) * d, vy: 0.5, s: 0.024, grow: 1.6, c: '#fff2c0', a: 0.9, life: 0.35, shape: 'puff' }); } if (fry && Math.random() < dt * 3) this.steam(s.x, 1, s.z, 0.3);
         if (s.type === 'board' && CP.canChop(it) && CP.INGS[it.ing].verb && w.players.some(p => p.chopping && w.target(p) === s)) this.pinRoll(s, dt);
         if (this.isHot(it) && Math.random() < dt * 3) this.steam(s.x, 1, s.z, 0.42, CP.steamy(it.dish));
         if (it.kind === 'ing' && it.chopP > 0 && !it.chopped) this.bar(s.x, 1.5, s.z, it.chopP, '#5fc04a');
+      }
+      for (const s of w.st) if (s.type === 'ricer') { // ฝาหม้อหุงเปิดเองเมื่อข้าวสุก สั่นเบา ๆ ตอนเดือด
+        const L = this.lids || (this.lids = new WeakMap()); let l = L.get(s); if (!l || l.parent !== this.map) { l = CP.makeRicerLid(); l.position.x += s.x; l.position.z += s.z; this.map.add(l); L.set(s, l); }
+        const it = s.item, on = it && CP.canFry(it); l.rotation.x = lerp(l.rotation.x, it && !on ? -1.75 : on ? -0.02 - Math.abs(Math.sin(this.t * 19)) * 0.035 * smoothstep(it.chopP) : 0, Math.min(1, dt * 9));
       }
       for (const [id, e] of this.items) if (!seen.has(id)) { this.scene.remove(e.m); this.items.delete(id); }
       for (const q of this.pins || []) if (q.on && !--q.on) q.m.visible = false;
@@ -317,7 +324,7 @@ globalThis.CP = globalThis.CP || {};
     wantSea(s) {
       const k = 1 + Math.sin(this.t * 6) * 0.06, R = (this.w < 1000 ? 18 : 24) * k, [x, y] = this.call(s), g = this.g, m = this.img('sea:' + s.dish.sea);
       g.beginPath(); g.arc(x, y, R + 5, 0, 7); g.fillStyle = '#2b1a1e'; g.fill(); g.beginPath(); g.arc(x, y, R + 2.5, -1.571, -1.571 + 6.283 * (1 - s.burnP)); g.lineWidth = 5; g.lineCap = 'butt'; g.strokeStyle = s.burnP > 0.6 ? '#ff4a35' : '#ffb52e'; g.stroke();
-      g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#fff3c9'; g.fill(); if (m.complete) g.drawImage(m, x - R * 0.92, y - R * 0.95, R * 1.84, R * 1.84); this.text(x, y + R + 14, CP.SEAS[s.dish.sea].name, '#ffffff', this.w < 1000 ? 13 : 16);
+      g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#fff3c9'; g.fill(); if (m.naturalWidth) g.drawImage(m, x - R * 0.92, y - R * 0.95, R * 1.84, R * 1.84); this.text(x, y + R + 14, CP.SEAS[s.dish.sea].name, '#ffffff', this.w < 1000 ? 13 : 16);
     }
     // ยกขวดมาเทเหนือเตา แล้วเก็บเอง
     pour(x, z, id) { const m = CP.makeFood('sea:' + id); this.scene.add(m); this.pours = this.pours || []; this.pours.push({ m, x, z, id, t: 0 }); }
@@ -353,12 +360,12 @@ globalThis.CP = globalThis.CP || {};
     needs(w, s) { // ก่อนทำ: ใส่อะไรไปแล้ว ขาดอะไร (อิงออร์เดอร์ที่ค้างอยู่ก่อน)
       const ok = r => s.menu.includes(r) && s.in.every(i => r.need.includes(i)), o = w.orders.find(o => ok(o.r)), r = o ? o.r : s.menu.find(ok); if (!r) return;
       const [x, y] = this.project(s.x, 1.75, s.z), g = this.g, z = this.w < 1000 ? 22 : 28, n = r.need.length, W = n * z + 10; this.rr(x - W / 2 - 2, y - z / 2 - 5, W + 4, z + 10, 11, '#2b1a1e'); this.rr(x - W / 2, y - z / 2 - 3, W, z + 6, 9, '#fffaf0');
-      r.need.forEach((i, k) => { const m = this.img(`ing:${i}:${CP.prepOf(i, s.method) ? 'chop' : 'raw'}`), has = s.in.includes(i), l = x - W / 2 + 5 + k * z; g.globalAlpha = has ? 1 : 0.38 + Math.sin(this.t * 5) * 0.14; if (m.complete) g.drawImage(m, l, y - z / 2, z, z); g.globalAlpha = 1; if (has) { g.beginPath(); g.arc(l + z - 5, y + z / 2 - 4, 5, 0, 7); g.fillStyle = '#2f9e4f'; g.fill(); } });
+      r.need.forEach((i, k) => { const m = this.img(`ing:${i}:${CP.prepOf(i, s.method) ? 'chop' : 'raw'}`), has = s.in.includes(i), l = x - W / 2 + 5 + k * z; g.globalAlpha = has ? 1 : 0.38 + Math.sin(this.t * 5) * 0.14; if (m.naturalWidth) g.drawImage(m, l, y - z / 2, z, z); g.globalAlpha = 1; if (has) { g.beginPath(); g.arc(l + z - 5, y + z / 2 - 4, 5, 0, 7); g.fillStyle = '#2f9e4f'; g.fill(); } });
     }
     ready(s) { // เสร็จแล้ว รอจานมาตัก วงแหวนคือเวลาก่อนไหม้
       const bad = s.burnP > 0.55, k = bad ? 1 + Math.sin(this.t * (10 + s.burnP * 16)) * 0.09 : 1 + Math.sin(this.t * 4) * 0.03, R = (this.w < 1000 ? 17 : 22) * k, [x, y] = this.call(s), g = this.g, m = this.img('plate:' + s.dish.id);
       g.beginPath(); g.arc(x, y, R + 5, 0, 7); g.fillStyle = '#2b1a1e'; g.fill(); g.beginPath(); g.arc(x, y, R + 2.5, -1.571, -1.571 + 6.283 * (1 - s.burnP)); g.lineWidth = 5; g.lineCap = 'butt'; g.strokeStyle = bad ? '#ff4a35' : '#7fd76b'; g.stroke();
-      g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = bad ? '#ffd9cf' : '#fffaf0'; g.fill(); if (m.complete) g.drawImage(m, x - R, y - R, R * 2, R * 2); if (bad) this.text(x + R, y - R + 2, '!', '#ff5a45', 22);
+      g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = bad ? '#ffd9cf' : '#fffaf0'; g.fill(); if (m.naturalWidth) g.drawImage(m, x - R, y - R, R * 2, R * 2); if (bad) this.text(x + R, y - R + 2, '!', '#ff5a45', 22);
     }
     sparkle(x, y, z, c, n = 7) { this.fx.add({ x, y, z, s: 0.35, grow: 3, c, a: 0.9, add: 0.8, shape: 'ring', life: 0.45 }); this.fx.burst(n, { x, y, z, s: 0.2, c: ['#ffffff', c], a: 1, add: 1, shape: 'star', life: 0.65, drag: 2 }, 1.8, 1.4); }
     impact(x, y, z, big) { this.fx.add({ x, y, z, s: big ? 0.9 : 0.55, grow: 1.7, c: '#fff6d0', a: 1, add: 0.9, shape: 'star', life: 0.16 }); this.fx.add({ x, y, z, s: 0.3, grow: big ? 4.4 : 3, c: '#ffffff', a: 0.5, add: 0.6, shape: 'ring', life: 0.28 }); }

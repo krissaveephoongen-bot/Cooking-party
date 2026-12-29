@@ -3,11 +3,11 @@ globalThis.CP = globalThis.CP || {};
 if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมาก่อนแล้ว บรรทัดนี้ใช้ตอนรันใน Node
 {
   const W = 17, H = 11, R = 0.36, GRAV = 20, TOP = 0.8;
-  const BURN = 15, WAIT = 3, CHOP = 1.7, PAN = 3.5, RUSH = 30, HASTE = 1.3;
+  const BURN = 15, WAIT = 3, CHOP = 1.7, RUSH = 30, HASTE = 1.3;
   const INGS = CP.INGS, METHODS = CP.METHODS, KEYS = Object.keys(METHODS);
 
   const ready = (i, m) => i.kind === 'ing' && !i.burnt && !!CP.prepOf(i.ing, m) === !!i.chopped; // เตรียมถูกแบบสำหรับเตาวิธี m แล้ว
-  const canFry = i => i.kind === 'ing' && !!INGS[i.ing].pan && !i.chopped && !i.burnt;
+  const canFry = i => i.kind === 'ing' && !!CP.selfAt(i.ing) && !i.chopped && !i.burnt;
   const canChop = i => i.kind === 'ing' && INGS[i.ing].chop && !i.chopped && !i.burnt;
   const match = (s, on) => s.menu.find(r => r.need.length === on.length && on.every(i => r.need.includes(i))) || null;
   // สถานะของสถานีทำอาหาร: empty → prep (ของยังไม่ครบ) → cook → season (สุกแล้วรอเครื่องปรุง) → done → burnt
@@ -43,7 +43,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       this.st = []; this.at = {};
       this.map.grid.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === '.' || c === '~') return;
-        const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash', E: 'pan', K: 'seas' }[c];
+        const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash', E: 'pan', R: 'ricer', K: 'seas' }[c];
         const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[CP.COOKERS.indexOf(c)], in: [], dish: null, sea: false, cookP: 0, burnP: 0 };
         s.menu = this.map.menu.filter(r => r.m === s.method); if (type === 'plates') s.wares = this.wares; if (type === 'seas') s.seas = this.seas;
         this.st.push(s); this.at[x + ',' + z] = s;
@@ -135,7 +135,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
     }
     accepts(s, item) {
       if (s.item) return false;
-      return s.type === 'counter' || (s.type === 'board' && item.kind === 'ing') || (s.type === 'pan' && canFry(item));
+      return s.type === 'counter' || (s.type === 'board' && item.kind === 'ing') || (canFry(item) && s.type === CP.selfAt(item.ing));
     }
     addLoose(item, x, y, z, vx = 0, vy = 0, vz = 0, by = null) {
       this.loose.push({ item, x, y, z, vx, vy, vz, by, age: 0, hot: CP.M.hypot(vx, vz) > 4 });
@@ -222,7 +222,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
         }
         if (!s.item) {
           if (!this.accepts(s, h)) return null;
-          if (doit) { this.put(s, h); if (s.type === 'pan') this.emit('sizzle', { x: s.x, z: s.z }); } drop(); return s.type === 'pan' ? 'ทอดไข่' : 'วาง';
+          if (doit) { this.put(s, h); if (s.type === 'pan') this.emit('sizzle', { x: s.x, z: s.z }); } drop(); return CP.SELF[s.type] ? CP.SELF[s.type].act : 'วาง';
         }
         return null;
       }
@@ -282,9 +282,9 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       q.dizzy += power; q.dashT = 0; q.thrownBy = by;
       if (by) by.stat.bonk++;
       if (q.dizzy >= 1.9) {
-        q.ko = true; q.stun = 3.2; q.dizzy = 0; if (by) by.stat.ko++;
+        q.ko = true; q.stun = 3.2 / q.a.tough; q.dizzy = 0; if (by) by.stat.ko++;
         this.emit('ko', { x: q.x, z: q.z, p: q });
-      } else { q.stun = Math.max(q.stun, 0.75); this.emit('bonk', { x: q.x, z: q.z, p: q }); }
+      } else { q.stun = Math.max(q.stun, 0.75 / q.a.tough); this.emit('bonk', { x: q.x, z: q.z, p: q }); }
       return true;
     }
 
@@ -298,7 +298,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       this.orderT -= dt;
       if (!this.quest && (this.orders.length < 2 || (this.orderT <= 0 && this.orders.length < 4))) { this.spawnOrder(); this.orderT = this.rush ? 5 : 9; }
       for (const s of this.st) {
-        s.idle += dt; if (s.type === 'pan' && s.item && canFry(s.item) && (s.item.chopP += dt / PAN) >= 1) { s.item.chopP = 1; s.item.chopped = true; s.idle = 0; this.emit('chopped', { x: s.x, z: s.z }); }
+        s.idle += dt; if (CP.SELF[s.type] && s.item && canFry(s.item) && (s.item.chopP += dt / CP.SELF[s.type].time) >= 1) { s.item.chopP = 1; s.item.chopped = true; s.idle = 0; this.emit('chopped', { x: s.x, z: s.z }); }
         if (s.dish) this.heat(s, dt);
       }
       this.hz = hazard(this); if (this.map.hazard && this.map.hazard.type === 'gull') this.stepGull(this.hz);
@@ -310,7 +310,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       if (!h) { this.prey = []; return; }
       if (this.preyN !== h.n) {
         this.preyN = h.n; this.prey = [0, 1].map(k => {
-          const at = x => (x < 8 ? 0 : 1) === k, s = this.st.filter(s => s.item && s.type !== 'pan' && at(s.x)).sort((a, b) => b.idle - a.idle)[0], l = this.loose.find(l => at(l.x) && l.y < 0.5), p = this.players.find(p => p.team === k && p.hold && !p.gone);
+          const at = x => (x < 8 ? 0 : 1) === k, s = this.st.filter(s => s.item && !CP.SELF[s.type] && at(s.x)).sort((a, b) => b.idle - a.idle)[0], l = this.loose.find(l => at(l.x) && l.y < 0.5), p = this.players.find(p => p.team === k && p.hold && !p.gone);
           return s ? { s, x: s.x, z: s.z } : l ? { l, x: l.x, z: l.z } : p ? { p, x: p.x, z: p.z } : null;
         }).filter(Boolean);
       }
@@ -331,7 +331,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
     }
     stepPlayer(p, inp, dt) {
       p.chopping = p.stirring = false;
-      p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.dizzy = Math.max(0, p.dizzy - dt * 0.18); p.woozy = Math.max(0, (p.woozy || 0) - dt);
+      p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.dizzy = Math.max(0, p.dizzy - dt * 0.18 * p.a.tough); p.woozy = Math.max(0, (p.woozy || 0) - dt);
       if (p.gone > 0) {
         p.y -= dt * 3;
         if ((p.gone -= dt) <= 0) { Object.assign(p, { gone: 0, x: this.map.wave ? [6, 7, 10, 9][p.i] : p.home[0], z: this.map.wave ? 7 : p.home[1], woozy: this.map.wave ? 1.8 : 0, y: 4, vy: 0, vx: 0, vz: 0, stun: 0, ko: false, dizzy: 0, inv: 2 }); this.emit('respawn', { p }); }
@@ -358,13 +358,13 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
         if (inp.held && !p.hold && !p.carry && p.dashT <= 0 && s && s.type === 'board' && s.item && canChop(s.item)) {
           p.chopping = true; s.idle = 0; ix *= 0.1; iz *= 0.1;
           const it = s.item, b = Math.floor(it.chopP * 7);
-          it.chopP += dt * p.a.chef / CHOP;
+          it.chopP += dt * p.a.chop / CHOP;
           if (Math.floor(it.chopP * 7) !== b) this.emit('chop', { x: s.x, z: s.z, ing: it.ing });
           if (it.chopP >= 1) { it.chopped = true; p.stat.chop++; this.emit('chopped', { x: s.x, z: s.z }); }
         }
         if (inp.held && !p.hold && !p.carry && p.dashT <= 0 && s && s.type === 'cook' && phase(s) === 'cook') { // ลงมือเองเสร็จเร็วกว่าปล่อยทิ้ง
           p.stirring = true; ix *= 0.1; iz *= 0.1; const b = Math.floor(this.t * 4); p.stat.cook += dt;
-          if (b !== p.beat) { p.beat = b; this.emit('stir', { x: s.x, z: s.z, m: s.method }); } this.heat(s, dt * HASTE * p.a.chef);
+          if (b !== p.beat) { p.beat = b; this.emit('stir', { x: s.x, z: s.z, m: s.method }); } this.heat(s, dt * HASTE * p.a.stove);
         }
       }
       const max = 4.6 * p.a.speed * (p.carry ? 0.7 : 1) * (p.woozy > 0 ? 0.6 : 1) * (p.bot ? this.level.speed * (this.hz && this.hz.type === 'dark' && this.hz.k > 0 ? 0.75 : 1) : 1);

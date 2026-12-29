@@ -19,7 +19,8 @@ CP.Guide = function ({ view, icon, keys }) { // keys() = [หยิบ, ทำ] 
     if (h && h.kind === 'plate') return [`plate:${s.dish ? s.dish.id : brain.order.r.id}`, 'ตักใส่ภาชนะ', 0];
     if (h && s.type === 'board') return [`ing:${h.ing}:raw`, 'วางบนเขียง', 0];
     if (h && s.type === 'pan') return [`ing:${h.ing}:raw`, 'ลงกระทะทอดก่อน', 0];
-    if (h) return [`ing:${h.ing}:${CP.INGS[h.ing].chop ? 'chop' : 'raw'}`, `วางลง${M.tool}`, 0];
+    if (h && s.type === 'ricer') return [`ing:${h.ing}:raw`, 'ใส่หม้อหุงก่อน', 0];
+    if (h) return [`ing:${h.ing}:${h.chopped ? 'chop' : 'raw'}`, `วางลง${M.tool}`, 0];
     if (s.item && s.item.ing) return [`ing:${s.item.ing}:chop`, `หยิบ${n(s.item.ing)}ที่เตรียมแล้ว`, 0];
     return ['', 'เก็บของตรงนี้', 0];
   };

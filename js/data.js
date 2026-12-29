@@ -6,13 +6,13 @@ globalThis.CP = globalThis.CP || {};
     { name: 'ทีมอัญชัน', color: '#3d52e0', dark: '#2633a0' },
   ];
 
-  // chop = ต้องเตรียมบนเขียงก่อนใส่เตา verb = ท่าที่ใช้ (ไม่ระบุ = สับ), pan = วิธีทำที่ต้องทอดในกระทะเล็กก่อน วิธีอื่นใส่ดิบได้เลย
+  // chop = ต้องเตรียมบนเขียงก่อนใส่เตา verb = ท่าที่ใช้ (ไม่ระบุ = สับ), pan = วิธีทำที่ต้องทอดในกระทะเล็กก่อน วิธีอื่นใส่ดิบได้เลย, pot = ต้องหุงในหม้อหุงข้าวก่อนทุกวิธี
   CP.INGS = {
     lettuce: { name: 'ผัก', chop: true },
     tomato: { name: 'มะเขือเทศ', chop: true },
     meat: { name: 'หมู', chop: true },
     shrimp: { name: 'กุ้ง' },
-    rice: { name: 'ข้าว' },
+    rice: { name: 'ข้าว', pot: true },
     coconut: { name: 'มะพร้าว', chop: true },
     mango: { name: 'มะม่วง', chop: true },
     dough: { name: 'แป้ง', chop: true, verb: 'นวด' },
@@ -28,7 +28,10 @@ globalThis.CP = globalThis.CP || {};
   };
 
   // ขั้นเตรียมของวัตถุดิบ i ก่อนใส่เตาวิธี m คืนชื่อท่า ('' = ใส่ได้เลย)
-  CP.prepOf = (i, m) => { const g = CP.INGS[i]; return g.chop ? g.verb || 'สับ' : g.pan && g.pan.includes(m) ? 'ทอด' : ''; };
+  CP.prepOf = (i, m) => { const g = CP.INGS[i]; return g.chop ? g.verb || 'สับ' : g.pot ? 'หุง' : g.pan && g.pan.includes(m) ? 'ทอด' : ''; };
+  // สถานีที่ทำขั้นเตรียมให้เองโดยไม่ต้องกดค้าง ('' = ไม่มี)
+  CP.SELF = { pan: { name: 'กระทะเล็ก', time: 3.5, act: 'ทอดไข่' }, ricer: { name: 'หม้อหุงข้าว', time: 5, act: 'หุงข้าว' } };
+  CP.selfAt = i => { const g = CP.INGS[i]; return g.pot ? 'ricer' : g.pan ? 'pan' : ''; };
 
   // เครื่องปรุงรส: verb = ท่าที่ใส่, color = สีที่โรยหรือราดลงอาหาร  แต่ละจานใช้ไม่เกินหนึ่งอย่าง (ช่อง sea ในสูตร)
   CP.SEAS = {
@@ -74,7 +77,7 @@ globalThis.CP = globalThis.CP || {};
   CP.RECIPES = [
     { id: 'tomyum', m: 'boil', name: 'ต้มยำกุ้ง', need: ['shrimp', 'tomato'], sea: 'chilipaste', pts: 60, sauce: '#e86a2c' },
     { id: 'clearsoup', m: 'boil', name: 'ต้มจืดหมูสับ', need: ['meat', 'lettuce'], sea: 'msg', pts: 75, sauce: '#ecdfa6' },
-    { id: 'friedrice', m: 'stir', name: 'ข้าวผัดกุ้ง', need: ['rice', 'shrimp'], sea: 'soy', pts: 55 },
+    { id: 'friedrice', m: 'stir', name: 'ข้าวผัดกุ้ง', need: ['rice', 'shrimp'], sea: 'soy', pts: 60 },
     { id: 'kale', m: 'stir', name: 'ผัดผักหมูกรอบ', need: ['lettuce', 'meat'], sea: 'oyster', pts: 75 },
     { id: 'teppan', m: 'stir', name: 'เทปันยากิบกทะเล', need: ['meat', 'shrimp', 'tomato'], sea: 'pepper', pts: 100 },
     { id: 'redcurry', m: 'curry', name: 'แกงแดงกุ้ง', need: ['coconut', 'shrimp', 'tomato'], sea: 'shrimppaste', pts: 90, sauce: '#dd5a2b' },
@@ -91,7 +94,7 @@ globalThis.CP = globalThis.CP || {};
     { id: 'somtam', m: 'set', name: 'ส้มตำกุ้งสด', need: ['papaya', 'tomato', 'shrimp'], sea: 'plara', pts: 90 },
     { id: 'baopork', m: 'steam', name: 'ซาลาเปาหมูสับ', need: ['dough', 'meat'], sea: 'fivespice', pts: 75 },
     { id: 'hakao', m: 'steam', name: 'ฮะเก๋ากุ้ง', need: ['dough', 'shrimp'], sea: 'sesame', pts: 60 },
-    { id: 'steamegg', m: 'steam', name: 'ไข่ตุ๋นกุ้ง', need: ['egg', 'shrimp'], sea: 'soy', pts: 60 },
+    { id: 'steamegg', m: 'steam', name: 'ไข่ตุ๋นกุ้ง', need: ['egg', 'shrimp'], sea: 'soy', pts: 55 },
     { id: 'steamfish', m: 'steam', name: 'ปลานึ่งผักสด', need: ['fish', 'tomato', 'lettuce'], sea: 'lime', pts: 90 },
     { id: 'shrimppizza', m: 'bake', name: 'พิซซ่าหน้ากุ้ง', need: ['dough', 'cheese', 'shrimp'], sea: 'ketchup', pts: 80 },
     { id: 'eggtart', m: 'bake', name: 'ทาร์ตไข่', need: ['dough', 'egg'], sea: 'sugar', pts: 60 },
@@ -103,9 +106,9 @@ globalThis.CP = globalThis.CP || {};
     { id: 'ramen', m: 'boil', name: 'ราเม็งหมูไข่ต้ม', need: ['noodle', 'meat', 'egg'], sea: 'soy', pts: 90, sauce: '#d9964a' },
     { id: 'padthai', m: 'stir', name: 'ผัดไทยกุ้งสด', need: ['noodle', 'shrimp', 'egg'], sea: 'chiliflakes', pts: 80 },
     { id: 'spaghetti', m: 'stir', name: 'สปาเก็ตตี้หมูสับ', need: ['noodle', 'meat', 'tomato'], sea: 'ketchup', pts: 100 },
-    { id: 'bibimbap', m: 'stir', name: 'บิบิมบับ', need: ['rice', 'meat', 'egg'], sea: 'chilisauce', pts: 90 },
+    { id: 'bibimbap', m: 'stir', name: 'บิบิมบับ', need: ['rice', 'meat', 'egg'], sea: 'chilisauce', pts: 95 },
     { id: 'okonomiyaki', m: 'stir', name: 'โอโคโนมิยากิ', need: ['dough', 'egg', 'lettuce'], pts: 100 },
-    { id: 'omeletrice', m: 'fry', name: 'ข้าวไข่เจียว', need: ['rice', 'egg'], sea: 'fishsauce', pts: 55 },
+    { id: 'omeletrice', m: 'fry', name: 'ข้าวไข่เจียว', need: ['rice', 'egg'], sea: 'fishsauce', pts: 60 },
     { id: 'grillsquid', m: 'grill', name: 'หมึกย่าง', need: ['octopus'], sea: 'curry', pts: 40 },
     { id: 'grillfish', m: 'grill', name: 'ปลาเผาเกลือ', need: ['fish'], sea: 'salt', pts: 35 },
     // จานรับเชิญของภาคสอง ไม่อยู่ในเมนูประจำครัวไหน เปิดสูตรจากเนื้อเรื่องแล้วใช้ตั้งด่านแบทเทิลได้
@@ -118,19 +121,20 @@ globalThis.CP = globalThis.CP || {};
     { id: 'seastew', m: 'boil', name: 'ซุปทะเลกัปตัน', need: ['fish', 'octopus', 'tomato'], sea: 'pepper', pts: 95, sauce: '#e0622c', guest: true },
   ];
 
-  // speed = วิ่ง, power = แรงพุ่งชน, chef = ความเร็วสับ
+  // ค่าห้าด้าน (1 = กลาง): วิ่งเร็ว ชนแรง หั่นไว คนเตาไว อึด (โดนชนแล้วลุกไว หายมึนไว)
+  CP.STATS = [['speed', 'วิ่ง'], ['power', 'ชน'], ['tough', 'อึด'], ['stove', 'เตา'], ['chop', 'หั่น']];
   CP.ANIMALS = [
-    { id: 'cat', name: 'ส้มจี๊ด', kind: 'แมวส้ม', speed: 1.06, power: 0.95, chef: 1.0 },
-    { id: 'shiba', name: 'ชิบุ', kind: 'ชิบะ', speed: 1.0, power: 1.0, chef: 1.0 },
-    { id: 'panda', name: 'ปันปัน', kind: 'แพนด้า', speed: 0.94, power: 1.15, chef: 1.0 },
-    { id: 'rabbit', name: 'ปุยฝ้าย', kind: 'กระต่าย', speed: 1.12, power: 0.8, chef: 1.0 },
-    { id: 'duck', name: 'ก้าบก้าบ', kind: 'เป็ด', speed: 1.0, power: 0.85, chef: 1.25 },
-    { id: 'croc', name: 'เข้โข่ง', kind: 'จระเข้', speed: 0.96, power: 1.2, chef: 0.9 },
-    { id: 'capy', name: 'บาร่า', kind: 'คาปิบารา', speed: 0.93, power: 0.95, chef: 1.3 },
-    { id: 'elephant', name: 'ตุ้ยนุ้ย', kind: 'ช้าง', speed: 0.88, power: 1.35, chef: 0.95 },
+    { id: 'cat', name: 'ส้มจี๊ด', kind: 'แมวส้ม', speed: 1.06, power: 0.95, chop: 1.05, stove: 0.95, tough: 0.95 },
+    { id: 'shiba', name: 'ชิบุ', kind: 'ชิบะ', speed: 1, power: 1, chop: 1, stove: 1, tough: 1 },
+    { id: 'panda', name: 'ปันปัน', kind: 'แพนด้า', speed: 0.94, power: 1.15, chop: 0.95, stove: 1.05, tough: 1.15 },
+    { id: 'rabbit', name: 'ปุยฝ้าย', kind: 'กระต่าย', speed: 1.12, power: 0.8, chop: 1.05, stove: 0.95, tough: 0.85 },
+    { id: 'duck', name: 'ก้าบก้าบ', kind: 'เป็ด', speed: 1, power: 0.85, chop: 1.15, stove: 1.3, tough: 0.9 },
+    { id: 'croc', name: 'เข้โข่ง', kind: 'จระเข้', speed: 0.96, power: 1.2, chop: 0.95, stove: 0.85, tough: 1.1 },
+    { id: 'capy', name: 'บาร่า', kind: 'คาปิบารา', speed: 0.93, power: 0.95, chop: 1.35, stove: 1.2, tough: 1.05 },
+    { id: 'elephant', name: 'ตุ้ยนุ้ย', kind: 'ช้าง', speed: 0.88, power: 1.35, chop: 0.9, stove: 1, tough: 1.3 },
   ];
 
-  // # เคาน์เตอร์  C เขียง  P จาน  K ชั้นเครื่องปรุง  E กระทะไข่  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
+  // # เคาน์เตอร์  C เขียง  P จาน  K ชั้นเครื่องปรุง  E กระทะไข่  R หม้อหุงข้าว  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
   // 1 ต้ม  2 ผัด  3 แกง  4 ทอด  5 ย่าง  6 ของหวาน  7 จัดจาน  8 นึ่ง  9 อบ  B ปั่น
   // l ผัก  t มะเขือเทศ  m หมู  s กุ้ง  r ข้าว  c มะพร้าว  g มะม่วง
   // d แป้ง  e ชีส  o ปลาหมึก  n สาหร่าย  p มะละกอ
@@ -279,19 +283,22 @@ globalThis.CP = globalThis.CP || {};
   ];
   // ดาวความยาก 1-3 คิดจากงานจริง: จำนวนของที่ต้องหยิบ ของที่ต้องสับ เวลาบนเตา และเสี่ยงไหม้ไหม เมนูใหม่ได้ดาวเอง
   CP.STARS = ['', 'ง่าย', 'ปานกลาง', 'ยาก'];
-  CP.effort = r => { const m = CP.METHODS[r.m]; return r.need.length * 2.5 + r.need.filter(i => CP.prepOf(i, r.m)).length * 1.5 + m.time / 4 + (m.keep ? 0 : 1) + (r.sea ? 1 : 0); };
-  for (const r of CP.RECIPES) { const e = CP.effort(r); r.star = e <= 9 ? 1 : e < 11.5 ? 2 : 3; }
+  CP.effort = r => { const m = CP.METHODS[r.m]; return r.need.length * 2.5 + r.need.reduce((a, i) => a + (CP.prepOf(i, r.m) ? CP.selfAt(i) ? 0.5 : 1.5 : 0), 0) + m.time / 4 + (m.keep ? 0 : 1) + (r.sea ? 1 : 0); };
+  for (const r of CP.RECIPES) { const e = CP.effort(r); r.star = e <= 9.25 ? 1 : e < 11.5 ? 2 : 3; }
   for (const m of CP.MAPS) m.menu = m.menu.map(id => CP.RECIPES.find(r => r.id === id));
-  // ของที่วางให้เองตามเมนู แทนเคาน์เตอร์ว่างที่คนยืนถึง ข้างละชิ้น: กระทะไข่ (E) ใกล้เขียง ชั้นเครื่องปรุง (K) ใกล้เตา
+  // ของที่วางให้เองตามเมนู แทนเคาน์เตอร์ว่างที่คนยืนถึง ข้างละชิ้น: กระทะไข่ (E) ใกล้เขียง หม้อหุงข้าว (R) ใกล้ลังข้าว ชั้นเครื่องปรุง (K) ใกล้เตา
   const withPan = (grid, menu) => {
-    const g = grid.map(r => [...r.replace(/[EK]/g, '#')]), all = f => g.flatMap((r, z) => r.map((c, x) => [x, z, c])).filter(([x, z, c]) => x < 8 && f(c, x, z)), D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const g = grid.map(r => [...r.replace(/[EKR]/g, '#')]), all = f => g.flatMap((r, z) => r.map((c, x) => [x, z, c])).filter(([x, z, c]) => x < 8 && f(c, x, z)), D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     const place = (ch, by, sum) => {
       const C = all(by), d = ([x, z]) => { const L = C.map(c => (c[0] - x) ** 2 + (c[1] - z) ** 2); return sum ? L.reduce((a, v) => a + Math.sqrt(v), 0) : Math.min(...L); };
       const near = c => all((k, x, z) => k === c && D.some(([a, b]) => (g[z + b] || [])[x + a] === '.')), two = near('C'); // เคาน์เตอร์เต็ม: ใช้เขียงใบที่สอง
-      const L = [near('#'), two.length > 1 ? two : [], near('.').filter(([x, z]) => x > 0 && D.some(([a, b]) => (g[z + b] || [])[x + a] === '#') && D.filter(([a, b]) => (g[z + b] || [])[x + a] === '.').length > 2)].find(l => l.length);
+      const open = n => near('.').filter(([x, z]) => x > 0 && D.some(([a, b]) => ![undefined, '.', '~'].includes((g[z + b] || [])[x + a])) && D.filter(([a, b]) => (g[z + b] || [])[x + a] === '.').length >= n);
+      const wall = near('.').filter(([x, z]) => x > 0 && D.some(([a, b]) => (g[z + b] || [])[x + a] === '#') && D.filter(([a, b]) => (g[z + b] || [])[x + a] === '.').length > 2);
+      const L = [near('#'), two.length > 1 ? two : [], wall, open(3)].find(l => l.length);
       const [x, z] = L.map(p => [d(p), p]).sort((a, b) => a[0] - b[0])[0][1]; g[z][x] = g[z][16 - x] = ch;
     };
     if (menu.some(r => r.need.some(i => CP.prepOf(i, r.m) === 'ทอด'))) place('E', c => c === 'C');
+    if (menu.some(r => r.need.includes('rice'))) place('R', all(c => c === 'r').length ? c => c === 'r' : c => CP.COOKERS.includes(c));
     if (menu.some(r => r.sea)) place('K', c => CP.COOKERS.includes(c), true);
     return g.map(r => r.join(''));
   };

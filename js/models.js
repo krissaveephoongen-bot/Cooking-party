@@ -317,6 +317,12 @@ globalThis.CP = globalThis.CP || {};
         const K = [0.075, 0.325, 0.09]; for (const k of [-1, 1]) { b.rope([K, [K[0] + k * 0.045, 0.355, K[2] + 0.02], [K[0] + k * 0.075, 0.33, K[2] + 0.02], [K[0] + k * 0.045, 0.305, K[2] + 0.022], K], () => 0.0068, '#c93a32', 18, 6); b.rope([K, [K[0] + k * 0.02, 0.29, K[2] + 0.035], [K[0] + k * 0.036, 0.235, K[2] + 0.052]], () => 0.0062, '#b8322c', 10, 6); } b.ball('#a52a26', ...K, 0.015);
         b.as('grain').skin(8, 6, (u, v) => { const x = (u - 0.5) * 0.15, y = 0.095 + v * 0.115; return [x - 0.03, y, 0.162 + 0.012 * Math.sin((y - 0.05) * 9) - x * x * 0.6, '#f7ecd2']; }, { c: [0, 0.15, 0] }); if (!far) for (let i = 0; i < 18; i++) { const e = i < 5 ? [(i / 4 - 0.5) * 0.13, 0.103] : i < 10 ? [((i - 5) / 4 - 0.5) * 0.13, 0.202] : i < 14 ? [-0.066, 0.118 + (i - 10) * 0.022] : [0.066, 0.118 + (i - 14) * 0.022]; b.box('#a98755', e[0] - 0.03, e[1], 0.174, i < 10 ? 0.013 : 0.004, i < 10 ? 0.004 : 0.012, 0.005, 0.001); }
       },
+      chop(b) { // ข้าวสวยร้อนพูนชาม
+        const pts = [[0, 0], [0.085, 0], [0.09, 0.022], [0.14, 0.05], [0.195, 0.105], [0.218, 0.165], [0.209, 0.168], [0.19, 0.12], [0.13, 0.07], [0, 0.06]]; b.as('china').add(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), far ? 20 : 52), '#f8f5ee', { p: [0, 0, 0] });
+        for (const [y, r] of [[0.15, 0.2145], [0.135, 0.2085], [0.036, 0.119]]) b.add(new T.TorusGeometry(r, 0.0036, 5, far ? 18 : 52), '#2f5fb8', { p: [0, y, 0], r: [Math.PI / 2, 0, 0] });
+        b.as('grain').blob(28, 16, 0.188, 0.106, 0.188, (x, y, z) => [1 + 0.03 * n3(x * 4, y * 4, z * 4), '#f6f0e2'], { p: [0, 0.148, 0] });
+        const n = far ? 70 : 400; for (let i = 0; i < n; i++) { const q = Math.pow((i + 0.5) / n, 0.42) * 0.985, a = i * 2.39996, x = Math.cos(a) * q, z = Math.sin(a) * q, y = Math.sqrt(1 - q * q); b.add(TINY, ['#fffefa', '#fffaf0', '#f4ecdb'][i % 3], { p: [x * 0.2, 0.15 + y * 0.118, z * 0.2], s: [0.0205, 0.0082, 0.0086], r: [Math.sin(i * 1.7) * 0.5, i * 1.9, Math.sin(i * 2.3) * 0.5] }); }
+      },
     },
     coconut: {
       raw(b) { b.as('grain').blob(56, 36, 0.21, 0.205, 0.21, (x, y, z) => { let d = 0; for (let i = 0; i < 3; i++) d = Math.max(d, smooth(0.15, 0.08, Math.hypot(x - Math.cos(i * 2.1 + 0.6) * 0.23, z - Math.sin(i * 2.1 + 0.6) * 0.23)) * (y > 0 ? 1 : 0)); return [1 + 0.03 * n3(Math.atan2(z, x) * 14, y * 3, 1) - d * 0.09, mixC(fibre(x, y, z), '#22110a', d)]; }, { p: [0, 0.2, 0] }); hairs(b, 170, 0.212, 0.2); },
@@ -556,6 +562,13 @@ globalThis.CP = globalThis.CP || {};
   CP.makeFood = key => { const m = mesh(CP.foodGeo(key)); m.material = skin(key); if (key.startsWith('sea:')) CP.seaLabels(key.slice(4)).forEach(l => m.add(l)); return m; };
   CP.makeSolid = makeSolid;
   CP.makePin = () => { const b = new Builder().as('wood', 1), q = [[0, -0.37], [0.022, -0.366], [0.034, -0.34], [0.034, -0.31], [0.024, -0.28], [0.022, -0.245], [0.03, -0.232], [0.062, -0.222], [0.07, -0.2]]; b.add(new T.LatheGeometry(V2([...q, ...q.map(([x, y]) => [x, -y]).reverse()]), 36), (x, y) => Math.abs(y) > 0.226 ? '#b9783c' : '#dba566', {}); b.turn(Math.PI / 2, 0, 0); return mesh(b); }; // ไม้นวดแป้ง กลึงแท่งเดียว
+  // ฝาหม้อหุงข้าว จุดหมุนอยู่ที่บานพับด้านหลัง
+  CP.makeRicerLid = () => {
+    const b = new Builder(), N = low ? 12 : 52, Z = 0.35, L = (c, q) => b.add(new T.LatheGeometry(V2(q), N), c, { p: [0, 0, Z] });
+    b.as('china'); L('#fbf4e6', [[0.352, 0.004], [0.36, 0.02], [0.352, 0.05], [0.31, 0.1], [0.22, 0.142], [0.1, 0.16], [0, 0.163]]); b.as('steel'); L('#c3c9ce', [[0.34, 0.006], [0.356, 0], [0.363, 0.012], [0.358, 0.024]]); L('#b4bac0', [[0, 0.012], [0.3, 0.012], [0.345, 0.004]]);
+    b.as('enamel').box('#3a3d42', 0, 0.172, Z + 0.06, 0.1, 0.028, 0.24, 0.012); b.box('#d8432f', 0, 0.06, Z + 0.345, 0.12, 0.045, 0.04, 0.012, [0.3, 0, 0]); b.cyl('#3a3d42', 0.12, 0.15, Z - 0.13, 0.036, 0.042, 0.035, [0, 0, 0], 20); b.as('glow').cyl('#17181a', 0.12, 0.169, Z - 0.13, 0.016, 0.016, 0.003, [0, 0, 0], 12);
+    const m = mesh(b); m.position.set(0, 1.074, -Z); return m;
+  };
   CP.makeStation = (type, method) => { const b = new Builder(), s = { type, method, x: 0, z: 0, side: 0 }; stationB(b, s, THEME.island); const m = mesh(b); if (type === 'seas') m.add(CP.seaRack({ ...s, seas: ['fishsauce', 'oyster', 'sugar', 'curry'] })); return m; };
   CP.seaRack = s => { // เครื่องปรุงที่ครัวนี้ใช้ เรียงบนชั้น ของเตี้ยอยู่หน้า
     const g = new T.Group(); g.userData.rack = true; const tall = k => !/^(sugar|salt|chiliflakes|curry|fivespice|chilipaste|shrimppaste|lime|msg|pepper)$/.test(k), L = [...s.seas].sort((a, b) => tall(b) - tall(a)), n = L.length, back = n < 3 ? n : Math.ceil(n / 2), k = n === 1 ? 1.15 : n === 2 ? 0.95 : n <= 4 ? 0.88 : 0.66;
@@ -613,6 +626,15 @@ globalThis.CP = globalThis.CP || {};
       counterB(b, th, x, z); b.as('enamel').cyl('#33363b', x, 0.735, z, 0.35, 0.37, 0.03, [0, 0, 0], N); b.as('glow'); if (!low) for (let i = 0; i < 18; i++) b.ball(i % 2 ? '#ff7a2a' : '#ffb347', x + Math.cos(i * 0.349) * 0.25, 0.77, z + Math.sin(i * 0.349) * 0.25, 0.018, 0.026, 0.018); if (!low) grate(b, x, 0.782, z, 0.2, 0.385);
       b.as('iron'); lathe('#34363a', [[0, 0.8], [0.27, 0.8], [0.3, 0.812], [0.345, 0.9], [0.336, 0.908], [0.322, 0.9], [0.282, 0.824], [0.262, 0.816], [0, 0.815]]); if (low) return;
       const a = 0.6, H = (d, y, w, h, l) => b.box('#34363a', x + Math.cos(a) * d, y, z + Math.sin(a) * d, l, h, w, 0.014, [0, -a, 0.1]); H(0.4, 0.88, 0.085, 0.032, 0.14); H(0.52, 0.892, 0.058, 0.034, 0.24); b.add(new T.TorusGeometry(0.03, 0.013, 8, 18), '#34363a', { p: [x + Math.cos(a) * 0.65, 0.905, z + Math.sin(a) * 0.65], r: [Math.PI / 2, 0, 0] }); b.add(new T.TorusGeometry(0.045, 0.013, 6, 16, Math.PI), '#34363a', { p: [x - Math.cos(a) * 0.335, 0.885, z - Math.sin(a) * 0.335], r: [Math.PI / 2, 0, Math.PI / 2 + a] });
+    }
+    if (s.type === 'ricer') { // หม้อหุงข้าวไฟฟ้า ตัวขาวครีม ขอบเหล็ก ปุ่มหุงด้านหน้า (ฝาแยกชิ้น CP.makeRicerLid)
+      counterB(b, th, x, z); b.as('enamel'); lathe('#3a3d42', [[0, 0.725], [0.3, 0.725], [0.315, 0.735], [0.315, 0.755], [0, 0.755]]); b.as('china');
+      lathe((px, y) => y < 0.8 ? '#d8432f' : '#fbf4e6', [[0.3, 0.75], [0.335, 0.765], [0.362, 0.795], [0.364, 0.803], [0.374, 0.86], [0.374, 0.98], [0.36, 1.045], [0.345, 1.062]]);
+      b.as('steel'); lathe('#c3c9ce', [[0.352, 1.055], [0.35, 1.072], [0.33, 1.076], [0.305, 1.07]]); b.as('iron'); lathe('#565a60', [[0.306, 1.072], [0.302, 0.93], [0.27, 0.88], [0.2, 0.87], [0, 0.87]]); if (low) return;
+      for (const k of [-1, 1]) { b.as('enamel').box('#3a3d42', x + k * 0.395, 0.985, z, 0.07, 0.045, 0.2, 0.018); b.box('#3a3d42', x + k * 0.425, 0.955, z, 0.03, 0.07, 0.15, 0.012); }
+      b.as('steel').box('#dfe4e8', x, 0.885, z + 0.372, 0.21, 0.17, 0.03, 0.014, [0.02, 0, 0]); b.as('enamel').box('#2f3338', x, 0.935, z + 0.386, 0.15, 0.04, 0.012, 0.005); b.as('glow').box('#ff9a2e', x - 0.038, 0.935, z + 0.394, 0.03, 0.016, 0.005, 0.002); b.box('#6fd36a', x + 0.038, 0.935, z + 0.394, 0.03, 0.016, 0.005, 0.002);
+      b.as('enamel').box('#d8432f', x, 0.862, z + 0.394, 0.085, 0.045, 0.03, 0.012); b.as('paint').box('#ffffff', x, 0.862, z + 0.411, 0.04, 0.008, 0.003, 0.001);
+      b.as('enamel').box('#3a3d42', x, 1.055, z - 0.36, 0.15, 0.06, 0.05, 0.014); return;
     }
     if (s.type === 'cook') {
       const m = s.method;
