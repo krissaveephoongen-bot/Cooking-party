@@ -127,7 +127,7 @@
 </main>
 
 <section class="scr" id="resto" hidden>
-  <header class="qtop"><button class="ic back" id="qback" aria-label="กลับหน้าแรก"><svg aria-hidden="true"><use href="#i-back"/></svg></button><div class="qrank"><b id="qrank"></b><small id="qlevel"></small><i class="qbar"><i id="qbar"></i></i></div><div id="qday" class="tag"></div><div id="qstar" class="medals" aria-label="ดาวที่ใช้ได้"><i class="qs">★</i><b id="qstars">0</b></div></header>
+  <header class="qtop"><button class="ic back" id="qback" aria-label="กลับหน้าแรก"><svg aria-hidden="true"><use href="#i-back"/></svg></button><div class="qrank"><b id="qrank"></b><small id="qlevel"></small><i class="qbar"><i id="qbar"></i></i></div><div id="qday" class="tag"></div><div id="qstar" class="medals" aria-label="ดาวที่ใช้ได้"><svg aria-hidden="true"><use href="#i-star"/></svg><b id="qstars">0</b></div></header>
   <div id="qpins"></div>
   <div class="qfoot bar"><button id="qjobs"><svg aria-hidden="true"><use href="#i-hammer"/></svg><span>งานในร้าน</span><em id="qbadge"></em></button><button id="qbook"><svg aria-hidden="true"><use href="#i-page"/></svg><span>สมุดสูตร</span><small id="qpages"></small></button><button id="qshops" hidden><svg aria-hidden="true"><use href="#i-shop"/></svg><span>สลับร้าน</span></button><button id="qcook" class="cta"></button></div>
   <div id="qpick" class="card" hidden><b id="qpname"></b><div id="qstyles" role="group" aria-label="แบบ"></div><button id="qpok" class="cta">ใช้แบบนี้</button></div>
@@ -159,35 +159,7 @@
   <div class="optcols"><div class="card pad"><div id="optrows"></div><p id="fulltip" hidden>เล่นเต็มจอบน iPhone: กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p></div><div class="card" id="optshow"><div class="opthead"><p>ตัวอย่างบนจอ</p><p id="optres"></p></div><div id="optpic"><i class="k"></i><i class="g"></i><i class="a"></i><i class="d"></i></div></div></div>
 </section>
 <div id="toast" role="status" hidden></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9l1.500-5h13L20 9M5 11v9h14v-9M4 9h16v1a2.700 2.700 0 0 1-5.300 0 2.700 2.700 0 0 1-5.400 0A2.700 2.700 0 0 1 4 10zM10 20v-5h4v5"/></symbol>
-  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></symbol>
-  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3.500c0 3.500 1.500 5 3.800 5M17 5h3.500c0 3.500-1.500 5-3.800 5M12 15v4M8 20.500h8"/></symbol>
-  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.200"/><path d="M4 21c.5-4.500 3.500-6.500 8-6.500s7.500 2 8 6.500"/></symbol>
-  <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M4 9l6-6 5 3-2 2 1.500 1.500-3.500 3.500L9.500 11.500 7.500 13zM12.500 11.500 21 20l-2 2-8.500-8.500"/></symbol>
-  <symbol id="i-page" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8.500 9h7M8.500 13h7M8.500 17h4"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-  <symbol id="i-grab" viewBox="0 0 24 24"><path d="M8 12V5.500a1.5 1.5 0 0 1 3 0V11V3.800a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v7V8a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.800L3.5 14.300a1.5 1.5 0 0 1 2.3-1.900L8 14.500z"/></symbol>
-  <symbol id="i-wear" viewBox="0 0 24 24"><path d="M8 3 2.5 6.5 5 11l2-1v11h10V10l2 1 2.5-4.5L16 3a4 4 0 0 1-8 0z"/></symbol>
-  <symbol id="i-put" viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.500M4 20h16"/></symbol>
-  <symbol id="i-knife" viewBox="0 0 24 24"><path d="M3 21C3 15 8 9 12.5 6.5L17.5 11.5C14 16 9 21 3 21zM15 9l5.5-5.5"/></symbol>
-  <symbol id="i-pan" viewBox="0 0 24 24"><path d="M2 12h14v2a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5zM16 13l6-3M6 8c-1-1.5 1-2.5 0-4M11 8c-1-1.5 1-2.5 0-4"/></symbol>
-  <symbol id="i-throw" viewBox="0 0 24 24"><path d="M3 19C5 9 11 5 19 7M14 3l5.5 4L15 12"/><circle cx="6" cy="20" r="1.5"/></symbol>
-  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
-  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
-  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></symbol>
-  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.3 2.8h3.4l.5 2.7 1.7.7 2.3-1.6 2.4 2.4-1.6 2.3.7 1.7 2.7.5v3.4l-2.7.5-.7 1.7 1.6 2.3-2.4 2.4-2.3-1.6-1.7.7-.5 2.7h-3.4l-.5-2.7-1.7-.7-2.3 1.6-2.4-2.4 1.6-2.3-.7-1.7-2.7-.5v-3.4l2.7-.5.7-1.7-1.6-2.3 2.4-2.4 2.3 1.6 1.7-.7z" transform="translate(1.2 1.2) scale(.9)"/></symbol>
-  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8.500h15l-4-3.500M20 15.500H5l4 3.500"/></symbol>
-  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/></symbol>
-  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1.500"/><path d="M5.500 15H4V4h11v1.500"/></symbol>
-  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M13 7V4H5v16h8v-3M10 12h11M17.500 8.500 21 12l-3.500 3.500"/></symbol>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.500 12 4l8 7.500V20h-5v-5.500H9V20H4z"/></symbol>
-  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M5 9.500A8 8 0 1 1 4.500 14M4.500 4v5.500H10"/></symbol>
-  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M4 13.500C2 9 7 6 12 6s10 2.500 9 6.500c-.600 2.500-4 4-8 4.200M16 13l-3.500 3.700 3.700 3.300"/></symbol>
-  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 9c3-4 5.500-4 8.500-1s6 3 10.500-1.500M2 17c3-4 5.500-4 8.500-1s6 3 10.500-1.500"/></symbol>
-  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-small" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
-</defs></svg>
+<script src="js/icons.js"></script>
 
 <script src="vendor/three.min.js"></script>
 <script src="js/fmath.js"></script>
