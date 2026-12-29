@@ -49,16 +49,17 @@ globalThis.CP = globalThis.CP || {};
   CP.BoardUI = function ({ view, S, who, resto, story }) {
     const box = document.getElementById('qboard'), grid = document.getElementById('qgrid'), $ = id => document.getElementById(id); let run = null;
     async function open(pages, title, done) { const my = run = { pages, title, done, i: 0, shown: 0, ready: false }; box.hidden = false; await draw(my); $('qbnext').focus({ preventScroll: true }); }
-    async function draw(my) {
+    async function draw(my, fast = false) {
+      const turn = my.turn = {}, still = () => run === my && my.turn === turn; my.fast = fast || matchMedia('(prefers-reduced-motion:reduce)').matches;
       const L = my.pages[my.i]; my.ready = false; my.shown = 0; $('qbtitle').textContent = my.title; $('qbpage').textContent = my.pages.length > 1 ? `${my.i + 1}/${my.pages.length}` : ''; grid.className = 'n' + L.length; grid.innerHTML = L.map((p, i) => `<figure class="wait p${i}"><canvas></canvas>${p.cap ? `<figcaption>${p.cap}</figcaption>` : ''}${p.say ? `<blockquote class="${i % 2 ? 'r' : ''}"><b>${who(p.say[0]).name}</b>${p.say[1].replace(/ ๆ/g, '\u00a0ๆ')}</blockquote>` : ''}</figure>`).join('');
-      for (let i = 0; i < L.length; i++) { await new Promise(f => setTimeout(f, 16)); if (run !== my) return; const f = grid.children[i], c = f.firstElementChild; CP.drawPanel(view, resto(), L[i], c, Math.max(40, f.clientWidth), Math.max(40, f.clientHeight), who, story); if (i === 0) step(my); }
+      for (let i = 0; i < L.length; i++) { await new Promise(f => setTimeout(f, 16)); if (!still()) return; const f = grid.children[i], c = f.firstElementChild; CP.drawPanel(view, resto(), L[i], c, Math.max(40, f.clientWidth), Math.max(40, f.clientHeight), who, story); if (i && !my.fast) await new Promise(f => { my.skip = f; setTimeout(f, 1100); }); if (!still()) return; step(my); } // ช่องโผล่เองทีละช่อง แตะเพื่อเร่ง
       my.ready = true;
     }
     function step(my) { const f = grid.children[my.shown]; if (!f) return; f.classList.remove('wait'); my.shown++; S.play('ui'); }
-    function next() { const my = run; if (!my) return; if (my.shown < grid.children.length) { if (my.ready || my.shown === 0 || grid.children[my.shown].firstElementChild.width !== 300) step(my); return; } if (!my.ready) return; if (my.i < my.pages.length - 1) { my.i++; draw(my); } else close(); }
+    function next() { const my = run; if (!my) return; if (!my.ready) { my.fast = true; if (my.skip) my.skip(); return; } if (my.i < my.pages.length - 1) { my.i++; draw(my); } else close(); }
     function close() { const my = run; run = null; box.hidden = true; grid.innerHTML = ''; if (my) my.done(); }
     box.addEventListener('click', e => { e.stopPropagation(); S.start(); if (e.target.closest('#qbskip')) close(); else next(); });
-    let late = 0; addEventListener('resize', () => { clearTimeout(late); if (run) late = setTimeout(() => { if (run) { const n = run.shown; draw(run).then(() => { while (run && run.shown < n && run.ready) step(run); }); } }, 250); });
+    let late = 0; addEventListener('resize', () => { clearTimeout(late); if (run) late = setTimeout(() => { if (run) draw(run, true); }, 250); });
     return { open, next, close, get on() { return !!run; } };
   };
 }
