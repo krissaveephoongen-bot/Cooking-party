@@ -18,7 +18,7 @@ test('ดาวที่ได้ในแต่ละบทพอดีกั�
 });
 test('ภารกิจอัปเกรด: ของต่อเติมภาคสองทุกชิ้นมีภารกิจของตัวเอง ผ่านแล้วดาวพอสร้างทันที และสร้างก่อนผ่านไม่ได้', () => {
   const two = CP.TASKS.filter(k => k.ch >= CP.PART_ONE), s = new CP.Story(); assert.equal(two.length, 21); assert.equal(new Set(M.filter(m => m.up).map(m => m.up)).size, 21); assert.ok(two.every(k => M[k.from - 1].up === k.id && M[k.from - 1].c === k.ch));
-  while (s.next) { if (s.gate || M[s.n].c > 0) for (let k; (k = CP.TASKS.find(k => k.ch < CP.PART_ONE && s.ready(k)));) s.build(k.id); const m = s.next; if (m.up) assert.equal(s.build(m.up), false, m.up); play(s, 1); if (m.up) { assert.ok(s.build(m.up), m.up); assert.equal(s.stars(), 0); } }
+  while (s.next) { if (s.gate || M[s.n].c > 0) for (let k; (k = CP.TASKS.find(k => k.ch < CP.PART_ONE && s.ready(k) && s.stars() >= k.cost));) s.build(k.id); const m = s.next; if (m.up) assert.equal(s.build(m.up), false, m.up); play(s, 1); if (m.up) { assert.ok(s.build(m.up), m.up); assert.equal(s.stars(), 0); } }
   assert.equal(s.level, 14);
 });
 test('เซฟเก่าที่จบ 100 ภารกิจ: ซ่อมครบแล้วไปต่อได้ทันที ยังซ่อมไม่ครบต้องซ่อมก่อน', () => {
@@ -98,7 +98,7 @@ test('เปิดตามลำดับ: ผ่านแล้วข้อถ
 });
 test('ของที่ขึ้นเว็บต้องไม่เปิดทุกด่านค้างไว้', () => assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/story.js'), 'utf8'), /CP\.OPEN_ALL = false;/));
 test('ปิดโควตา: เล่นต่อเนื่องได้ครบทุกข้อในวันเดียว แต่ยังต้องผ่านตามลำดับ', () => {
-  CP.DAILY.on = false; try { const s = new CP.Story(); for (const m of M) { if (s.gate) for (let k; (k = CP.TASKS.find(k => s.ready(k)));) s.build(k.id); assert.ok(s.can(m), m.n + ''); if (M[m.n]) assert.ok(!s.can(M[m.n])); assert.ok(s.win(m)); } assert.equal(s.next, null); assert.equal(s.day.used, 0); const f = new CP.Story({ v: 1, day: { d: s.day.d, used: 10, max: 10 }, shops: { home: { n: 10 } } }); assert.ok(f.can(M[10])); } finally { CP.DAILY.on = true; }
+  CP.DAILY.on = false; try { const s = new CP.Story(); for (const m of M) { if (s.gate) for (let k; (k = CP.TASKS.find(k => s.ready(k) && s.stars() >= k.cost));) s.build(k.id); assert.ok(s.can(m), m.n + ''); if (M[m.n]) assert.ok(!s.can(M[m.n])); assert.ok(s.win(m)); } assert.equal(s.next, null); assert.equal(s.day.used, 0); const f = new CP.Story({ v: 1, day: { d: s.day.d, used: 10, max: 10 }, shops: { home: { n: 10 } } }); assert.ok(f.can(M[10])); } finally { CP.DAILY.on = true; }
 });
 test('ตัวสอนเล่นชี้ทางได้จนเสิร์ฟ และไม่เปลี่ยนผลเกม', () => {
   require('../js/bot.js'); const DT = 1 / 120;

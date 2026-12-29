@@ -112,7 +112,7 @@ globalThis.CP = globalThis.CP || {};
     { id: 'homok', m: 'steam', name: 'ห่อหมกปลา', need: ['fish', 'coconut', 'egg'], sea: 'shrimppaste', pts: 90, guest: true },
     { id: 'khaosoi', m: 'curry', name: 'ข้าวซอยหมู', need: ['noodle', 'coconut', 'meat'], sea: 'curry', pts: 110, sauce: '#dc8a2c', guest: true },
     { id: 'crepe', m: 'dessert', name: 'เครปสตรอว์เบอร์รี', need: ['dough', 'egg', 'berry'], sea: 'sugar', pts: 80, sauce: '#fff1d8', guest: true },
-    { id: 'donburi', m: 'set', name: 'ข้าวหน้าปลาสด', need: ['rice', 'fish', 'nori'], sea: 'soy', pts: 75, guest: true },
+    { id: 'donburi', m: 'set', name: 'ข้าวหน้าปลาสด', need: ['rice', 'fish', 'nori'], sea: 'soy', pts: 70, guest: true },
     { id: 'drunken', m: 'stir', name: 'เส้นผัดขี้เมาหมึก', need: ['noodle', 'octopus', 'lettuce'], sea: 'oyster', pts: 110, guest: true },
     { id: 'macaroni', m: 'bake', name: 'มักกะโรนีอบชีส', need: ['noodle', 'cheese', 'milk'], sea: 'salt', pts: 85, guest: true },
     { id: 'seastew', m: 'boil', name: 'ซุปทะเลกัปตัน', need: ['fish', 'octopus', 'tomato'], sea: 'pepper', pts: 95, sauce: '#e0622c', guest: true },
