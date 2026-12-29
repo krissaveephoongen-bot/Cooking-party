@@ -62,7 +62,7 @@ globalThis.CP = globalThis.CP || {};
     const arms = (b, c, who, w, lift, r = 0.02) => {
       const E = [-1, 1].map(s => CP.eyeSpot(who, s, lift).p), m = CP.eyeSpot(who, 0, lift).p, k = w / Math.max(0.01, E[1][0] - E[0][0]);
       b.add(tube([[E[0][0] * (1 - k), E[0][1], E[0][2]], [0, m[1] + 0.02, Math.max(m[2], E[0][2])], [E[1][0] * (1 - k), E[1][1], E[1][2]]], r, 10), c);
-      for (const s of [-1, 1]) { const p = E[s > 0 ? 1 : 0], y = p[1], side = z => Math.max(0.12, 0.5 * Math.sqrt(Math.max(0, 1 - (y / 0.44) ** 2 - (z / 0.45) ** 2)) + 0.045); b.add(tube([[p[0] + s * w * 0.85, y, p[2] - w * 0.45], [s * Math.max(side(0.2), Math.abs(p[0]) + w * 0.7), y, 0.2], [s * side(0), y, 0], [s * side(-0.15), y - 0.03, -0.15]], r, 14), c); } // ขาแว่นแนบข้างหัว
+      for (const s of [-1, 1]) { const p = E[s > 0 ? 1 : 0], y = p[1], side = z => { const l = Math.hypot(1, y * 2, z * 2); return CP.headHit(who, [1 / l, y * 2 / l, z * 2 / l]) / l + 0.03; }; b.add(tube([[p[0] + s * w * 0.85, y, p[2] - w * 0.45], [s * Math.max(side(0.2), Math.abs(p[0]) + w * 0.7), y, 0.2], [s * side(0), y, 0], [s * side(-0.15), y - 0.03, -0.15]], r, 14), c); } // ขาแว่นแนบข้างหัว
     };
     const FACE = {
       round(b, c, who) { b.as('gloss'); lens(b, who, (p, r) => b.add(ring(0.145, 0.022, 30), c, { p, r }), 0.05); arms(b, c, who, 0.145, 0.05); },

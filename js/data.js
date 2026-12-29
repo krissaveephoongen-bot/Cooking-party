@@ -30,6 +30,32 @@ globalThis.CP = globalThis.CP || {};
   // ขั้นเตรียมของวัตถุดิบ i ก่อนใส่เตาวิธี m คืนชื่อท่า ('' = ใส่ได้เลย)
   CP.prepOf = (i, m) => { const g = CP.INGS[i]; return g.chop ? g.verb || 'สับ' : g.pan && g.pan.includes(m) ? 'ทอด' : ''; };
 
+  // เครื่องปรุงรส: verb = ท่าที่ใส่, color = สีที่โรยหรือราดลงอาหาร  แต่ละจานใช้ไม่เกินหนึ่งอย่าง (ช่อง sea ในสูตร)
+  CP.SEAS = {
+    fishsauce: { name: 'น้ำปลา', note: 'รสเค็ม', verb: 'เหยาะ', color: '#b5641c' },
+    seasoning: { name: 'ซอสปรุงรส', note: 'กลมกล่อม', verb: 'เหยาะ', color: '#4a2410' },
+    soy: { name: 'ซีอิ๊วขาว', note: 'หอมถั่วเหลือง', verb: 'เหยาะ', color: '#7a3d14' },
+    darksoy: { name: 'ซีอิ๊วดำ', note: 'หวานเข้มข้น', verb: 'ราด', color: '#2a120a' },
+    oyster: { name: 'ซอสหอยนางรม', note: 'เข้มข้นกลมกล่อม', verb: 'ราด', color: '#4b2412' },
+    vinegar: { name: 'น้ำส้มสายชู', note: 'เปรี้ยวใส', verb: 'เหยาะ', color: '#e6efe9' },
+    chilisauce: { name: 'ซอสพริก', note: 'เผ็ดหวาน', verb: 'บีบ', color: '#d8321a' },
+    sugar: { name: 'น้ำตาลทราย', note: 'รสหวาน', verb: 'โรย', color: '#ffffff' },
+    salt: { name: 'เกลือ', note: 'รสเค็มแท้', verb: 'โรย', color: '#f6f8fa' },
+    chiliflakes: { name: 'พริกป่น', note: 'เผ็ดจัดจ้าน', verb: 'โรย', color: '#c22d12' },
+    pepper: { name: 'พริกไทย', note: 'หอมฉุน', verb: 'โรย', color: '#4a4038' },
+    msg: { name: 'ผงชูรส', note: 'นัวกลมกล่อม', verb: 'โรย', color: '#fdfdf8' },
+    curry: { name: 'ผงกะหรี่', note: 'หอมเครื่องเทศ', verb: 'โรย', color: '#e09a14' },
+    fivespice: { name: 'ผงพะโล้', note: 'หอมอบอวล', verb: 'โรย', color: '#8a4a20' },
+    chilipaste: { name: 'น้ำพริกเผา', note: 'เผ็ดหวานมัน', verb: 'ตัก', color: '#8c1c0c' },
+    oil: { name: 'น้ำมันพืช', note: 'สำหรับผัดทอด', verb: 'เท', color: '#f6c230' },
+    sesame: { name: 'น้ำมันงา', note: 'หอมกลิ่นคั่ว', verb: 'เหยาะ', color: '#b0701c' },
+    shrimppaste: { name: 'กะปิ', note: 'หอมเค็ม', verb: 'ตัก', color: '#6a3a44' },
+    plara: { name: 'น้ำปลาร้า', note: 'นัวแซ่บ', verb: 'เหยาะ', color: '#7a5230' },
+    lime: { name: 'น้ำมะนาว', note: 'เปรี้ยวจี๊ด', verb: 'บีบ', color: '#dfe98a' },
+    ketchup: { name: 'ซอสมะเขือเทศ', note: 'เปรี้ยวหวาน', verb: 'บีบ', color: '#d3230f' },
+  };
+  CP.seasIn = menu => Object.keys(CP.SEAS).filter(k => menu.some(r => r.sea === k));
+
   // วิธีทำอาหาร สถานีละ 1 วิธี: time = วินาทีที่ใช้ถ้าปล่อยให้ทำเอง, verb = ท่าที่กดค้างเพื่อเร่ง, cold = ไม่ใช้ไฟ, keep = เสร็จแล้ววางทิ้งไว้ได้ไม่เสีย
   CP.METHODS = {
     boil: { name: 'ต้ม', tool: 'หม้อต้ม', verb: 'คนหม้อ', time: 9, color: '#1f6fb0', base: '#cfeaf2' },
@@ -46,42 +72,42 @@ globalThis.CP = globalThis.CP || {};
 
   // m = วิธีทำ, sauce = สีน้ำซุป/น้ำแกง/น้ำปั่นตอนเสร็จ ไม่เกิน 3 อย่างต่อจาน เพิ่มเมนูใหม่ให้ต่อท้าย (ห้ามให้สูตรหนึ่งเป็นส่วนย่อยของอีกสูตรในวิธีเดียวกัน)
   CP.RECIPES = [
-    { id: 'tomyum', m: 'boil', name: 'ต้มยำกุ้ง', need: ['shrimp', 'tomato'], pts: 60, sauce: '#e86a2c' },
-    { id: 'clearsoup', m: 'boil', name: 'ต้มจืดหมูสับ', need: ['meat', 'lettuce'], pts: 70, sauce: '#ecdfa6' },
-    { id: 'friedrice', m: 'stir', name: 'ข้าวผัดกุ้ง', need: ['rice', 'shrimp'], pts: 50 },
-    { id: 'kale', m: 'stir', name: 'ผัดผักหมูกรอบ', need: ['lettuce', 'meat'], pts: 70 },
-    { id: 'teppan', m: 'stir', name: 'เทปันยากิบกทะเล', need: ['meat', 'shrimp', 'tomato'], pts: 100 },
-    { id: 'redcurry', m: 'curry', name: 'แกงแดงกุ้ง', need: ['coconut', 'shrimp', 'tomato'], pts: 90, sauce: '#dd5a2b' },
-    { id: 'greencurry', m: 'curry', name: 'แกงเขียวหวานหมู', need: ['coconut', 'meat', 'lettuce'], pts: 110, sauce: '#93b44e' },
-    { id: 'porkfry', m: 'fry', name: 'หมูทอดกระเทียม', need: ['meat'], pts: 40 },
-    { id: 'tempura', m: 'fry', name: 'กุ้งชุบแป้งทอด', need: ['shrimp', 'lettuce'], pts: 60 },
+    { id: 'tomyum', m: 'boil', name: 'ต้มยำกุ้ง', need: ['shrimp', 'tomato'], sea: 'chilipaste', pts: 60, sauce: '#e86a2c' },
+    { id: 'clearsoup', m: 'boil', name: 'ต้มจืดหมูสับ', need: ['meat', 'lettuce'], sea: 'msg', pts: 75, sauce: '#ecdfa6' },
+    { id: 'friedrice', m: 'stir', name: 'ข้าวผัดกุ้ง', need: ['rice', 'shrimp'], sea: 'soy', pts: 55 },
+    { id: 'kale', m: 'stir', name: 'ผัดผักหมูกรอบ', need: ['lettuce', 'meat'], sea: 'oyster', pts: 75 },
+    { id: 'teppan', m: 'stir', name: 'เทปันยากิบกทะเล', need: ['meat', 'shrimp', 'tomato'], sea: 'pepper', pts: 100 },
+    { id: 'redcurry', m: 'curry', name: 'แกงแดงกุ้ง', need: ['coconut', 'shrimp', 'tomato'], sea: 'shrimppaste', pts: 90, sauce: '#dd5a2b' },
+    { id: 'greencurry', m: 'curry', name: 'แกงเขียวหวานหมู', need: ['coconut', 'meat', 'lettuce'], sea: 'fishsauce', pts: 110, sauce: '#93b44e' },
+    { id: 'porkfry', m: 'fry', name: 'หมูทอดกระเทียม', need: ['meat'], sea: 'seasoning', pts: 40 },
+    { id: 'tempura', m: 'fry', name: 'กุ้งชุบแป้งทอด', need: ['shrimp', 'lettuce'], sea: 'oil', pts: 60 },
     { id: 'takoyaki', m: 'fry', name: 'ทาโกะยากิ', need: ['dough', 'octopus'], pts: 60 },
-    { id: 'mooping', m: 'grill', name: 'หมูปิ้งนมสด', need: ['meat'], pts: 40 },
+    { id: 'mooping', m: 'grill', name: 'หมูปิ้งนมสด', need: ['meat'], sea: 'darksoy', pts: 40 },
     { id: 'bbqshrimp', m: 'grill', name: 'กุ้งย่างเสียบไม้', need: ['shrimp', 'tomato'], pts: 60 },
-    { id: 'pizza', m: 'bake', name: 'พิซซ่ามาร์เกริต้า', need: ['dough', 'cheese', 'tomato'], pts: 90 },
-    { id: 'mangorice', m: 'dessert', name: 'ข้าวเหนียวมะม่วง', need: ['rice', 'mango'], pts: 60, sauce: '#fffaf0' },
-    { id: 'pudding', m: 'dessert', name: 'พุดดิ้งมะม่วงกะทิ', need: ['coconut', 'mango'], pts: 70, sauce: '#ffcf57' },
-    { id: 'sushi', m: 'set', name: 'ซูชิหน้ากุ้ง', need: ['rice', 'nori', 'shrimp'], pts: 70 },
-    { id: 'somtam', m: 'set', name: 'ส้มตำกุ้งสด', need: ['papaya', 'tomato', 'shrimp'], pts: 90 },
-    { id: 'baopork', m: 'steam', name: 'ซาลาเปาหมูสับ', need: ['dough', 'meat'], pts: 70 },
-    { id: 'hakao', m: 'steam', name: 'ฮะเก๋ากุ้ง', need: ['dough', 'shrimp'], pts: 60 },
-    { id: 'steamegg', m: 'steam', name: 'ไข่ตุ๋นกุ้ง', need: ['egg', 'shrimp'], pts: 50 },
-    { id: 'steamfish', m: 'steam', name: 'ปลานึ่งผักสด', need: ['fish', 'tomato', 'lettuce'], pts: 90 },
-    { id: 'shrimppizza', m: 'bake', name: 'พิซซ่าหน้ากุ้ง', need: ['dough', 'cheese', 'shrimp'], pts: 80 },
-    { id: 'eggtart', m: 'bake', name: 'ทาร์ตไข่', need: ['dough', 'egg'], pts: 60 },
-    { id: 'berrycake', m: 'bake', name: 'เค้กสตรอว์เบอร์รี', need: ['dough', 'berry', 'milk'], pts: 80 },
+    { id: 'pizza', m: 'bake', name: 'พิซซ่ามาร์เกริต้า', need: ['dough', 'cheese', 'tomato'], sea: 'ketchup', pts: 90 },
+    { id: 'mangorice', m: 'dessert', name: 'ข้าวเหนียวมะม่วง', need: ['rice', 'mango'], sea: 'sugar', pts: 60, sauce: '#fffaf0' },
+    { id: 'pudding', m: 'dessert', name: 'พุดดิ้งมะม่วงกะทิ', need: ['coconut', 'mango'], sea: 'sugar', pts: 75, sauce: '#ffcf57' },
+    { id: 'sushi', m: 'set', name: 'ซูชิหน้ากุ้ง', need: ['rice', 'nori', 'shrimp'], sea: 'vinegar', pts: 70 },
+    { id: 'somtam', m: 'set', name: 'ส้มตำกุ้งสด', need: ['papaya', 'tomato', 'shrimp'], sea: 'plara', pts: 90 },
+    { id: 'baopork', m: 'steam', name: 'ซาลาเปาหมูสับ', need: ['dough', 'meat'], sea: 'fivespice', pts: 75 },
+    { id: 'hakao', m: 'steam', name: 'ฮะเก๋ากุ้ง', need: ['dough', 'shrimp'], sea: 'sesame', pts: 60 },
+    { id: 'steamegg', m: 'steam', name: 'ไข่ตุ๋นกุ้ง', need: ['egg', 'shrimp'], sea: 'soy', pts: 60 },
+    { id: 'steamfish', m: 'steam', name: 'ปลานึ่งผักสด', need: ['fish', 'tomato', 'lettuce'], sea: 'lime', pts: 90 },
+    { id: 'shrimppizza', m: 'bake', name: 'พิซซ่าหน้ากุ้ง', need: ['dough', 'cheese', 'shrimp'], sea: 'ketchup', pts: 80 },
+    { id: 'eggtart', m: 'bake', name: 'ทาร์ตไข่', need: ['dough', 'egg'], sea: 'sugar', pts: 60 },
+    { id: 'berrycake', m: 'bake', name: 'เค้กสตรอว์เบอร์รี', need: ['dough', 'berry', 'milk'], sea: 'sugar', pts: 80 },
     { id: 'mangoshake', m: 'blend', name: 'มะม่วงปั่นนมสด', need: ['mango', 'milk'], pts: 50, sauce: '#ffc23a' },
     { id: 'berryshake', m: 'blend', name: 'สตรอว์เบอร์รีปั่น', need: ['berry', 'milk'], pts: 40, sauce: '#ff7f97' },
     { id: 'cocoshake', m: 'blend', name: 'มะพร้าวปั่นนมสด', need: ['coconut', 'milk'], pts: 50, sauce: '#fffaf0' },
     { id: 'twinshake', m: 'blend', name: 'สมูทตี้สองสี', need: ['mango', 'berry'], pts: 50, sauce: '#ff8a4a' },
-    { id: 'ramen', m: 'boil', name: 'ราเม็งหมูไข่ต้ม', need: ['noodle', 'meat', 'egg'], pts: 90, sauce: '#d9964a' },
-    { id: 'padthai', m: 'stir', name: 'ผัดไทยกุ้งสด', need: ['noodle', 'shrimp', 'egg'], pts: 80 },
-    { id: 'spaghetti', m: 'stir', name: 'สปาเก็ตตี้หมูสับ', need: ['noodle', 'meat', 'tomato'], pts: 100 },
-    { id: 'bibimbap', m: 'stir', name: 'บิบิมบับ', need: ['rice', 'meat', 'egg'], pts: 90 },
+    { id: 'ramen', m: 'boil', name: 'ราเม็งหมูไข่ต้ม', need: ['noodle', 'meat', 'egg'], sea: 'soy', pts: 90, sauce: '#d9964a' },
+    { id: 'padthai', m: 'stir', name: 'ผัดไทยกุ้งสด', need: ['noodle', 'shrimp', 'egg'], sea: 'chiliflakes', pts: 80 },
+    { id: 'spaghetti', m: 'stir', name: 'สปาเก็ตตี้หมูสับ', need: ['noodle', 'meat', 'tomato'], sea: 'ketchup', pts: 100 },
+    { id: 'bibimbap', m: 'stir', name: 'บิบิมบับ', need: ['rice', 'meat', 'egg'], sea: 'chilisauce', pts: 90 },
     { id: 'okonomiyaki', m: 'stir', name: 'โอโคโนมิยากิ', need: ['dough', 'egg', 'lettuce'], pts: 100 },
-    { id: 'omeletrice', m: 'fry', name: 'ข้าวไข่เจียว', need: ['rice', 'egg'], pts: 50 },
-    { id: 'grillsquid', m: 'grill', name: 'หมึกย่าง', need: ['octopus'], pts: 40 },
-    { id: 'grillfish', m: 'grill', name: 'ปลาเผาเกลือ', need: ['fish'], pts: 35 },
+    { id: 'omeletrice', m: 'fry', name: 'ข้าวไข่เจียว', need: ['rice', 'egg'], sea: 'fishsauce', pts: 55 },
+    { id: 'grillsquid', m: 'grill', name: 'หมึกย่าง', need: ['octopus'], sea: 'curry', pts: 40 },
+    { id: 'grillfish', m: 'grill', name: 'ปลาเผาเกลือ', need: ['fish'], sea: 'salt', pts: 35 },
   ];
 
   // speed = วิ่ง, power = แรงพุ่งชน, chef = ความเร็วสับ
@@ -96,7 +122,7 @@ globalThis.CP = globalThis.CP || {};
     { id: 'elephant', name: 'ตุ้ยนุ้ย', kind: 'ช้าง', speed: 0.88, power: 1.35, chef: 0.95 },
   ];
 
-  // # เคาน์เตอร์  C เขียง  P จาน  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
+  // # เคาน์เตอร์  C เขียง  P จาน  K ชั้นเครื่องปรุง  E กระทะไข่  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
   // 1 ต้ม  2 ผัด  3 แกง  4 ทอด  5 ย่าง  6 ของหวาน  7 จัดจาน  8 นึ่ง  9 อบ  B ปั่น
   // l ผัก  t มะเขือเทศ  m หมู  s กุ้ง  r ข้าว  c มะพร้าว  g มะม่วง
   // d แป้ง  e ชีส  o ปลาหมึก  n สาหร่าย  p มะละกอ
@@ -245,14 +271,21 @@ globalThis.CP = globalThis.CP || {};
   ];
   // ดาวความยาก 1-3 คิดจากงานจริง: จำนวนของที่ต้องหยิบ ของที่ต้องสับ เวลาบนเตา และเสี่ยงไหม้ไหม เมนูใหม่ได้ดาวเอง
   CP.STARS = ['', 'ง่าย', 'ปานกลาง', 'ยาก'];
-  CP.effort = r => { const m = CP.METHODS[r.m]; return r.need.length * 2.5 + r.need.filter(i => CP.prepOf(i, r.m)).length * 1.5 + m.time / 4 + (m.keep ? 0 : 1); };
-  for (const r of CP.RECIPES) { const e = CP.effort(r); r.star = e < 9 ? 1 : e < 11.5 ? 2 : 3; }
+  CP.effort = r => { const m = CP.METHODS[r.m]; return r.need.length * 2.5 + r.need.filter(i => CP.prepOf(i, r.m)).length * 1.5 + m.time / 4 + (m.keep ? 0 : 1) + (r.sea ? 1 : 0); };
+  for (const r of CP.RECIPES) { const e = CP.effort(r); r.star = e <= 9 ? 1 : e < 11.5 ? 2 : 3; }
   for (const m of CP.MAPS) m.menu = m.menu.map(id => CP.RECIPES.find(r => r.id === id));
-  // กระทะไข่ (E ในผัง) มีเฉพาะครัวที่เมนูใช้ไข่ทอด วางแทนเคาน์เตอร์ว่างที่ใกล้เขียงที่สุด ข้างละใบ
+  // ของที่วางให้เองตามเมนู แทนเคาน์เตอร์ว่างที่คนยืนถึง ข้างละชิ้น: กระทะไข่ (E) ใกล้เขียง ชั้นเครื่องปรุง (K) ใกล้เตา
   const withPan = (grid, menu) => {
-    const g = grid.map(r => [...r.replace(/E/g, '#')]); if (!menu.some(r => r.need.some(i => CP.prepOf(i, r.m) === 'ทอด'))) return g.map(r => r.join(''));
-    const all = f => g.flatMap((r, z) => r.map((c, x) => [x, z, c])).filter(([x, z, c]) => x < 8 && f(c, x, z)), C = all(c => c === 'C'), far = ([x, z]) => Math.min(...C.map(c => Math.hypot(c[0] - x, c[1] - z)));
-    const [x, z] = all((c, x, z) => c === '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => (g[z + b] || [])[x + a] === '.')).sort((a, b) => far(a) - far(b))[0]; g[z][x] = g[z][16 - x] = 'E'; return g.map(r => r.join(''));
+    const g = grid.map(r => [...r.replace(/[EK]/g, '#')]), all = f => g.flatMap((r, z) => r.map((c, x) => [x, z, c])).filter(([x, z, c]) => x < 8 && f(c, x, z)), D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const place = (ch, by, sum) => {
+      const C = all(by), d = ([x, z]) => { const L = C.map(c => (c[0] - x) ** 2 + (c[1] - z) ** 2); return sum ? L.reduce((a, v) => a + Math.sqrt(v), 0) : Math.min(...L); };
+      const near = c => all((k, x, z) => k === c && D.some(([a, b]) => (g[z + b] || [])[x + a] === '.')), two = near('C'); // เคาน์เตอร์เต็ม: ใช้เขียงใบที่สอง
+      const L = [near('#'), two.length > 1 ? two : [], near('.').filter(([x, z]) => x > 0 && D.some(([a, b]) => (g[z + b] || [])[x + a] === '#') && D.filter(([a, b]) => (g[z + b] || [])[x + a] === '.').length > 2)].find(l => l.length);
+      const [x, z] = L.map(p => [d(p), p]).sort((a, b) => a[0] - b[0])[0][1]; g[z][x] = g[z][16 - x] = ch;
+    };
+    if (menu.some(r => r.need.some(i => CP.prepOf(i, r.m) === 'ทอด'))) place('E', c => c === 'C');
+    if (menu.some(r => r.sea)) place('K', c => CP.COOKERS.includes(c), true);
+    return g.map(r => r.join(''));
   };
   for (const m of CP.MAPS) m.grid = withPan(m.grid, m.menu);
 

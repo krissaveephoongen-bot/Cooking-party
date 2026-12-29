@@ -7,9 +7,11 @@ CP.Guide = function ({ view, icon, keys }) { // keys() = [หยิบ, ทำ] 
   // ข้อความของแต่ละขั้น: [ไอคอน, สิ่งที่ต้องทำ, ปุ่ม 0 หยิบ / 1 ทำ, ต้องกดค้างไหม]
   const say = (g, p) => {
     const s = g.s, h = p.hold, n = i => CP.INGS[i].name, M = CP.METHODS[s.method];
-    if (g.verb === 'chop') return [`ing:${s.item.ing}:chop`, `สับ${n(s.item.ing)}`, 1, true];
+    if (g.verb === 'chop') return [`ing:${s.item.ing}:chop`, `${CP.INGS[s.item.ing].verb || 'สับ'}${n(s.item.ing)}`, 1, true];
     if (g.verb === 'stir') return [`plate:${s.dish.id}`, `${M.verb}จนสุก`, 1, true];
     if (g.verb === 'wait') return [s.item && s.item.ing ? `ing:${s.item.ing}:raw` : '', 'รอสักครู่', -1];
+    if (s.type === 'seas') { const k = brain.order.r.sea, S = CP.SEAS[k]; return [`sea:${k}`, h ? `เปลี่ยนเป็น${S.name}` : `หยิบ${S.name}`, 0]; }
+    if (h && h.kind === 'sea') return [`sea:${h.sea}`, s.type === 'trash' ? 'ไม่ใช้แล้ว ทิ้งลงถัง' : CP.SEAS[h.sea].verb + CP.SEAS[h.sea].name + 'ลงไป', 0];
     if (s.type === 'crate') return [`ing:${s.ing}:raw`, `หยิบ${n(s.ing)}`, 0];
     if (s.type === 'plates') return [`plate:${brain.order.r.id}`, 'สุกแล้ว! หยิบภาชนะมาใส่', 0];
     if (s.type === 'deliver') return [`plate:${h.dish}`, 'เสิร์ฟให้ลูกค้า', 0];
@@ -27,7 +29,7 @@ CP.Guide = function ({ view, icon, keys }) { // keys() = [หยิบ, ทำ] 
     if (w !== world) { world = w; step = null; brain = {}; tick = idle = moved = 0; sig = ''; }
     const p = w && w.players[0], full = quest && quest.n === 1; if (!on || !quest || quest.n > LAST || !p || w.over || p.gone || p.stun > 0) { hide(); return; }
     // คิดใหม่ทันทีที่ของในครัวเปลี่ยน ไม่งั้นป้ายจะพูดถึงขั้นที่ทำไปแล้วแวบหนึ่ง
-    { const h = p.hold, now = [h && h.id, h && h.dish, ...w.st.map(s => (s.item ? s.item.id + (s.item.chopped ? 'c' : '') : '') + s.in.length + CP.phase(s)), w.sent].join(); if (now !== sig || p.chopping || p.stirring) { if (now !== sig) tick = 0; sig = now; idle = 0; } else idle += dt; }
+    { const h = p.hold, now = [h && h.id, h && h.dish, h && h.sea, ...w.st.map(s => (s.item ? s.item.id + (s.item.chopped ? 'c' : '') : '') + s.in.length + CP.phase(s) + (s.sea ? 's' : '')), w.sent].join(); if (now !== sig || p.chopping || p.stirring) { if (now !== sig) tick = 0; sig = now; idle = 0; } else idle += dt; }
     if ((tick -= dt) <= 0) { tick = 0.15; step = CP.nextStep(w, p, brain); }
     moved += Math.hypot(p.vx, p.vz) * dt; if (!step || !step.s.type || (!full && idle < WAIT)) { hide(); return; }
     const [pic, label, k, hold] = say(step, p), near = w.target(p) === step.s, key = k < 0 ? '' : near ? keys()[k](hold) : full && moved < 1 ? 'เดินไปที่ลูกศร' : '';
