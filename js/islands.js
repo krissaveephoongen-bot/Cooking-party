@@ -75,6 +75,7 @@ globalThis.CP = globalThis.CP || {};
         ${leafy ? 'float edge=1.-abs(dot(normalize(vNormal),normalize(vViewPosition))); if(dn<edge*edge*.62) discard;' : ''}}`);
     }; return m;
   }
+  CP.isle = { fbm, crown, palm, boulder, detailed };
   // จุดที่กล้องไปถึงได้จริง: หน้าแรก กล้องบินจอนอนและจอตั้ง มุมเล่นตอนเรือตรงและเอียง [x, y เหนือน้ำ, z]
   const EYES = [[8, 4, 28], [8, 9, 42]];
   for (let i = 0; i <= 5; i++) { const f = i / 5; for (const [a, R, y] of [[0.45 + f * 2.1, 31, 10], [0.2 + f * 0.45, 54, 30]]) EYES.push([8 + Math.sin(a) * R, y + (1 - f) * 7, -5 + Math.cos(a) * R]); }

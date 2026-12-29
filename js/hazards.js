@@ -46,7 +46,7 @@ globalThis.CP = globalThis.CP || {};
     // พายุหิมะ: เกล็ดหิมะปลิวขวางจอ ทัศนวิสัยแคบลง
     wind(g) {
       const r = streaks(CP.LITE ? 900 : 1900, '#ffffff', 0.75); g.add(r); let k = 0, near = 0, far = 0;
-      return (h, dt, v) => { const F = v.scene.fog; if (!near) { near = F.near; far = F.far; } k += ((h ? Math.max(h.warn * 0.3, h.k) : 0) - k) * Math.min(1, dt * 3); r.visible = k > 0.01; r.material.uniforms.k.value = k; if (h) r.material.uniforms.v.value.set(h.dir * 17, -3, 2); F.near = near - k * 26; F.far = far - k * 22; return k * 0.3; };
+      return (h, dt, v) => { const F = v.scene.fog; if (!near) { near = F.near; far = F.far; } k += ((h ? Math.max(h.warn * 0.3, h.k) : 0) - k) * Math.min(1, dt * 3); r.visible = k > 0.01; r.material.uniforms.k.value = k; if (h) r.material.uniforms.v.value.set(h.dir * 17, -3, 2); F.near = near - k * (near - 8); F.far = far - k * (far - 53); return k * 0.3; };
     },
     // น้ำแข็งแตก: รอยร้าวลามก่อน แล้วยุบเป็นหลุมน้ำ มีก้อนน้ำแข็งลอย
     holes(g) {

@@ -6,9 +6,11 @@ globalThis.CP = globalThis.CP || {};
   // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ 9=ใบไม้ 10=กระเบื้อง 11=ของเหลว 12=ผิวฉ่ำ 13=เนื้อ 14=อบ/ทอด 15=แป้ง/ข้าว/เส้น 16=ขนมปัง ลาย 10 ขึ้นไปมีผลเฉพาะวัสดุอาหาร (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
   const MAT = {
     plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 17], leaf: [0.55, 0, 9], gloss: [0.07, 0, 11], china: [0.16, 0, 10],
-    iron: [0.42, 0.75, 0], steel: [0.28, 0.9, 0], brushed: [0.36, 0.45, 0], enamel: [0.32, 0.25, 0], glow: [0.5, 0, 0],
+    iron: [0.42, 0.75, 0], steel: [0.28, 0.9, 0], brushed: [0.36, 0.45, 0], enamel: [0.32, 0.25, 0], glow: [0.5, 0, 28],
     wood: [0.66, 0, 1], deck: [0.7, 0, 4], stone: [0.3, 0, 6], ice: [0.16, 0, 7], sand: [0.95, 0, 8],
-    wet: [0.2, 0, 12], juicy: [0.43, 0, 13], baked: [0.43, 0, 14], grain: [0.92, 0, 15], pasta: [0.9, 0, 15], bread: [0.9, 0, 16], char: [0.95, 0, 0], // juicy = เนื้อ/กุ้งสุก, baked = ของทอด, grain = ข้าว/แป้ง, pasta = เส้น, bread = ขนมปัง/ขอบพิซซ่า
+    wet: [0.2, 0, 12], juicy: [0.43, 0, 13], baked: [0.43, 0, 14], grain: [0.92, 0, 15], pasta: [0.9, 0, 15], bread: [0.9, 0, 16], char: [0.95, 0, 0],
+    plaster: [0.88, 0, 21], marble: [0.16, 0, 22], grit: [0.82, 0, 20], slab: [0.8, 0, 19], lawn: [0.95, 0, 23], soil: [0.98, 0, 29], bark: [0.95, 0, 24], pebble: [0.85, 0, 25], tiles: [0.8, 0, 26], bricks: [0.88, 0, 27], lamp: [0.5, 0, 28], sky: [0.12, 0, 30], mirror: [0.05, 0.92, 0], // ลาย 19 ขึ้นไปใช้เฉพาะฉากร้าน (js/real.js)
+    // juicy = เนื้อ/กุ้งสุก, baked = ของทอด, grain = ข้าว/แป้ง, pasta = เส้น, bread = ขนมปัง/ขอบพิซซ่า
   };
   const LITE = CP.LITE = matchMedia('(pointer: coarse)').matches; // มือถือ/แท็บเล็ต
   // เงาซอกและความต่างของสีต่อจุด ใช้กับชิ้นส่วนอาหารก่อนรวมเป็นโมเดลเดียว คืนสี r,g,b เรียงตามจุด
@@ -550,7 +552,7 @@ globalThis.CP = globalThis.CP || {};
     market: { a: '#b9774a', b: '#a96a40', side: '#6d4025', base: '#d9553f', top: '#ffe9c4', sea: ['#2f7d5f', '#5fae7f'], sky: '#ffc98f', sun: '#ffdcab', amb: ['#ffe9d2', '#9d6a4c'] },
     yacht: { a: '#bd8049', b: '#aa6e3b', side: '#7a4d28', base: '#a4672f', top: '#f3dcb4', sea: ['#0a86a8', '#37d3d2'], sky: '#a5e6ef', sun: '#fff4e0', amb: ['#cfeaff', '#c79a6c'] },
     ice: { a: '#e3f4ff', b: '#cde9fb', side: '#8cc3e6', base: '#4a73b8', top: '#ffffff', sea: ['#1f5f9e', '#4b9bd0'], sky: '#b9e2f7', sun: '#ffffff', amb: ['#eaf6ff', '#a5c6e4'] },
-    sunset: { a: '#e9b184', b: '#dc9f70', side: '#8f5638', base: '#b8434f', top: '#ffeede', sea: ['#a8506e', '#f59a78'], sky: '#ffb79a', sun: '#ffcf9e', amb: ['#ffe0d2', '#b5706a'] },
+    sunset: { a: '#e9b184', b: '#dc9f70', side: '#8f5638', base: '#b8434f', top: '#ffeede', sea: ['#2f5468', '#c98f7c'], sky: '#ffb79a', sun: '#ffcf9e', amb: ['#ffe0d2', '#b5706a'] },
     street: { a: '#8a5f58', b: '#7b534f', side: '#4b3036', base: '#6a45b0', top: '#ffe6c8', sea: ['#1d3560', '#3a6d94'], sky: '#4a4f92', sun: '#ffdcb4', amb: ['#cfd2ff', '#8b5c74'] },
     snow: { a: '#f1ecff', b: '#dcd6f7', side: '#9c93d0', base: '#c03a48', top: '#fffaf2', sea: ['#30508f', '#58a9b8'], sky: '#a7b4e6', sun: '#fff0f4', amb: ['#efeaff', '#a9a4d4'] },
   };
@@ -703,18 +705,25 @@ globalThis.CP = globalThis.CP || {};
     // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
     const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base);
+    const view = CP.scenery(map.look, map.id); if (view) g.add(view);
+    g.traverse(o => { if (o.isMesh && o.material === solid) o.userData.real = true; });
     g.userData.swap = on => { full.visible = !on; for (const r of g.children) if (r.userData.rack) r.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
     const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') { sea.add(CP.boatSea()); g.add(CP.boatName()); } g.add(sea); g.add(CP.floorAO(map, w.st)); const racks = w.st.filter(s => s.type === 'seas').map(CP.seaRack); for (const r of racks) { r.traverse(o => { o.castShadow = false; }); g.add(r); }
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.look === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
-    g.userData.stage = mesh(s); g.add(g.userData.stage);
+    g.userData.stage = mesh(s); g.userData.stage.userData.real = true; g.add(g.userData.stage);
     return g;
   };
-  function palm(b, x, z, h, lean) {
-    b.as('sand').ball('#f3d9a0', x, -1.05, z, 1.7, 0.5, 1.4);
-    b.as('wood', 2).add(tube([[x, -0.8, z], [x + lean * 0.3, h * 0.5, z], [x + lean, h, z]], 0.14), (a, y) => wave(y, 9, 0.3) ? '#7a5230' : '#9a6b40');
-    b.as('leaf'); for (let i = 0; i < 8; i++) { const a = i * 0.785; b.ball(i % 2 ? '#3fa845' : '#2f8f3c', x + lean + Math.cos(a) * 0.75, h + 0.02, z + Math.sin(a) * 0.75, 0.85, 0.07, 0.24, [0, -a, -0.38]); }
-    for (let i = 0; i < 3; i++) b.ball('#7a4a26', x + lean + Math.cos(i * 2.1) * 0.2, h - 0.15, z + Math.sin(i * 2.1) * 0.2, 0.15);
+  function stilt(b, x, z, c, v) { // เรือนไม้ริมน้ำบนเสา: ฝาไม้ตีซ้อนเกล็ด หลังคากระเบื้อง ระเบียงกับบันไดท่าน้ำ
+    const W = ['#8a6547', '#9a7452', '#7d5a40', '#93704f'][v], K = '#4f3626', fz = z + 1.2; b.as('wood');
+    if (low) { b.box(W, x, 0.75, z, 3.8, 2.6, 2.4, 0.05); for (const k of [-1, 1]) b.box(c, x, 2.62, z + k * 0.86, 4.6, 0.1, 2.2, 0.03, [k * 0.7, 0, 0]); return; }
+    for (const i of [-1.7, -0.6, 0.6, 1.7]) for (const k of [-1.05, 1.05, 1.85]) b.cyl(K, x + i, -1.2, z + k, 0.085, 0.1, 1.6, undefined, 10); b.box('#7b5a41', x, -0.5, z + 0.35, 4.3, 0.12, 3.4, 0.02); for (let i = 0; i < 16; i++) b.box(['#8d6b4d', '#7f5f44', '#977455'][i % 3], x - 2.03 + i * 0.27, -0.42, z + 0.35, 0.25, 0.06, 3.4, 0.01);
+    b.box(K, x, 0.8, z, 3.66, 2.4, 2.26, 0.02); for (let i = 0; i < 12; i++) { const y = -0.28 + i * 0.21; b.box(i % 3 ? W : '#80604a', x, y, fz, 3.8, 0.2, 0.05, 0.01, [0.1, 0, 0]); for (const k of [-1, 1]) b.box(i % 3 ? W : '#80604a', x + k * 1.88, y, z, 0.05, 0.2, 2.4, 0.01, [0, 0, k * -0.1]); } for (const k of [-1, 1]) b.box(K, x + k * 1.88, 0.8, fz, 0.13, 2.5, 0.13, 0.02);
+    b.box(K, x, 0.52, fz + 0.03, 1.1, 1.92, 0.06, 0.02); for (const k of [-1, 1]) b.box(['#5f7f78', '#8a4f3c', '#5d6b86', '#7c7048'][v], x + k * 0.24, 0.5, fz + 0.07, 0.46, 1.76, 0.05, 0.02);
+    for (const k of [-1, 1]) { const q = x + k * 1.2; b.as('glow').box('#c98a3e', q, 0.95, fz + 0.03, 0.66, 0.78, 0.03, 0.01); b.as('wood').box(K, q, 0.95, fz + 0.06, 0.05, 0.8, 0.05, 0.01).box(K, q, 0.95, fz + 0.06, 0.68, 0.05, 0.05, 0.01); for (const e of [-1, 1]) b.box(K, q + e * 0.37, 0.95, fz + 0.06, 0.08, 0.92, 0.08, 0.01).box(K, q, 0.95 + e * 0.43, fz + 0.06, 0.82, 0.08, 0.1, 0.01); b.box('#6b4a33', q, 0.42, fz + 0.16, 0.8, 0.16, 0.22, 0.02); b.as('leaf'); for (let i = 0; i < 9; i++) b.ball(['#4f7a38', '#6b8f45'][i % 2], q - 0.32 + i * 0.08, 0.54 + (i % 3) * 0.03, fz + 0.18, 0.06, 0.07, 0.06); b.as('cloth'); for (let i = 0; i < 5; i++) b.ball(['#c8485a', '#e3b04a', '#e9dfd0'][(i + v) % 3], q - 0.28 + i * 0.14, 0.62, fz + 0.22, 0.032); }
+    for (const k of [-1, 1]) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(k > 0 ? [-2.35, 0, 1.95, 2.35, 0, 1.95, 2.35, 1.5, 0, -2.35, 0, 1.95, 2.35, 1.5, 0, -2.35, 1.5, 0] : [2.35, 0, -1.95, -2.35, 0, -1.95, -2.35, 1.5, 0, 2.35, 0, -1.95, -2.35, 1.5, 0, 2.35, 1.5, 0], 3)); g.computeVertexNormals(); b.as('tiles').add(g, c, { p: [x, 1.9, z] }); const f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(k > 0 ? [1.88, 0, 1.2, 1.88, 0, -1.2, 1.88, 0.95, 0] : [-1.88, 0, -1.2, -1.88, 0, 1.2, -1.88, 0.95, 0], 3)); f.computeVertexNormals(); b.as('wood').add(f, W, { p: [x, 2.05, z] }); b.box(K, x + k * 2.36, 2.62, z + 0.98, 0.09, 0.14, 2.5, 0.02, [0.655, 0, 0]).box(K, x + k * 2.36, 2.62, z - 0.98, 0.09, 0.14, 2.5, 0.02, [-0.655, 0, 0]).box(K, x, 1.92, z + k * 1.95, 4.75, 0.1, 0.07, 0.02); }
+    b.cyl('#5a4334', x, 3.42, z, 0.1, 0.1, 4.8, [0, 0, Math.PI / 2], 12); for (let i = 0; i < 9; i++) b.box(K, x - 2.1 + i * 0.525, -0.02, z + 2, 0.06, 0.74, 0.06, 0.01); b.box('#6b4a33', x, 0.36, z + 2, 4.3, 0.07, 0.1, 0.02); for (let i = 0; i < 4; i++) b.box('#7f5f44', x + 1.4, -0.62 - i * 0.16, z + 2.2 + i * 0.16, 0.8, 0.05, 0.2, 0.01);
+    b.as('grit').cyl('#8c4f38', x - 1.6, -0.1, z + 1.7, 0.2, 0.15, 0.5, undefined, 18).cyl('#7d4531', x - 1.2, -0.2, z + 1.72, 0.14, 0.1, 0.34, undefined, 16);
   }
   function boat(b, x, z, r, c, load) {
     const t = new Builder().as('wood'); t.add(BALL, (a, y) => y > -0.12 ? '#e9b872' : c, { s: [1.5, 0.42, 0.5] }); t.ball('#5b3318', 0, 0.24, 0, 1.2, 0.2, 0.38);
@@ -724,25 +733,14 @@ globalThis.CP = globalThis.CP || {};
     b.merge(t, x, -0.85, z, 1.15);
   }
   function decor(b, id) {
-    if (id === 'island') {
-      palm(b, -2.4, -2, 3.6, -0.9); palm(b, 19, -2.4, 4.2, 0.9); palm(b, 4.5, -4.5, 3.4, 0.7); palm(b, 13.5, -5, 3.9, -0.6); palm(b, -4, 6, 3.2, -0.7); palm(b, 20.6, 7, 3.4, 0.8);
-      for (const [x, z, s] of [[-14, -22, 6], [3, -27, 8], [26, -23, 7]]) { b.ball('#5fb878', x, -1, z, s, s * 0.7, s * 0.6); b.ball('#8bd08a', x + s * 0.6, -1, z + 1, s * 0.7, s * 0.4, s * 0.5); }
-      b.as('sand'); for (let i = 0; i < 6; i++) b.ball('#9c8b7a', [-1.6, 18.3, -2, 7.5, 18.5, 1][i], -0.8, [10.6, 10.8, 2, -1.7, 3.5, -1.5][i], 0.5, 0.35, 0.42);
-    }
     if (id === 'market') {
       b.as('wood'); boat(b, 8, 12, 0.1, '#c4452f', ['#f2952a', '#ffd23c']); boat(b, 8, -2.6, 0.1, '#2c7f86', ['#e8442f', '#8fce4a']); boat(b, -3, 3, 1.4, '#e0a02c', ['#8fce4a', '#ff7fa0']); boat(b, 20, 6, 1.7, '#3b5fb8', ['#ffd23c', '#e8442f']);
-      for (const [x, z, c] of [[-3, -5, '#e8604a'], [2.4, -5.6, '#3fa396'], [13.6, -5.6, '#efb23a'], [19, -5, '#7a62c9'], [-9, -7, '#efb23a'], [25, -7, '#e8604a']]) {
-        b.box('#8a5634', x, 0.6, z, 3.8, 2.6, 2.4, 0.08); b.box('#4d2c18', x, 0.6, z + 1.2, 1, 1.6, 0.06, 0.03); for (const k of [-1, 1]) b.box('#ffdf9a', x + k * 1.25, 0.9, z + 1.21, 0.7, 0.7, 0.05, 0.03);
-        for (const k of [-1, 1]) b.box(c, x, 2.5, z + k * 0.85, 4.5, 0.16, 2.2, 0.05, [k * 0.72, 0, 0]); b.cyl('#5b3318', x - 1.6, -1, z + 1, 0.1, 0.1, 2); b.cyl('#5b3318', x + 1.6, -1, z + 1, 0.1, 0.1, 2);
-      }
+      for (const [x, z, c, w] of [[-3, -5.2, '#9c5240', 0], [2.4, -5.8, '#5a7d70', 1], [13.6, -5.8, '#a9803f', 2], [19, -5.2, '#6d6486', 3], [-9, -7.4, '#a9803f', 1], [25, -7.4, '#9c5240', 2], [-15.4, -9.6, '#5a7d70', 3], [31.4, -9.6, '#6d6486', 0]]) stilt(b, x, z, c, w);
       for (let i = 0; i < 13; i++) { const x = -0.6 + i * 1.43, y = 3 - Math.sin(i / 12 * Math.PI) * 0.6; b.ball(['#ff4d3a', '#ffb52e', '#ff7fa0'][i % 3], x, y, -1.3, 0.2, 0.25, 0.2); b.cyl('#ffd86b', x, y - 0.27, -1.3, 0.06, 0.06, 0.06); b.cyl('#ffd86b', x, y + 0.25, -1.3, 0.06, 0.06, 0.05); }
       for (const x of [-1, 17]) b.cyl('#5b3318', x, 1, -1.3, 0.09, 0.11, 4.2);
-      for (let i = 0; i < 12; i++) { const a = i * 2.4; b.cyl('#4faa52', 8 + Math.cos(a) * (10 + i * 0.3), -0.97, 5 + Math.sin(a) * (7 + i * 0.2), 0.5, 0.5, 0.04, [0, 0, 0], 18); if (i % 2) b.ball('#ff8fb4', 8 + Math.cos(a) * (10 + i * 0.3), -0.85, 5 + Math.sin(a) * (7 + i * 0.2), 0.2, 0.15, 0.2); }
     }
     if (id === 'ice') {
       b.as('sand');
-      for (const [x, z, s] of [[-5, -5, 2.4], [4, -8, 3], [13, -7, 2.6], [21, -4, 2.8], [-5, 8, 1.6], [21.5, 9, 1.5], [-13, -14, 5], [28, -15, 6]]) { b.add(new T.IcosahedronGeometry(1, 1), (a, y) => y > s * 0.35 - 1 ? '#ffffff' : '#a8d8f2', { p: [x, -0.8, z], s: [s, s * 1.15, s * 0.9], r: [0, x, 0.1] }); }
-      for (const [x, z] of [[-1, -1.6], [17, -1.6], [-1.6, 9.6], [17.6, 9.6]]) { b.ball('#f5fbff', x, -0.7, z, 1.5, 0.55, 1.3); for (let i = 0; i < 3; i++) { b.add(new T.ConeGeometry(0.85 - i * 0.2, 1, 14), '#2f7a63', { p: [x, 0.5 + i * 0.6, z] }); b.add(new T.ConeGeometry(0.62 - i * 0.18, 0.5, 14), '#ffffff', { p: [x, 0.82 + i * 0.6, z] }); } }
       b.ball('#ffffff', 8, 0.1, -2.6, 0.8); b.ball('#ffffff', 8, 1.15, -2.6, 0.55); b.ball('#f5fbff', 8, -0.7, -2.6, 1.8, 0.5, 1.2); b.add(new T.ConeGeometry(0.09, 0.45, 10), '#ff8a2a', { p: [8, 1.15, -1.9], r: [1.57, 0, 0] }); for (const k of [-1, 1]) b.ball('#22262e', 8 + k * 0.2, 1.3, -2.1, 0.06); b.add(new T.TorusGeometry(0.5, 0.12, 8, 20), '#ea3b2e', { p: [8, 0.75, -2.6], r: [1.57, 0, 0] });
     }
   }
@@ -759,21 +757,23 @@ globalThis.CP = globalThis.CP || {};
     const tex = new T.DataTexture(data, w, h); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
     if (ship) { const m = CP.boatWater(tex, th, X, Z, cz); m.position.set(8, -1, 5); m.userData.water = true; return m; }
     const mat = new T.ShaderMaterial({
-      uniforms: { t: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(th.sky) }, sun: { value: new T.Color(th.sun) }, rt: { value: null }, tm: { value: new T.Matrix4() }, on: { value: 0 } },
+      uniforms: { t: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(CP.SKIES[map.id] ? CP.SKIES[map.id].hor : th.sky) }, sun: { value: new T.Color(th.sun) }, rt: { value: null }, tm: { value: new T.Matrix4() }, on: { value: 0 }, hdr: CP.hdr, sk: { value: null }, at: { value: CP.SKIES[map.id] ? CP.SKIES[map.id].at : new T.Vector3(0, 1, 0) } },
       vertexShader: 'varying vec3 w;varying vec4 q;uniform mat4 tm;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;q=tm*p;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `varying vec3 w;varying vec4 q;uniform float t,on;uniform sampler2D m,rt;uniform vec3 a,b,s,sun;
-        float n(vec2 p){return sin(p.x*1.3+t*.7+sin(p.y*1.1+t*.4))*sin(p.y*1.7-t*.5+sin(p.x*.8));}
+      fragmentShader: `varying vec3 w;varying vec4 q;uniform float t,on,hdr;uniform sampler2D m,rt;uniform samplerCube sk;uniform vec3 a,b,s,sun,at;
+        float hn(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+        vec3 nd(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),du=6.*f*(1.-f);float A=hn(i),B=hn(i+vec2(1,0)),C=hn(i+vec2(0,1)),D=hn(i+vec2(1,1));return vec3(A+(B-A)*u.x+(C-A)*u.y+(A-B-C+D)*u.x*u.y,du*(vec2(B-A,C-A)+(A-B-C+D)*u.yx));}
         void main(){vec2 u=(w.xz-vec2(8.,${cz.toFixed(1)}))/vec2(${X.toFixed(1)},${Z.toFixed(1)})+.5;
-        float d=(u.x<0.||u.y<0.||u.x>1.||u.y>1.)?3.:texture2D(m,u).r*3.;
-        float k=n(w.xz)*.5+.5; vec3 c=mix(b,a,smoothstep(0.,2.4,d+k*.5));
-        vec2 cp=w.xz*1.5; float ca=0.; for(int i=0;i<2;i++){ float g=float(i)*2.1; cp+=vec2(sin(cp.y*1.3+t*.8+g),cos(cp.x*1.2-t*.7+g))*.7; ca+=abs(sin(cp.x+g)*sin(cp.y-g)); } // caustics ในน้ำตื้น
-        c+=sun*pow(max(0.,1.-ca*.85),5.)*.38*smoothstep(2.2,.2,d);
-        vec2 rn=vec2(n(w.xz*1.9+7.),n(w.zx*1.6-4.)); // ภาพสะท้อน เข้มขึ้นเมื่อมองเฉียง (fresnel)
-        vec3 ve=normalize(cameraPosition-w); float fr=.10+.62*pow(1.-max(0.,ve.y),2.2);
-        if(on>.5){ vec3 rf=min(texture2D(rt,q.xy/q.w+rn*vec2(.004,.010)).rgb,vec3(1.)); c=mix(c,rf,fr*(.8+.2*k)); }
-        float wob=n(w.xz*2.3)*.12; float f=(1.-smoothstep(.13,.2,d+wob))*step(.03,d)+.55*(1.-smoothstep(0.,.07,abs(d+wob-.55-.2*sin(t*1.2)))); c*=mix(.62,1.,smoothstep(0.,.06,d));
-        float g=smoothstep(.965,.985,n(w.xz*.9+3.)); c=mix(c,vec3(1.),clamp(f*.8+g*.45,0.,1.));
-        c=mix(c,s,smoothstep(14.,48.,length(w.xz-vec2(8.,8.))));gl_FragColor=vec4(c,1.);
+        float d=(u.x<0.||u.y<0.||u.x>1.||u.y>1.)?3.:texture2D(m,u).r*3.; vec3 e=cameraPosition-w; float R=length(e); e/=R;
+        // คลื่นห้าชั้น วิ่งคนละทิศ ไกลแล้วชั้นละเอียดจางไป ผิวน้ำจึงไม่เป็นเม็ดซ่า
+        vec2 g=vec2(0.);float hh=0.,f=.55,A=.5;mat2 r=mat2(.8,.6,-.6,.8);vec2 p=w.xz;for(int i=0;i<5;i++){float fd=exp(-R*f*.022);vec3 n=nd(p*f+vec2(t*(.16+.1*float(i)),-t*.12)*(mod(float(i),2.)*2.-1.));hh+=n.x*A;g+=n.yz*A*fd*.5;p=r*p+3.7;f*=1.85;A*=.62;}
+        float calm=smoothstep(.0,1.2,d)*.6+.4; vec2 sd0=normalize(at.xz); vec3 N=normalize(vec3(-g.x*.34*calm,1.,-g.y*.34*calm));
+        float dv=max(0.,dot(N,e)),fr=.03+.97*pow(1.-dv,5.),dp=smoothstep(.1,3.,d+(hh-.6)*.7);
+        vec3 c=mix(b,a,dp)*mix(1.05,.72,dp); vec2 cp=w.xz*1.7+N.xz*2.; float ca=0.; for(int i=0;i<3;i++){float q=float(i)*2.1;cp+=vec2(sin(cp.y*1.3+t*.8+q),cos(cp.x*1.2-t*.7+q))*.6;ca+=abs(sin(cp.x+q)*sin(cp.y-q));} c+=sun*pow(max(0.,1.-ca*.62),4.)*.3*smoothstep(2.4,.1,d); // แสงลอดน้ำตื้น
+        c*=.62+.62*smoothstep(.32,1.,hh)+.3*dot(N.xz,sd0); c+=b*pow(max(0.,hh-.6),1.5)*.9; vec3 rd=reflect(-e,N); rd.y=abs(rd.y); vec3 rf=textureCube(sk,rd).rgb; if(on>.5) rf=texture2D(rt,q.xy/q.w+N.xz*vec2(.12,.2)*min(1.,9./R+.25)).rgb; c=mix(c,min(rf,vec3(.9)),clamp(fr+.05,0.,1.));
+        vec3 sd=normalize(at); c+=sun*(pow(max(0.,dot(reflect(-e,normalize(vec3(N.x*2.4+(nd(w.xz*6.+t*.6).x-.5)*.22,1.,N.z*2.4+(nd(w.zx*6.3-t*.5).x-.5)*.22))),sd)),260.)*.5);
+        // ฟองซัดขอบ แตกเป็นลายไม่เป็นเส้นเรียบ
+        float fo=nd(w.xz*3.1+g*.4+t*.1).x*.6+nd(w.xz*8.3-t*.2).x*.4, l1=.09+.05*sin(t*1.1+w.x*.7+w.z*.5), k=smoothstep(l1+.12,l1-.06,d+(fo-.5)*.34)*smoothstep(.42,.66,fo+.1)+smoothstep(.13,.0,abs(d-.62-.24*sin(t*.55+w.x*.35)+(fo-.5)*.4))*smoothstep(.5,.78,fo)*.6; c=mix(c,mix(vec3(.95),s*1.1,.5),clamp(k,0.,.7)); c*=mix(.55,1.,smoothstep(0.,.1,d));
+        c=mix(c,s,smoothstep(38.,92.,length(w.xz-vec2(8.,8.))));gl_FragColor=vec4(c*hdr,1.);
         #include <colorspace_fragment>
         }`,
     });

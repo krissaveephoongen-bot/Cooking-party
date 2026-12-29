@@ -2,6 +2,7 @@
 globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, C = new T.Color(), MAX = 420;
+  CP.hdr = CP.hdr || { value: 1 }; // น้ำกับฟ้าวาดสีดิบ ตอนผ่านขั้นแต่งภาพต้องยกความสว่างชดเชยโทนฟิล์ม
 
   // Color grade: เงาออกฟ้า แสงออกอุ่น ต่อท้าย tone mapping ในทุกวัสดุ จึงไม่มีรอบวาดเพิ่ม
   T.ShaderChunk.tonemapping_fragment += `
