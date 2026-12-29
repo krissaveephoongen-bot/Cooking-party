@@ -67,8 +67,8 @@ globalThis.CP = globalThis.CP || {};
     update(s, dt, t, boost, fx) {
       const ph = CP.phase(s), m = this.m; this.g.visible = ph !== 'empty';
       if (ph === 'empty') { if (this.last !== 'empty') this.drop(); this.last = ph; this.e = 0; this.lift = 0.26; return; }
-      this.sync(s.in); const cook = ph === 'cook', done = ph === 'done', X = this.x, Z = this.z, top = TOP[m];
-      if (ph !== this.last) { if (cook && this.last === 'prep') this.ignite(fx); if (done && this.last === 'cook') this.finish(fx); this.last = ph; }
+      this.sync(s.in); const cook = ph === 'cook', done = ph === 'done' || ph === 'season', X = this.x, Z = this.z, top = TOP[m];
+      if (ph !== this.last) { if (cook && this.last === 'prep') this.ignite(fx); if (ph === 'done' && ['cook', 'season'].includes(this.last)) this.finish(fx); this.last = ph; }
       this.e += ((cook ? 1 + boost * 0.9 : done ? 0.28 : 0.1) - this.e) * Math.min(1, dt * 6); const e = this.e; this.p += dt * e; const p = this.p;
       this.lift += ((cook ? 0 : 0.26) - this.lift) * Math.min(1, dt * 7);
       const bx = m === 'fry' && cook ? Math.sin(p * 9) * 0.02 * (1 + boost * 2) : 0, by = this.lift + (m === 'fry' && cook && boost ? Math.abs(Math.sin(p * 4.5)) * 0.09 : 0);

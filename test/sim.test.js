@@ -38,7 +38,13 @@ test('ทำครบทุกเมนูตั้งแต่ก่อนท�
     }
     assert.equal(CP.phase(pot), 'cook'); assert.equal(pot.dish, r); drain();
     press({ grab: true }); assert.equal(p.hold, null, 'ระหว่างทำหยิบออกไม่ได้');
-    for (let i = 0; i < 1500 && CP.phase(pot) === 'cook'; i++) press({ held: true }); drain(); assert.equal(CP.phase(pot), 'done');
+    for (let i = 0; i < 1500 && CP.phase(pot) === 'cook'; i++) press({ held: true }); drain();
+    if (r.sea) { // สุกแล้วต้องปรุงก่อนตัก หยิบขวดที่ถูกให้เองจากชั้น
+      assert.equal(CP.phase(pot), 'season'); p.hold = w.plate(p); face(p, pot, ...side); assert.match(w.grab(p, false), /ต้องใส่/); press({ grab: true }); assert.ok(!p.hold.dish, 'ยังไม่ปรุง ตักไม่ได้'); p.hold = null;
+      const shelf = find(s => s.type === 'seas' && s.side === 0), d = [[0, -1], [-1, 0], [1, 0], [0, 1]].find(([a, b]) => w.tile(shelf.x - a, shelf.z - b) === '.'); face(p, shelf, ...d); press({ grab: true }); assert.equal(p.hold.sea, r.sea, r.id);
+      face(p, pot, ...side); press({ grab: true }); assert.equal(p.hold, null); drain(); assert.ok(types.includes('season') && types.includes('taste'));
+    }
+    assert.equal(CP.phase(pot), 'done');
     face(p, find(s => s.type === 'plates'), 0, -1); press({ grab: true }); face(p, pot, ...side); press({ grab: true }); assert.equal(p.hold.dish, r.id); assert.equal(CP.phase(pot), 'empty');
     face(p, find(s => s.type === 'deliver' && s.side === 1), 1, 0); press({ grab: true }); assert.equal(w.score[0], 0, 'ช่องฝั่งศัตรูใช้ไม่ได้');
     face(p, find(s => s.type === 'deliver' && s.side === 0), -1, 0); press({ grab: true }); assert.ok(w.score[0] >= r.pts); assert.equal(p.hold, null); drain();
@@ -53,7 +59,7 @@ test('ไม่มีสูตรที่เป็นส่วนย่อย�
 
 test('ลงมือเองเร็วกว่าปล่อยไว้ ปล่อยนานเกินไหม้ และเอาออกได้', () => {
   const w = mk({ ctrl: 'p1', map: 4 }), p = w.players[0], [a, b] = ['fry', 'grill'].map(m => w.st.find(s => s.method === m && s.side === 0));
-  for (const s of [a, b]) { const i = w.ing('meat', p); i.chopped = true; w.add(s, i, p); }
+  for (const s of [a, b]) { const i = w.ing('meat', p); i.chopped = true; w.add(s, i, p); s.sea = true; }
   face(p, a, -1, 0); for (let i = 0; i < 120 * 4.2; i++) w.step(DT, [{ held: true }]); assert.equal(CP.phase(a), 'done'); assert.equal(CP.phase(b), 'cook');
   idle(w, 120 * 15.5); assert.equal(CP.phase(a), 'burnt'); w.step(DT, [{ grab: true }]); assert.ok(p.hold.burnt); assert.equal(CP.phase(a), 'empty');
 });

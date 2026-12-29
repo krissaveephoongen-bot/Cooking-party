@@ -5,6 +5,13 @@
 <title>Cooking Party</title>
 <meta name="claude:search" content="เกม 3D ทำอาหารแข่งกันแบบปาร์ตี้ ตัวละครเป็นตุ๊กตาสัตว์ตัวกลมสวมหมวกเชฟ แบ่งสองทีมแย่งวัตถุดิบ ต้ม ผัด แกง ทอด ย่าง ทำของหวาน เสิร์ฟ และพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียวกับบอท หลายคนในเครื่องเดียว หรือออนไลน์ข้ามเครื่องด้วยรหัสห้อง. A chaotic Thai 3D cooking battle party game with round plush animal chefs, online rooms, local multiplayer and bots.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cooking Party">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2b1a1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="art/ui/icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -18,7 +25,7 @@
 <main id="ui">
 <section class="scr" id="home" hidden>
   <h1 class="logo" lang="en">Cooking <em>Party</em></h1>
-  <div class="tr"><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button class="ic net" data-go="acc" aria-label="บัญชี" hidden><svg><use href="#i-me"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
+  <div class="tr"><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button class="ic net" data-go="acc" aria-label="บัญชี" hidden><svg><use href="#i-me"/></svg></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
   <div class="hero"><i class="spot" data-i="0"></i><button class="plate0" id="heroname" data-pick="0"></button></div>
   <div class="tiles">
     <button class="tile battle" id="gobattle"><span><b>แบทเทิล</b>2 ต่อ 2 แย่งออร์เดอร์กัน</span><i id="tduel" aria-hidden="true"></i></button>
@@ -85,7 +92,7 @@
 <section class="scr" id="help" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>วิธีเล่น</h2></header>
   <ol id="steps"></ol>
-  <div class="bar"><div id="keys"></div><button class="cta" data-back>เข้าใจแล้ว</button></div>
+  <div class="bar"><div id="keys"></div><button class="cta" id="train">ลองทำเลย</button></div>
 </section>
 
 <section class="scr" id="result" hidden>
@@ -129,9 +136,10 @@
   <div class="score s0"><span>ทีมพริก</span><b id="s0">0</b></div>
   <div id="time" role="timer">3:00</div><div id="orders"></div>
   <div class="score s1"><span>ทีมอัญชัน</span><b id="s1">0</b></div>
-  <button id="pausebtn" class="ic" aria-label="หยุดพัก"><svg><use href="#i-pause"/></svg></button>
+  <button id="fullbtn" class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button id="pausebtn" class="ic" aria-label="หยุดพัก"><svg><use href="#i-pause"/></svg></button>
   <div id="low"><div id="dish" hidden></div><div id="rushbar" hidden><b lang="en">x2</b>ทุกจานได้คะแนนสองเท่า</div><div id="wave" role="alert" hidden><svg><use href="#i-wave"/></svg><p><b></b><span></span></p><em></em></div></div>
   <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tdash"><svg aria-hidden="true"><use href="#i-dash"/></svg><i></i><span>พุ่งชน</span></button><button id="tact"><svg aria-hidden="true"><use href="#i-knife"/></svg><span>ทำ</span></button><button id="tgrab"><svg aria-hidden="true"><use href="#i-grab"/></svg><span>หยิบ</span></button></div>
+  <div id="coach" role="status" hidden></div>
   <div id="shade" hidden></div><div id="cards" hidden></div>
   <div id="big" aria-live="assertive"></div><p id="bigsub"></p>
 </div>
@@ -140,7 +148,7 @@
 
 <section class="scr" id="opts" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งค่า</h2></header>
-  <div class="optcols"><div class="card pad" id="optrows"></div><div class="card" id="optshow"><p>ตัวอย่างบนจอ</p><div id="optpic"><i class="k"></i><i class="g"></i><i class="a"></i><i class="d"></i></div></div></div>
+  <div class="optcols"><div class="card pad"><div id="optrows"></div><p id="fulltip" hidden>เล่นเต็มจอบน iPhone: กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p></div><div class="card" id="optshow"><p>ตัวอย่างบนจอ</p><div id="optpic"><i class="k"></i><i class="g"></i><i class="a"></i><i class="d"></i></div></div></div>
 </section>
 <div id="toast" role="status" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -168,7 +176,7 @@
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="M5 9.500A8 8 0 1 1 4.500 14M4.500 4v5.500H10"/></symbol>
   <symbol id="i-turn" viewBox="0 0 24 24"><path d="M4 13.500C2 9 7 6 12 6s10 2.500 9 6.500c-.600 2.500-4 4-8 4.200M16 13l-3.500 3.700 3.700 3.300"/></symbol>
   <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 9c3-4 5.500-4 8.500-1s6 3 10.500-1.500M2 17c3-4 5.500-4 8.500-1s6 3 10.500-1.500"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-small" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
 </defs></svg>
 
 <script src="vendor/three.min.js"></script>
@@ -185,6 +193,8 @@
 <script src="js/islands.js"></script>
 <script src="js/fashion.js"></script>
 <script src="js/animals.js"></script>
+  <script src="js/seasoning.js"></script>
+  <script src="js/coach.js"></script>
 <script src="js/boat.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/cook.js"></script>

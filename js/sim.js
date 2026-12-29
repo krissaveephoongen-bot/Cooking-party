@@ -117,7 +117,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
     sea(sea, p) { return { id: this.nextId++, kind: 'sea', sea, owner: p.i }; }
     // เครื่องปรุงที่น่าจะต้องใช้ตอนนี้: เตาที่สุกแล้วรออยู่ > เตาที่ใกล้สุก > ออร์เดอร์ที่ใกล้หมดเวลา หักขวดที่เพื่อนถืออยู่แล้ว
     seaFor(p) {
-      if (this.seas.includes(p.wantSea)) return p.wantSea;
+      if (p.ctrl === 'bot' && this.seas.includes(p.wantSea)) return p.wantSea;
       const alone = this.players.every(q => q.team === p.team), held = this.players.filter(q => q !== p && q.team === p.team && q.hold && q.hold.kind === 'sea').map(q => q.hold.sea);
       const L = this.st.filter(s => s.type === 'cook' && lacks(s) && (alone || s.side === -1 || s.side === p.team)).sort((a, b) => b.cookP - a.cookP).map(s => s.dish.sea);
       for (const k of [...L, ...[...this.orders].sort((a, b) => a.t - b.t).map(o => o.r.sea)]) { if (!k) continue; const i = held.indexOf(k); if (i < 0) return k; held.splice(i, 1); }

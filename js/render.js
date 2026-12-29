@@ -2,7 +2,7 @@
 globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, V = new T.Vector3(), M = new T.Matrix4(), Q = new T.Quaternion(), C = new T.Color(), S = 0.84;
-  const TOPY = { counter: 0.725, board: 0.795, pan: 0.815, plates: 1.02, deliver: 0.76 };
+  const TOPY = { counter: 0.725, board: 0.795, seas: 0.73, pan: 0.815, plates: 1.02, deliver: 0.76 };
   const still = matchMedia('(prefers-reduced-motion: reduce)'), AZ = new T.Vector3(0, 0, 1), lerp = (a, b, k) => a + (b - a) * k;
 
   class View {
@@ -48,7 +48,7 @@ globalThis.CP = globalThis.CP || {};
       if (/^(animal|stove):/.test(key)) return this.icons[id] = this.figure(key);
       const geo = CP.foodGeo(key), m = CP.makeFood(key);
       geo.computeBoundingSphere(); const c = geo.boundingSphere.center, r = geo.boundingSphere.radius;
-      if (key.startsWith('wear:')) { const z = key[5] === '3' ? -1 : 1; this.ic.position.set(c.x + r * 1.2, c.y + r * 1.3, c.z + z * r * 4.6); } else this.ic.position.set(c.x, c.y + r * 3.24, c.z + r * 3.87); this.ic.lookAt(c); this.is.add(m); const food = /^(plate|ware|ing)/.test(key); this.blob(food, c, geo); this.ir.render(this.is, this.ic); this.is.remove(m); this.blob(false);
+      if (key.startsWith('sea:')) this.ic.position.set(c.x, c.y + r * 1.9, c.z + r * 4.6); else if (key.startsWith('wear:')) { const z = key[5] === '3' ? -1 : 1; this.ic.position.set(c.x + r * 1.2, c.y + r * 1.3, c.z + z * r * 4.6); } else this.ic.position.set(c.x, c.y + r * 3.24, c.z + r * 3.87); this.ic.lookAt(c); this.is.add(m); const food = /^(plate|ware|ing|sea)/.test(key); this.blob(food, c, geo); this.ir.render(this.is, this.ic); this.is.remove(m); this.blob(false);
       return this.icons[id] = this.ir.domElement.toDataURL();
     }
     figure(key) { // ภาพตัวละคร (animal:ตัว:ทีม:ชุด) และเตา (stove:วิธีทำ)
@@ -65,19 +65,21 @@ globalThis.CP = globalThis.CP || {};
     preview(canvas, r, dt) {
       this.studio(CP.LITE ? 420 : 600); let v = this.pv;
       if (!v || v.r !== r) {
-        this.closePreview(); const g = new T.Group(); this.is.add(g); v = this.pv = { r, g, t: 0, st: CP.makeStation('cook', r.m), dish: CP.makeFood('plate:' + r.id), fx: this.pfx = this.pfx || new CP.Soft(this.is), s: { in: [], dish: null, cookP: 0, burnP: 0 } };
-        g.add(v.st, v.dish); v.v = new CP.Vessel(g, r.m, 0, 0);
+        this.closePreview(); const g = new T.Group(); this.is.add(g); v = this.pv = { r, g, t: 0, st: CP.makeStation('cook', r.m), dish: CP.makeFood('plate:' + r.id), fx: this.pfx = this.pfx || new CP.Soft(this.is), s: { in: [], dish: null, sea: false, cookP: 0, burnP: 0 }, bot: r.sea && CP.makeFood('sea:' + r.sea) };
+        g.add(v.st, v.dish); if (v.bot) g.add(v.bot); v.v = new CP.Vessel(g, r.m, 0, 0);
       }
-      v.g.visible = true; const t = v.t += dt, n = r.need.length, t0 = 0.5 + n * 0.75, t1 = t0 + 4.2, s = v.s;
+      v.g.visible = true; const t = v.t += dt, n = r.need.length, t0 = 0.5 + n * 0.75, tc = t0 + 4.2, t1 = tc + (r.sea ? 1.7 : 0), s = v.s; s.sea = t > tc + 1.1;
       if (t > t1 + 5.5) { v.t = 0; s.in = []; s.dish = null; s.cookP = 0; }
       else { s.in = r.need.slice(0, Math.max(0, Math.min(n, Math.ceil((t - 0.5) / 0.75)))); if (t > t0) s.dish = r; s.cookP = Math.max(0, Math.min(1, (t - t0) / 4.2)); }
-      const k = Math.max(0, Math.min(1, (t - t1 - 0.5) / 0.6)), pop = k * k * (3 - 2 * k); v.v.update(s, dt, t, 0.5, v.fx); if (k >= 1) v.v.g.visible = false; v.st.visible = k < 1;
+      const k = Math.max(0, Math.min(1, (t - t1 - 0.5) / 0.6)), pop = k * k * (3 - 2 * k); v.v.update(s, dt, t, 0.5, v.fx);
+      if (v.bot) { const q = (t - tc) / 1.5, on = q > 0 && q < 1, e = Math.min(1, q * 5, (1 - q) * 5), dry = ['โรย', 'ตัก'].includes(CP.SEAS[r.sea].verb), a = (dry ? 1.2 : 2.1) * e + (dry ? Math.sin(t * 30) * 0.1 : 0); v.bot.visible = on; if (on) { v.bot.position.set(0.42, 1.5, 0); v.bot.rotation.z = a; v.bot.scale.setScalar(1.15); if (e >= 1) v.fx.add({ x: 0.42 - Math.sin(a) * (dry ? 0.28 : 0.66), y: 1.5 + Math.cos(a) * (dry ? 0.28 : 0.66), z: dry ? (Math.random() - 0.5) * 0.2 : 0, vy: -0.6, g: 7, s: dry ? 0.035 : 0.06, c: CP.SEAS[r.sea].color, a: 1, life: 0.3 }); } }
+      if (k >= 1) v.v.g.visible = false; v.st.visible = k < 1;
       v.st.position.y = -pop * 3; v.v.g.position.y = -pop * 3; v.dish.visible = k > 0; v.dish.position.set(0, 1.05, 0); v.dish.rotation.y = t * 0.8; v.dish.scale.setScalar(Math.max(0.01, 1.55 * pop * (1 + Math.sin(pop * Math.PI) * 0.25)));
       if (k > 0 && Math.random() < dt * 5) v.fx.add({ x: (Math.random() - 0.5) * 1.3, y: 1 + Math.random() * 0.7, z: (Math.random() - 0.5) * 0.5, vy: 0.3, s: 0.12, c: '#ffe14a', a: 1, add: 0.6, shape: 'star', life: 0.8 });
       if (k > 0 && !CP.METHODS[r.m].cold && Math.random() < dt * 4) v.fx.add({ x: (Math.random() - 0.5) * 0.4, y: 1.4, z: 0, vy: 0.6, s: 0.14, grow: 2.5, c: '#ffffff', a: 0.4, life: 1.2, shape: 'puff' });
       v.fx.flush(dt); this.ic.position.set(0, 3.1 - k * 0.15, 3.5); this.ic.lookAt(0, 1.02 + k * 0.13, 0); this.ir.render(this.is, this.ic);
       if (canvas.width !== this.irs) canvas.width = canvas.height = this.irs; const c = canvas.getContext('2d'); c.clearRect(0, 0, this.irs, this.irs); c.drawImage(this.ir.domElement, 0, 0);
-      return t < t0 ? 0 : t < t1 ? 1 : 2;
+      return t < t0 ? 0 : t < tc ? 1 : t < t1 ? 2 : 3;
     }
     closePreview() { const v = this.pv; if (!v) return; v.v.dispose(); this.is.remove(v.g); v.st.geometry.dispose(); v.fx.list = []; v.fx.flush(0); this.pv = null; }
     img(key) { const m = this.imgs = this.imgs || {}; if (!m[key]) { m[key] = new Image(); m[key].src = this.icon(key); } return m[key]; }
@@ -107,7 +109,7 @@ globalThis.CP = globalThis.CP || {};
       const live = new Set(this.actors.filter(Boolean).map(a => a.m.userData.ring));
       this.rings = (this.rings || []).filter(r => live.has(r) || (this.scene.remove(r), false)); live.forEach(r => this.rings.includes(r) || this.rings.push(r));
     }
-    clearWorld() { for (const m of this.items.values()) this.scene.remove(m.m); this.items.clear(); for (const v of this.pots.values()) v.dispose(); this.pots.clear(); for (const s of this.shows) this.scene.remove(s.m); this.shows = []; this.fx.list = []; this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
+    clearWorld() { for (const m of this.items.values()) this.scene.remove(m.m); this.items.clear(); for (const v of this.pots.values()) v.dispose(); this.pots.clear(); for (const s of [...this.shows, ...(this.pours || [])]) this.scene.remove(s.m); this.shows = []; this.pours = []; this.fx.list = []; this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
 
     puff(x, y, z, n, color, o = {}) {
       for (let i = 0; i < n; i++) {
@@ -241,7 +243,7 @@ globalThis.CP = globalThis.CP || {};
       }
       for (const [id, e] of this.items) if (!seen.has(id)) { this.scene.remove(e.m); this.items.delete(id); }
       for (const q of this.pins || []) if (q.on && !--q.on) q.m.visible = false;
-      this.kitchen(w, dt);
+      this.kitchen(w, dt); this.pouring(dt);
       let mi = 0; this.marks.forEach(m => m.visible = false);
       w.players.forEach((p, i) => {
         if (p.ctrl === 'bot' || p.gone > 0) return;
@@ -271,7 +273,7 @@ globalThis.CP = globalThis.CP || {};
         this.sign(s, M);
         if (ph === 'prep') this.needs(w, s);
         else if (ph === 'cook') this.bar(s.x + (s.side ? -0.12 : 0.12), 1.45, s.z, s.cookP, '#ffb52e');
-        else if (ph === 'done' && !this.shows.some(q => q.s === s)) this.ready(s);
+        else if (ph === 'season') this.wantSea(s); else if (ph === 'done' && !this.shows.some(q => q.s === s)) this.ready(s);
       }
       for (const q of [...this.shows]) { // จานลอยขึ้นเหนือเตาตอนทำเสร็จ
         q.t += dt; const k = Math.min(1, q.t / 0.45), out = Math.max(0, (q.t - 1.7) / 0.3); if (out >= 1 || CP.phase(q.s) !== 'done') { this.scene.remove(q.m); this.shows.splice(this.shows.indexOf(q), 1); continue; }
@@ -280,6 +282,28 @@ globalThis.CP = globalThis.CP || {};
         this.fx.put(q.s.x, y + 0.1, q.s.z - 0.1, 1.5, '#ffe14a', 0.6 * a); this.fx.put(q.s.x, y + 0.15, q.s.z - 0.15, 1.35, '#fff3b0', 0.55 * a, 1, 'star', q.t * 0.9);
         const [px, py] = this.project(q.s.x, y - 0.62, q.s.z); this.g.globalAlpha = a; this.text(Math.max(70, Math.min(this.w - 70, px)), py + 8, q.r.name, '#ffffff', this.w < 1000 ? 15 : 19); this.g.globalAlpha = 1;
       }
+    }
+    // สุกแล้วรอเครื่องปรุง: ป้ายขวดเต้นอยู่เหนือเตา
+    wantSea(s) {
+      const k = 1 + Math.sin(this.t * 6) * 0.06, R = (this.w < 1000 ? 18 : 24) * k, [x, y] = this.project(s.x, 1.8, s.z), g = this.g, m = this.img('sea:' + s.dish.sea);
+      g.beginPath(); g.arc(x, y, R + 5, 0, 7); g.fillStyle = '#2b1a1e'; g.fill(); g.beginPath(); g.arc(x, y, R + 2.5, -1.571, -1.571 + 6.283 * (1 - s.burnP)); g.lineWidth = 5; g.lineCap = 'butt'; g.strokeStyle = s.burnP > 0.6 ? '#ff4a35' : '#ffb52e'; g.stroke();
+      g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#fff3c9'; g.fill(); if (m.complete) g.drawImage(m, x - R * 0.92, y - R * 0.95, R * 1.84, R * 1.84); this.text(x, y + R + 14, CP.SEAS[s.dish.sea].name, '#ffffff', this.w < 1000 ? 13 : 16);
+    }
+    // ยกขวดมาเทเหนือเตา แล้วเก็บเอง
+    pour(x, z, id) { const m = CP.makeFood('sea:' + id); this.scene.add(m); this.pours = this.pours || []; this.pours.push({ m, x, z, id, t: 0 }); }
+    pouring(dt) {
+      const L = this.pours || []; for (const q of [...L]) {
+        q.t += dt; if (q.t > 1.15) { this.scene.remove(q.m); L.splice(L.indexOf(q), 1); continue; }
+        const S = CP.SEAS[q.id], e = Math.min(1, q.t / 0.22), out = Math.max(0, (q.t - 0.95) / 0.2), lift = 1 - (1 - e) ** 3, dry = S.verb === 'โรย' || S.verb === 'ตัก', a = (dry ? 1.25 : 2.15) * lift + (dry ? Math.sin(q.t * 34) * 0.12 : Math.sin(q.t * 20) * 0.04);
+        q.m.position.set(q.x + 0.36, 1.45 + lift * 0.25, q.z); q.m.rotation.set(0, 0, a); q.m.scale.setScalar(1.1 * (1 - out)); if (q.t < 0.18 || q.t > 0.9) continue;
+        const ox = q.x + 0.36 - Math.sin(a) * (dry ? 0.24 : 0.62), oy = q.m.position.y + Math.cos(a) * (dry ? 0.24 : 0.62); if (dry) this.fx.burst(2, { x: ox, y: oy, z: q.z, s: 0.035, c: [S.color, S.color, '#ffffff'], a: 1, life: 0.45, g: 7 }, 0.5, 0); else this.fx.add({ x: ox, y: oy, z: q.z, vx: -0.25, vy: -0.6, g: 8, s: 0.06, c: S.color, a: 0.95, life: 0.34 });
+      }
+    }
+    // ลูกศรของครูสอนครัว ชี้สถานีเป้าหมาย ถ้าอยู่นอกจอชี้ที่ขอบ
+    guide(c) {
+      const g = this.g, R = this.w < 1000 ? 15 : 20, hop = Math.abs(Math.sin(this.t * 5)) * 12, [x0, y0] = this.project(c.x, 1.55, c.z), x = Math.max(40, Math.min(this.w - 40, x0)), y = Math.max(130, Math.min(this.h - 60, y0)) - hop - 34;
+      this.fx.put(c.x, 0.78, c.z, 1.25 + Math.sin(this.t * 5) * 0.08, '#ffe14a', 0.55, 1, 'ring');
+      const d = k => { g.beginPath(); g.moveTo(x - R * 0.45 * k, y - R * 1.5); g.lineTo(x + R * 0.45 * k, y - R * 1.5); g.lineTo(x + R * 0.45 * k, y - R * 0.2); g.lineTo(x + R * k, y - R * 0.2); g.lineTo(x, y + R * 1.05 * k); g.lineTo(x - R * k, y - R * 0.2); g.lineTo(x - R * 0.45 * k, y - R * 0.2); g.closePath(); }; g.lineJoin = 'round'; d(1); g.lineWidth = 9; g.strokeStyle = '#2b1a1e'; g.stroke(); g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke(); g.fillStyle = '#ffcb2e'; g.fill();
     }
     pinRoll(s, dt) { // ไม้นวดแป้งกลิ้งไปมาบนเขียง
       if (!this.pins) this.pins = []; let q = this.pins.find(q => q.s === s); if (!q) { q = this.pins.find(q => !q.on) || null; if (!q) { q = { m: CP.makePin() }; this.scene.add(q.m); this.pins.push(q); } q.s = s; q.t = 0; }

@@ -20,7 +20,7 @@ test('แต่ละฉากออกเฉพาะเมนูของต�
 
 test('จานที่โต๊ะจัดจานวางทิ้งไว้ได้ ไม่ไหม้', () => {
   const w = new CP.World({ map: 3, players: [] }), s = w.st.find(s => s.method === 'set');
-  for (const i of ['rice', 'nori', 'shrimp']) w.add(s, w.ing(i, { i: 0 }), null);
+  for (const i of ['rice', 'nori', 'shrimp']) w.add(s, w.ing(i, { i: 0 }), null); s.sea = true;
   for (let i = 0; i < 400; i++) w.step(1 / 10, []); assert.equal(CP.phase(s), 'done'); assert.equal(s.dish.id, 'sushi');
 });
 
@@ -34,7 +34,7 @@ test('เดินไปถึงเตา เขียง และลังท
 });
 
 test('น้ำปั่นวางทิ้งไว้ได้ แต่ของนึ่งกับอบไหม้ถ้าลืม', () => {
-  const put = (map, m, ...ing) => { const w = new CP.World({ map, players: [] }), s = w.st.find(s => s.method === m); for (const i of ing) w.add(s, w.ing(i, { i: 0 }), null); for (let i = 0; i < 400; i++) w.step(1 / 10, []); return s; };
+  const put = (map, m, ...ing) => { const w = new CP.World({ map, players: [] }), s = w.st.find(s => s.method === m); for (const i of ing) w.add(s, w.ing(i, { i: 0 }), null); s.sea = true; for (let i = 0; i < 400; i++) w.step(1 / 10, []); return s; };
   const a = put(2, 'blend', 'mango', 'milk'), b = put(5, 'steam', 'dough', 'shrimp'), c = put(2, 'bake', 'dough', 'egg');
   assert.deepEqual([a, b, c].map(CP.phase), ['done', 'burnt', 'burnt']);
 });

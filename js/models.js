@@ -533,12 +533,16 @@ globalThis.CP = globalThis.CP || {};
     if (a) DISH[a](b); else plateB(b); return b;
   }
   const cache = {};
-  CP.itemKey = it => it.kind === 'plate' ? (it.dish ? 'plate:' + it.dish : 'ware:' + (it.ware || 'plate')) : `ing:${it.ing}:${it.burnt ? 'burnt' : it.chopped ? 'chop' : 'raw'}`;
-  CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('wear:') ? CP.wearB(key) : key.startsWith('part:') ? CP.partB(key) : foodB(key)).geo();
-  CP.makeFood = key => { const m = mesh(CP.foodGeo(key)); m.material = skin(key); return m; };
+  CP.itemKey = it => it.kind === 'sea' ? 'sea:' + it.sea : it.kind === 'plate' ? (it.dish ? 'plate:' + it.dish : 'ware:' + (it.ware || 'plate')) : `ing:${it.ing}:${it.burnt ? 'burnt' : it.chopped ? 'chop' : 'raw'}`;
+  CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('wear:') ? CP.wearB(key) : key.startsWith('part:') ? CP.partB(key) : key.startsWith('sea:') ? CP.seaB(key) : foodB(key)).geo();
+  CP.makeFood = key => { const m = mesh(CP.foodGeo(key)); m.material = skin(key); if (key.startsWith('sea:')) CP.seaLabels(key.slice(4)).forEach(l => m.add(l)); return m; };
   CP.makeSolid = makeSolid;
   CP.makePin = () => { const b = new Builder().as('wood', 1), q = [[0, -0.37], [0.022, -0.366], [0.034, -0.34], [0.034, -0.31], [0.024, -0.28], [0.022, -0.245], [0.03, -0.232], [0.062, -0.222], [0.07, -0.2]]; b.add(new T.LatheGeometry(V2([...q, ...q.map(([x, y]) => [x, -y]).reverse()]), 36), (x, y) => Math.abs(y) > 0.226 ? '#b9783c' : '#dba566', {}); b.turn(Math.PI / 2, 0, 0); return mesh(b); }; // ไม้นวดแป้ง กลึงแท่งเดียว
-  CP.makeStation = (type, method) => { const b = new Builder(); stationB(b, { type, method, x: 0, z: 0, side: 0 }, THEME.island); return mesh(b); };
+  CP.makeStation = (type, method) => { const b = new Builder(), s = { type, method, x: 0, z: 0, side: 0 }; stationB(b, s, THEME.island); const m = mesh(b); if (type === 'seas') m.add(CP.seaRack({ ...s, seas: ['fishsauce', 'oyster', 'sugar', 'curry'] })); return m; };
+  CP.seaRack = s => { // เครื่องปรุงที่ครัวนี้ใช้ เรียงบนชั้น ของเตี้ยอยู่หน้า
+    const g = new T.Group(), tall = k => !/^(sugar|salt|chiliflakes|curry|fivespice|chilipaste|shrimppaste|lime|msg|pepper)$/.test(k), L = [...s.seas].sort((a, b) => tall(b) - tall(a)), n = L.length, back = n < 3 ? n : Math.ceil(n / 2), k = n === 1 ? 1.15 : n === 2 ? 0.95 : n <= 4 ? 0.88 : 0.66;
+    L.forEach((id, i) => { const up = i < back, c = up ? back : n - back, j = up ? i : i - back, m = CP.makeFood('sea:' + id); m.position.set(s.x + (j - (c - 1) / 2) * (0.84 / Math.max(2, c)), n < 3 ? 0.752 : up ? 0.835 : 0.752, s.z + (n < 3 ? 0.12 : up ? -0.21 : 0.19)); m.scale.setScalar(k); g.add(m); }); return g;
+  };
 
   /* ---------- สถานี ---------- */
   const THEME = CP.THEME = {
@@ -656,6 +660,9 @@ globalThis.CP = globalThis.CP || {};
       }
     }
     if (s.type === 'plates') { counterB(b, th, x, z); shelfB(b, s.wares || ['plate'], x, z); }
+    if (s.type === 'seas') { // ชั้นเครื่องปรุง: ถาดไม้สองขั้น ขวดวางเพิ่มทีหลังเพราะฉลากใช้วัสดุติดภาพ
+      counterB(b, th, x, z); b.as('wood').box('#b97a43', x, 0.735, z, 0.92, 0.035, 0.88, 0.014).box('#c98a50', x, 0.79, z - 0.21, 0.88, 0.09, 0.4, 0.016); for (const k of [-1, 1]) b.box('#a86a36', x + k * 0.45, 0.8, z, 0.03, 0.12, 0.88, 0.012); b.box('#a86a36', x, 0.8, z + 0.43, 0.92, 0.09, 0.03, 0.012).box('#a86a36', x, 0.86, z - 0.43, 0.92, 0.2, 0.03, 0.012);
+    }
     if (s.type === 'trash') { // ถังพลาสติกลอน หูหิ้ว มีเศษขยะ
       b.as('paint'); lathe('#4f5c70', [[0, 0.01], [0.29, 0.01], [0.31, 0.03], [0.375, 0.64], [0.41, 0.65], [0.418, 0.67], [0.418, 0.72], [0.4, 0.735], [0.372, 0.73], [0.36, 0.6], [0, 0.58]]); if (low) return;
       for (let i = 0; i < 14; i++) { const a = i * 0.4488; b.box('#43506a', x + Math.cos(a) * 0.347, 0.35, z + Math.sin(a) * 0.347, 0.026, 0.46, 0.075, 0.012, [0, -a, -0.105]); } for (const k of [-1, 1]) b.add(tube([[k * 0.4, 0.69, -0.1], [k * 0.485, 0.67, -0.08], [k * 0.5, 0.65, 0], [k * 0.485, 0.67, 0.08], [k * 0.4, 0.69, 0.1]], 0.02, 16), '#3d485a', { p: [x, 0, z] });
@@ -697,7 +704,7 @@ globalThis.CP = globalThis.CP || {};
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
     const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base);
     g.userData.swap = on => { full.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
-    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') { sea.add(CP.boatSea()); g.add(CP.boatName()); } g.add(sea); g.add(CP.floorAO(map, w.st));
+    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') { sea.add(CP.boatSea()); g.add(CP.boatName()); } g.add(sea); g.add(CP.floorAO(map, w.st)); for (const s of w.st) if (s.type === 'seas') g.add(CP.seaRack(s));
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.look === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);
