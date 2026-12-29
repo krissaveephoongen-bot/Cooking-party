@@ -301,8 +301,8 @@ globalThis.CP = globalThis.CP || {};
     return out.length < CP.LIMIT.min ? CP.MAPS[0].menu.slice(0, CP.LIMIT.dishes) : out;
   };
   CP.houseMenu = (menu, m) => menu.length === Math.min(CP.LIMIT.dishes, m.menu.length) && menu.every(r => m.menu.includes(r)); // เมนูประจำครัว ใช้นับอันดับทีม
-  CP.rollMenu = (rnd = Math.random) => {
-    const all = CP.RECIPES.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).map(a => a[1]), out = all.filter(r => r.pts <= 60).slice(0, 2); // จานง่ายอย่างน้อย 2 จานไว้เปิดเกม
+  CP.rollMenu = (rnd = Math.random, pool = CP.RECIPES) => { // pool = จานที่หัวห้องเปิดสูตรแล้ว
+    const all = pool.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).map(a => a[1]), out = all.filter(r => r.pts <= 60).slice(0, 2); // จานง่ายอย่างน้อย 2 จานไว้เปิดเกม
     for (const r of all) if (!out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
     return out;
   };

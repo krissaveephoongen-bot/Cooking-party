@@ -57,7 +57,7 @@
 </section>
 
 <section class="scr" id="setup" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งด่านและเมนู</h2><button id="sroll"><svg><use href="#i-dice"/></svg>สุ่มเมนู</button></header>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งด่านและเมนู</h2><span class="tag" id="sowned"></span><button id="sroll"><svg><use href="#i-dice"/></svg>สุ่มเมนู</button></header>
   <div class="setcols"><div class="card stage"><img id="spic" alt=""><div class="step" id="smap"></div><div class="seg" id="levels" role="group" aria-label="ระดับบอท"></div><div class="seg" id="times" role="group" aria-label="เวลา"></div></div>
   <div class="card picks"><div class="chips" id="sfilter" role="group" aria-label="วิธีทำ"></div><div id="sgrid"></div></div></div>
   <div class="bar"><b id="scount" role="status"></b><div class="dishes dark" id="schosen"></div><p id="smsg" role="status"></p><button id="sclear">ล้าง</button><button id="sok" class="cta">ใช้ชุดนี้</button></div>
@@ -112,6 +112,12 @@
   <div class="duo"><form class="card pad" id="nameform"><h3><label for="myname">ชื่อบนกระดาน</label></h3><input id="myname" maxlength="12" autocomplete="off"><p id="namemsg" role="status"></p><button class="cta">บันทึกชื่อ</button></form>
   <div class="card pad"><h3 id="acch"></h3><p id="accp"></p><div id="gbtn"></div></div></div>
   <div class="bar"><button id="acclose">ลบบัญชี</button><button id="accout">ออกจากระบบ</button></div>
+</section>
+
+<section class="scr" id="brief" hidden>
+  <header><button class="ic back" id="brback" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เมนูรอบนี้</h2><span class="tag" id="brmap"></span></header>
+  <div id="brcards"></div>
+  <div class="bar"><ul id="brtips"></ul><button id="brgo" class="cta"></button></div>
 </section>
 
 <section class="scr" id="rotate" hidden>
