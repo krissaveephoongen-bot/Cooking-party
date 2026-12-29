@@ -150,10 +150,10 @@
   const closeHelp = () => { view.closePreview(); if (mode === 'wear') { const a = view.actors[wi]; if (a) a.turn = a.spin = 0; mode = 'lobby'; show('lobby'); drawLobby(); const b = document.querySelector(`[data-f="${wi}"]`); if (b) b.focus(); return; } const back = mode === 'book' ? 'bookbtn' : mode === 'setup' ? 'go' : 'helpbtn'; mode = 'lobby'; show('lobby'); $(back).focus(); }; $('helpbtn').onclick = () => { mode = 'help'; show('help'); $('helpx').focus({ preventScroll: true }); $('help').firstElementChild.scrollTop = 0; }; $('helpx').onclick = closeHelp;
 
   function questEnd() { // จบภารกิจในเนื้อเรื่อง: ได้ดาวกับหน้าสูตร หรือชวนลองใหม่
-    const m = quest, ok = w.won, Y = ui.story, k = CP.MAPS[m.c]; if (ok) ui.win(m); else ui.lose(m); const more = ok && Y.next && Y.next.c === m.c && Y.left > 0;
+    const m = quest, ok = w.won, Y = ui.story, k = CP.MAPS[m.c]; if (ok) ui.win(m); else ui.lose(m); const more = ok && Y.next && Y.next.c === m.c && Y.left > 0 && !Y.talk().length; // มีเรื่องใหม่รออยู่ ให้กลับร้านไปดูก่อน
     $('result').dataset.win = 0; $('rtitle').textContent = ok ? (m.kind === 'page' ? 'เก็บสูตรได้แล้ว!' : 'ลูกค้าถูกใจ!') : w.fail === 'burnt' ? 'ไหม้ไปหนึ่ง!' : 'หมดเวลาพอดี!'; $('nextk').hidden = true; $('again').hidden = ok && !more; $('again').textContent = ok ? `ภารกิจ ${m.n + 1}` : 'ลองอีกครั้ง'; $('home').textContent = ok ? 'กลับร้าน' : 'กลับร้านก่อน';
     $('rscore').innerHTML = ok ? `<span class="goal"><i class="qs">★</i> +1<small>${k.name} ${Y.count(m.c)}/${Y.list(m.c).length} · ${Y.left ? `วันนี้เหลือ ${Y.left}` : 'ครบโควตาวันนี้'}</small></span>` : `<span class="goal"><small>ไม่เสียโควตา รอบหน้าได้เวลา ${mmss(Y.time(m))}</small></span>`;
-    $('awards').innerHTML = `<li class="t0 qwon">${icon('plate:' + m.r.id, '')}<b>${m.title}</b><span>${ok ? `เสิร์ฟครบใน ${mmss(Math.ceil(w.t))} นาที` : m.dishes.length > 1 ? `เสิร์ฟไปแล้ว ${w.sent}/${m.dishes.length} จาน` : `ต้องใช้ ${m.r.need.map(i => CP.INGS[i].name).join(', ')}`}</span></li>`;
+    $('awards').innerHTML = `<li class="t0 qwon">${icon('plate:' + m.r.id, '')}<b>${m.title}</b><span>${ok ? `เสิร์ฟครบใน ${mmss(Math.ceil(w.t))} นาที` : m.dishes.length > 1 ? `เสิร์ฟไปแล้ว ${w.sent}/${m.dishes.length} จาน` : `ต้องใช้ ${m.r.need.map(i => CP.INGS[i].name).join(', ')}`}</span>${ok ? `<q>${m.thanks}</q>` : ''}</li>`;
     cheer = [ok]; S.play(ok ? 'rush' : 'over'); show('result'); (ok && !more ? $('home') : $('again')).focus();
   }
   function finish() {

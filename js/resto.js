@@ -206,13 +206,13 @@ globalThis.CP = globalThis.CP || {};
       at.forEach(([x, y, w, h], i) => pic(words('', Math.round(w * 200), Math.round(h * 200), PAINT[o[i]]), x, y, -4.84, w, h));
     }
     sync(story) { // ทำให้ฉากตรงกับเซฟ สร้างใหม่เฉพาะชิ้นที่เปลี่ยน
-      const now = { ...story.built }, was = this.built; this.built = now; this.wild.visible = !('clear' in now); this.level = story.level;
+      const now = { ...story.built }, was = this.built; this.built = now; this.wild.visible = !('clear' in now); this.level = story.level; this.home = !!(story.seen && story.seen.bz); // จบเรื่องแล้วยายอยู่ที่ร้านด้วย
       for (const k of CP.TASKS) if (now[k.id] !== was[k.id] || (k.id === 'tables' && now.table !== was.table) || (k.id === 'loft' && now.walls !== was.walls)) this.part(k.id); this.top();
       const got = CP.MAPS.flatMap((m, c) => m.menu.filter(r => story.has(c, r))).map(r => r.id), key = got.length + JSON.stringify(Object.keys(now)); if (key !== this.pk) { this.pk = key; this.plates.forEach(p => this.scene.remove(p)); this.plates = PLATE.filter(p => this.has(p[0])).map(([, x, y, z], i) => { const f = CP.makeFood('plate:' + (got[(got.length * 5 - 1 - i * 5) % got.length] || 'bbqshrimp')); f.position.set(x, y, z); f.scale.setScalar(1.05); this.scene.add(f); return f; }); } this.crowd();
     }
     actor(key, animal, team, wear) { const k = animal + ':' + team + ':' + wear, a = this.cast[key]; if (a && a.k === k) return a; if (a) this.scene.remove(a.m); const m = CP.makeAnimal(animal, team, wear); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); m.scale.setScalar(0.92); m.userData.ring = new T.Object3D(); m.userData.stars.visible = false; this.scene.add(m); return this.cast[key] = { m, k, ry: 0, lx: 0, lz: 0, pop: 1, blink: Object.keys(this.cast).length * 1.37, step: 0, chop: 0 }; }
     crowd() { // ลูกค้ามาเพิ่มตามที่นั่งที่มี
-      this.actor('me', this.me, 0, this.wear); this.actor('pal', this.pal, 1); const pool = CP.ANIMALS.map((_, i) => i).filter(i => i !== this.me && i !== this.pal);
+      this.actor('me', this.me, 0, this.wear); this.actor('pal', this.pal, 1); if (this.home) this.actor('gran', CP.ANIMALS.findIndex(a => a.id === CP.CAST.g.animal), 0, CP.castWear('g')); else if (this.cast.gran) { this.scene.remove(this.cast.gran.m); delete this.cast.gran; } const pool = CP.ANIMALS.map((_, i) => i).filter(i => i !== this.me && i !== this.pal);
       SEAT.forEach((s, i) => { const on = this.has(s[0]) && (i < 8 || !this.v.plain); if (on) this.actor('s' + i, pool[(i * 5 + 1) % pool.length], i % 2, CP.wearRoll(9, rnd(i * 97 + 13))); else if (this.cast['s' + i]) { this.scene.remove(this.cast['s' + i].m); delete this.cast['s' + i]; } });
     }
     pop(id) { const g = this.parts[id], [x, y, z] = this.spot(CP.TASKS.find(q => q.id === id)); this.pops.push({ g, t: 0 }); for (let i = 0; i < 5; i++) this.fx.burst(9, { x: x + (Math.random() - 0.5) * 3, y: y * Math.random() + 0.2, z: z + 0.4, s: 0.45, grow: 2.2, c: ['#ffffff', '#f3e3cb'], a: 0.85, life: 0.9, shape: 'puff', drag: 2 }, 3, 1.4); this.fx.burst(26, { x, y: y + 0.4, z: z + 0.6, s: 0.26, c: ['#ffffff', '#ffe14a', '#ff9fc0'], a: 1, add: 0.9, shape: 'star', life: 1.2, drag: 1.5 }, 3.4, 3); }
@@ -241,7 +241,8 @@ globalThis.CP = globalThis.CP || {};
       w.walk = (w.walk || 0) + (vx || vz ? sp * dt : 0); const idle = !vx && !vz; this.stand('me', w.x, w.z, talk ? 0.35 : idle && w.i % L.length === 1 ? PI : idle ? 0.2 : w.d, dt, { vx, vz, walk: w.walk, hold: w.load, mood: talk && talk.who === 'me' ? talk.mood : fun ? 'Laugh' : 'Happy', cheer: fun, hop: talk && talk.who === 'me' ? Math.abs(Math.sin(t * 7)) * 0.05 : 0 });
       if (w.load && !this.tray) { this.tray = CP.makeFood('plate:' + (CP.RECIPES[Math.random() * CP.RECIPES.length | 0].id)); this.scene.add(this.tray); } else if (!w.load && this.tray) { this.scene.remove(this.tray); this.tray = null; } if (this.tray) { const r = this.cast.me.ry; this.tray.position.set(w.x + Math.sin(r) * 0.52, 0.55, w.z + Math.cos(r) * 0.52); }
       this.stand('pal', 1.1, 2.7, talk ? -0.35 : Math.sin(t * 0.4) * 0.5, dt, { mood: talk && talk.who === 'b' ? talk.mood : fun ? 'Loved' : this.level ? 'Happy' : 'Neutral', wave: !talk && !fun && t % 9 < 1.6, cheer: fun, hop: talk && talk.who === 'b' ? Math.abs(Math.sin(t * 7)) * 0.05 : 0 });
-      SEAT.forEach(([id, x, y, z, f], i) => { if (this.cast['s' + i]) this.stand('s' + i, x, z, f + Math.sin(t * 0.5 + i) * 0.12, dt, { y, mood: ['Happy', 'Laugh', 'Loved', 'Excited'][(i + (t / 5 | 0)) % 4], cheer: fun, hold: id === 'music' }); });
+      if (this.cast.gran) this.stand('gran', 2.7, 3, -0.3 + Math.sin(t * 0.35) * 0.3, dt, { mood: talk && talk.who === 'g' ? talk.mood : 'Loved', cheer: fun });
+      this.guests(dt, fun);
       // แสงไฟ ไอน้ำ เปลวไฟ น้ำพุ
       const glow = (x, y, z, s, a, c = '#ffd98a') => fx.put(x, y, z, s, c, a, 1);
       if (H('stove')) { glow(-5.4, 0.3, -3.1, 0.7, 0.55 + Math.sin(t * 11) * 0.12, '#ff8a2a'); if (Math.random() < dt * 5) this.steam(-5.4, 1.25, -3.9); } if (H('kitchen')) for (const x of [-3, -2]) if (Math.random() < dt * 3) this.steam(x, 1.65, -4.3);
@@ -256,6 +257,7 @@ globalThis.CP = globalThis.CP || {};
       if (fun && Math.random() < dt * 5) { const x = (Math.random() - 0.5) * 17, y = 6 + Math.random() * 4.5, c = ['#ffd35c', '#ff7a8a', '#8fe0ff', '#b58aff', '#8fe08a'][Math.random() * 5 | 0]; fx.burst(24, { x, y, z: -5, s: 0.24, c: [c, '#ffffff', c], a: 1, add: 0.9, shape: 'star', life: 1.4, g: 1.6, drag: 1.2 }, 3.4, 1.5); }
       fx.flush(dt); v.r.render(this.scene, v.cam);
     }
+    guests(dt, fun) { const t = this.t; SEAT.forEach(([id, x, y, z, f], i) => { if (this.cast['s' + i]) this.stand('s' + i, x, z, f + Math.sin(t * 0.5 + i) * 0.12, dt, { y, mood: ['Happy', 'Laugh', 'Loved', 'Excited'][(i + (t / 5 | 0)) % 4], cheer: fun, hold: id === 'music' }); }); }
     steam(x, y, z) { this.fx.add({ x: x + (Math.random() - 0.5) * 0.25, y, z, vy: 0.7, s: 0.16, grow: 2.6, c: '#ffffff', a: 0.4, life: 1.3, shape: 'puff', vr: 0.6 }); }
   }
   CP.Resto = Resto;
