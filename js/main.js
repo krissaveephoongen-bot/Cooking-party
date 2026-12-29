@@ -250,6 +250,7 @@
     asking = true; const q = quest, m0 = mode, slow = setTimeout(() => toast('กำลังเตรียมครัว…'), 700), one = cfg.slots[0].animal; let t = null, err = null;
     try { t = await acc.ticket(q ? { kind: 'story', n: q.n, animal: one } : solo() ? { kind: 'solo', map: cfg.map, menu: ids(stage().menu), animal: one } : { kind: 'team', map: cfg.bmap, menu: cfg.menu, level: cfg.level, seat: cfg.slots.findIndex(s => s.ctrl === 'p1'), slots: cfg.slots.map(s => ({ animal: s.animal, human: s.ctrl !== 'bot' })) }, seated().map(s => s.ctrl === 'bot')); } catch (e) { err = e; }
     clearTimeout(slow); asking = false; if (quest !== q || mode !== m0 || guest()) { acc.drop(); return; }
+    if (err && err.message === 'reload' && !on.role) { toast(acc.say(err)); w = null; upd.check(); if (q) shop(); else lobby(); return; } // กติกาเปลี่ยนแล้ว โหลดใหม่ก่อนเล่น
     if (err) { toast(acc.say(err) + (q || err.message === 'reload' ? '' : ' รอบนี้ไม่นับอันดับ')); if (['sync', 'quota'].includes(err.message)) acc.boot(); if (q) { w = null; shop(); return; } }
     cookoff(t);
   }
@@ -627,6 +628,17 @@
   $('nameform').onsubmit = async e => { e.preventDefault(); try { $('myname').value = await acc.name($('myname').value); $('namemsg').textContent = 'บันทึกแล้ว'; drawAcc(); } catch (x) { $('namemsg').textContent = acc.say(x); } }; $('myname').oninput = () => { $('namemsg').textContent = ''; };
   $('accout').onclick = () => tryIt(acc.logout); $('acclose').onclick = () => { if (!sure++) { $('acclose').textContent = 'กดอีกครั้งเพื่อลบถาวร'; return; } tryIt(acc.remove); };
   ui = CP.StoryUI({ talk: scape.talk,  saved: () => acc.saved(), made: id => made.has(id), view, S, icon, rate, chip, haz, toast, cook, home: () => lobby('home'), free: () => lobby('solo'), me: () => cfg.slots[0].animal, wear: () => mineWear(cfg.slots[0].animal), flow });
+  /* ---------- บังคับอัปเดต ---------- */
+  // โหลดใหม่เฉพาะตอนอยู่นอกเกม ไม่ตัดจบรอบ หน้าสรุปผล บทพูด ห้องออนไลน์ หรือตอนพิมพ์อยู่
+  const calm = () => !w && !on.role && !on.link && !asking && !$('load') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && (LOB.includes(mode) || (mode === 'resto' && !ui.talking));
+  const UPD = 'cooking-party-update', upd = CP.Updater({
+    ask: acc.ver, safe: calm, hide: () => { $('update').hidden = true; }, show: () => { $('update').hidden = false; $('updnow').focus({ preventScroll: true }); },
+    reload: () => { acc.flush(); location.reload(); }, stuck: () => toast('เกมมีเวอร์ชันใหม่ ปิดหน้านี้แล้วเปิดใหม่อีกครั้ง'),
+    box: { get: () => { try { return sessionStorage.getItem(UPD); } catch (e) { return null; } }, set: v => { try { sessionStorage.setItem(UPD, v); } catch (e) { /* จำไม่ได้ก็โหลดใหม่ได้ */ } } },
+  });
+  $('updnow').onclick = () => upd.now(); upd.check(); let updAt = performance.now();
+  setInterval(() => { const t = performance.now(), dt = Math.min(5, (t - updAt) / 1000); updAt = t; if (!document.hidden) upd.tick(dt); }, 500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) upd.check(); }); addEventListener('pageshow', e => { if (e.persisted) upd.check(); });
   acc.boot().then(() => { if (mode === 'lobby') drawLobby(); });
   CP.debug = { practice, acc, ui, shop, cook, view, cfg, start, enter, go, openWear, openPick, openSetup, openBook, finish, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, get at() { return here(); }, on, connect };
   // เตรียมโมเดลอาหารไว้ก่อน จะได้ไม่สะดุดตอนหยิบชิ้นแรก ภาพของครัวแรกทำระหว่างหน้าโหลด
