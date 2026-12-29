@@ -69,6 +69,10 @@ globalThis.CP = globalThis.CP || {};
     t(6, 'statue', 4, 'รูปปั้นยาย', [-10.8, 3.2, 6.2], 'ยายถือทัพพีคู่ใจ มองร้านของเราอยู่ตรงนี้แล้ว'),
     t(6, 'fountain', 4, 'น้ำพุหน้าร้าน', [0, 2, 9.4], 'นี่แหละ… สุดยอดภัตตาคาร!'),
   ];
+  // ภาคสอง (js/tale2.js): บทต่อจากเดิม ใช้ครัวเดิมซ้ำด้วยโจทย์ใหม่ และของต่อเติมร้านที่ต้องผ่าน "ภารกิจอัปเกรด" ของมันก่อน
+  const P2 = CP.PART2 || { chapters: [], tasks: [], plan: [] }, ONE = CP.PART_ONE = CP.CHAPTERS.length;
+  CP.CHAPTERS.push(...P2.chapters); CP.TASKS.push(...P2.tasks.map(a => t(...a)));
+  const mapOf = c => c % CP.MAPS.length; // บทที่ c เล่นที่ครัวไหน
 
   /* ---------- 100 ภารกิจ เรียงตามลำดับเล่น ----------
      'จาน' = เก็บหน้าสูตรใหม่  'ชนิด:จาน+จาน|ชื่อภารกิจ' = โจทย์จากลูกค้า ใช้เฉพาะจานที่เก็บสูตรแล้ว
@@ -76,6 +80,8 @@ globalThis.CP = globalThis.CP || {};
   CP.JOBS = {
     page: ['สูตรใหม่', 'เสิร์ฟให้สำเร็จ 1 จาน'], fast: ['ด่วน', 'จานเดียว แต่เวลาน้อย'], set: ['ชุดใหญ่', 'เสิร์ฟให้ครบทุกจาน ทำจานไหนก่อนก็ได้'],
     queue: ['ตามคิว', 'ออร์เดอร์มาทีละใบ เสิร์ฟแล้วใบถัดไปจึงมา'], clean: ['ห้ามไหม้', 'เสิร์ฟให้ครบ ถ้ามีอะไรไหม้แม้แต่ครั้งเดียวต้องเริ่มใหม่'],
+    swap: ['แลกสูตร', 'ทำเมนูของครัวอื่นที่นี่ เตากับลังย้ายที่แล้ว'], batch: ['สั่งซ้ำ', 'จานเดิมหลายที่ เตรียมพร้อมกันจะเร็วกว่า'], hurry: ['ลูกค้าใจร้อน', 'แต่ละใบมีเวลาของตัวเอง ใบไหนหมดเวลาก่อนต้องเริ่มใหม่'],
+    storm: ['พายุเข้า', 'อุปสรรคของครัวนี้มาถี่กว่าปกติ'], feast: ['งานใหญ่', 'ห้าจาน บนรางมีได้ครั้งละสามใบ เสิร์ฟหนึ่งใบใบใหม่ก็มา'],
   };
   const PLAN = [
     ['grillsquid', 'grillfish', 'fast:grillsquid|ชาวประมงรีบออกเรือ', 'cocoshake', 'set:grillfish+cocoshake|คู่รักริมหาด', 'bbqshrimp', 'somtam', 'clean:grillsquid+bbqshrimp|ย่างให้หอม อย่าให้ดำ', 'steamfish', 'set:grillfish+somtam+cocoshake|โต๊ะใหญ่ของกำนันเกาะ'],
@@ -86,16 +92,19 @@ globalThis.CP = globalThis.CP || {};
     ['hakao', 'steamegg', 'set:hakao+steamegg|มื้อเช้ากลางหิมะ', 'baopork', 'fast:steamegg|นักสกีมือชา', 'queue:baopork+hakao+hakao|เข่งซ้อนเข่ง', 'spaghetti', 'clean:baopork+spaghetti|เส้นลวกพอดี', 'set:spaghetti+steamegg+hakao|ครอบครัวหมีขาว', 'teppan', 'fast:baopork|รถไฟจอดห้านาที', 'queue:teppan+spaghetti|เชฟคู่แข่งมาลองของ', 'clean:teppan+steamegg+hakao|กระทะเหล็กของปู่', 'set:baopork+baopork+teppan|ทีมกู้ภัยหิมะ', 'queue:spaghetti+hakao+teppan+steamegg|กรรมการดาวทองมาแล้ว', 'set:teppan+spaghetti+baopork+hakao|งานเลี้ยงข้ามปี'],
     ['grillsquid', 'grillfish', 'mooping', 'set:grillsquid+grillfish+mooping|ลูกเรือเปลี่ยนกะ', 'clearsoup', 'fast:grillfish|กัปตันเหลือเวลาไม่มาก', 'tomyum', 'clean:mooping+tomyum|คลื่นโยกก็ห้ามไหม้', 'tempura', 'queue:clearsoup+tempura+grillsquid|ดาดฟ้าชั้นหนึ่ง', 'steamfish', 'fast:tempura|ก่อนคลื่นลูกถัดไป', 'set:tomyum+steamfish+mooping|โต๊ะเจ้าของเรือ', 'clean:grillfish+tempura+clearsoup|เชฟรับเชิญบนเรือ', 'queue:steamfish+tomyum+grillfish|นักวิจารณ์สามสำนัก', 'set:tempura+tempura+mooping+clearsoup|งานแต่งกลางทะเล', 'clean:tomyum+steamfish+grillsquid|หน้าสุดท้ายของยาย', 'queue:tomyum+steamfish+tempura+grillfish|มื้อเปิดภัตตาคาร'],
   ];
-  const maps = () => CP.MAPS, LAST = () => CP.CHAPTERS.length;
+  const LAST = () => CP.CHAPTERS.length;
   CP.QUEST_TIME = [0, 120, 150, 180]; // วินาทีของภารกิจสูตรใหม่ ตามดาวความยาก
   const WORK = [0, 34, 42, 52]; // วินาทีที่คนเล่นคล่องใช้ต่อจาน ใช้คิดเวลาของโจทย์ลูกค้า
-  CP.MISSIONS = PLAN.flatMap((list, c) => list.map(line => {
-    const [body, title] = line.split('|'), [a, b] = body.split(':'), kind = b ? a : 'page', dishes = (b || a).split('+').map(id => maps()[c].menu.find(r => r.id === id));
+  const EASE = { swap: 1.4, batch: 1.1, hurry: 1.3, storm: 1.35, feast: 1.1, set: 1.15, queue: 1.2, clean: 1.25, fast: 1.2 };
+  CP.MISSIONS = [...PLAN, ...P2.plan].flatMap((list, c) => list.map(line => {
+    const [body, title, up = ''] = line.split('|'), [a, b] = body.split(':'), kind = b ? a : 'page', map = mapOf(c), dishes = (b || a).split('+').map(id => (c < ONE ? CP.MAPS[map].menu : CP.RECIPES).find(r => r.id === id)); // up = ของต่อเติมที่ภารกิจนี้ปลดล็อก
     if (dishes.some(r => !r)) throw new Error('ภารกิจอ้างจานที่ไม่มีในครัว: ' + line);
-    const work = dishes.reduce((n, r) => n + WORK[r.star], 0), loose = 1.45 - c * 0.05; // บทหลัง ๆ เวลาตึงขึ้น
+    const work = dishes.reduce((n, r) => n + WORK[r.star], 0), loose = c < ONE ? 1.45 - c * 0.05 : EASE[kind] || 1.25; // บทหลัง ๆ เวลาตึงขึ้น ภาคสองคิดตามชนิดโจทย์
     const time = kind === 'page' ? CP.QUEST_TIME[dishes[0].star] : kind === 'fast' ? 25 + work * loose : 40 + work * loose;
-    return { c, kind, dishes, r: dishes[0], title: title || dishes[0].name, time: Math.round(time / 5) * 5, clean: kind === 'clean', queue: kind === 'queue' };
+    let sum = 0; const due = kind === 'hurry' ? dishes.map(r => (sum += WORK[r.star], (55 + sum * loose) / (55 + work * loose))) : null; // ใบแรกหมดเวลาก่อน ใบสุดท้ายหมดพร้อมภารกิจ
+    return { c, map, up, due, kind, storm: kind === 'storm' || (kind === 'feast' && c % 2 === 1), open: kind === 'feast' ? 3 : 0, dishes, r: dishes[0], title: title || dishes[0].name, time: Math.round(time / 5) * 5, clean: kind === 'clean', queue: kind === 'queue' };
   })).map((m, i) => ({ ...m, n: i + 1, calm: i < 2, /* สองข้อแรกไม่มีอุปสรรคประจำครัว ให้หัดทำอาหารก่อน */ ask: CP.SAY[i][0], thanks: CP.SAY[i][1] }));
+  for (const m of CP.MISSIONS) if (m.up) CP.TASKS.find(k => k.id === m.up).from = m.n; // งานต่อเติมชิ้นนี้เปิดหลังผ่านภารกิจที่ from
 
   /* ---------- โควตาต่อวัน ----------
      นับเฉพาะภารกิจที่ทำสำเร็จ แพ้แล้วลองใหม่ไม่เสียสิทธิ์  วันแรกได้มากกว่าเพื่อให้จบบทแรกและเห็นร้านโตหนึ่งขั้น */
@@ -126,7 +135,8 @@ globalThis.CP = globalThis.CP || {};
     full(c) { return this.count(c) === this.list(c).length; }
     open(c) { return c === 0 || this.full(c - 1); } // ทำภารกิจครัวก่อนหน้าครบแล้วจึงเข้าได้
     get next() { return CP.MISSIONS[this.n] || null; }
-    can(m) { return !!m && (CP.OPEN_ALL || m.n <= this.n || (m === this.next && this.left > 0)); } // ข้อที่ผ่านแล้วเล่นซ้ำได้เสมอ (ไม่ได้ดาวเพิ่ม ไม่ใช้โควตา) ข้อถัดไปเปิดเมื่อผ่านข้อก่อนหน้า
+    can(m) { return !!m && (CP.OPEN_ALL || m.n <= this.n || (m === this.next && this.left > 0 && !this.gate)); }
+    get gate() { return !CP.OPEN_ALL && !!this.next && this.next.c >= ONE && this.level < ONE; } // ภาคสองเริ่มเมื่อซ่อมร้านภาคแรกครบ (จบภาคแรกมีดาวพอเสมอ) // ข้อที่ผ่านแล้วเล่นซ้ำได้เสมอ (ไม่ได้ดาวเพิ่ม ไม่ใช้โควตา) ข้อถัดไปเปิดเมื่อผ่านข้อก่อนหน้า
     get chapter() { return this.next ? this.next.c : LAST() - 1; }
     time(m) { return m !== this.next ? m.time : m.time + Math.round(m.time * 0.15 * Math.min(3, this.tries) / 5) * 5; } // แพ้แล้วได้เวลาเพิ่ม 15% ต่อครั้ง สูงสุดสามครั้ง
     win(m) { if (m !== this.next || !this.left) return false; this.n++; if (this.left !== Infinity) this.day.used++; this.tries = 0; return true; }
@@ -136,17 +146,18 @@ globalThis.CP = globalThis.CP || {};
     get total() { return CP.MISSIONS.length; }
     stars() { return this.n - CP.TASKS.reduce((n, k) => n + (k.id in this.built ? k.cost : 0), 0); }
     // งานเปิดให้ทำเมื่อบทก่อนหน้าซ่อมครบ และงานแรกสุดคือเก็บซาก
-    ready(k) { return !(k.id in this.built) && (k.id === 'clear' || 'clear' in this.built) && CP.TASKS.every(q => q.ch >= k.ch || q.id in this.built); }
+    ready(k) { return !(k.id in this.built) && this.n >= (k.from || 0) && (k.id === 'clear' || 'clear' in this.built) && CP.TASKS.every(q => q.ch >= k.ch || q.id in this.built); }
     tasks() { return CP.TASKS.filter(k => this.ready(k)); }
     build(id, style = 0) { const k = CP.TASKS.find(k => k.id === id); if (!k || !this.ready(k) || this.stars() < k.cost) return false; this.built[id] = 0; return this.restyle(id, style); }
     restyle(id, style) { const k = CP.TASKS.find(k => k.id === id); if (!(id in this.built) || !(style >= 0 && style < (k.styles || [0]).length)) return false; this.built[id] = style; return true; }
+    parts(c) { return CP.TASKS.filter(k => k.ch === c); } // งานในร้านของบทนั้น
     get level() { let n = 0; while (n < LAST() && CP.TASKS.every(k => k.ch !== n || k.id in this.built)) n++; return n; } // 0 = ลานร้าง … 7 = สุดยอดภัตตาคาร
     get rank() { return this.level ? CP.CHAPTERS[this.level - 1].rank : 'ลานร้าง'; }
     // บทสนทนาที่ยังไม่ได้เล่น เรียงตามลำดับเรื่อง
     talk() {
-      const out = [], add = (id, c, kind, o) => { if (!this.seen[id]) out.push({ id, c, kind, ...o }); };
-      CP.CHAPTERS.forEach((ch, c) => { if (!this.open(c)) return; const half = this.count(c) >= Math.ceil(this.list(c).length / 2); add('b' + c, c, 'board', { pages: CP.BOARDS[c] }); add('o' + c, c, 'open', { lines: ch.open }); if (half) add('m' + c, c, 'beat', { lines: CP.BEATS[c] }); if (this.full(c)) { if (c === LAST() - 1) add('bg', c, 'board', { pages: CP.BOARD_END.slice(0, 1) }); add('c' + c, c, 'close', { lines: ch.close }); } });
-      if (this.level === LAST()) { add('bz', LAST() - 1, 'board', { pages: CP.BOARD_END.slice(1) }); add('end', LAST() - 1, 'end', { lines: CP.FINALE }); } return out;
+      const out = [], ONE_DONE = this.level >= ONE, add = (id, c, kind, o) => { if (!this.seen[id]) out.push({ id, c, kind, ...o }); };
+      CP.CHAPTERS.forEach((ch, c) => { if (c === ONE && ONE_DONE) { add('bz', ONE - 1, 'board', { pages: CP.BOARD_END.slice(1) }); add('end', ONE - 1, 'end', { lines: CP.FINALE }); } if (!this.open(c) || (c >= ONE && !ONE_DONE)) return; const half = this.count(c) >= Math.ceil(this.list(c).length / 2); add('b' + c, c, 'board', { pages: CP.BOARDS[c] }); add('o' + c, c, 'open', { lines: ch.open }); if (half) add('m' + c, c, 'beat', { lines: CP.BEATS[c] }); if (this.full(c)) { if (c === ONE - 1) add('bg', c, 'board', { pages: CP.BOARD_END.slice(0, 1) }); add('c' + c, c, 'close', { lines: ch.close }); } });
+      if (this.level === LAST() && LAST() > ONE) { add('by', LAST() - 1, 'board', { pages: CP.BOARD_LAST }); add('fin', LAST() - 1, 'end', { lines: P2.finale }); } return out;
     }
     save() { const shops = this.file.shops; return { ...this.file, v: 1, day: this.day, shops: { ...(shops && typeof shops === 'object' && !Array.isArray(shops) ? shops : {}), [this.shop]: { n: this.n, tries: this.tries, built: this.built, seen: this.seen } } }; }
   }

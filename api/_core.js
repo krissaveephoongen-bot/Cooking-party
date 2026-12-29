@@ -1,7 +1,7 @@
 // กติกาฝั่งเซิร์ฟเวอร์: บัญชี เซฟ โควตา ตรวจคะแนน อันดับ
 // หลักเดียวที่ใช้ทั้งไฟล์: ไม่เชื่อคะแนนที่เครื่องผู้เล่นบอก เซิร์ฟเวอร์เดินเกมซ้ำจากปุ่มที่กดแล้วคิดเอง
 const crypto = require('node:crypto');
-require('../js/fmath.js'); require('../js/data.js'); require('../js/sim.js'); require('../js/bot.js'); require('../js/tale.js'); require('../js/story.js'); require('../js/replay.js'); require('../js/simver.js');
+require('../js/fmath.js'); require('../js/data.js'); require('../js/sim.js'); require('../js/bot.js'); require('../js/tale.js'); require('../js/tale2.js'); require('../js/story.js'); require('../js/replay.js'); require('../js/simver.js');
 const CP = globalThis.CP; CP.zone = 420; // วันใหม่ตอนเที่ยงคืนเวลาไทย
 
 const DAY = 864e5, dayOf = t => Math.floor((t + 7 * 36e5) / DAY), STORY_DAY = dayOf(Date.parse('2026-12-29T00:00:00+07:00')), IMPORT_END = Date.parse('2027-02-01T00:00:00+07:00');
@@ -61,7 +61,7 @@ module.exports = function (db, env) {
       await limit('save:' + c.me, 60, MIN); await change(c.me, r => {
         const s = story(r.save), mine = obj(obj(obj(r.save).shops).home), h = obj(obj(obj(b.save).shops).home), x = cleanExtra(b.extra), y = obj(r.extra), out = { extra: { wear: { ...y.wear, ...x.wear }, stars: { ...y.stars } } };
         for (const k in x.stars) out.extra.stars[k] = Math.max(x.stars[k], out.extra.stars[k] || 0);
-        const m = clean({ shops: { home: { built: { ...mine.built, ...obj(h.built) }, seen: { ...mine.seen, ...Object.fromEntries(Object.keys(obj(h.seen)).filter(k => /^[a-z0-9]{1,4}$/.test(k)).slice(0, 60).map(k => [k, 1])) } } } }, s.n, s.day, s.tries); return { ...out, save: m.save() };
+        const m = clean({ shops: { home: { built: { ...mine.built, ...obj(h.built) }, seen: { ...mine.seen, ...Object.fromEntries(Object.keys(obj(h.seen)).filter(k => /^[a-z0-9]{1,4}$/.test(k)).slice(0, 120).map(k => [k, 1])) } } } }, s.n, s.day, s.tries); return { ...out, save: m.save() };
       }); return { ok: 1 };
     },
     async google(b, c) {
@@ -85,7 +85,7 @@ module.exports = function (db, env) {
       if (b.sim !== CP.SIM) no(409, 'reload'); await limit('start:' + c.me, 20, MIN);
       const seed = crypto.randomInt(1, 2 ** 31), animal = Number.isInteger(b.animal) && CP.ANIMALS[b.animal] ? b.animal : 0, one = [{ animal, team: 0, ctrl: 'p1' }]; let spec;
       if (b.kind === 'solo') { const menu = (Array.isArray(b.menu) ? b.menu.slice(0, 12) : []).map(i => CP.RECIPES[i]).filter(Boolean); if (!CP.MAPS[b.map] || !CP.roundOk(b.map, menu)) no(400, 'bad'); spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: 0, players: one }; }
-      else if (b.kind === 'story') { const s = story((await db.q('select save from stories where player = $1', [c.me]))[0].save), m = s.next; if (!m || m.n !== b.n) no(409, 'sync'); if (!s.left) no(403, 'quota'); spec = { map: m.c, mission: m.n, duration: s.time(m), seed, level: 0, players: one }; }
+      else if (b.kind === 'story') { const s = story((await db.q('select save from stories where player = $1', [c.me]))[0].save), m = s.next; if (!m || m.n !== b.n) no(409, 'sync'); if (!s.left) no(403, 'quota'); spec = { map: m.map, mission: m.n, duration: s.time(m), seed, level: 0, players: one }; }
       else if (b.kind === 'team') {
         const M = CP.MAPS[b.map], L = Array.isArray(b.slots) && b.slots.length === 4 ? b.slots : [], menu = CP.cleanMenu(b.menu); if (!M || !L.length || !CP.LEVELS[b.level] || !L.every(s => CP.ANIMALS[obj(s).animal]) || !CP.houseMenu(menu, M) || !L[0].human) no(400, 'bad');
         spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: b.level, players: L.map((s, i) => ({ animal: s.animal, team: i >> 1, ctrl: s.human ? 'net' : 'bot' })) };
