@@ -8,7 +8,7 @@ globalThis.CP = globalThis.CP || {};
   const down = new Set(), edge = new Set(), pad = {}, touch = { x: 0, z: 0, held: false, grab: false, act: false, dash: false };
   const all = new Set(Object.values(KEYS).flatMap(k => Object.values(k).flat()));
   const I = CP.input = {
-    onPause: null, active: false, mouse: true, float: true, // mouse: คลิกซ้ายขวาเป็นปุ่ม, float: วงล้อย้ายไปอยู่ใต้นิ้ว
+    look: [0, 0, false], onPause: null, active: false, mouse: true, float: true, // mouse: คลิกซ้ายขวาเป็นปุ่ม, float: วงล้อย้ายไปอยู่ใต้นิ้ว
     // ฉากที่กล้องเฉียง: หมุนทิศปุ่มให้ตรงกับจอ
     read(ctrl, solo, yaw = 0) { const o = I.raw(ctrl, solo); if (yaw && (o.x || o.z)) { const s = Math.sin(yaw), c = Math.cos(yaw), { x, z } = o; o.x = x * c + z * s; o.z = z * c - x * s; } return o; },
     raw(ctrl, solo) {
@@ -21,11 +21,11 @@ globalThis.CP = globalThis.CP || {};
       const p = pad[ctrl]; return p ? { x: p.x, z: p.z, held: p.held, grab: p.grab, act: p.act } : {};
     },
     poll() { // เรียกต้นเฟรม
-      const list = navigator.getGamepads ? navigator.getGamepads() : []; let n = 0;
+      const list = navigator.getGamepads ? navigator.getGamepads() : []; let n = 0; const L = I.look; L[0] = L[1] = 0; L[2] = false;
       for (const g of list) {
         if (!g || !g.connected) continue; const k = 'pad' + ++n, o = pad[k] || (pad[k] = {}), b = i => !!(g.buttons[i] && g.buttons[i].pressed), dz = v => Math.abs(v) < 0.22 ? 0 : v;
         o.x = dz(g.axes[0] || 0) || b(15) - b(14); o.z = dz(g.axes[1] || 0) || b(13) - b(12);
-        const G = b(0), A = b(2) || b(1), S = b(9); o.grab = o.grab || (G && !o.G); o.act = o.act || (A && !o.A); o.held = A; if (S && !o.S && I.onPause) I.onPause(); o.G = G; o.A = A; o.S = S;
+        const G = b(0), A = b(2) || b(1), S = b(9); o.grab = o.grab || (G && !o.G); o.act = o.act || (A && !o.A); o.held = A; if (S && !o.S && I.onPause) I.onPause(); L[0] = L[0] || dz(g.axes[2] || 0); L[1] = L[1] || dz(g.axes[3] || 0); if (b(11) && !o.R) L[2] = true; o.R = b(11); o.G = G; o.A = A; o.S = S;
       }
       I.pads = n;
     },

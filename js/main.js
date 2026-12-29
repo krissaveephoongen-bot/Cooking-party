@@ -14,7 +14,7 @@
   let built = null, qs = null; const stage = () => { if (coach) return coach.map; if (tale()) { if (!quest) return CP.MAPS[ui.story.chapter]; if (!qs || qs.q !== quest) qs = { q: quest, s: CP.questStage(quest) }; return qs.s; } if (solo()) return rounds(); const k = cfg.bmap + ':' + cfg.menu; if (!built || built.k !== k) { built = CP.buildStage(cfg.bmap, CP.cleanMenu(cfg.menu)); built.k = k; } return built; };
   cfg.slots.forEach(s => { if (/^(pad|net)/.test(s.ctrl) || (touchy && s.ctrl === 'p2')) s.ctrl = 'bot'; }); if (!cfg.slots.some(s => s.ctrl !== 'bot')) cfg.slots[0].ctrl = 'p1';
   // การควบคุม: เก็บแยกจาก cfg เพราะเป็นของเครื่องนี้ ไม่เกี่ยวกับห้อง
-  const ctl = { by: 'auto', stick: 'float', size: 'm', side: 'r', full: 'on', tip: 'auto' }; try { const s = JSON.parse(localStorage.getItem('kuanpui-ctl') || '{}'); for (const k in ctl) if (typeof s[k] === 'string') ctl[k] = s[k]; } catch (e) { /* ใช้ค่าเริ่มต้น */ }
+  const ctl = { by: 'auto', stick: 'float', size: 'm', side: 'r', full: 'on', tip: 'auto', cam: '' }; try { const s = JSON.parse(localStorage.getItem('kuanpui-ctl') || '{}'); for (const k in ctl) if (typeof s[k] === 'string') ctl[k] = s[k]; } catch (e) { /* ใช้ค่าเริ่มต้น */ }
   document.documentElement.classList.toggle('touchy', touchy); addEventListener('keydown', () => document.documentElement.classList.remove('touchy'), { once: true });
   const onPad = () => ctl.by === 'touch' || (ctl.by !== 'keys' && touchy); // ใช้วงล้อกับปุ่มบนจอไหม
   // เต็มจอ: เข้าเองตั้งแต่กดครั้งแรก กด Esc ออกได้และจะไม่ดึงกลับจนกว่าจะกดปุ่ม  iPhone ไม่มีคำสั่งนี้ ต้องเพิ่มเกมไปที่หน้าจอโฮม
@@ -175,7 +175,7 @@
     const card = (n, t, d, ...k) => `<li class="card"><em>${n}</em><div>${k.map(x => icon(x)).join('')}</div><h3>${t}</h3><p>${d}</p></li>`;
     $('steps').innerHTML = card(1, 'หยิบ', 'ดูตั๋ว แล้วหยิบวัตถุดิบจากลัง', 'ing:shrimp:raw', 'ing:tomato:raw') + card(2, 'เตรียม', 'วางบนเขียง กดค้างเพื่อสับ นวดแป้ง หรือรีดเส้น', 'ing:tomato:chop', 'ing:dough:chop') + card(3, 'ทอดไข่', 'บางจานใช้ไข่ดาว ทอดในกระทะเล็กก่อน', 'ing:egg:raw', 'ing:egg:chop') + card(4, 'ทำ', 'ใส่เตาให้ครบ กดค้างช่วยให้สุกไว', 'stove:boil') + card(5, 'ปรุงรส', 'สุกแล้วใส่เครื่องปรุงที่ป้ายเหนือเตาบอก', 'sea:chilipaste', 'sea:fishsauce') + card(6, 'เสิร์ฟ', 'ใช้ภาชนะที่ถูกตักก่อนไหม้ แล้วส่งที่ช่องสีทีม', 'plate:tomyum');
     const K = onPad() ? ['', '', ''] : ['คลิกซ้าย หรือ F', 'คลิกขวา หรือ G', 'คลิกขวาตอนมือว่าง'], P = onPad() ? ['', ''] : [`<span>W A S D เดิน</span>`, `<span>ผู้เล่น 2: ลูกศร , .</span>`];
-    $('keys').innerHTML = [['grab', 'หยิบ วาง'], ['knife', 'สับ ทำ ขว้าง'], ['dash', 'พุ่งชนคู่แข่ง']].map(([n, t], i) => `<span class="k-${n}"><i>${svg(n)}</i><b>${t}${K[i] ? `<small>${K[i]}</small>` : ''}</b></span>`).join('') + (P[0] ? `<p>${P.join('')}</p>` : '');
+    $('keys').innerHTML = [['grab', 'หยิบ วาง'], ['knife', 'สับ ทำ ขว้าง'], ['dash', 'พุ่งชนคู่แข่ง']].map(([n, t], i) => `<span class="k-${n}"><i>${svg(n)}</i><b>${t}${K[i] ? `<small>${K[i]}</small>` : ''}</b></span>`).join('') + `<span class="k-cam"><i>${svg('turn')}</i><b>หมุน ซูมฉาก<small>${onPad() ? 'ลาก / สองนิ้ว' : 'ล้อเมาส์ / Q E'}</small></b></span>` + (P[0] ? `<p>${P.join('')}</p>` : '');
   }
   const SKILL = { board: 'i-knife', cook: 'i-pan', throw: 'i-throw' }; let dashing = false;
   function skills() { // ปุ่มสกิลเปลี่ยนรูปกับชื่อตามสิ่งที่ทำได้ตอนนี้
@@ -240,6 +240,7 @@
     mode = 'count'; actors(); count = quest && quest.n === 1 && !ui.story.n ? 1.6 : 3.6; overT = 0; slow = 1; late = 0; show('hud'); pads(); $('hud').classList.toggle('alone', solo()); $('hud').querySelector('.s0 span').textContent = quest ? (quest.clean ? 'ห้ามไหม้' : 'ภารกิจ') : solo() ? 'คะแนน' : CP.TEAMS[0].name; $('hud').classList.toggle('quest', !!(quest || coach)); $('quit').lastChild.textContent = quest ? 'กลับร้าน' : 'ออกจากเกม'; $('hud').querySelector('.s1 span').textContent = CP.TEAMS[1].name; $('big').textContent = ''; $('hud').classList.remove('rush');
     ticketsKey = ''; intro(); hud(); document.activeElement && document.activeElement.blur(); if (on.role && briefKey() !== briefed) { count += BRIEF; liveBrief(); }
   }
+  const side = d => { const a = Math.cos(view.yaw || 0) * d, b = Math.sin(view.yaw || 0) * d; return Math.abs(a) >= Math.abs(b) ? (a > 0 ? 'ขวา' : 'ซ้าย') : b > 0 ? 'ล่าง' : 'บน'; }; // ทิศในโลกเป็นทิศบนจอตามมุมกล้อง
   const label = () => w.players.forEach((p, i) => { p.label = cfg.slots[i].ctrl === 'net' ? cfg.slots[i].name : ''; });
   const flyIn = () => { view.fly = mode === 'count' ? Math.max(0, Math.min(1, (count - 0.6) / 3)) : 0; };
   // เนื้อเรื่อง: หน้าร้าน แล้วเลือกภารกิจออกไปทำที่ครัว
@@ -248,6 +249,7 @@
   function practice(id) { if (on.role) return; coach = { ...CP.practice(id), back: !!id }; quest = null; view.setMap(stage()); view.snap = true; start(); } // รอบฝึก ไม่นับคะแนนและไม่ส่งเซิร์ฟเวอร์
   function lobby(id) { coach = null; if (mode === 'resto') view.snap = true; mode = 'lobby'; w = null; cheer = null; I.active = false; view.clearWorld(); S.music(false); enter(id || (on.role || cfg.mode === 'battle' ? 'room' : 'solo')); view.puff && (view.parts = []); }
   function pause() {
+    $('camtip').textContent = camTip();
     if (mode === 'resto') { ui.back(); return; }
     if (w && !$('opts').hidden) { back(); return; }
     if (LOB.includes(mode)) { if (here() !== 'home' && !(here() === 'room' && on.role)) back(); return; }
@@ -302,7 +304,7 @@
     const l = ['play', 'count'].includes(mode) ? CP.hazard(w) : null, n = !l ? 0 : l.u > 0 || l.warn >= 1 ? 2 : 1, e = $('wave');
     if (n !== swell) {
       swell = n; e.hidden = !n; e.classList.toggle('now', n === 2);
-      if (n) { const way = l.type === 'tilt' || l.type === 'wind', p = e.children[1]; p.firstElementChild.textContent = HZ[l.type][n - 1]; p.lastElementChild.textContent = way ? `${l.type === 'tilt' ? 'เอียง' : 'พัด'}ไปทาง${l.dir > 0 ? 'ขวา' : 'ซ้าย'} ${HZ[l.type][2]}` : HZ[l.type][2]; S.play(n === 1 ? (way || l.type === 'swash' ? 'wave' : 'hz_warn') : l.type === 'tilt' ? 'tilt' : 'hz_' + l.type); if (n === 2) view.shake = { gull: 0, dark: 0, rain: 0.05 }[l.type] ?? 0.25; }
+      if (n) { const way = l.type === 'tilt' || l.type === 'wind', p = e.children[1]; p.firstElementChild.textContent = HZ[l.type][n - 1]; p.lastElementChild.textContent = way ? `${l.type === 'tilt' ? 'เอียง' : 'พัด'}ไปทาง${side(l.dir)} ${HZ[l.type][2]}` : HZ[l.type][2]; S.play(n === 1 ? (way || l.type === 'swash' ? 'wave' : 'hz_warn') : l.type === 'tilt' ? 'tilt' : 'hz_' + l.type); if (n === 2) view.shake = { gull: 0, dark: 0, rain: 0.05 }[l.type] ?? 0.25; }
     }
     if (n) put(e.lastElementChild, Math.max(1, Math.ceil(n === 1 ? l.left : (w.map.wave || w.map.hazard).hold - l.u)));
     if (rushT > 0) rushT -= dt; if ($('rushbar').hidden !== rushT <= 0) $('rushbar').hidden = rushT <= 0;
@@ -377,7 +379,7 @@
     view.camLobby(L, dt); return seat.map((s, i) => L.some(q => q.i === i) ? s : null);
   }
   function frame(now) {
-    requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); view.adapt(dt);
+    requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); orbit.tick(dt); view.adapt(dt);
     if (on.role === 'host') pubHost(); if (guest() && w && ['count', 'play', 'over'].includes(mode)) { guestFrame(dt, now); return; }
     if (mode === 'resto') { ui.frame(dt); I.clear(); return; }
     if (mode === 'book') turnBook(dt);
@@ -387,7 +389,7 @@
     else if (mode === 'count') { const c = Math.ceil(count - 0.6); count -= dt; const n = Math.ceil(count - 0.6); if (n !== c || $('big').textContent === '') { if (n > 0) { big(n, 9); S.play('beep'); } else { big('ลุย!', 0.9); S.play('go'); mode = 'play'; S.music(true); I.clear(); } } }
     if (mode === 'play') {
       late += dt * slow; const humans = seated().filter(s => s.ctrl !== 'bot'), locals = humans.filter(s => s.ctrl !== 'net'), only = locals.length === 1 && locals[0].ctrl === 'p1', left0 = w.left; let first = true;
-      const read = w.players.map(p => p.bot || p.ctrl === 'net' ? null : I.read(p.ctrl, only, (w.map.view || {}).yaw));
+      const read = w.players.map(p => p.bot || p.ctrl === 'net' ? null : I.read(p.ctrl, only, view.yaw));
       while (late >= DT) { late -= DT; const inp = w.players.map((p, i) => p.bot ? CP.botInput(w, p, DT) : p.ctrl === 'net' ? N.remoteInput(on.peers.get(cfg.slots[i].peer) || {}) : first ? read[i] : { ...read[i], grab: false, act: false, dash: false }); inp.forEach((o, i) => { if (!w.players[i].bot) inp[i] = CP.tidy(o); }); acc.put(inp); w.step(DT, inp); if (first) { first = false; I.clear(); } if (w.over) break; }
       if (left0 <= 10.5 && Math.ceil(left0) !== Math.ceil(w.left) && w.left > 0 && Math.ceil(w.left) <= 10) S.play('beep');
       if (w.over && !overT) { overT = 1.8; big(w.won ? 'เสิร์ฟครบ!' : w.fail ? 'ไหม้แล้ว!' : 'หมดเวลา!', 3); fx(); mode = 'over'; S.music(false); } hud();
@@ -475,7 +477,7 @@
   function guestFrame(dt, now) {
     if (mode === 'count' && brief) { count = Math.max(0.61, count - dt); $('brgo').textContent = `เริ่มใน ${Math.max(1, Math.ceil(count - 3.6))}`; if (count <= 3.6) endBrief(); }
     else if (mode === 'count') { const c = Math.ceil(count - 0.6); count = Math.max(0.61, count - dt); const n = Math.ceil(count - 0.6); if (n > 0 && (n !== c || $('big').textContent === '')) { big(n, 9); S.play('beep'); } }
-    const inp = mode === 'play' && !on.menu && on.mine >= 0 ? I.read('p1', true, (w.map.view || {}).yaw) : {}; I.clear();
+    const inp = mode === 'play' && !on.menu && on.mine >= 0 ? I.read('p1', true, view.yaw) : {}; I.clear();
     if (inp.grab) on.g++; if (inp.act) on.a++; if (inp.dash) on.k = (on.k || 0) + 1; const i = [Math.round((inp.x || 0) * 100), Math.round((inp.z || 0) * 100), inp.held ? 1 : 0], edge = inp.grab || inp.act || inp.dash || (on.in && on.in[2] !== i[2]); on.in = i;
     if (now - on.sent >= (edge ? 25 : 50)) { pubGuest(); if (on.pred) { on.hist.push([Math.round(on.sent), on.pred.x, on.pred.z]); if (on.hist.length > 40) on.hist.shift(); } }
     // แสดงอดีตเล็กน้อย (110 ms) เพื่อเกลี่ยการเคลื่อนไหวระหว่างสองก้อนล่าสุด
@@ -565,6 +567,11 @@
   addEventListener('keydown', e => { if (mode !== 'book') return; if (e.key === 'ArrowLeft') flip(-1); else if (e.key === 'ArrowRight') flip(1); });
 
   const HINTS = { p1: ['คลิกซ้าย', 'คลิกขวา'], p2: [',', '.'], pad1: ['A', 'X'], pad2: ['A', 'X'], pad3: ['A', 'X'], pad4: ['A', 'X'] };
+  // มุมกล้อง: จำไว้ในเครื่อง ปุ่มคืนมุมเดิมโผล่เฉพาะตอนที่ปรับไปแล้ว
+  try { const [y, z, u] = JSON.parse(ctl.cam || '[]').map(Number); if ([y, z, u].every(Number.isFinite)) Object.assign(view.user, { yaw: y, zoom: Math.max(0.6, Math.min(3, z)), up: Math.max(-0.75, Math.min(2.5, u)) }); } catch (e) { /* ใช้มุมเดิม */ }
+  const keepCam = () => { const U = view.user; ctl.cam = orbit.moved ? JSON.stringify([U.yaw, U.zoom, U.up].map(v => +v.toFixed(3))) : ''; $('cambtn').hidden = !orbit.moved; try { localStorage.setItem('kuanpui-ctl', JSON.stringify(ctl)); } catch (e) { /* ไม่จำก็ได้ */ } };
+  const orbit = CP.Orbit({ view, on: () => !!w && ['count', 'play', 'over'].includes(mode) && !on.menu && !brief, changed: keepCam }); $('cambtn').hidden = !orbit.moved; $('cambtn').onclick = orbit.reset;
+  const camTip = () => onPad() ? 'ลากบนฉากเพื่อหมุน กางหรือหุบสองนิ้วเพื่อซูม' : 'ล้อเมาส์ซูม กดล้อค้างแล้วลากเพื่อหมุน หรือใช้ Q E Z X'; $('camtip').textContent = camTip();
   I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
   /* ---------- บัญชีและอันดับ ---------- */
