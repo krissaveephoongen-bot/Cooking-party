@@ -114,7 +114,8 @@ globalThis.CP = globalThis.CP || {};
       const px = this.h / (2 * d * tan);
       if (px < 34 && humans.length === 1) { // จอแคบ: ซูมตามผู้เล่น
         const p = humans[0], nd = this.h / (2 * tan * Math.max(44, Math.min(this.w, this.h) / 9)), vis = nd * tan * this.cam.aspect; d = nd;
-        const q = d * tan * topPad * 0.95; cen.x = (vis > 10 ? 8 : Math.max(vis - 2, Math.min(18 - vis, p.x))) - q * sy; cen.z = Math.max(2.6, Math.min(8.5, p.z)) - q * cy;
+        const q = d * tan * topPad * 0.95, lo = sy ? 4 : vis - 2; // กล้องเฉียง: ตามใกล้ขึ้น ไม่งั้นมุมหัวเรือไปอยู่หลังแถบออร์เดอร์
+        cen.x = (vis > 10 && !sy ? 8 : Math.max(lo, Math.min(16 - lo, p.x))) - q * sy; cen.z = Math.max(sy ? 1 : 2.6, Math.min(8.5, p.z)) - q * cy;
       }
       this.moveCam(cen.clone().add(dir.multiplyScalar(d)), cen, dt, 4);
     }
