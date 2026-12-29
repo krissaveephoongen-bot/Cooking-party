@@ -27,7 +27,7 @@ CP.annex = ({ cube, ring, rnd, mix, tuft, GOLD, WOOD, DARK, stool }) => {
       b.as('steel').cyl(GOLD, x, 1.72, z, 0.54, 0.54, 0.09, undefined, 40); b.as('glow').cyl('#dff6ff', x, 1.665, z, 0.46, 0.46, 0.02, undefined, 32);
     },
     herb(b, s = 0) { // แปลงยกขอบสามแปลง ผักไม่ซ้ำกัน
-      const X = -12.4, Z = 1.4, r = rnd(19);
+      const X = -14.7, Z = 0.5, r = rnd(19);
       for (let k = 0; k < 3; k++) { const z = Z - 1.05 + k * 1.05; if (s === 1) { b.as('bricks').box('#a9583f', X, 0.12, z, 3.1, 0.42, 0.82, 0.03); } else if (s === 2) b.as('slab').box('#e9e3d8', X, 0.12, z, 3.1, 0.42, 0.82, 0.05); else { b.as('wood', 0).box(WOOD, X, 0.12, z + 0.39, 3.1, 0.42, 0.07, 0.02).box(WOOD, X, 0.12, z - 0.39, 3.1, 0.42, 0.07, 0.02); b.as('wood').box(DARK, X - 1.52, 0.14, z, 0.09, 0.48, 0.86, 0.02).box(DARK, X + 1.52, 0.14, z, 0.09, 0.48, 0.86, 0.02); }
         b.as('soil').box('#4b3324', X, 0.27, z, 2.94, 0.14, 0.68, 0.02);
         for (let i = 0; i < 7; i++) { const x = X - 1.26 + i * 0.42; b.as('leaf'); if (k === 0) for (let j = 0; j < 9; j++) { const a = j * 2.4, q = 0.02 * j; b.ball(['#8fc957', '#74b544', '#a5d86c'][j % 3], x + cos(a) * q, 0.4 + (9 - j) * 0.008, z + sin(a) * q, 0.09, 0.035, 0.07, [sin(a) * 0.6, -a, -cos(a) * 0.6]); } else if (k === 1) { b.cyl('#5d8a3a', x, 0.62, z, 0.012, 0.016, 0.6, undefined, 6); for (let j = 0; j < 7; j++) b.ball('#4d8a34', x + cos(j * 2.4) * 0.09, 0.44 + j * 0.07, z + sin(j * 2.4) * 0.09, 0.09, 0.02, 0.05, [0, -j * 2.4, 0.3]); b.as('wet'); for (let j = 0; j < 4; j++) b.ball(j % 2 ? '#e2331f' : '#f0862c', x + cos(j * 1.7 + i) * 0.12, 0.5 + j * 0.09, z + sin(j * 1.7 + i) * 0.12, 0.055); } else for (let j = 0; j < 8; j++) b.ball(j % 2 ? '#3f7f3a' : '#6aa84c', x + (r() - 0.5) * 0.24, 0.46 + r() * 0.12, z + (r() - 0.5) * 0.24, 0.02, 0.15, 0.035, [(r() - 0.5), 0, (r() - 0.5)]); } }
@@ -113,4 +113,4 @@ CP.annex = ({ cube, ring, rnd, mix, tuft, GOLD, WOOD, DARK, stool }) => {
   };
 };
 // ช่องที่หญ้าต้องหลบ [x, z, รัศมี]
-CP.ANNEX_CUT = { pond: [-14.2, 5.2, 1.9], herb: [-12.4, 1.4, 1.9], oven: [12.6, 2.2, 1.45], zen: [5.6, 10, 1.6], tea: [-5.7, 10, 1.35], photo: [12.8, 10.3, 1.25], raft: [-10.6, 9.6, 1.2], anchor: [8, 10.8, 0.75], lighthouse: [12.9, -4.2, 1.5], sled: [-13.6, 10.2, 1], wheel: [-16.6, 5.8, 1.4] };
+CP.ANNEX_CUT = { pond: [-14.2, 5.2, 1.9], herb: [-14.7, 0.5, 1.9], oven: [12.6, 2.2, 1.45], zen: [5.6, 10, 1.6], tea: [-5.7, 10, 1.35], photo: [12.8, 10.3, 1.25], raft: [-10.6, 9.6, 1.2], anchor: [8, 10.8, 0.75], lighthouse: [12.9, -4.2, 1.5], sled: [-13.6, 10.2, 1], wheel: [-16.6, 5.8, 1.4] };

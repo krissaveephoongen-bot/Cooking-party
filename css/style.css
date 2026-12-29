@@ -183,7 +183,7 @@ html{font-size:clamp(8.4px,min(2.45vw,1.3vh),17px)}:root{--px:1.6rem}
 #low:has(#wave:not([hidden])) #guide,#low:has(#dish:not([hidden])) #guide{display:none}
 #garrow{position:absolute;left:0;top:0;width:0;height:0}#garrow i{position:absolute;left:-1.9rem;top:-4.6rem;width:3.8rem;height:4.2rem;background:var(--ink);clip-path:polygon(28% 0,72% 0,72% 46%,100% 46%,50% 100%,0 46%,28% 46%);animation:point .7s ease-in-out infinite alternate}#garrow i:after{content:'';position:absolute;inset:.4rem .75rem .7rem;background:var(--sun);clip-path:polygon(20% 0,80% 0,80% 48%,100% 48%,50% 100%,0 48%,20% 48%)}#garrow.near i{animation-duration:.35s}@keyframes point{to{transform:translateY(-1rem)}}
 #touch .hint{animation:hint .6s ease-in-out infinite alternate;border-color:var(--sun)!important}@keyframes hint{from{box-shadow:0 0 0 0 #ffcb2ecc}to{box-shadow:0 0 0 1rem #ffcb2e66}}
-.quest .dish b:first-child{display:none}.quest.hurry .dish b:first-child{display:block;color:var(--red)}
+.quest .dish b:first-child{display:none}.quest.hurry .dish b:first-child{display:block;color:var(--red);font-size:1.4rem;white-space:nowrap}
 @media(max-aspect-ratio:1/1){.rquest strong{font-size:2rem;white-space:nowrap;letter-spacing:-.02em}}
 
 /* ห้องแต่งตัว: ช่องใส่ของซ้าย ตัวละครกลางจอพอดี ตู้เสื้อผ้าขวา */
