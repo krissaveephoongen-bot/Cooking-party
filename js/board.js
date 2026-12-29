@@ -38,10 +38,10 @@ globalThis.CP = globalThis.CP || {};
     const bg = scene.background, fog = scene.fog.color.clone(), si = sun.intensity, scol = sun.color.clone(), hi = hemi.intensity, env = scene.environment, S = SKY[p.sky]; const near = scene.fog.near, far = scene.fog.far; if (!map) { scene.fog.near = 45; scene.fog.far = 110; }
     if (S) { if (S[0]) { scene.background = new T.Color(S[0]); scene.fog.color.set(S[0]); } sun.intensity = si * S[1]; sun.color.set(S[2]); if (S[1] < 0.5) { hemi.intensity = hi * 0.8; scene.environment = null; } }
     const [eye, look, fov] = p.cam, tan = Math.tan(fov * PI / 360), cam = new T.PerspectiveCamera(Math.atan(tan * Math.max(1, 1.45 / (w / h))) * 360 / PI, w / h, 0.3, 140); cam.position.set(...eye); cam.lookAt(...look); cam.updateMatrixWorld();
-    const r = view.r, pr = r.getPixelRatio(), W = Math.min(w, view.w), H = Math.min(h, view.h); r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setScissorTest(true); r.render(scene, cam);
+    const r = view.r, pr = r.getPixelRatio(), W = Math.min(w, view.w), H = Math.min(h, view.h); r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setScissorTest(true); sun.shadow.needsUpdate = true; r.render(scene, cam);
     canvas.width = Math.round(W * pr); canvas.height = Math.round(H * pr); const g = canvas.getContext('2d'); g.drawImage(r.domElement, 0, r.domElement.height - canvas.height, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height); if (p.ink) INK[p.ink](g, canvas.width, canvas.height, rnd(77));
     // คืนทุกอย่างให้ฉากหลัก
-    r.setScissorTest(false); r.setViewport(0, 0, view.w, view.h); r.setScissor(0, 0, view.w, view.h); scene.background = bg; scene.fog.color.copy(fog); scene.fog.near = near; scene.fog.far = far; sun.intensity = si; sun.color.copy(scol); hemi.intensity = hi; scene.environment = env;
+    r.setScissorTest(false); sun.shadow.needsUpdate = true; r.setViewport(0, 0, view.w, view.h); r.setScissor(0, 0, view.w, view.h); scene.background = bg; scene.fog.color.copy(fog); scene.fog.near = near; scene.fog.far = far; sun.intensity = si; sun.color.copy(scol); hemi.intensity = hi; scene.environment = env;
     for (const m of tmp) { scene.remove(m); if (!m.userData.face) m.traverse(o => { if (o.isMesh && o.material.map && o.geometry.type === 'PlaneGeometry') { o.geometry.dispose(); o.material.map.dispose(); o.material.dispose(); } }); } hide.forEach((o, i) => { o.visible = keep[i]; }); soft.list = []; soft.flush(0); view.fx = fx; view.t = t0; view.scare = sc; if (map) view.map.userData.stage.visible = true;
   };
 

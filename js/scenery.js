@@ -4,8 +4,15 @@ globalThis.CP = globalThis.CP || {};
   const T = THREE, PI = Math.PI, C = h => new T.Color(h), I = () => CP.isle, clamp = v => Math.max(0, Math.min(1, v)), ss = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
   const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, CX = 8, CZ = 5;
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), tone = new T.Color(), kept = {};
-  function many(geo, mat, list, tint = 0.3) { // list = [x, y, z, ขนาด, หมุน]
-    const m = new T.InstancedMesh(geo, mat, list.length), r = rnd(list.length + 3); list.forEach(([x, y, z, s, a, h = 1], i) => { M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set((r() - 0.5) * 0.12, a, (r() - 0.5) * 0.12)), new T.Vector3(s, s * h, s)); m.setMatrixAt(i, M); const v = 1 - tint / 2 + r() * tint; m.setColorAt(i, tone.setRGB(v * (0.94 + r() * 0.12), v, v * (0.94 + r() * 0.1))); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); return m;
+  function many(geo, mat, list, tint = 0.3, shade = true) { // list = [x, y, z, ขนาด, หมุน]
+    // แบ่งเป็นกลีบรอบครัว กลีบที่อยู่นอกจอไม่ถูกวาด และของไกลเกินแผนที่เงาไม่ต้องวาดเงา
+    const g = new T.Group(), r = rnd(list.length + 3), box = {}, wide = list.length > 60;
+    list.forEach(([x, y, z, s, a, h = 1]) => {
+      M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set((r() - 0.5) * 0.12, a, (r() - 0.5) * 0.12)), new T.Vector3(s, s * h, s)); const v = 1 - tint / 2 + r() * tint, d = Math.hypot(x - CX, z - CZ), k = (wide ? Math.floor((Math.atan2(z - CZ, x - CX) / PI + 1) * 6) : 0) + (d < 19 ? 'n' : 'f');
+      (box[k] = box[k] || []).push([M.clone(), new T.Color(v * (0.94 + r() * 0.12), v, v * (0.94 + r() * 0.1))]);
+    });
+    for (const [k, l] of Object.entries(box)) { const m = new T.InstancedMesh(geo, mat, l.length); l.forEach(([a, c], i) => { m.setMatrixAt(i, a); m.setColorAt(i, c); }); m.castShadow = shade && k.endsWith('n'); m.receiveShadow = m.castShadow || !CP.LITE; m.computeBoundingSphere(); g.add(m); }
+    return g;
   }
   function ring(r0, r1, n, k, height, color) { // ภูมิประเทศเป็นวงรอบครัว
     const P = [], ix = [], col = []; for (let j = 0; j <= k; j++) for (let i = 0; i < n; i++) { const a = i / n * PI * 2, r = r0 + (r1 - r0) * j / k, x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r; P.push(x, height(x, z, j / k, a), z); }
@@ -42,7 +49,7 @@ globalThis.CP = globalThis.CP || {};
       const r = rnd(41), T0 = [[], [], []], P = [], R = []; for (let i = 0; i < 1500; i++) { const a = r() * PI * 2, d = 22 + r() ** 1.5 * 40, x = CX + Math.cos(a) * d, z = CZ + Math.sin(a) * d, y = h(x, z); if (y < -0.6) continue; if (y < 0.6 && r() < 0.22) P.push([x, y, z, 0.95 + r() * 0.6, r() * 6]); else if (y < -0.2 && r() < 0.3) R.push([x, y, z, 0.2 + r() * 0.5, r() * 6]); else T0[i % 3].push([x, y - 0.2, z, 0.8 + r() * 1.3, r() * 6, 0.9 + r() * 0.5]); }
       [1, 4, 9].forEach((s, i) => g.add(many(I().crown(s, false), X.bush, T0[i], 0.45))); g.add(many(I().palm(false), X.leaf, P), many(I().boulder(false), X.land, R));
       // บัวกับใบบัว
-      const lily = new T.CircleGeometry(1, 26, 0.25, PI * 2 - 0.5).rotateX(-PI / 2), LP = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, d = 11 + (i % 9) * 0.75 + r() * 2; LP.push([CX + Math.cos(a) * d, -0.965 + (i % 5) * 0.004, CZ + Math.sin(a) * d * 0.82, 0.2 + r() * 0.32, r() * 6]); } const lm = many(lily, new T.MeshStandardMaterial({ color: '#4f7f3a', roughness: 0.42, side: T.DoubleSide }), LP, 0.4); lm.castShadow = false; g.add(lm);
+      const lily = new T.CircleGeometry(1, 26, 0.25, PI * 2 - 0.5).rotateX(-PI / 2), LP = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, d = 11 + (i % 9) * 0.75 + r() * 2; LP.push([CX + Math.cos(a) * d, -0.965 + (i % 5) * 0.004, CZ + Math.sin(a) * d * 0.82, 0.2 + r() * 0.32, r() * 6]); } const lm = many(lily, new T.MeshStandardMaterial({ color: '#4f7f3a', roughness: 0.42, side: T.DoubleSide }), LP, 0.4, false); g.add(lm);
       const petal = new T.SphereGeometry(1, 8, 6).scale(0.075, 0.03, 0.2).translate(0, 0, 0.13).rotateX(-0.75), FL = []; LP.filter((_, i) => i % 5 === 1).forEach(([x, , z, s]) => { for (let k = 0; k < 12; k++) FL.push([x, -0.93, z, k > 6 ? 0.8 : 1.15, k * 0.9]); }); g.add(many(petal, new T.MeshStandardMaterial({ color: '#efb7c6', roughness: 0.5 }), FL, 0.12));
     },
     ice(g) {
@@ -51,7 +58,7 @@ globalThis.CP = globalThis.CP || {};
       const r = rnd(7), PP = [], PT = pine(), trunk = new T.CylinderGeometry(0.05, 0.13, 3.4, 9).translate(0, 1.6, 0); for (const [x, z, s] of [[-2.4, -2.8, 1.05], [18.6, -2.8, 1.12], [-3, 10.6, 0.95], [19, 10.6, 1], [-4, -1.4, 0.7], [20.2, -1.2, 0.75], [-4.4, 11.4, 0.62], [20.4, 11.6, 0.66]]) PP.push([x, -0.75, z, s, x * 2]); const near = PP.length;
       for (let i = 0; i < 4; i++) { const [x, z] = [[-3, -2.2], [19.2, -2.1], [-3.6, 10.9], [19.6, 11]][i], q = new T.Mesh(islet(2.5, 0.62, 30 + i * 5), X.snow = X.snow || I().detailed({ vertexColors: true, roughness: 0.8, color: '#eaf4ff' }, '3.1', false)); const cl = q.geometry.attributes.color; for (let k = 0; k < cl.count; k++) { const y = q.geometry.attributes.position.getY(k); tone.copy(B).lerp(W, ss(-0.05, 0.25, y)); cl.setXYZ(k, tone.r, tone.g, tone.b); } q.position.set(x, -1.05, z); q.castShadow = q.receiveShadow = true; g.add(q); }
       for (let i = 0; i < 420; i++) { const a = r() * 6.28, u = 0.03 + r() * 0.3, d = 33 + u * 39, x = CX + Math.cos(a) * d, z = CZ + Math.sin(a) * d, y = h(x, z, u); if (y > -0.7 && y < 7) PP.push([x, y - 0.1, z, 0.55 + r() * 0.75, r() * 6]); }
-      { const f = many(pine(false), X.leaf, PP.slice(near), 0.25); f.castShadow = false; g.add(f); } g.add(many(PT, X.leaf, PP.slice(0, near), 0.25), many(trunk, new T.MeshStandardMaterial({ color: '#4b3a30', roughness: 0.95 }), PP.slice(0, near)));
+      { const f = many(pine(false), X.leaf, PP.slice(near), 0.25, false); g.add(f); } g.add(many(PT, X.leaf, PP.slice(0, near), 0.25), many(trunk, new T.MeshStandardMaterial({ color: '#4b3a30', roughness: 0.95 }), PP.slice(0, near)));
       const L = [[-7, -8, 2.6], [3.2, -10.5, 2.9], [13.6, -9.4, 2.5], [23.5, -7.4, 2.7], [-8.5, 7.5, 1.9], [25, 8.5, 1.9], [-17, -13, 4.6], [31, -14, 5], [-15, 19, 3.6], [33, 20, 3.8], [8, 27, 2.4]]; for (let k = 0; k < 3; k++) g.add(many(berg(k * 11 + 2), X.ice, L.filter((_, i) => i % 3 === k).map(([x, z, s]) => [x, -0.95, z, s, x * 1.7]), 0.08));
       const F = []; for (let i = 0; i < 90; i++) { const a = r() * 6.28, d = 13.5 + r() * 17, s = 0.35 + r() * 0.9; F.push([CX + Math.cos(a) * d, -1.01, CZ + Math.sin(a) * d, s, r() * 6, 0.16]); } g.add(many(berg(5, 5), X.ice, F, 0.06)); // แผ่นน้ำแข็งลอย
     },

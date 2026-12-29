@@ -5,6 +5,8 @@ globalThis.CP = globalThis.CP || {};
   const TOPY = { counter: 0.725, board: 0.795, seas: 0.73, pan: 0.815, plates: 1.02, deliver: 0.76 };
   const still = matchMedia('(prefers-reduced-motion: reduce)'), AZ = new T.Vector3(0, 0, 1), lerp = (a, b, k) => a + (b - a) * k;
 
+  // ระดับความละเอียด: [เทียบกับจอ, เงาซอก, ภาพเต็มขั้น] ระดับ 3-4 ตัดขั้นแต่งภาพกับแสงสะท้อนออก
+  const LEVELS = CP.GFX = [[1, 1, 1], [0.75, 1, 1], [0.6, 0, 1], [0.6, 0, 0], [0.42, 0, 0]], LAST = LEVELS.length - 1, FIRST = CP.LITE ? 2 : 0;
   class View {
     constructor(canvas, overlay) {
       this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -23,11 +25,11 @@ globalThis.CP = globalThis.CP || {};
       this.marks = [0, 1, 2, 3].map(() => { const m = new T.Mesh(markGeo(), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.95, toneMapped: false })); m.visible = false; this.scene.add(m); return m; });
       this.post = new CP.Real.Post(); this.fx = new CP.Soft(this.scene); this.mir = new CP.Mirror(); this.pots = new Map(); this.shows = [];
       this.eye = new T.Vector3(8, 20, 20); this.look = new T.Vector3(8, 0, 5);
-      this.resize(); addEventListener('resize', () => this.resize());
+      this.resize(); addEventListener('resize', () => this.resize()); this.sun.shadow.autoUpdate = false;
     }
     resize() {
       const w = innerWidth || 1, h = innerHeight || 1, d = Math.min(devicePixelRatio || 1, CP.LITE ? 2 : 2.5);
-      this.r.setPixelRatio(d * [1, 0.8, 0.66, 0.5][this.q || 0]); this.r.setSize(w, h, false); this.w = w; this.h = h; this.u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10 || 1; // u = ขนาดหน้าจอเทียบกับแบบ 844x390
+      this.r.setPixelRatio(d * LEVELS[this.q || 0][0]); this.r.setSize(w, h, false); this.w = w; this.h = h; this.u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10 || 1; // u = ขนาดหน้าจอเทียบกับแบบ 844x390
       this.o.width = w * d; this.o.height = h * d; this.g.setTransform(d, 0, 0, d, 0, 0);
       this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.snap = true;
     }
@@ -110,7 +112,7 @@ globalThis.CP = globalThis.CP || {};
       this.rings = (this.rings || []).filter(r => live.has(r) || (this.scene.remove(r), false)); live.forEach(r => this.rings.includes(r) || this.rings.push(r));
     }
     swapQ(to) { // ร้านกับสนามแข่งวาดหนักไม่เท่ากัน จึงจำระดับคุณภาพแยกกัน
-      if (to === (this.qAt || 'game')) return; const S = this.qs = this.qs || {}; S[this.qAt || 'game'] = [this.q || 0, this.trial, this.lock]; this.qAt = to; const [q, t, l] = S[to] || [0, null, false]; this.trial = t; this.lock = l; this.fts = []; if (q !== (this.q || 0)) this.quality(q);
+      if (to === (this.qAt || 'game')) return; const S = this.qs = this.qs || {}; S[this.qAt || 'game'] = [this.q || 0, this.trial, this.lock]; this.qAt = to; const [q, t, l] = S[to] || [FIRST, null, false]; this.trial = t; this.lock = l; this.fts = []; if (q !== (this.q || 0)) this.quality(q);
     }
     clearWorld() { this.swapQ('game'); for (const m of this.items.values()) this.scene.remove(m.m); this.items.clear(); for (const v of this.pots.values()) v.dispose(); this.pots.clear(); for (const s of [...this.shows, ...(this.pours || [])]) this.scene.remove(s.m); this.shows = []; this.pours = []; this.fx.list = []; this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
 
@@ -351,26 +353,36 @@ globalThis.CP = globalThis.CP || {};
       if (id === 'market') for (let i = 0; i < 13; i++) f.put(-0.6 + i * 1.43, 3 - Math.sin(i / 12 * Math.PI) * 0.6, -1.2, 0.62, ['#ff5a3a', '#ffb52e', '#ff7fa0'][i % 3], 0.42 + Math.sin(t * 2 + i * 1.7) * 0.07);
       if (!low && lob) for (let i = 0; i < 4; i++) f.put(2.2 + i * 2.9, 5.2, 11, 5.5, this.sun.color, 0.10 + 0.05 * Math.sin(t * 0.5 + i * 2.3), 1, 'shaft', -1.02, 1 + (i % 2) * 0.25);
     }
+    setLevel(v) { // 'auto' = ปรับตามเครื่อง, '0'-'4' = ผู้เล่นล็อกไว้เอง
+      const n = parseInt(v, 10); this.fixed = n >= 0 && n <= LAST; this.qs = {}; this.trial = null; this.lock = false; this.fts = []; if (this.fixed) { this.qs = { game: [n, null, false], shop: [n, null, false] }; if (n !== (this.q || 0)) this.quality(n); return; }
+      this.recall(); const q = (this.qs[this.qAt || 'game'] || [FIRST])[0]; if (q !== (this.q || 0)) this.quality(q);
+    }
     adapt(dt) { // เครื่องช้า: ลดความละเอียดทีละขั้น
+      if (this.fixed) return;
       // ใช้ค่ากลางของ 40 เฟรม เฟรมสะดุดครั้งเดียวจึงไม่ทำให้ภาพถูกลดคุณภาพ
-      const f = this.fts = this.fts || []; if (dt > 0) f.push(dt); if (f.length < 40) return;
-      const mid = f.sort((a, b) => a - b)[20], q = this.q || 0; this.fts = [];
+      const f = this.fts = this.fts || []; if (dt > 0) f.push(dt); if (f.length < 40 && !(f.length === 14 && f.every(v => v > 0.034))) return; // ช้ามากชัดเจน ไม่ต้องรอครบ 40 เฟรม
+      const mid = f.sort((a, b) => a - b)[f.length >> 1], q = this.q || 0; this.fts = [];
       if (this.trial) { // ลดจนสุดแล้วไม่เร็วขึ้นเลย = จอหรือโหมดประหยัดแบตจำกัดเฟรมเอง คืนคุณภาพเดิม
-        if (mid > this.trial.ft * 0.93 && q >= 3) { this.quality(this.trial.q); this.lock = true; return; }
+        if (mid > this.trial.ft * 0.93 && q >= LAST) { this.quality(this.trial.q); this.lock = true; this.keep(); return; }
         if (mid <= this.trial.ft * 0.93) this.trial = null;
       }
-      if (this.lock || mid < 0.0205 || q >= 3) return;
-      this.trial = this.trial || { ft: mid, q }; this.quality(q + 1);
+      if (this.lock || mid < 0.0205 || q >= LAST) return;
+      this.trial = this.trial || { ft: mid, q }; this.quality(q + 1); this.keep();
     }
+    keep() { // จำระดับที่เครื่องนี้ไหว เปิดเกมครั้งหน้าจะลื่นตั้งแต่เฟรมแรก ครบ 7 วันลองภาพเต็มใหม่
+      const S = this.qs = this.qs || {}, at = this.qAt || 'game'; S[at] = [this.q || 0, null, !!this.lock]; try { localStorage.setItem('kuanpui-q', JSON.stringify({ v: 1, t: Date.now(), game: S.game ? S.game[0] : FIRST, shop: S.shop ? S.shop[0] : FIRST })); } catch (e) { /* จำไม่ได้ก็วัดใหม่รอบหน้า */ }
+    }
+    recall() { try { const s = JSON.parse(localStorage.getItem('kuanpui-q')); if (s && s.v === 1 && Date.now() - s.t < 6048e5) { this.qs = { game: [Math.min(LAST, s.game | 0), null, false], shop: [Math.min(LAST, s.shop | 0), null, false] }; } } catch (e) { /* ค่าเสีย เริ่มที่ภาพเต็ม */ } }
     quality(q) {
-      this.q = q; const plain = q >= 2;
-      if (plain !== !!this.plain) { this.plain = plain; CP.detail.value = plain ? 0 : 1; CP.edible.clearcoat = plain ? 0 : 1; this.relight(); this.sun.shadow.mapSize.setScalar(plain ? (CP.LITE ? 1024 : 2048) : CP.LITE ? 2048 : 4096); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+      this.q = q; CP.Real.tune(this.r, q); const plain = !LEVELS[q][2];
+      if (plain !== !!this.plain) { this.plain = plain; CP.detail.value = plain ? 0 : 1; CP.edible.clearcoat = plain ? 0 : 1; this.relight(); this.sun.shadow.mapSize.setScalar(plain ? (CP.LITE ? 1024 : 2048) : CP.LITE ? 2048 : 4096); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } this.sun.shadow.needsUpdate = true; }
       this.resize();
     }
     finish(dt) {
       this.air(dt); this.fx.flush(dt);
       const wu = this.water.material.uniforms; wu.t.value = this.t; wu.on.value = this.plain ? 0 : 1;
-      if (this.mid === 'yacht') wu.on.value = 0; // ทะเลเอียงได้ จึงไม่ใช้ภาพสะท้อนระนาบ
+      const save = CP.LITE && this.q > 0; this.tick = (this.tick || 0) + 1; if (!save || this.tick & 1) this.sun.shadow.needsUpdate = true; // มือถือ: เงาวาดใหม่เฟรมเว้นเฟรม
+      if (this.mid === 'yacht' || (save && !this.map.userData.stage.visible)) wu.on.value = 0; // มือถือตอนเล่น: น้ำสะท้อนท้องฟ้าแทนการวาดฉากซ้ำ มุมก้มแทบไม่เห็นต่าง (ทะเลเอียงได้ จึงไม่ใช้ภาพสะท้อนระนาบ
       else if (!this.plain) { this.cam.updateMatrixWorld(); this.mir.update(this.r, this.scene, this.cam, this.map, this.water, this.w, this.h); wu.rt.value = this.mir.rt.texture; wu.tm.value = this.mir.mat; }
       const live = []; let n = 0;
       for (const p of this.parts) {
@@ -379,7 +391,7 @@ globalThis.CP = globalThis.CP || {};
       }
       CP.Real.clock.value = this.t; CP.Real.room.value = 0; CP.Real.mir.on.value = 0;
       this.parts = live; this.pm.count = n; this.pm.instanceMatrix.needsUpdate = true; this.pm.instanceColor.needsUpdate = true;
-      if (this.plain) this.r.render(this.scene, this.cam); else this.post.render(this.r, this.scene, this.cam);
+      if (this.plain) this.r.render(this.scene, this.cam); else this.post.render(this.r, this.scene, this.cam, !!LEVELS[this.q || 0][1]);
     }
 
     /* ---------- ป้าย 2D ---------- */

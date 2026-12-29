@@ -765,7 +765,7 @@ globalThis.CP = globalThis.CP || {};
         void main(){vec2 u=(w.xz-vec2(8.,${cz.toFixed(1)}))/vec2(${X.toFixed(1)},${Z.toFixed(1)})+.5;
         float d=(u.x<0.||u.y<0.||u.x>1.||u.y>1.)?3.:texture2D(m,u).r*3.; vec3 e=cameraPosition-w; float R=length(e); e/=R;
         // คลื่นห้าชั้น วิ่งคนละทิศ ไกลแล้วชั้นละเอียดจางไป ผิวน้ำจึงไม่เป็นเม็ดซ่า
-        vec2 g=vec2(0.);float hh=0.,f=.55,A=.5;mat2 r=mat2(.8,.6,-.6,.8);vec2 p=w.xz;for(int i=0;i<5;i++){float fd=exp(-R*f*.022);vec3 n=nd(p*f+vec2(t*(.16+.1*float(i)),-t*.12)*(mod(float(i),2.)*2.-1.));hh+=n.x*A;g+=n.yz*A*fd*.5;p=r*p+3.7;f*=1.85;A*=.62;}
+        vec2 g=vec2(0.);float hh=0.,f=.55,A=.5;mat2 r=mat2(.8,.6,-.6,.8);vec2 p=w.xz;for(int i=0;i<${CP.LITE ? 4 : 5};i++){float fd=exp(-R*f*.022);vec3 n=nd(p*f+vec2(t*(.16+.1*float(i)),-t*.12)*(mod(float(i),2.)*2.-1.));hh+=n.x*A;g+=n.yz*A*fd*.5;p=r*p+3.7;f*=1.85;A*=.62;}
         float calm=smoothstep(.0,1.2,d)*.6+.4; vec2 sd0=normalize(at.xz); vec3 N=normalize(vec3(-g.x*.34*calm,1.,-g.y*.34*calm));
         float dv=max(0.,dot(N,e)),fr=.03+.97*pow(1.-dv,5.),dp=smoothstep(.1,3.,d+(hh-.6)*.7);
         vec3 c=mix(b,a,dp)*mix(1.05,.72,dp); vec2 cp=w.xz*1.7+N.xz*2.; float ca=0.; for(int i=0;i<3;i++){float q=float(i)*2.1;cp+=vec2(sin(cp.y*1.3+t*.8+q),cos(cp.x*1.2-t*.7+q))*.6;ca+=abs(sin(cp.x+q)*sin(cp.y-q));} c+=sun*pow(max(0.,1.-ca*.62),4.)*.3*smoothstep(2.4,.1,d); // แสงลอดน้ำตื้น

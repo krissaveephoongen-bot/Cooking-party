@@ -34,14 +34,14 @@ globalThis.CP = globalThis.CP || {};
   function textures(r) {
     if (tex) return tex; const u = { L: { value: 0 }, both: { value: 0 } }, m = pass(u, MAKE), rt = new T.WebGLRenderTarget(N, N, { depthBuffer: false }), keep = r.getRenderTarget(), out = [];
     for (let b = 0; b < 2; b++) { const data = new Uint8Array(N * N * 4 * LAYERS); u.both.value = b; for (let i = 0; i < LAYERS; i++) { u.L.value = i; draw(r, m, rt); r.readRenderTargetPixels(rt, 0, 0, N, N, data.subarray(i * N * N * 4, (i + 1) * N * N * 4)); }
-      const t = new T.DataArrayTexture(data, N, N, LAYERS); t.format = T.RGBAFormat; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(16, r.capabilities.getMaxAnisotropy()); t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; out.push(t); }
+      const t = new T.DataArrayTexture(data, N, N, LAYERS); t.format = T.RGBAFormat; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(sharp, r.capabilities.getMaxAnisotropy()); t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; out.push(t); }
     r.setRenderTarget(keep); rt.dispose(); m.dispose(); return tex = out;
   }
 
   /* ---------- เงานุ่มตามระยะ (PCSS): ชิดของคม ห่างของฟุ้ง ---------- */
   const SHADE = () => T.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', 'float getShadowHard(') + `
-    #define PB ${CP.LITE ? 6 : 8}
-    #define PN ${CP.LITE ? 14 : 20}
+    #define PB ${CP.LITE ? 4 : 8}
+    #define PN ${CP.LITE ? 8 : 20}
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
     float getShadow( sampler2D map, vec2 size, float bias, float radius, vec4 c ){
       vec3 s=c.xyz/c.w; s.z+=bias; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.) return 1.;
@@ -56,11 +56,17 @@ globalThis.CP = globalThis.CP || {};
 
   /* ---------- วัสดุหลักของร้าน ---------- */
   const room = { value: 0 }, mir = { on: { value: 0 }, tex: { value: null }, mat: { value: new T.Matrix4() } }, clock = { value: 0 };
-  let real = null;
+  const grain = { value: 1 }; let real = null, sharp = 16;
+  // ความละเอียดของลายผิวตามระดับภาพ: ลายไม้กับกระเบื้องกินแรงการ์ดจอมากที่สุดในครัว
+  function tune(r, q) {
+    sharp = [16, 4, 2, 1, 1][q]; grain.value = [1, 1, 1, 0.7, 0][q]; const x = r.extensions.get('EXT_texture_filter_anisotropic'), gl = r.getContext(); if (!x || !tex) return;
+    for (const t of tex) { t.anisotropy = Math.min(sharp, r.capabilities.getMaxAnisotropy()); const h = r.properties.get(t).__webglTexture; if (!h) continue; r.state.bindTexture(gl.TEXTURE_2D_ARRAY, h); gl.texParameterf(gl.TEXTURE_2D_ARRAY, x.TEXTURE_MAX_ANISOTROPY_EXT, t.anisotropy); }
+    r.state.unbindTexture();
+  }
   function material(r) {
     if (real) return real; const [ta, tn] = textures(r); real = new T.MeshStandardMaterial({ vertexColors: true });
     real.onBeforeCompile = s => {
-      soft(s); Object.assign(s.uniforms, { uA: { value: ta }, uN: { value: tn }, uDetail: { value: 1 }, uRoom: room, uMirOn: mir.on, uMir: mir.tex, uMirMat: mir.mat, uTime: clock });
+      soft(s); Object.assign(s.uniforms, { uA: { value: ta }, uN: { value: tn }, uDetail: grain, uRoom: room, uMirOn: mir.on, uMir: mir.tex, uMirMat: mir.mat, uTime: clock });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP,vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position; vN=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <color_pars_fragment>', `#include <color_pars_fragment>
         varying vec4 vMat; varying vec3 vP,vN; uniform highp sampler2DArray uA,uN; uniform float uDetail,uMirOn,uTime,uRoom; uniform sampler2D uMir; uniform mat4 uMirMat;
@@ -77,8 +83,8 @@ globalThis.CP = globalThis.CP || {};
           if(L<0.) return; vec3 X=dFdx(vP),Y=dFdy(vP); vec2 u=vec2(dot(vP,fT),dot(vP,fB)),dx=vec2(dot(X,fT),dot(X,fB)),dy=vec2(dot(Y,fT),dot(Y,fB)); vec2 gp=vec2(0.);
           if(kind==4||kind==5){ float b=u.y*4.4+.5,i=floor(b),f=fract(b),j=u.x*.42+hh(vec2(i,3.))*7.,ji=floor(j),jf=fract(j),w=fwidth(b)*.6+.012,wj=(fwidth(j)+.002); float e=min(f,1.-f),ej=min(jf,1.-jf); off=hh(vec2(i,ji))*17.; gapK=max(smoothstep(w+.012,w*.3,e),smoothstep(wj+.002,wj*.3,ej))*min(1.,.045/w); gp.y=(f<.5?-1.:1.)*smoothstep(.055,.0,e); fA.rgb*=.86+.26*hh(vec2(ji,i+9.)); }
           if(kind==26) u.y*=1.5;
-          vec3 q=vec3(u*S+vec2(off,off*.618),L); vec4 t=textureGrad(uA,q,dx*S,dy*S); vec3 n=textureGrad(uN,q,dx*S,dy*S).xyz*2.-1.;
-          if(kind==23||kind==29||kind==21||kind==25){ vec3 m=textureGrad(uA,vec3(u*S*.13+.37,kind==29?1.:L),dx*S*.13,dy*S*.13).rgb; t.rgb*=mix(vec3(1.),m*m*2.6,kind==21?.25:.7); }
+          vec3 q=vec3(u*S+vec2(off,off*.618),L); vec4 t=textureGrad(uA,q,dx*S,dy*S); vec3 n=vec3(0.,0.,1.); if(uDetail>.9) n=textureGrad(uN,q,dx*S,dy*S).xyz*2.-1.;
+          if(uDetail>.9&&(kind==23||kind==29||kind==21||kind==25)){ vec3 m=textureGrad(uA,vec3(u*S*.13+.37,kind==29?1.:L),dx*S*.13,dy*S*.13).rgb; t.rgb*=mix(vec3(1.),m*m*2.6,kind==21?.25:.7); }
           if(kind==0){ fA.a=.38+.3*t.g; fN=n.xy*K; return; } if(kind<4) t.rgb=mix(t.rgb,vec3(.8),.8*smoothstep(.35,.8,dot(vColor,vec3(.2126,.7152,.0722)))); if(kind==4||kind==5) t.rgb=mix(vec3(.72),t.rgb,.6); fA.rgb*=t.rgb*t.rgb*2.; fA.a=t.a; fN=n.xy*K+gp*.5; fA.rgb*=1.-.75*gapK;
         }
         float hit(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }`)
@@ -201,20 +207,21 @@ globalThis.CP = globalThis.CP || {};
   class Post {
     size(w, h) {
       if (this.w === w && this.h === h) return; this.dispose(); this.w = w; this.h = h; const o = { type: T.HalfFloatType, depthBuffer: false };
-      this.a = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 }); this.a.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType); const H = v => Math.max(2, v >> 1); this.ao = [0, 1].map(() => new T.WebGLRenderTarget(H(w), H(h), o)); this.b = []; for (let i = 0, x = H(w), y = H(h); i < 5; i++, x = H(x), y = H(y)) this.b.push(new T.WebGLRenderTarget(x, y, o));
+      this.a = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: CP.LITE ? 2 : 4 }); this.a.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType); const H = v => Math.max(2, v >> 1); this.ao = [0, 1].map(() => new T.WebGLRenderTarget(H(w), H(h), o)); this.b = []; for (let i = 0, x = H(w), y = H(h); i < 5; i++, x = H(x), y = H(y)) this.b.push(new T.WebGLRenderTarget(x, y, o));
     }
     dispose() { for (const t of [this.a, ...(this.ao || []), ...(this.b || [])]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); } }
     mats() {
       if (this.m) return this.m; const U = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }])), V2 = () => new T.Vector2();
-      const POS = 'uniform sampler2D tD; uniform mat4 pi; vec3 at(vec2 u){ vec4 p=pi*vec4(vec3(u,texture2D(tD,u).x)*2.-1.,1.); return p.xyz/p.w; }\n';
+      const TAP = CP.LITE ? 8 : 18; const POS = 'uniform sampler2D tD; uniform mat4 pi; vec3 at(vec2 u){ vec4 p=pi*vec4(vec3(u,texture2D(tD,u).x)*2.-1.,1.); return p.xyz/p.w; }\n';
       return this.m = {
         ao: pass(U({ tD: null, pi: null, px: V2(), foc: 1 }), POS + `uniform vec2 px; uniform float foc;
           void main(){ vec3 P=at(v); if(P.z<-90.){ gl_FragColor=vec4(1.,-P.z,0.,1.); return; }
             vec3 r=at(v+vec2(px.x,0.))-P,l=P-at(v-vec2(px.x,0.)),t=at(v+vec2(0.,px.y))-P,b=P-at(v-vec2(0.,px.y)); vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
             float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.,R=1.05,s=R*foc/-P.z; 
-            for(int i=0;i<18;i++){ float f=(float(i)+.5)/18.,k=float(i)*2.39996+a; vec3 q=at(v+vec2(cos(k),sin(k))*f*f*s*vec2(px.x/px.y,1.))-P; float d=length(q); o+=max(0.,dot(q,n)/(d+.0001)-.12-.002*-P.z)*smoothstep(R,R*.15,d); }
-            gl_FragColor=vec4(clamp(1.-o/18.*3.1,0.,1.),-P.z,0.,1.); }`),
-        blur: pass(U({ t: null, px: V2() }), `uniform sampler2D t; uniform vec2 px; void main(){ vec2 c=texture2D(t,v).xy; float s=0.,w=0.; for(int y=-2;y<3;y++)for(int x=-2;x<3;x++){ vec2 q=texture2D(t,v+vec2(x,y)*px).xy; float k=exp(-abs(q.y-c.y)*9./(1.+c.y*.05)); s+=q.x*k; w+=k; } gl_FragColor=vec4(s/w,c.y,0.,1.); }`),
+            for(int i=0;i<${TAP};i++){ float f=(float(i)+.5)/${TAP}.,k=float(i)*2.39996+a; vec3 q=at(v+vec2(cos(k),sin(k))*f*f*s*vec2(px.x/px.y,1.))-P; float d=length(q); o+=max(0.,dot(q,n)/(d+.0001)-.12-.002*-P.z)*smoothstep(R,R*.15,d); }
+            gl_FragColor=vec4(clamp(1.-o/${TAP}.*3.1,0.,1.),-P.z,0.,1.); }`),
+        blur: pass(U({ t: null, px: V2() }), `${CP.LITE ? '#define N 1\n#define G 1.6' : '#define N 2\n#define G 1.'}
+uniform sampler2D t; uniform vec2 px; void main(){ vec2 c=texture2D(t,v).xy; float s=0.,w=0.; for(int y=-N;y<=N;y++)for(int x=-N;x<=N;x++){ vec2 q=texture2D(t,v+vec2(x,y)*px*G).xy; float k=exp(-abs(q.y-c.y)*9./(1.+c.y*.05)); s+=q.x*k; w+=k; } gl_FragColor=vec4(s/w,c.y,0.,1.); }`),
         down: pass(U({ t: null, px: V2(), first: 0 }), `uniform sampler2D t; uniform vec2 px; uniform float first; vec3 g(vec2 o){ vec3 c=min(texture2D(t,v+o*px).rgb,vec3(24.)); if(first>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.05)/(l+.4); } return c; } void main(){ vec3 c=g(vec2(0.))*4.+g(vec2(-1,-1))+g(vec2(1,-1))+g(vec2(-1,1))+g(vec2(1,1)); gl_FragColor=vec4(c/8.,1.); }`),
         up: pass(U({ t: null, px: V2() }), `uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int y=-1;y<2;y++)for(int x=-1;x<2;x++) c+=texture2D(t,v+vec2(x,y)*px).rgb*(x==0?2.:1.)*(y==0?2.:1.); gl_FragColor=vec4(c/16.*.8,1.); }`, { blending: T.AdditiveBlending, transparent: true }),
         out: pass(U({ t: null, ao: null, bl: null, px: V2() }), `uniform sampler2D t,ao,bl; uniform vec2 px; vec3 g(vec2 o){ vec3 c=texture2D(t,v+o*px).rgb; return c/(1.+max(c.r,max(c.g,c.b))); }
@@ -226,13 +233,13 @@ globalThis.CP = globalThis.CP || {};
             gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.; }`, { toneMapped: true }),
       };
     }
-    render(r, scene, cam) {
+    render(r, scene, cam, shade = true) { // shade = false ข้ามเงาซอกสำหรับเครื่องที่ไม่ไหว
       const bg = scene.background, lift = bg && bg.colorSpace === T.SRGBColorSpace; if (lift) scene.backgroundIntensity = 1.35; CP.hdr.value = 1.35; const z = r.getDrawingBufferSize(new T.Vector2()); this.size(z.x, z.y); const m = this.mats(), set = (k, o) => { for (const q in o) m[k].uniforms[q].value = o[q]; return m[k]; }, px = t => new T.Vector2(1 / t.width, 1 / t.height), ac = r.autoClear;
       r.setRenderTarget(this.a); r.render(scene, cam); r.autoClear = false;
-      draw(r, set('ao', { tD: this.a.depthTexture, pi: cam.projectionMatrixInverse, px: px(this.a), foc: cam.projectionMatrix.elements[5] * 0.5 }), this.ao[0]); draw(r, set('blur', { t: this.ao[0].texture, px: px(this.ao[0]) }), this.ao[1]);
+      if (shade) { draw(r, set('ao', { tD: this.a.depthTexture, pi: cam.projectionMatrixInverse, px: px(this.a), foc: cam.projectionMatrix.elements[5] * 0.5 }), this.ao[0]); draw(r, set('blur', { t: this.ao[0].texture, px: px(this.ao[0]) }), this.ao[1]); } else if (!this.no) { this.no = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.no.needsUpdate = true; }
       let from = this.a; this.b.forEach((t, i) => { draw(r, set('down', { t: from.texture, px: px(from), first: i ? 0 : 1 }), t); from = t; }); for (let i = this.b.length - 1; i > 0; i--) draw(r, set('up', { t: this.b[i].texture, px: px(this.b[i]) }), this.b[i - 1]);
-      draw(r, set('out', { t: this.a.texture, ao: this.ao[1].texture, bl: this.b[0].texture, px: px(this.a) }), null); r.autoClear = ac; CP.hdr.value = 1; scene.backgroundIntensity = 1;
+      draw(r, set('out', { t: this.a.texture, ao: shade ? this.ao[1].texture : this.no, bl: this.b[0].texture, px: px(this.a) }), null); r.autoClear = ac; CP.hdr.value = 1; scene.backgroundIntensity = 1;
     }
   }
-  CP.Real = { room, material, soft, envOf, skyOf, mapSky, env, foliage, lawn, Floor, Post, mir, mask, clock };
+  CP.Real = { room, material, tune, soft, envOf, skyOf, mapSky, env, foliage, lawn, Floor, Post, mir, mask, clock };
 }

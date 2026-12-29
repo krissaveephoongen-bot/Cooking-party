@@ -304,8 +304,9 @@ globalThis.CP = globalThis.CP || {};
     }
     paint() {
       const v = this.v; this.ready(); if (v.plain) { CP.Real.mir.on.value = 0; v.r.render(this.scene, v.cam); return; }
-      if (this.has('floor')) this.glass.draw(v.r, this.scene, v.cam, [this.town, this.lawn, this.dirt, this.wild, this.parts.floor, this.parts.rug, this.parts.terrace, this.parts.gate].filter(Boolean)); else CP.Real.mir.on.value = 0;
-      this.post.render(v.r, this.scene, v.cam);
+      const lite = CP.LITE && v.q > 0, odd = (this.tick = (this.tick || 0) + 1) & 1; this.sun.shadow.autoUpdate = !lite; if (odd || this.tick < 4) this.sun.shadow.needsUpdate = true; // มือถือ: เงากับพื้นสะท้อนผลัดกันวาดคนละเฟรม
+      if (this.has('floor')) { if (!lite || !odd || !this.glass.rt) this.glass.draw(v.r, this.scene, v.cam, [this.town, this.lawn, this.dirt, this.wild, this.parts.floor, this.parts.rug, this.parts.terrace, this.parts.gate].filter(Boolean)); else CP.Real.mir.on.value = 1; } else CP.Real.mir.on.value = 0;
+      this.post.render(v.r, this.scene, v.cam, !!CP.GFX[v.q || 0][1]);
     }
     guests(dt, fun) { const t = this.t; SEAT.forEach(([id, x, y, z, f], i) => { if (this.cast['s' + i]) this.stand('s' + i, x, z, f + Math.sin(t * 0.5 + i) * 0.12, dt, { y, mood: ['Happy', 'Laugh', 'Loved', 'Excited'][(i + (t / 5 | 0)) % 4], cheer: fun, hold: id === 'music' }); }); }
     steam(x, y, z) { this.fx.add({ x: x + (Math.random() - 0.5) * 0.25, y, z, vy: 0.7, s: 0.16, grow: 2.6, c: '#ffffff', a: 0.4, life: 1.3, shape: 'puff', vr: 0.6 }); }

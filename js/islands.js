@@ -71,7 +71,7 @@ globalThis.CP = globalThis.CP || {};
         .replace('#include <color_fragment>', `#include <color_fragment>
         float dn=dt(vD*${k}); diffuseColor.rgb*=${leafy ? 'mix(.30,1.65,smoothstep(.28,.72,dn))' : 'mix(.72,1.28,dn)'};${leafy ? 'diffuseColor.rgb+=vec3(.05,.06,.0)*smoothstep(.6,.8,dn);' : ''}`)
         .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-        {vec3 P=vD*${k};float e=.18;vec3 gr=vec3(dt(P+vec3(e,0,0))-dn,dt(P+vec3(0,e,0))-dn,dt(P+vec3(0,0,e))-dn)/e; normal=normalize(normal-(viewMatrix*vec4(gr,0.)).xyz*${leafy ? '.85' : '.40'});
+        ${CP.LITE ? `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dd=dot(sx,r1),h=dn*${leafy ? '.85' : '.40'}/${k};normal=normalize(max(abs(dd),1e-9)*normal-sign(dd)*(dFdx(h)*r1+dFdy(h)*r2));` : `{vec3 P=vD*${k};float e=.18;vec3 gr=vec3(dt(P+vec3(e,0,0))-dn,dt(P+vec3(0,e,0))-dn,dt(P+vec3(0,0,e))-dn)/e; normal=normalize(normal-(viewMatrix*vec4(gr,0.)).xyz*${leafy ? '.85' : '.40'});`}
         ${leafy ? 'float edge=1.-abs(dot(normalize(vNormal),normalize(vViewPosition))); if(dn<edge*edge*.62) discard;' : ''}}`);
     }; return m;
   }
