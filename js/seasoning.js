@@ -3,9 +3,9 @@ globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, PI = Math.PI, V2 = a => a.map(p => new T.Vector2(...p)), h = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
   const mix = (a, b, t) => '#' + new T.Color(a).lerp(new T.Color(b), Math.max(0, Math.min(1, t))).getHexString();
-  const curve = q => new T.SplineCurve(V2(q)).getPoints(q.length * 9).map(p => [Math.max(0, p.x), p.y]);
+  const curve = q => new T.SplineCurve(V2(q)).getPoints(q.length * 4).map(p => [Math.max(0, p.x), p.y]);
   const rAt = (pts, y) => { for (let i = 1; i < pts.length; i++) { const [a, p] = pts[i - 1], [b, q] = pts[i]; if ((p <= y && q >= y) && a > 0.02) return a + (b - a) * (q === p ? 0 : (y - p) / (q - p)); } return pts[pts.length - 1][0]; };
-  const lathe = (b, c, q, p = [0, 0, 0], N = 56) => b.add(new T.LatheGeometry(V2(q), N), c, { p });
+  const lathe = (b, c, q, p = [0, 0, 0], N = 40) => b.add(new T.LatheGeometry(V2(q), N), c, { p });
 
   /* ---------- ฉลาก (กว้าง 512 = ครึ่งรอบขวด ลายอยู่ช่วงกลาง) ---------- */
   const paper = (g, H, base, edge, w = 9) => { g.fillStyle = edge; g.fillRect(0, 0, 512, H); g.fillStyle = base; g.fillRect(0, w, 512, H - w * 2); };
@@ -37,7 +37,7 @@ globalThis.CP = globalThis.CP || {};
   const tex = {}, label = (k, H, ...a) => { const id = [k, H, ...a.map(String)].join(); if (tex[id]) return tex[id]; const c = document.createElement('canvas'); c.width = 512; c.height = H; const t = tex[id] = new T.CanvasTexture(c), draw = () => { LABEL[k](c.getContext('2d'), H, ...a); t.needsUpdate = true; }; draw(); if (k === 'fish' && document.fonts) document.fonts.ready.then(draw); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 8; return t; };
   // แผ่นฉลากโค้งตามทรงขวด พันครบรอบ ลายซ้ำหน้าหลัง
   function wrap(pts, y0, y1) {
-    const nu = 72, nv = 14, P = [], U = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const y = y0 + (y1 - y0) * j / nv, a = i / nu * PI * 2, r = rAt(pts, y) + 0.0022; P.push(Math.sin(a) * r, y, Math.cos(a) * r); U.push(a / PI + 0.5, j / nv); }
+    const nu = 48, nv = 8, P = [], U = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const y = y0 + (y1 - y0) * j / nv, a = i / nu * PI * 2, r = rAt(pts, y) + 0.0022; P.push(Math.sin(a) * r, y, Math.cos(a) * r); U.push(a / PI + 0.5, j / nv); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
     const g = new T.BufferGeometry(); g.setIndex(I); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g;
   }
@@ -46,7 +46,7 @@ globalThis.CP = globalThis.CP || {};
   const SAUCE = curve([[0, 0], [0.09, 0], [0.112, 0.012], [0.116, 0.05], [0.116, 0.18], [0.116, 0.3], [0.108, 0.355], [0.075, 0.41], [0.05, 0.45], [0.044, 0.49], [0.044, 0.545]]);
   const LONG = curve([[0, 0], [0.088, 0], [0.108, 0.012], [0.112, 0.05], [0.112, 0.16], [0.108, 0.24], [0.088, 0.36], [0.066, 0.45], [0.055, 0.51], [0.052, 0.56]]);
   const CHUB = curve([[0, 0], [0.09, 0], [0.114, 0.012], [0.119, 0.05], [0.119, 0.16], [0.116, 0.24], [0.095, 0.33], [0.066, 0.4], [0.054, 0.45], [0.05, 0.53]]);
-  const cap = (b, c, y, r = 0.056, H = 0.075) => { b.as('gloss'); lathe(b, c, [[0, y], [r * 0.99, y], [r, y + 0.006], [r, y + H - 0.03], [r * 0.95, y + H - 0.026], [r * 0.95, y + H - 0.022], [r, y + H - 0.018], [r * 0.97, y + H - 0.004], [r * 0.85, y + H], [0, y + H]]); for (let i = 0; i < 36; i++) { const a = i / 36 * PI * 2; b.box(c, Math.sin(a) * r, y + (H - 0.03) / 2 + 0.003, Math.cos(a) * r, 0.0045, H - 0.036, 0.0045, 0.001, [0, a, 0]); } };
+  const RIB = new T.BoxGeometry(1, 1, 1), cap = (b, c, y, r = 0.056, H = 0.075) => { b.as('gloss'); lathe(b, c, [[0, y], [r * 0.99, y], [r, y + 0.006], [r, y + H - 0.03], [r * 0.95, y + H - 0.026], [r * 0.95, y + H - 0.022], [r, y + H - 0.018], [r * 0.97, y + H - 0.004], [r * 0.85, y + H], [0, y + H]]); for (let i = 0; i < 32; i++) { const a = i / 32 * PI * 2; b.add(RIB, c, { p: [Math.sin(a) * r, y + (H - 0.03) / 2 + 0.003, Math.cos(a) * r], s: [0.005, H - 0.036, 0.005], r: [0, a, 0] }); } };
   // ขวดแก้วสี: เหนือระดับของเหลวเป็นแก้วสีอ่อน ใต้ระดับเข้ม
   const bottle = (b, pts, level, liq, glass, c, H = 0.075, r) => { const top = pts[pts.length - 1]; b.as('wet'); lathe(b, (x, y) => { const e = Math.abs(y - level) < 0.004; return e ? mix(liq, '#ffe2a8', 0.5) : y > level ? mix(glass, '#ffffff', 0.08) : mix(liq, glass, y < 0.03 ? 0.45 : Math.max(0, (y - level + 0.1) * 3) * 0.5); }, pts); cap(b, c, top[1] - 0.012, r || top[0] + 0.011, H); };
   const heap = (b, c1, c2, R, y, H, n, s) => { // กองผงหรือเกล็ดในชาม

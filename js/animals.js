@@ -35,8 +35,9 @@ globalThis.CP = globalThis.CP || {};
     return sheet(nu, nv, (u, v) => { const a = u * 2 * PI, b = PI * v ** g, s = sin(b), c = cos(b), sx = s * cos(a), sy = s * sin(a), d = [x.x * sx + y.x * sy + z.x * c, x.y * sx + y.y * sy + z.y * c, x.z * sx + y.z * sy + z.z * c], t = cast(f, o, d), P = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t]; return [...P, ...norm(f, ...P)]; }, comb);
   }
   const geoOf = (...L) => { // รวมหลายแผ่นที่ใช้แผนที่เดียวกัน
-    const p = [], n = [], uv = [], q = [], I = []; for (const m of L) { const at = p.length / 3; for (const v of m.p) p.push(v); for (const v of m.n) n.push(v); for (const v of m.uv) uv.push(v); for (const v of m.q) q.push(v); for (const v of m.I) I.push(v + at); }
-    const g = new T.BufferGeometry(), F = (k, a, s) => g.setAttribute(k, new T.Float32BufferAttribute(a, s)); g.setIndex(I); F('position', p, 3); F('normal', n, 3); F('uv', uv, 2); F('aFur', q, 4); return g;
+    const p = [], n = [], uv = [], q = [], I = [], C = []; for (const m of L) { const at = p.length / 3, W = m.nu + 1, fl = m.I[1] !== m.I[0] + 1; for (let j = 0; j < m.nv; j += 2) for (let i = 0; i < m.nu; i += 2) { const a = at + j * W + i, b = a + 2, c = a + 2 * W, d = c + 2; if (fl) C.push(a, c, b, b, c, d); else C.push(a, b, c, b, d, c); } // C = ตาข่ายหยาบเว้นจุดเว้นจุด ใช้ตอนตัวเล็กบนจอ
+      for (const v of m.p) p.push(v); for (const v of m.n) n.push(v); for (const v of m.uv) uv.push(v); for (const v of m.q) q.push(v); for (const v of m.I) I.push(v + at); }
+    const g = new T.BufferGeometry(), F = (k, a, s) => g.setAttribute(k, new T.Float32BufferAttribute(a, s)); g.setIndex([...I, ...C]); g.userData.lod = [I.length, C.length]; g.setDrawRange(0, I.length); F('position', p, 3); F('normal', n, 3); F('uv', uv, 2); F('aFur', q, 4); return g;
   };
   const flip = m => { const o = { ...m, p: m.p.map((v, i) => i % 3 ? v : -v), n: m.n.map((v, i) => i % 3 ? v : -v), q: m.q.map((v, i) => i % 4 ? v : -v), I: [] }; for (let k = 0; k < m.I.length; k += 3) o.I.push(m.I[k], m.I[k + 2], m.I[k + 1]); return o; };
   // แผนที่ผิว: RGB = สี, A = ความยาวขน 0-1  paint(x, y, z, nx, ny, nz) => [สี, ความยาว]
@@ -85,11 +86,13 @@ globalThis.CP = globalThis.CP || {};
     m.customProgramCacheKey = () => 'fur' + !!shell + !!hide; return m;
   }
   // ไกลจนขนยาวไม่กี่พิกเซล ใช้น้อยชั้นก็พอ
-  const P1 = new T.Vector3(), P2 = new T.Vector3(); function thin(r, scene, cam, g, mat) { const h = r.getRenderTarget() ? r.getRenderTarget().height : r.domElement.height, d = P1.setFromMatrixPosition(this.matrixWorld).distanceTo(P2.setFromMatrixPosition(cam.matrixWorld)), px = h * cam.projectionMatrix.elements[5] / 2 / max(0.1, d); this.count = max(3, min(SHELLS, Math.round(px * 0.045 + 1.5))); if (mat.userData.n) { mat.userData.n.value = this.count; mat.uniformsNeedUpdate = true; } }
+  const P1 = new T.Vector3(), P2 = new T.Vector3(), coarse = (g, on) => { const [a, b] = g.userData.lod; g.setDrawRange(on ? a : 0, on ? b : a); };
+  function near(r, scene, cam, g, mat) { const h = r.getRenderTarget() ? r.getRenderTarget().height : r.domElement.height, d = P1.setFromMatrixPosition(this.matrixWorld).distanceTo(P2.setFromMatrixPosition(cam.matrixWorld)), px = h * cam.projectionMatrix.elements[5] / 2 / max(0.1, d); coarse(g, px < 170); return px; }
+  function thin(r, scene, cam, g, mat) { const px = near.call(this, r, scene, cam, g, mat); this.count = max(3, min(SHELLS, Math.round(px * 0.045 + 1.5))); if (mat.userData.n) { mat.userData.n.value = this.count; mat.uniformsNeedUpdate = true; } }
   const store = {}; // แต่ละส่วนของแต่ละตัว: เรขาคณิตกับวัสดุ ใช้ร่วมกันทุกที่
   function part(key, len, make) { // make() => { m: [แผ่น…], w, h, paint, hide }
     const o = store[key] || (store[key] = (() => { const q = make(), map = chart(q.src || q.m[0], q.w || 256, q.h || 160, q.paint); return { g: geoOf(...q.m), a: furMat(map, len, false, q.hide), b: q.hide ? null : furMat(map, len, true) }; })());
-    const m = new T.Mesh(o.g, o.a); m.castShadow = m.receiveShadow = true;
+    const m = new T.Mesh(o.g, o.a); m.castShadow = m.receiveShadow = true; m.onBeforeRender = near; m.onBeforeShadow = (r, o, cam, sc, g) => coarse(g, true);
     if (o.b) { const f = new T.InstancedMesh(o.g, o.b, SHELLS), I = new T.Matrix4(); for (let i = 0; i < SHELLS; i++) f.setMatrixAt(i, I); f.receiveShadow = true; f.castShadow = false; f.userData.fur = true; f.raycast = () => {}; f.onBeforeRender = thin; Object.defineProperty(f, 'castShadow', { get: () => false, set() {} }); m.add(f); } // ฉากอื่นสั่งเปิดเงาทั้งตัวได้ แต่ชั้นขนไม่ต้องทอดเงา
     return m;
   }
@@ -267,7 +270,7 @@ globalThis.CP = globalThis.CP || {};
     }
     const [X, Y, Z] = L.hat || [0, 0.37, -0.03], lob = Array.from({ length: 6 }, (_, i) => { const a = i * PI / 3 + PI / 2; return E(X + cos(a) * 0.165, Y + 0.275, Z + sin(a) * 0.165, 0.115, 0.115, 0.115); });
     b.as('cloth').cyl(calm(color), X, Y + 0.035, Z, 0.186, 0.182, 0.075, [0, 0, 0], 40); b.add(new T.LatheGeometry([[0.181, 0.07], [0.186, 0.075], [0.188, 0.13], [0.194, 0.2], [0.17, 0.25]].map(p => new T.Vector2(...p)), 48), '#fffefb', { p: [X, Y, Z] });
-    b.add(geoStrip(melt([...lob, E(X, Y + 0.315, Z, 0.17, 0.115, 0.17)], 0.018), [X, Y + 0.27, Z], [0, 1, 0], 96, 56), '#fffefb'); if (who === 'rabbit') return new CP.Builder().merge(b, 0, Y * 0.32 + 0.035, 0, 0.68); return new CP.Builder().merge(b, X * 0.07, Y * 0.07, Z * 0.07, 0.93); // หมวกกระต่ายเล็กลงให้พอดีระหว่างหู
+    b.add(geoStrip(melt([...lob, E(X, Y + 0.315, Z, 0.17, 0.115, 0.17)], 0.018), [X, Y + 0.27, Z], [0, 1, 0], 72, 44), '#fffefb'); if (who === 'rabbit') return new CP.Builder().merge(b, 0, Y * 0.32 + 0.035, 0, 0.68); return new CP.Builder().merge(b, X * 0.07, Y * 0.07, Z * 0.07, 0.93); // หมวกกระต่ายเล็กลงให้พอดีระหว่างหู
   };
 
   /* ---------- ตาลูกปัด ---------- */

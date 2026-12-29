@@ -540,7 +540,7 @@ globalThis.CP = globalThis.CP || {};
   CP.makePin = () => { const b = new Builder().as('wood', 1), q = [[0, -0.37], [0.022, -0.366], [0.034, -0.34], [0.034, -0.31], [0.024, -0.28], [0.022, -0.245], [0.03, -0.232], [0.062, -0.222], [0.07, -0.2]]; b.add(new T.LatheGeometry(V2([...q, ...q.map(([x, y]) => [x, -y]).reverse()]), 36), (x, y) => Math.abs(y) > 0.226 ? '#b9783c' : '#dba566', {}); b.turn(Math.PI / 2, 0, 0); return mesh(b); }; // ไม้นวดแป้ง กลึงแท่งเดียว
   CP.makeStation = (type, method) => { const b = new Builder(), s = { type, method, x: 0, z: 0, side: 0 }; stationB(b, s, THEME.island); const m = mesh(b); if (type === 'seas') m.add(CP.seaRack({ ...s, seas: ['fishsauce', 'oyster', 'sugar', 'curry'] })); return m; };
   CP.seaRack = s => { // เครื่องปรุงที่ครัวนี้ใช้ เรียงบนชั้น ของเตี้ยอยู่หน้า
-    const g = new T.Group(), tall = k => !/^(sugar|salt|chiliflakes|curry|fivespice|chilipaste|shrimppaste|lime|msg|pepper)$/.test(k), L = [...s.seas].sort((a, b) => tall(b) - tall(a)), n = L.length, back = n < 3 ? n : Math.ceil(n / 2), k = n === 1 ? 1.15 : n === 2 ? 0.95 : n <= 4 ? 0.88 : 0.66;
+    const g = new T.Group(); g.userData.rack = true; const tall = k => !/^(sugar|salt|chiliflakes|curry|fivespice|chilipaste|shrimppaste|lime|msg|pepper)$/.test(k), L = [...s.seas].sort((a, b) => tall(b) - tall(a)), n = L.length, back = n < 3 ? n : Math.ceil(n / 2), k = n === 1 ? 1.15 : n === 2 ? 0.95 : n <= 4 ? 0.88 : 0.66;
     L.forEach((id, i) => { const up = i < back, c = up ? back : n - back, j = up ? i : i - back, m = CP.makeFood('sea:' + id); m.position.set(s.x + (j - (c - 1) / 2) * (0.84 / Math.max(2, c)), n < 3 ? 0.752 : up ? 0.835 : 0.752, s.z + (n < 3 ? 0.12 : up ? -0.21 : 0.19)); m.scale.setScalar(k); g.add(m); }); return g;
   };
 
@@ -703,8 +703,8 @@ globalThis.CP = globalThis.CP || {};
     // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
     const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base);
-    g.userData.swap = on => { full.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
-    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') { sea.add(CP.boatSea()); g.add(CP.boatName()); } g.add(sea); g.add(CP.floorAO(map, w.st)); for (const s of w.st) if (s.type === 'seas') g.add(CP.seaRack(s));
+    g.userData.swap = on => { full.visible = !on; for (const r of g.children) if (r.userData.rack) r.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
+    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') { sea.add(CP.boatSea()); g.add(CP.boatName()); } g.add(sea); g.add(CP.floorAO(map, w.st)); const racks = w.st.filter(s => s.type === 'seas').map(CP.seaRack); for (const r of racks) { r.traverse(o => { o.castShadow = false; }); g.add(r); }
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.look === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);
