@@ -130,6 +130,7 @@
     ticketsKey = ''; hud(); document.activeElement && document.activeElement.blur();
   }
   const label = () => w.players.forEach((p, i) => { p.label = cfg.slots[i].ctrl === 'net' ? cfg.slots[i].name : ''; });
+  const flyIn = () => { view.fly = mode === 'count' ? Math.max(0, Math.min(1, (count - 0.6) / 3)) : 0; };
   function lobby() { mode = 'lobby'; w = null; cheer = null; I.active = false; view.clearWorld(); S.music(false); show('lobby'); drawLobby(); view.puff && (view.parts = []); }
   function pause() {
     if (!$('opts').hidden) { closeOpts(); return; }
@@ -249,7 +250,7 @@
   }
   function draw(dt) {
     plateCard(dt); waveBar();
-    view.game(w, dt, { p1: onPad() || guest() ? 'ฉัน' : 'P1', p2: 'P2', pad1: 'จอย 1', pad2: 'จอย 2', pad3: 'จอย 3', pad4: 'จอย 4', hints: onPad() ? { ...HINTS, p1: null } : HINTS });
+    flyIn(); view.game(w, dt, { p1: onPad() || guest() ? 'ฉัน' : 'P1', p2: 'P2', pad1: 'จอย 1', pad2: 'จอย 2', pad3: 'จอย 3', pad4: 'จอย 4', hints: onPad() ? { ...HINTS, p1: null } : HINTS });
     skills();
   }
 

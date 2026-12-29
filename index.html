@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>ก๊วนปุยป่วนครัว</title>
+<title>Cooking Party</title>
 <meta name="claude:search" content="เกม 3D ทำอาหารแข่งกันแบบปาร์ตี้ ตัวละครเป็นสัตว์ขนปุยสวมหมวกเชฟ แบ่งสองทีมแย่งวัตถุดิบ ต้ม ผัด แกง ทอด ย่าง ทำของหวาน เสิร์ฟ และพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียวกับบอท หลายคนในเครื่องเดียว หรือออนไลน์ข้ามเครื่องด้วยรหัสห้อง. A chaotic Thai 3D cooking battle party game with fluffy animal chefs, online rooms, local multiplayer and bots.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,10 +12,10 @@
 <body>
 <canvas id="gl" aria-label="ฉากเกม"></canvas>
 <canvas id="ov" aria-hidden="true"></canvas>
-<p id="load">ก๊วนปุยกำลังใส่ผ้ากันเปื้อน…</p>
+<p id="load">เชฟขนปุยกำลังใส่ผ้ากันเปื้อน…</p>
 
 <main id="lobby" hidden>
-  <header><h1 id="title">ก๊วนปุยป่วนครัว</h1><div id="roombar" hidden><span>ห้อง <b id="rcode"></b></span><small id="rcount" role="status"></small><button id="copyroom">คัดลอก</button><button id="leaveroom">ออก</button></div></header>
+  <header><h1 id="title" lang="en">Cooking Party</h1><div id="roombar" hidden><span>ห้อง <b id="rcode"></b></span><small id="rcount" role="status"></small><button id="copyroom">คัดลอก</button><button id="leaveroom">ออก</button></div></header>
   <div id="cards"></div>
   <section class="panel">
     <div class="seg" id="modes" role="group" aria-label="โหมด"></div>
@@ -105,6 +105,7 @@
 <script src="js/net.js"></script>
 <script src="js/faces.js"></script>
 <script src="js/models.js"></script>
+<script src="js/islands.js"></script>
 <script src="js/fashion.js"></script>
 <script src="js/boat.js"></script>
 <script src="js/fx.js"></script>
