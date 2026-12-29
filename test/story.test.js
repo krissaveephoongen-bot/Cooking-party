@@ -123,9 +123,12 @@ test('หัวห้องตั้งด่านได้จากสูต�
   for (const r of CP.RECIPES) assert.ok(CP.MISSIONS.some(m => m.dishes.includes(r)), r.id + ' ต้องมีภารกิจที่เปิดสูตรได้');
 });
 
+test('ของต่อเติมภาคสองปลดล็อกที่ข้อเดิมเสมอ เซฟเก่าจะได้ไม่เสียของ', () => {
+  assert.deepEqual(CP.TASKS.filter(k => k.from).map(k => k.id + k.from).join(' '), 'palm104 aquarium109 herb114 pond118 raft123 lantern128 oven132 icecream137 swing142 zen146 tea151 wheel156 truck160 neon165 photo170 snowman174 pine179 sled185 lighthouse189 anchor194 star200');
+});
 test('ความยากไล่ขึ้น: ต้นบทเป็นจานง่ายของครัวนั้น สามดาวไม่มาก่อนครึ่งบท และบทแรกผ่อนกว่าบทหลัง', () => {
-  const E = m => m.dishes.reduce((n, r) => n + CP.effort(r), 0), avg = L => L.reduce((n, m) => n + E(m), 0) / L.length, one = CP.CHAPTERS.slice(0, CP.PART_ONE).map((_, c) => M.filter(m => m.c === c));
-  one.forEach((L, c) => {
+  const E = m => m.dishes.reduce((n, r) => n + CP.effort(r), 0), avg = L => L.reduce((n, m) => n + E(m), 0) / L.length, all = CP.CHAPTERS.map((_, c) => M.filter(m => m.c === c)), one = CP.CHAPTERS.slice(0, CP.PART_ONE).map((_, c) => M.filter(m => m.c === c));
+  all.forEach((L, c) => {
     const k = Math.ceil(L.length / 3), a = avg(L.slice(0, k)), b = avg(L.slice(k, 2 * k)), d = avg(L.slice(2 * k)); assert.ok(a < b && b < d, `บท ${c}: ${a} ${b} ${d}`);
     assert.ok(L[0].dishes.every(r => r.star < 3) && L[1].dishes.every(r => r.star < 3), 'ต้นบท ' + c); assert.equal(E(L.at(-1)) >= avg(L), true);
   });
