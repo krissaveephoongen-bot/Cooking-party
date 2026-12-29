@@ -76,16 +76,16 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
     else if ('go' in d) { const m = story.next; card(''); if (m && story.left) c.cook(m); else draw(); } else if ('ok' in d) { card(''); flow(); if (!busy()) $('qcook').focus({ preventScroll: true }); }
   });
   // ลากฉากเพื่อหมุนดูร้าน
-  let drag = null; const own = e => !$('resto').hidden && !e.target.closest('button,.modal,#qsay,#qpick');
+  let drag = null; const own = e => !$('resto').hidden && e.target.closest && !e.target.closest('button,.modal,#qsay,#qpick,.bar');
   addEventListener('pointerdown', e => { if (own(e) && R) drag = { id: e.pointerId, x: e.clientX }; }); addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { R.yaw = Math.max(-0.55, Math.min(0.55, R.yaw - (e.clientX - drag.x) * 0.004)); drag.x = e.clientX; } }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; });
 
   let tick = 0;
   function frame(dt) {
     if ((tick += dt) > 20 || story.left !== lastLeft) { tick = 0; if (!busy()) draw(); } // นับถอยหลังโควตา และเติมเองตอนขึ้นวันใหม่
     if (board.on) return; // หน้าการ์ตูนบังทั้งจอ
-    const h = innerHeight, w = innerWidth, side = pick && w > h; let bottom = talk ? $('qsay').getBoundingClientRect().height + 10 : pick && !side ? $('qpick').offsetHeight + 10 : 66; if (party > 0) { party -= dt; R.show = Math.max(R.show, 0.1); }
-    R.update(dt, [0, side ? Math.min(0.5, ($('qpick').offsetWidth + 16) / w) : 0, Math.min(0.2, 58 / h), Math.min(0.5, bottom / h)], talk);
-    if (!busy()) { const done = [], top = 74, low = h - 84; for (const b of $('qpins').children) { let [x, y] = R.project(R.spot(task(b.dataset.job))); x = Math.max(34, Math.min(w - 34, x)); y = Math.max(top, Math.min(low, y)); for (let n = 0; n < 6; n++) for (const q of done) if (Math.abs(q[0] - x) < 58 && Math.abs(q[1] - y) < 62) x = Math.min(w - 34, q[0] + (x < q[0] ? -60 : 60)); done.push([x, y]); b.style.transform = `translate(${x}px,${y + Math.sin(R.t * 3 + done.length) * 3}px) translate(-50%,-50%)`; } }
+    const u = c.view.u, h = innerHeight, w = innerWidth, side = pick && w > h; let bottom = talk ? $('qsay').getBoundingClientRect().height + 10 * u : pick && !side ? $('qpick').offsetHeight + 10 * u : document.querySelector('.qfoot').offsetHeight; if (party > 0) { party -= dt; R.show = Math.max(R.show, 0.1); }
+    R.update(dt, [0, side ? Math.min(0.5, ($('qpick').offsetWidth + 16 * u) / w) : 0, Math.min(0.2, 60 * u / h), Math.min(0.5, bottom / h)], talk);
+    if (!busy()) { const done = [], top = 90 * u, low = h - document.querySelector('.qfoot').offsetHeight - 30 * u; for (const b of $('qpins').children) { let [x, y] = R.project(R.spot(task(b.dataset.job))); x = Math.max(34 * u, Math.min(w - 34 * u, x)); y = Math.max(top, Math.min(low, y)); for (let n = 0; n < 6; n++) for (const q of done) if (Math.abs(q[0] - x) < 58 * u && Math.abs(q[1] - y) < 62 * u) x = Math.min(w - 34 * u, q[0] + (x < q[0] ? -60 : 60) * u); done.push([x, y]); b.style.transform = `translate(${x}px,${y + Math.sin(R.t * 3 + done.length) * 3}px) translate(-50%,-50%)`; } }
   }
   function back() { if (board.on) board.close(); else if (talk) next(true); else if (pick) chosen(); else if (!$('qcard').hidden) { card(''); flow(); } else c.home(); }
   return { story, enter, frame, back, win(m) { const ok = story.win(m); save(); return ok; }, lose(m) { story.lose(m); save(); }, wait, get resto() { return R; }, save };
