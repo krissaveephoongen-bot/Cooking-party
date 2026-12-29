@@ -1,0 +1,149 @@
+// เนื้อเรื่องโหมดเล่นคนเดียว: 100 ภารกิจเรียงตามลำดับ สำเร็จหนึ่งครั้งได้ดาวหนึ่งดวงไปซ่อมร้าน จบครัวหนึ่งจึงเปิดครัวถัดไป
+// ไฟล์นี้มีแต่กติกากับบท (ทดสอบใน node ได้) ฉากร้านอยู่ที่ js/resto.js หน้าจออยู่ที่ js/storyui.js
+globalThis.CP = globalThis.CP || {};
+{
+  // บทละหนึ่งครัว เรียงตาม CP.MAPS  rank = ชื่อร้านเมื่อซ่อมงานของบทนั้นครบ
+  // บท: [คนพูด, สีหน้า, ข้อความ]  b = พี่เลี้ยงร้าน, me = ตัวละครของผู้เล่น
+  CP.CHAPTERS = [
+    { title: 'ลมหอบสูตรยาย', rank: 'เพิงริมทาง', open: [
+      ['b', 'Sad', 'มาแล้วเหรอ… นี่แหละร้านของยาย พายุเมื่อคืนพัดไปหมด เหลือแต่ที่ดินกับป้ายหัก ๆ'],
+      ['me', 'Shocked', 'แล้วสมุดสูตรล่ะ ยายจดไว้ทั้งชีวิตเลยนะ!'],
+      ['b', 'Neutral', 'ปลิวไปทีละหน้า ตกอยู่ตามครัวเพื่อนเก่าของยายเจ็ดแห่ง ทำจานไหนสำเร็จ เจ้าของครัวจะคืนหน้านั้นให้'],
+      ['b', 'Happy', 'ช่วยลูกค้าของเขาด้วยก็ได้ดาวเหมือนกัน เอาดาวมาซ่อมร้านเรานะ เริ่มที่เกาะมะพร้าวก่อนเลย'],
+    ], close: [['b', 'Excited', 'ได้สูตรจากเกาะมะพร้าวครบแล้ว! คนที่ตลาดน้ำได้กลิ่นกุ้งย่าง เลยฝากเรือมารับ']] },
+    { title: 'กลิ่นเครื่องแกง', rank: 'ร้านห้องแถว', open: [
+      ['b', 'Neutral', 'ป้าที่ตลาดน้ำเก็บหน้าแกงของยายไว้หลังตู้กับข้าว ฝนตกบ่อยนะ พื้นไม้ลื่น เดินดี ๆ'],
+      ['me', 'Excited', 'มีผนังกับหลังคาเมื่อไร ฝนตกก็ไม่กลัวแล้ว'],
+    ], close: [['b', 'Laugh', 'แกงหอมไปสามซอย มีคนมาถามแล้วว่าร้านเปิดวันไหน'], ['me', 'Excited', 'ขอไปเก็บสูตรขนมก่อน เดี๋ยวเปิดแน่!']] },
+    { title: 'ขนมบนลานน้ำแข็ง', rank: 'ร้านครัวเปิด', open: [
+      ['b', 'Neutral', 'หน้าขนมกับของอบไปค้างอยู่ที่ลานน้ำแข็ง เห็นรอยร้าวเมื่อไรให้รีบถอย'],
+      ['me', 'Happy', 'ร้านเราต้องมีตู้ขนมใหญ่ ๆ ตั้งตรงประตูเลย'],
+    ], close: [['b', 'Loved', 'ทาร์ตไข่นี่… รสเดียวกับที่ยายทำวันเปิดร้านเลย'], ['me', 'Loved', 'งั้นแปลว่าเรามาถูกทางแล้ว']] },
+    { title: 'เพื่อนเก่าที่อ่าวตะวันตก', rank: 'ร้านประจำย่าน', open: [
+      ['b', 'Happy', 'เชฟที่อ่าวตะวันตกเคยแลกสูตรกับยายตอนหนุ่ม ๆ หน้าซูชิกับราเม็งอยู่กับเขา'],
+      ['b', 'Cheeky', 'ระวังนกนางนวลด้วย ของวางทิ้งไว้มันคาบไปกินหมด'],
+    ], close: [['b', 'Excited', 'ได้ครบ! เขาฝากบอกว่าร้านเราต้องมีบาร์ให้นั่งดูเชฟทำด้วย']] },
+    { title: 'คืนไฟดับ', rank: 'ร้านต้องจอง', open: [
+      ['b', 'Neutral', 'ตลาดกลางคืนไฟดับบ่อย แต่ผัดไทยอร่อยที่สุดในเมือง หน้าสตรีทฟู้ดอยู่ที่นั่นทั้งหมด'],
+      ['me', 'Excited', 'ลานหน้าร้านว่างอยู่ ตั้งโต๊ะรับลมตอนเย็นได้พอดี'],
+    ], close: [['b', 'Laugh', 'โทรศัพท์ร้านดังทั้งคืน จองโต๊ะยาวไปถึงเดือนหน้าแล้ว']] },
+    { title: 'ซึ้งร้อนกลางหิมะ', rank: 'ภัตตาคาร', open: [
+      ['b', 'Neutral', 'เหลืออีกสองครัว ที่ทะเลสาบหิมะมีหน้าติ่มซำ ลมแรงมาก เกาะเคาน์เตอร์ไว้'],
+      ['me', 'Happy', 'กลับมาแล้วขอเตาผิงสักอันนะ หนาวแทนลูกค้า'],
+    ], close: [['b', 'Loved', 'เหลือหน้าสุดท้าย… หน้าที่ยายไม่เคยให้ใครดู'], ['me', 'Shocked', 'มันอยู่ที่ไหน?'], ['b', 'Neutral', 'บนเรือยอชต์ เมนูรวมทะเลเดือด ทำทั้งโต๊ะกลางคลื่น']] },
+    { title: 'โต๊ะสุดท้ายกลางทะเล', rank: 'สุดยอดภัตตาคาร', open: [
+      ['b', 'Neutral', 'เจ็ดจานนี้เคยทำมาแล้วทั้งนั้น แต่คราวนี้เรือเอียง หันเข้าเคาน์เตอร์ไว้ตอนคลื่นมา'],
+      ['me', 'Excited', 'ทำครบเมื่อไร ร้านยายจะกลับมาใหญ่กว่าเดิม!'],
+    ], close: [['b', 'Crying', 'หน้าสุดท้ายเขียนว่า “สูตรที่ดีที่สุด คือทำให้คนที่รักกิน”'], ['me', 'Loved', 'งั้นเปิดร้านกันเถอะ ให้ยายเห็นจากข้างบนนั้น']] },
+  ];
+  CP.FINALE = [['b', 'Loved', 'จากลานร้าง ๆ มาถึงวันนี้… สุดยอดภัตตาคารของเรา'], ['me', 'Laugh', 'ขอบคุณทุกคนที่มา วันนี้ยายเลี้ยงเอง!'], ['b', 'Excited', 'เปลี่ยนแบบของในร้านได้ตลอดนะ แล้วแวะไปล่าเหรียญในโหมดเล่นอิสระต่อได้เลย']];
+
+  // งานซ่อมร้าน  ch = บท, cost = ดาว, styles = แบบให้เลือก (ไม่มี = แบบเดียว), at = จุดในฉากที่ป้ายงานลอยอยู่, say = พี่เลี้ยงพูดตอนเสร็จ
+  const t = (ch, id, cost, name, at, say, styles) => ({ ch, id, cost, name, at, say, styles });
+  CP.TASKS = [
+    t(0, 'clear', 1, 'เก็บซากพายุ ถางหญ้า', [0, 1, 0.5], 'โล่งแล้ว! เห็นเป็นร้านในหัวเลย'),
+    t(0, 'floor', 3, 'ปูพื้นร้าน', [2.5, 0.4, 1.5], 'พื้นใหม่เดินแล้วเด้งเท้าเลย', ['ไม้อุ่น', 'กระเบื้องหมากรุก', 'หินขัดพาสเทล']),
+    t(0, 'stove', 2, 'ตั้งเตาตัวแรก', [-5.4, 1.4, -3.6], 'มีไฟแล้ว ร้านก็มีชีวิต'),
+    t(0, 'table', 4, 'โต๊ะชุดแรก', [-3.2, 1.2, 1], 'ลูกค้าคนแรกมานั่งแล้ว เห็นไหม!', ['โต๊ะไม้ปิกนิก', 'โต๊ะผ้าลายตาราง', 'โต๊ะหินอ่อน']),
+    t(1, 'walls', 4, 'ก่อผนังร้าน', [4, 2.4, -4.6], 'มีผนังแล้ว ลมไม่พัดผ้ากันเปื้อนปลิวอีก', ['ครีมไม้สน', 'อิฐแดง', 'เขียวมินต์']),
+    t(1, 'roof', 4, 'มุงหลังคา', [-3, 4.9, -4.2], 'ฝนตกก็ขายได้แล้ว', ['กระเบื้องแดง', 'กันสาดลายทาง', 'หลังคาทองแดงเขียว']),
+    t(1, 'sign', 2, 'แขวนป้ายร้าน', [0, 5.6, -3.6], 'ป้ายใหม่ ชื่อเดิม ยายต้องยิ้มแน่'),
+    t(1, 'lamps', 2, 'แขวนโคมไฟ', [4.6, 3.9, 3.8], 'แสงนวล ๆ ทำให้อาหารน่ากินขึ้นอีก'),
+    t(2, 'kitchen', 5, 'สร้างครัวเปิด', [-3.6, 1.6, -2.6], 'ใครเดินผ่านก็เห็นเราผัดไฟลุก', ['เคาน์เตอร์ไม้โอ๊ก', 'ครัวสเตนเลส', 'กระเบื้องฟ้าขาว']),
+    t(2, 'shelf', 2, 'ชั้นหม้อกระทะ', [-4.4, 2.9, -4.6], 'หม้อทองแดงของยายกลับมาแขวนที่เดิม'),
+    t(2, 'cake', 4, 'ตู้ขนม', [2.4, 1.9, -3.8], 'เด็ก ๆ เอาหน้าแนบกระจกกันทั้งแถวแล้ว', ['ตู้ชมพู', 'ตู้ไม้วินเทจ', 'ตู้กระจกทอง']),
+    t(2, 'window', 3, 'หน้าต่างบานใหญ่', [5.2, 2.8, -4.6], 'แดดเช้าส่องถึงโต๊ะพอดี', ['บานโค้ง', 'บานสี่เหลี่ยม', 'กระจกสี']),
+    t(3, 'tables', 4, 'เพิ่มโต๊ะให้เต็มร้าน', [2.2, 1.2, 1.4], 'รับลูกค้าได้ทั้งครอบครัวแล้ว'),
+    t(3, 'plants', 2, 'ต้นไม้ในร้าน', [-7, 1.7, 2.8], 'เขียวชอุ่ม สดชื่นขึ้นเยอะ'),
+    t(3, 'board', 3, 'กระดานเมนูหน้าร้าน', [2.5, 1.7, 9.3], 'เขียนเมนูวันนี้ตัวโต ๆ คนเดินผ่านต้องหยุดอ่าน'),
+    t(3, 'bar', 6, 'บาร์นั่งดูเชฟ', [6.2, 1.8, -1.6], 'เก้าอี้หน้าบาร์คือที่นั่งดีที่สุดในร้าน', ['ไม้ฮิโนกิ', 'บาร์หินดำ', 'บาร์ทะเลฟ้า']),
+    t(4, 'terrace', 4, 'ลานนั่งหน้าร้าน', [-5, 1.4, 6.8], 'กินข้าวรับลมเย็น ๆ ดีจะตาย', ['ร่มแดงขาว', 'ร่มฟ้าทะเล', 'ร่มใบจาก']),
+    t(4, 'fairy', 2, 'ไฟราวหน้าร้าน', [4.6, 3.4, 8], 'เหมือนมีดาวลงมากินข้าวด้วย'),
+    t(4, 'art', 2, 'ภาพบนผนัง', [0.1, 2.9, -4.6], 'รูปยายวันเปิดร้านวันแรก', ['ภาพวาดยาย', 'ภาพทะเล', 'ภาพผลไม้']),
+    t(4, 'music', 4, 'เวทีเปียโน', [6, 2, 2.4], 'มีเพลงสดทุกเย็น ลูกค้านั่งยาวเลย', ['เปียโนดำ', 'เปียโนขาว', 'เปียโนแดง']),
+    t(4, 'scooter', 3, 'รถส่งอาหาร', [10.8, 1.8, 6.4], 'ทีนี้คนอยู่ไกลก็ได้กินแล้ว ปี๊น ๆ', ['คันแดง', 'คันเหลือง', 'คันฟ้า']),
+    t(5, 'hearth', 5, 'เตาผิง', [-7.2, 2, -0.4], 'อุ่นถึงอุ้งเท้าเลย', ['เตาอิฐ', 'เตาหินอ่อน', 'เตาไม้แกะ']),
+    t(5, 'rug', 3, 'พรมผืนใหญ่', [0, 0.5, 2.8], 'พรมนุ่มจนไม่กล้าเหยียบ', ['พรมแดงทอง', 'พรมน้ำเงิน', 'พรมใบไม้']),
+    t(5, 'chandelier', 5, 'โคมระย้า', [0, 3.8, 0.8], 'ใครเข้ามาก็ต้องเงยหน้ามอง', ['คริสตัล', 'กระทะทองแดง', 'ดอกไม้แก้ว']),
+    t(5, 'balloon', 3, 'บอลลูนโฆษณาร้าน', [-12.2, 6.4, -2.4], 'เห็นชื่อร้านเราไปถึงเมืองข้าง ๆ', ['ลายแดงขาว', 'ลายฟ้าทอง', 'ลายสายรุ้ง']),
+    t(6, 'loft', 6, 'ต่อชั้นสอง', [4.6, 5.6, -3.8], 'ชั้นสองเห็นวิวทั้งเมือง โต๊ะนี้ต้องจองข้ามปี'),
+    t(6, 'gate', 4, 'ซุ้มทางเข้ากับพรมแดง', [0, 3.6, 4.6], 'เดินเข้ามาแล้วรู้สึกเป็นคนสำคัญ', ['เสาทอง', 'ซุ้มดอกไม้', 'ซุ้มหินขาว']),
+    t(6, 'statue', 4, 'รูปปั้นยาย', [-10.8, 3.2, 6.2], 'ยายถือทัพพีคู่ใจ มองร้านของเราอยู่ตรงนี้แล้ว'),
+    t(6, 'fountain', 4, 'น้ำพุหน้าร้าน', [0, 2, 9.4], 'นี่แหละ… สุดยอดภัตตาคาร!'),
+  ];
+
+  /* ---------- 100 ภารกิจ เรียงตามลำดับเล่น ----------
+     'จาน' = เก็บหน้าสูตรใหม่  'ชนิด:จาน+จาน|ชื่อภารกิจ' = โจทย์จากลูกค้า ใช้เฉพาะจานที่เก็บสูตรแล้ว
+     จำนวนต่อบทต้องเท่ากับราคางานซ่อมของบทนั้นรวมกัน (มีเทสต์คุม) */
+  CP.JOBS = {
+    page: ['สูตรใหม่', 'เสิร์ฟให้สำเร็จ 1 จาน'], fast: ['ด่วน', 'จานเดียว แต่เวลาน้อย'], set: ['ชุดใหญ่', 'เสิร์ฟให้ครบทุกจาน ทำจานไหนก่อนก็ได้'],
+    queue: ['ตามคิว', 'ออร์เดอร์มาทีละใบ เสิร์ฟแล้วใบถัดไปจึงมา'], clean: ['ห้ามไหม้', 'เสิร์ฟให้ครบ ถ้ามีอะไรไหม้แม้แต่ครั้งเดียวต้องเริ่มใหม่'],
+  };
+  const PLAN = [
+    ['grillsquid', 'grillfish', 'fast:grillsquid|ชาวประมงรีบออกเรือ', 'cocoshake', 'set:grillfish+cocoshake|คู่รักริมหาด', 'bbqshrimp', 'somtam', 'clean:grillsquid+bbqshrimp|ย่างให้หอม อย่าให้ดำ', 'steamfish', 'set:grillfish+somtam+cocoshake|โต๊ะใหญ่ของกำนันเกาะ'],
+    ['clearsoup', 'tomyum', 'set:clearsoup+clearsoup|ซุปอุ่น ๆ ให้ฝาแฝด', 'mangorice', 'fast:tomyum|แม่ค้าเรือเร่จะออกแล้ว', 'pudding', 'queue:mangorice+pudding|ของหวานทีละลำเรือ', 'redcurry', 'clean:clearsoup+redcurry|แกงห้ามติดก้นหม้อ', 'greencurry', 'queue:tomyum+redcurry+mangorice|สำรับพระฉันเพล', 'set:tomyum+greencurry+mangorice+pudding|งานบุญตลาดน้ำ'],
+    ['berryshake', 'mangoshake', 'set:berryshake+mangoshake|เด็กสเกตหิวน้ำ', 'twinshake', 'eggtart', 'clean:eggtart+eggtart|ทาร์ตหน้าเนียน', 'fast:twinshake|พักครึ่งฮอกกี้', 'berrycake', 'set:eggtart+berrycake+mangoshake|วันเกิดเพนกวิน', 'shrimppizza', 'queue:twinshake+eggtart+berryshake|กรรมการสามคน', 'pizza', 'clean:pizza+shrimppizza|เตาอบใบเก่าของยาย', 'set:pizza+berrycake+eggtart+twinshake|ปาร์ตี้ปิดลานน้ำแข็ง'],
+    ['sushi', 'tempura', 'set:sushi+sushi|นักดำน้ำสองคน', 'takoyaki', 'fast:tempura|ทันก่อนพระอาทิตย์ตก', 'queue:takoyaki+sushi|คู่รักสั่งเพิ่ม', 'ramen', 'clean:tempura+takoyaki|กรอบทองไม่มีดำ', 'okonomiyaki', 'fast:takoyaki|เรือเที่ยวสุดท้าย', 'set:ramen+sushi+tempura|ช่างภาพแสงเย็น', 'bibimbap', 'queue:sushi+okonomiyaki+tempura|นักชิมปลอมตัว', 'clean:ramen+bibimbap|ข้าวก้นหม้อต้องพอดี', 'set:sushi+takoyaki+ramen+bibimbap|เทศกาลโคมลอยน้ำ'],
+    ['mooping', 'porkfry', 'fast:mooping|วินมอเตอร์ไซค์รอหน้าร้าน', 'friedrice', 'set:porkfry+friedrice+mooping|กะดึกโรงพยาบาล', 'omeletrice', 'clean:friedrice+omeletrice|ไข่ต้องเหลืองนวล', 'kale', 'queue:mooping+mooping+kale|แถวยาวหน้าเตา', 'fast:kale|ลูกค้าจอดรถรอ', 'padthai', 'set:padthai+padthai+mooping|ทัวร์ลงสองโต๊ะ', 'queue:friedrice+padthai+omeletrice|ดารามากินเงียบ ๆ', 'clean:kale+padthai+porkfry|กระทะร้อนแต่ห้ามไหม้', 'set:padthai+kale+omeletrice+mooping|คืนปิดถนนคนเดิน'],
+    ['hakao', 'steamegg', 'set:hakao+steamegg|มื้อเช้ากลางหิมะ', 'baopork', 'fast:steamegg|นักสกีมือชา', 'queue:baopork+hakao+hakao|เข่งซ้อนเข่ง', 'spaghetti', 'clean:baopork+spaghetti|เส้นลวกพอดี', 'set:spaghetti+steamegg+hakao|ครอบครัวหมีขาว', 'teppan', 'fast:baopork|รถไฟจอดห้านาที', 'queue:teppan+spaghetti|เชฟคู่แข่งมาลองของ', 'clean:teppan+steamegg+hakao|กระทะเหล็กของปู่', 'set:baopork+baopork+teppan|ทีมกู้ภัยหิมะ', 'queue:spaghetti+hakao+teppan+steamegg|กรรมการดาวทองมาแล้ว', 'set:teppan+spaghetti+baopork+hakao|งานเลี้ยงข้ามปี'],
+    ['grillsquid', 'grillfish', 'mooping', 'set:grillsquid+grillfish+mooping|ลูกเรือเปลี่ยนกะ', 'clearsoup', 'fast:grillfish|กัปตันเหลือเวลาไม่มาก', 'tomyum', 'clean:mooping+tomyum|คลื่นโยกก็ห้ามไหม้', 'tempura', 'queue:clearsoup+tempura+grillsquid|ดาดฟ้าชั้นหนึ่ง', 'steamfish', 'fast:tempura|ก่อนคลื่นลูกถัดไป', 'set:tomyum+steamfish+mooping|โต๊ะเจ้าของเรือ', 'clean:grillfish+tempura+clearsoup|เชฟรับเชิญบนเรือ', 'queue:steamfish+tomyum+grillfish|นักวิจารณ์สามสำนัก', 'set:tempura+tempura+mooping+clearsoup|งานแต่งกลางทะเล', 'clean:tomyum+steamfish+grillsquid|หน้าสุดท้ายของยาย', 'queue:tomyum+steamfish+tempura+grillfish|มื้อเปิดภัตตาคาร'],
+  ];
+  const maps = () => CP.MAPS, LAST = () => CP.CHAPTERS.length;
+  CP.QUEST_TIME = [0, 120, 150, 180]; // วินาทีของภารกิจสูตรใหม่ ตามดาวความยาก
+  const WORK = [0, 34, 42, 52]; // วินาทีที่คนเล่นคล่องใช้ต่อจาน ใช้คิดเวลาของโจทย์ลูกค้า
+  CP.MISSIONS = PLAN.flatMap((list, c) => list.map(line => {
+    const [body, title] = line.split('|'), [a, b] = body.split(':'), kind = b ? a : 'page', dishes = (b || a).split('+').map(id => maps()[c].menu.find(r => r.id === id));
+    if (dishes.some(r => !r)) throw new Error('ภารกิจอ้างจานที่ไม่มีในครัว: ' + line);
+    const work = dishes.reduce((n, r) => n + WORK[r.star], 0), loose = 1.45 - c * 0.05; // บทหลัง ๆ เวลาตึงขึ้น
+    const time = kind === 'page' ? CP.QUEST_TIME[dishes[0].star] : kind === 'fast' ? 25 + work * loose : 40 + work * loose;
+    return { c, kind, dishes, r: dishes[0], title: title || dishes[0].name, time: Math.round(time / 5) * 5, clean: kind === 'clean', queue: kind === 'queue' };
+  })).map((m, i) => ({ ...m, n: i + 1 }));
+
+  /* ---------- โควตาต่อวัน ----------
+     นับเฉพาะภารกิจที่ทำสำเร็จ แพ้แล้วลองใหม่ไม่เสียสิทธิ์  วันแรกได้มากกว่าเพื่อให้จบบทแรกและเห็นร้านโตหนึ่งขั้น */
+  CP.DAILY = { first: 10, each: 5 };
+  CP.clock = () => Date.now(); // เทสต์เปลี่ยนเวลาได้ตรงนี้
+  const today = () => { const t = CP.clock(); return Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5); }; // วันตามเวลาเครื่อง ขึ้นวันใหม่ตอนเที่ยงคืน
+
+  class Story {
+    // เซฟแยกตามร้าน { v, shops: { home: {…} }, day } ร้านใหม่ในอนาคตเพิ่มคีย์ใน shops ได้เลย คีย์ที่เวอร์ชันนี้ไม่รู้จักจะถูกเก็บไว้ครบ
+    constructor(save, shop = 'home') { // save จากเครื่องอาจเก่าหรือเสีย
+      const ob = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), file = ob(save), s = ob(ob(file.shops)[shop]); this.shop = shop; this.file = file; const int = (v, a, b) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : a); this.built = {}; this.seen = {};
+      this.n = int(s.n, 0, CP.MISSIONS.length); this.tries = int(s.tries, 0, 99); // n = ภารกิจที่ทำสำเร็จแล้ว, tries = แพ้ภารกิจปัจจุบันมากี่ครั้ง
+      const d = ob(file.day); this.day = { d: int(d.d, 0, 1e6), used: int(d.used, 0, 99), max: d.max === CP.DAILY.first ? CP.DAILY.first : CP.DAILY.each }; if (!this.day.d) this.day = { d: today(), used: 0, max: this.n ? CP.DAILY.each : CP.DAILY.first };
+      for (const k of CP.TASKS) { const v = ob(s.built)[k.id]; if (Number.isInteger(v) && v >= 0 && v < (k.styles || [0]).length && this.stars() >= k.cost && this.ready(k)) this.built[k.id] = v; }
+      for (const k in ob(s.seen)) this.seen[k] = 1;
+    }
+    // โควตา: ขึ้นวันใหม่จึงเติม ย้อนนาฬิกากลับไม่ได้เพิ่ม
+    get left() { if (today() > this.day.d) this.day = { d: today(), used: 0, max: CP.DAILY.each }; return Math.max(0, this.day.max - this.day.used); }
+    get wait() { const t = new Date(CP.clock()), n = new Date(t); n.setHours(24, 0, 0, 0); return Math.ceil((n - t) / 6e4) + Math.max(0, this.day.d - today()) * 1440; } // นาทีจนกว่าจะเติม
+    list(c) { return CP.MISSIONS.filter(m => m.c === c); }
+    has(c, r) { return CP.MISSIONS.some(m => m.c === c && m.kind === 'page' && m.r === r && m.n <= this.n); }
+    count(c) { return this.list(c).filter(m => m.n <= this.n).length; }
+    full(c) { return this.count(c) === this.list(c).length; }
+    open(c) { return c === 0 || this.full(c - 1); } // ทำภารกิจครัวก่อนหน้าครบแล้วจึงเข้าได้
+    get next() { return CP.MISSIONS[this.n] || null; }
+    get chapter() { return this.next ? this.next.c : LAST() - 1; }
+    time(m) { return m.time + Math.round(m.time * 0.15 * Math.min(3, this.tries) / 5) * 5; } // แพ้แล้วได้เวลาเพิ่ม 15% ต่อครั้ง สูงสุดสามครั้ง
+    win(m) { if (m !== this.next || !this.left) return false; this.n++; this.day.used++; this.tries = 0; return true; }
+    lose(m) { if (m === this.next) this.tries = Math.min(99, this.tries + 1); }
+    get pages() { return CP.MISSIONS.filter(m => m.kind === 'page' && m.n <= this.n).length; }
+    get allPages() { return CP.MISSIONS.filter(m => m.kind === 'page').length; }
+    get total() { return CP.MISSIONS.length; }
+    stars() { return this.n - CP.TASKS.reduce((n, k) => n + (k.id in this.built ? k.cost : 0), 0); }
+    // งานเปิดให้ทำเมื่อบทก่อนหน้าซ่อมครบ และงานแรกสุดคือเก็บซาก
+    ready(k) { return !(k.id in this.built) && (k.id === 'clear' || 'clear' in this.built) && CP.TASKS.every(q => q.ch >= k.ch || q.id in this.built); }
+    tasks() { return CP.TASKS.filter(k => this.ready(k)); }
+    build(id, style = 0) { const k = CP.TASKS.find(k => k.id === id); if (!k || !this.ready(k) || this.stars() < k.cost) return false; this.built[id] = 0; return this.restyle(id, style); }
+    restyle(id, style) { const k = CP.TASKS.find(k => k.id === id); if (!(id in this.built) || !(style >= 0 && style < (k.styles || [0]).length)) return false; this.built[id] = style; return true; }
+    get level() { let n = 0; while (n < LAST() && CP.TASKS.every(k => k.ch !== n || k.id in this.built)) n++; return n; } // 0 = ลานร้าง … 7 = สุดยอดภัตตาคาร
+    get rank() { return this.level ? CP.CHAPTERS[this.level - 1].rank : 'ลานร้าง'; }
+    // บทสนทนาที่ยังไม่ได้เล่น เรียงตามลำดับเรื่อง
+    talk() {
+      const out = []; CP.CHAPTERS.forEach((ch, c) => { if (this.open(c) && !this.seen['o' + c]) out.push({ id: 'o' + c, c, kind: 'open', lines: ch.open }); if (this.full(c) && !this.seen['c' + c]) out.push({ id: 'c' + c, c, kind: 'close', lines: ch.close }); });
+      if (this.level === LAST() && !this.seen.end) out.push({ id: 'end', c: LAST() - 1, kind: 'end', lines: CP.FINALE }); return out;
+    }
+    save() { const shops = this.file.shops; return { ...this.file, v: 1, day: this.day, shops: { ...(shops && typeof shops === 'object' && !Array.isArray(shops) ? shops : {}), [this.shop]: { n: this.n, tries: this.tries, built: this.built, seen: this.seen } } }; }
+  }
+  CP.Story = Story;
+}
