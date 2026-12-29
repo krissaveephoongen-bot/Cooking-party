@@ -76,3 +76,9 @@ test('เปิดทุกด่าน: เล่นข้อไหนก็ไ
 test('ครัวของทุกภารกิจสร้างได้โดยไม่มีคนเล่น (ฉากใช้ตอนวาด) รวมถึงภารกิจที่มีเมนูเดียว', () => {
   for (const m of CP.MISSIONS) { const w = new CP.World({ map: CP.questStage(m), players: [] }); assert.equal(w.orders.length, 2, m.n + ''); }
 });
+
+test('เปิดตามลำดับ: ผ่านแล้วข้อถัดไปเปิด ข้อเก่าเล่นซ้ำได้แม้หมดโควตา และไม่ได้ดาวเพิ่ม', () => {
+  const s = new CP.Story(); for (let i = 0; i < CP.DAILY.first; i++) { assert.deepEqual(M.filter(m => s.can(m)).map(m => m.n), M.slice(0, i + 1).map(m => m.n)); assert.ok(s.win(M[i])); }
+  assert.equal(s.left, 0); assert.ok(!s.can(M[s.n])); assert.ok(s.can(M[0])); const n = s.n, d = s.day.used; assert.equal(s.win(M[0]), false); assert.equal(s.n, n); assert.equal(s.day.used, d);
+});
+test('ของที่ขึ้นเว็บต้องไม่เปิดทุกด่านค้างไว้', () => assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/story.js'), 'utf8'), /CP\.OPEN_ALL = false;/));

@@ -100,7 +100,7 @@ globalThis.CP = globalThis.CP || {};
   /* ---------- โควตาต่อวัน ----------
      นับเฉพาะภารกิจที่ทำสำเร็จ แพ้แล้วลองใหม่ไม่เสียสิทธิ์  วันแรกได้มากกว่าเพื่อให้จบบทแรกและเห็นร้านโตหนึ่งขั้น */
   CP.DAILY = { first: 10, each: 5 };
-  CP.OPEN_ALL = true; // เปิดทุกด่านชั่วคราว: เลือกภารกิจไหนก็ได้ ไม่มีโควตา ทุกครัวไม่ล็อก (ตั้ง false เพื่อกลับไปปลดล็อกตามเรื่อง)
+  CP.OPEN_ALL = false; // ปกติเปิดทีละด่านตามที่ผ่าน ตั้ง true เฉพาะตอนลองเล่นในเครื่อง: เล่นข้อไหนก็ได้ ไม่มีโควตา ทุกครัวไม่ล็อก
   CP.clock = () => Date.now(); // เทสต์เปลี่ยนเวลาได้ตรงนี้
   CP.zone = null; // นาทีที่เร็วกว่า UTC ถ้ามีบัญชีจะใช้เวลาไทยเหมือนเซิร์ฟเวอร์ (420)
   const local = () => { const t = CP.clock(); return t + (CP.zone ?? -new Date(t).getTimezoneOffset()) * 6e4; }, today = () => Math.floor(local() / 864e5); // วันตามเวลาเครื่อง ขึ้นวันใหม่ตอนเที่ยงคืน
@@ -124,7 +124,7 @@ globalThis.CP = globalThis.CP || {};
     full(c) { return this.count(c) === this.list(c).length; }
     open(c) { return c === 0 || this.full(c - 1); } // ทำภารกิจครัวก่อนหน้าครบแล้วจึงเข้าได้
     get next() { return CP.MISSIONS[this.n] || null; }
-    can(m) { return !!m && (CP.OPEN_ALL || (m === this.next && this.left > 0)); } // เล่นภารกิจนี้ตอนนี้ได้ไหม
+    can(m) { return !!m && (CP.OPEN_ALL || m.n <= this.n || (m === this.next && this.left > 0)); } // ข้อที่ผ่านแล้วเล่นซ้ำได้เสมอ (ไม่ได้ดาวเพิ่ม ไม่ใช้โควตา) ข้อถัดไปเปิดเมื่อผ่านข้อก่อนหน้า
     get chapter() { return this.next ? this.next.c : LAST() - 1; }
     time(m) { return m !== this.next ? m.time : m.time + Math.round(m.time * 0.15 * Math.min(3, this.tries) / 5) * 5; } // แพ้แล้วได้เวลาเพิ่ม 15% ต่อครั้ง สูงสุดสามครั้ง
     win(m) { if (m !== this.next || !this.left) return false; this.n++; if (!CP.OPEN_ALL) this.day.used++; this.tries = 0; return true; }
