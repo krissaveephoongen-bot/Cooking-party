@@ -30,6 +30,7 @@ test('ปุ่มกดแบบตัวนับ: ไม่หาย ไม�
   const rec = { data: { i: [100, 0, 0, 0, 0] } }; CP.net.remoteInput(rec);
   rec.data = { i: [0, 0, 0, 2, 1] }; const a = [1, 2, 3].map(() => CP.net.remoteInput(rec));
   assert.deepEqual(a.map(x => x.grab), [true, true, false]); assert.deepEqual(a.map(x => x.act), [true, false, false]);
+  rec.data = { i: [0, 0, 0, 2, 1, 99, 1] }; assert.deepEqual([1, 2].map(() => CP.net.remoteInput(rec).dash), [true, false]); // ปุ่มพุ่งชนแยก
   rec.data = { i: ['x', NaN, {}, null, 1e99] }; const b = CP.net.remoteInput(rec); assert.equal(b.x, 0); assert.equal(b.z, 0);
   assert.deepEqual(CP.net.remoteInput({ data: { i: 'boom' } }), {});
 });

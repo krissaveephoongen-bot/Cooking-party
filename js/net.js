@@ -58,8 +58,8 @@ globalThis.CP = globalThis.CP || {};
   // ผู้เล่นออนไลน์ 1 คนในมุมมองโฮสต์: แปลงตัวนับปุ่มเป็นจังหวะกด
   function remoteInput(rec) {
     const i = rec.data && Array.isArray(rec.data.i) ? rec.data.i : null; if (!i) return {};
-    const out = { x: num(i[0], -100, 100) / 100, z: num(i[1], -100, 100) / 100, held: !!i[2], grab: false, act: false };
-    for (const [k, j] of [['grab', 3], ['act', 4]]) { const n = num(i[j], 0, 1e9); if (rec[k] === undefined || n < rec[k] || n - rec[k] > 3) rec[k] = n; else if (n > rec[k]) { rec[k]++; out[k] = true; } }
+    const out = { x: num(i[0], -100, 100) / 100, z: num(i[1], -100, 100) / 100, held: !!i[2], grab: false, act: false, dash: false };
+    for (const [k, j] of [['grab', 3], ['act', 4], ['dash', 6]]) { const n = num(i[j], 0, 1e9); if (rec[k] === undefined || n < rec[k] || n - rec[k] > 3) rec[k] = n; else if (n > rec[k]) { rec[k]++; out[k] = true; } }
     return out;
   }
 

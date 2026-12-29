@@ -207,8 +207,9 @@ globalThis.CP = globalThis.CP || {};
       }
       if (s && s.type === 'board' && s.item && canChop(s.item)) return;
       if (s && s.type === 'cook' && phase(s) === 'cook') return;
-      if (p.dashCd <= 0) { p.dashT = 0.2; p.dashCd = 0.85; this.emit('dash', { p }); }
+      this.dash(p);
     }
+    dash(p) { if (p.dashCd <= 0) { p.dashT = 0.2; p.dashCd = 0.85; this.emit('dash', { p }); } }
     release(p, speed, up) {
       const v = p.carry; p.carry = null; v.heldBy = null;
       v.x = p.x + p.fx * 0.3; v.z = p.z + p.fz * 0.3; v.y = 1.1; v.vy = up;
@@ -275,6 +276,7 @@ globalThis.CP = globalThis.CP || {};
       if (ok) {
         if (inp.grab && !this.grab(p)) this.emit('deny', { p });
         if (inp.act) this.act(p);
+        if (inp.dash && !p.hold && !p.carry && !p.chopping) this.dash(p); // ปุ่มพุ่งชนแยกบนจอ ใช้ได้แม้ยืนหน้าเตา
         const s = this.target(p);
         if (inp.held && !p.hold && !p.carry && p.dashT <= 0 && s && s.type === 'board' && s.item && canChop(s.item)) {
           p.chopping = true; s.idle = 0; ix *= 0.1; iz *= 0.1;

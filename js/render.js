@@ -175,16 +175,21 @@ globalThis.CP = globalThis.CP || {};
       if (p.inv > 0 && a.m.visible) a.m.visible = Math.floor(t * 14) % 3 > 0;
     }
     lobby(slots, dt, cheer) {
-      this.t += dt; this.map.userData.stage.visible = true; this.rock(null); CP.setFur(this.actors, 12);
+      this.t += dt; this.map.userData.stage.visible = true; this.rock(null); CP.setFur(this.actors, 12); this.g.clearRect(0, 0, this.w, this.h);
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return;
+        if (a.spin && !a.drag) { a.turn = (a.turn || 0) + a.spin * dt; a.spin *= Math.exp(-3.2 * dt); if (Math.abs(a.spin) < 0.05) a.spin = 0; } const face = Math.atan2(-(this.lobbyX[i] - 8) * 0.06, 1);
         a.hop = Math.max(0, (a.hop || 0) - dt); const k = a.hop / 0.45, up = Math.sin(k * Math.PI) * 0.5;
-        this.pose(a, { x: this.lobbyX[i], y: 0, z: 17.4, vx: 0, vz: 0, fx: -(this.lobbyX[i] - 8) * 0.06, fz: 1, stun: 0, walk: 0, dashT: 0, inv: 0 }, dt, { noRing: true, face: cheer ? (cheer[i] ? 'Laugh' : 'Crying') : k > 0 ? 'Excited' : 'Happy', wave: k > 0 && !cheer, cheer: cheer && cheer[i], hop: up + (cheer && cheer[i] ? Math.abs(Math.sin(this.t * 6 + i)) * 0.25 : 0) });
+        this.pose(a, { x: this.lobbyX[i], y: 0, z: 17.4, vx: 0, vz: 0, fx: Math.sin(face + (a.turn || 0)), fz: Math.cos(face + (a.turn || 0)), stun: 0, walk: 0, dashT: 0, inv: 0 }, dt, { noRing: true, face: cheer ? (cheer[i] ? 'Laugh' : 'Crying') : k > 0 ? 'Excited' : 'Happy', wave: k > 0 && !cheer, cheer: cheer && cheer[i], hop: up + (cheer && cheer[i] ? Math.abs(Math.sin(this.t * 6 + i)) * 0.25 : 0) });
       });
       this.finish(dt);
     }
     rock(w) { this.scare = w ? CP.tilt(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; this.sun.intensity = 3.1 * (1 - 0.32 * (this.mid === 'yacht' ? this.water.material.uniforms.gloom.value : 0)); } // ฟ้าครึ้มตอนคลื่นมา
     feel(p, n, t = 1.6) { const a = p && this.actors[p.i]; if (a) a.mood = { n, t }; }
+    // หน้าเลือกตัว: หาตัวที่อยู่ใต้นิ้ว/เมาส์ แล้วหมุนตามการลาก
+    pick(x, y) { let hit = -1, d = 1e9; this.actors.forEach((a, i) => { if (!a || !this.lobbyX) return; const [cx, foot] = this.project(this.lobbyX[i], 0, 17.4), [, top] = this.project(this.lobbyX[i], 2, 17.4), r = Math.max(48, (foot - top) * 0.45), q = Math.abs(x - cx); if (q < r && q < d && y > top - 20 && y < foot + 30) { d = q; hit = i; } }); return hit; }
+    turn(i, by, spin) { const a = this.actors[i]; if (!a) return; a.turn = (a.turn || 0) + by; a.spin = spin; }
+    turnHint() { const a = this.actors[0]; if (a && this.lobbyX) { const [x, y] = this.project(this.lobbyX[0], 0, 17.4); this.pill(x, y - 4, '<  >', 'ลากเพื่อหมุนตัว', '#3d52e0'); } }
     hop(i) { if (this.actors[i]) { this.actors[i].hop = 0.45; this.actors[i].pop = 0.8; } }
 
     /* ---------- เกม ---------- */
@@ -214,7 +219,7 @@ globalThis.CP = globalThis.CP || {};
         const s = p.stun > 0 || p.heldBy ? null : w.target(p);
         const m = this.marks[mi++]; if (s) { m.visible = true; m.position.set(s.x, 0.74 + Math.sin(this.t * 6) * 0.02, s.z); m.material.color.set(CP.TEAMS[p.team].color); }
         this.tag(p, keys[p.ctrl] || '');
-        if (keys.hints && !(p.stun > 0)) {
+        if (keys.hints && keys.hints[p.ctrl] && !(p.stun > 0)) {
           const a = w.grab(p, false), b = w.actName(p), k = keys.hints[p.ctrl], [x, y] = this.project(p.x, 0, p.z); let yy = y + 26;
           if (a) { this.pill(x, yy, k[0], a, '#1f8a4c'); yy += 25; } if (b) this.pill(x, yy, k[1], b, '#c2541a');
         }
