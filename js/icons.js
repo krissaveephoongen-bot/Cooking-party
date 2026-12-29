@@ -1,0 +1,20 @@
+// ไอคอนทั้งเกม เรียกด้วย <use href="#i-ชื่อ"/> หรือ CP.ico('ชื่อ')  โหลดก่อนไฟล์อื่น
+// ของจริงเป็นภาพ 3D เรนเดอร์ไว้แล้วใน art/ui/ico (แก้โมเดลที่ tools/icons3d.py)  ลูกศรกับปุ่มควบคุมเป็นเส้น ใช้ currentColor ตามสีปุ่ม
+globalThis.CP = globalThis.CP || {};
+{
+  const CUR = 'currentColor', P = (d, c, w) => `<path d="${d}" fill="${c}" stroke="${c}" stroke-width="${w}"/>`, L = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`, R = (x, y, w, h, r, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" stroke="none"/>`;
+  const I = { // ปุ่มควบคุม
+    back: L('M20 7 11 16l9 9', CUR, 4.6), next: L('M12 7l9 9-9 9', CUR, 4.6), pause: R(7.5, 6, 6, 20, 2.6, CUR) + R(18.500, 6, 6, 20, 2.6, CUR), check: L('M7 17l6 6L25 9.500', CUR, 4.8),
+    full: L('M5.500 12V5.500H12M20 5.500h6.500V12M26.500 20v6.500H20M12 26.500H5.500V20', CUR, 4), small: L('M12 5.500V12H5.500M26.500 12H20V5.500M20 26.500V20h6.500M5.500 20H12v6.500', CUR, 4),
+    redo: L('M8.500 10.500A10 10 0 1 1 6 17', CUR, 4) + P('M5.500 4.500v8.500h8.500z', CUR, 2), turn: L('M7 19C1.500 14 7 8 16 8s14.500 5.500 10 10c-1.800 1.800-4.600 2.900-8 3.400', CUR, 3.4) + P('M18.500 16.500v9.500l-7-4.500z', CUR, 2),
+    swap: L('M6 11.500h14M26 21.500H12', CUR, 4) + P('M20 6.500l6.500 5-6.500 5zM12 16.500l-6.500 5 6.500 5z', CUR, 2),
+  };
+  CP.PICS = ['grab', 'put', 'knife', 'pan', 'dash', 'throw', 'cam', 'cup', 'me', 'page', 'lock', 'hammer', 'gear', 'dice', 'copy', 'exit', 'home', 'shop', 'wear', 'wave', 'help', 'star',
+    'boil', 'stir', 'curry', 'fry', 'grill', 'dessert', 'set', 'steam', 'bake', 'blend', // วิธีทำอาหาร
+    'fast', 'many', 'queue', 'clean', 'batch', 'hurry', 'storm', 'feast', 'recipe', 'up']; // ป้ายโจทย์
+  for (const n of CP.PICS) I[n] = `<image href="art/ui/ico/${n}.webp" width="32" height="32"/>`;
+  CP.ICONS = Object.keys(I);
+  CP.ico = (n, c = '') => `<svg class="em ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`; // ไอคอนในบรรทัดตัวหนังสือ
+  CP.JOBICON = { page: 'recipe', set: 'many' }; // ชื่อโจทย์ที่ซ้ำกับชื่อวิธีทำอาหาร
+  if (globalThis.document) document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.entries(I).map(([k, s]) => `<symbol id="i-${k}" viewBox="0 0 32 32">${s}</symbol>`).join('')}</defs></svg>`);
+}
