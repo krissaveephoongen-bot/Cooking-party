@@ -43,8 +43,8 @@ test('เล่นเดี่ยว: เซิร์ฟเวอร์คิด
   const bd = (await b.call('board', { kind: 'solo', map: 'island', week: 1 })).body.rows; assert.equal(bd.length, 1); assert.equal(bd[0].score, h.w.score[0]); assert.equal(bd[0].me, false); assert.ok(!JSON.stringify(bd).includes(st.player.id), 'ไม่เปิดเผยเลขบัญชี');
 });
 
-test('เนื้อเรื่อง: ชนะต้องเล่นจริง โควตาอยู่ที่เซิร์ฟเวอร์ และเซฟปลอมไม่ผ่าน', async t => { const open = CP.OPEN_ALL;
-  CP.OPEN_ALL = false; t.after(() => { CP.OPEN_ALL = open; });
+test('เนื้อเรื่อง: ชนะต้องเล่นจริง โควตาอยู่ที่เซิร์ฟเวอร์ และเซฟปลอมไม่ผ่าน', async t => { const open = CP.OPEN_ALL, quota = CP.DAILY.on; CP.DAILY.on = true;
+  CP.OPEN_ALL = false; t.after(() => { CP.OPEN_ALL = open; CP.DAILY.on = quota; });
   const S = await boot(), a = S.user(); let st = (await a.call('me', { create: 1, save: { shops: { home: { n: 100, built: { clear: 0 } } }, day: { d: 1, used: 0, max: 10 } } })).body; const n0 = st.story.shops.home.n; assert.ok(n0 < 100, 'ยกเซฟเก่ามาได้ไม่เกินที่เล่นได้จริง ' + n0);
   const b = S.user(); st = (await b.call('me', { create: 1 })).body; assert.equal(st.story.shops.home.n, 0);
   await b.call('save', { save: { shops: { home: { n: 50, built: { clear: 0 }, seen: { b0: 1 } } }, day: { d: 1, used: 0, max: 99 } } }); st = (await b.call('me', {})).body; assert.equal(st.story.shops.home.n, 0); assert.deepEqual(st.story.shops.home.built, {}, 'ไม่มีดาวซ่อมไม่ได้'); assert.equal(st.story.shops.home.seen.b0, 1);
@@ -53,6 +53,7 @@ test('เนื้อเรื่อง: ชนะต้องเล่นจร
   const g = await go(); assert.ok(g.w.won); await S.age(g.r.id, g.w.t + 3); const idle = await b.call('submit', { id: g.r.id, logs: [[Math.ceil(g.r.duration * 120) + 1, 0, 0, 0]] }); assert.equal(idle.body.error, 'fast');
   const h = await go(); await S.age(h.r.id, h.w.t + 3); const r = (await b.call('submit', { id: h.r.id, logs: h.logs })).body; assert.equal(r.counted, true); assert.equal(r.state.story.shops.home.n, 1); assert.equal(r.state.story.day.used, 1);
   await S.db.q("update stories set save = jsonb_set(save, '{day,used}', '10')"); assert.equal((await b.call('start', { kind: 'story', n: 2, sim: SIM })).body.error, 'quota');
+  CP.DAILY.on = false; assert.ok((await b.call('start', { kind: 'story', n: 2, sim: SIM })).body.id); assert.ok((await b.call('start', { kind: 'story', n: 3, sim: SIM })).body.error); CP.DAILY.on = true; // ปิดโควตาแล้วไปต่อได้ แต่ข้ามลำดับไม่ได้
 });
 
 test('ทีม: ได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน', async () => {
