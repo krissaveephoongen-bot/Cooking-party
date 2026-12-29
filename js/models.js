@@ -525,12 +525,12 @@ globalThis.CP = globalThis.CP || {};
       for (let i = n; i < b.p.length; i += 3) { const k = 0.52 + 0.48 * Math.min(1, Math.max(0, b.p[i + 1]) / 0.5); for (let j = 0; j < 3; j++) b.c[i + j] *= k; } // เงาซอกโคนเคาน์เตอร์
     });
     b.as('plain'); decor(b, map.look); if (map.id === 'yacht') CP.boatHull(b); };
-    const b = new Builder(); floor(b); props(b); const full = mesh(b.cull(), false); g.add(full);
+    const b = new Builder(); floor(b); props(b); const full = mesh(map.id === 'yacht' ? CP.boatShell(b.cull()) : b.cull(), false); g.add(full);
     // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
     const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base);
     g.userData.swap = on => { full.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
-    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') sea.add(CP.boatSea()); g.add(sea); g.add(CP.floorAO(map, w.st));
+    const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') { sea.add(CP.boatSea()); g.add(CP.boatName()); } g.add(sea); g.add(CP.floorAO(map, w.st));
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
     const s = new Builder().as(map.look === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);
@@ -574,21 +574,22 @@ globalThis.CP = globalThis.CP || {};
   }
   function water(map, th) {
     // แผนที่ระยะห่างจากฝั่ง ใช้วาดฟองคลื่น
-    const w = 120, h = 90, X = 30, Z = 22.5, data = new Uint8Array(w * h * 4), land = [];
+    const ship = map.id === 'yacht', w = 120, h = ship ? 135 : 90, X = 30, Z = ship ? 45 : 22.5, cz = ship ? -5 : 5, data = new Uint8Array(w * h * 4), land = [];
     map.grid.forEach((r, z) => [...r].forEach((c, x) => c !== '~' && land.push([x, z])));
-    if (map.id === 'yacht') for (let z = -1; z > -9; z--) for (let x = 1; x < 16; x++) if (((x - 8) / 7) ** 2 + (z / 8) ** 2 < 1) land.push([x, z]); // หัวเรือ
+    if (ship) for (let z = -0.5; z > -21.2; z -= 0.35) for (const k of [-1, 1]) land.push([8 + k * Math.max(0, CP.boatBeam(z) * 0.98 - 0.5), z]); // ขอบลำเรือถึงหัวเรือ
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const x = 8 + (i / (w - 1) - 0.5) * X, z = 5 + (j / (h - 1) - 0.5) * Z; let d = 9;
+      const x = 8 + (i / (w - 1) - 0.5) * X, z = cz + (j / (h - 1) - 0.5) * Z; let d = 9;
       for (const [a, c] of land) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(x - a) - 0.5), Math.max(0, Math.abs(z - c) - 0.5)));
-      data[(j * w + i) * 4] = Math.min(255, d / 3 * 255); data[(j * w + i) * 4 + 3] = 255;
+      data[(j * w + i) * 4] = Math.min(255, d / 3 * 255); if (ship && Math.abs(x - 8) < CP.boatBeam(z) * 0.99) data[(j * w + i) * 4 + 1] = 255; data[(j * w + i) * 4 + 3] = 255; // G = ใต้ท้องเรือ คลื่นต้องราบ
     }
     const tex = new T.DataTexture(data, w, h); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
+    if (ship) { const m = CP.boatWater(tex, th, X, Z, cz); m.position.set(8, -1, 5); m.userData.water = true; return m; }
     const mat = new T.ShaderMaterial({
       uniforms: { t: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(th.sky) }, sun: { value: new T.Color(th.sun) }, rt: { value: null }, tm: { value: new T.Matrix4() }, on: { value: 0 } },
       vertexShader: 'varying vec3 w;varying vec4 q;uniform mat4 tm;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;q=tm*p;gl_Position=projectionMatrix*viewMatrix*p;}',
       fragmentShader: `varying vec3 w;varying vec4 q;uniform float t,on;uniform sampler2D m,rt;uniform vec3 a,b,s,sun;
         float n(vec2 p){return sin(p.x*1.3+t*.7+sin(p.y*1.1+t*.4))*sin(p.y*1.7-t*.5+sin(p.x*.8));}
-        void main(){vec2 u=(w.xz-vec2(8.,5.))/vec2(${X.toFixed(1)},${Z.toFixed(1)})+.5;
+        void main(){vec2 u=(w.xz-vec2(8.,${cz.toFixed(1)}))/vec2(${X.toFixed(1)},${Z.toFixed(1)})+.5;
         float d=(u.x<0.||u.y<0.||u.x>1.||u.y>1.)?3.:texture2D(m,u).r*3.;
         float k=n(w.xz)*.5+.5; vec3 c=mix(b,a,smoothstep(0.,2.4,d+k*.5));
         vec2 cp=w.xz*1.5; float ca=0.; for(int i=0;i<2;i++){ float g=float(i)*2.1; cp+=vec2(sin(cp.y*1.3+t*.8+g),cos(cp.x*1.2-t*.7+g))*.7; ca+=abs(sin(cp.x+g)*sin(cp.y-g)); } // caustics ในน้ำตื้น

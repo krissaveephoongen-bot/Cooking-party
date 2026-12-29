@@ -3,7 +3,7 @@ globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, V = new T.Vector3(), M = new T.Matrix4(), Q = new T.Quaternion(), C = new T.Color(), S = 0.84;
   const TOPY = { counter: 0.725, board: 0.795, plates: 1.02, deliver: 0.76 };
-  const AZ = new T.Vector3(0, 0, 1), lerp = (a, b, k) => a + (b - a) * k;
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), AZ = new T.Vector3(0, 0, 1), lerp = (a, b, k) => a + (b - a) * k;
 
   class View {
     constructor(canvas, overlay) {
@@ -71,7 +71,7 @@ globalThis.CP = globalThis.CP || {};
       if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.free) { o.userData.free.dispose(); o.material.dispose(); } }); }
       const th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
       this.water = this.map.children.find(c => c.userData.water);
-      this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, 34, 75);
+      this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, m.fly ? 70 : 34, m.fly ? 135 : 75);
       this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); CP.sss.value.set({ ice: '#7fc4ff', market: '#ffb070', island: '#ffb27a', yacht: '#ffb27a' }[m.look]); this.fx.list = []; this.mid = m.look; this.relight();
     }
     relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } this.env = CP.makeEnv(this.r, CP.THEME[this.stage.id]); this.scene.environment = this.env.texture; }
@@ -118,7 +118,12 @@ globalThis.CP = globalThis.CP || {};
         const q = d * tan * topPad * 0.95, lo = sy ? 4 : vis - 2; // กล้องเฉียง: ตามใกล้ขึ้น ไม่งั้นมุมหัวเรือไปอยู่หลังแถบออร์เดอร์
         cen.x = (vis > 10 && !sy ? 8 : Math.max(lo, Math.min(16 - lo, p.x))) - q * sy; cen.z = Math.max(sy ? 1 : 2.6, Math.min(8.5, p.z)) - q * cy;
       }
-      this.moveCam(cen.clone().add(dir.multiplyScalar(d)), cen, dt, 4);
+      const eye = cen.clone().add(dir.multiplyScalar(d)), f = this.stage.fly && !still.matches ? Math.max(0, this.fly || 0) : 0; // fly 1 → 0 ระหว่างนับถอยหลัง
+      if (f > 0) { // บินจากหัวเรืออ้อมข้างลำ แล้วลงมาหามุมเล่น
+        const q = Math.min(1, f / 0.55), k = q * q * (3 - 2 * q), tall = this.cam.aspect < 1.1, a = tall ? 0.2 + f * 0.45 : 0.45 + f * 2.1, R = tall ? 54 : 31; // จอแนวตั้งมองตามยาวของเรือ จะได้เห็นทั้งลำ
+        eye.lerp(V.set(8 + Math.sin(a) * R, (tall ? 29 : 9) + (1 - f) * 7, -5 + Math.cos(a) * R), k); cen.lerp(V.set(8, 0.6, -5), k); if (!this.flying) this.snap = true; this.moveCam(eye, cen, dt, 14);
+      } else this.moveCam(eye, cen, dt, 4);
+      this.flying = f > 0;
     }
     camLobby(cols, footY, headY, dt) { // cols = ตำแหน่ง x (px) ของการ์ดแต่ละใบ, footY = px ที่เท้ายืน
       const tan = Math.tan(this.cam.fov * Math.PI / 360), gap = Math.abs(cols[1] - cols[0]), unit = Math.min(gap / 1.45, (footY - headY) / 1.72), d = this.h / (2 * tan * unit);
@@ -189,7 +194,7 @@ globalThis.CP = globalThis.CP || {};
       });
       this.finish(dt);
     }
-    rock(w) { this.scare = w ? CP.tilt(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; }
+    rock(w) { this.scare = w ? CP.tilt(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; this.sun.intensity = 3.1 * (1 - 0.32 * (this.mid === 'yacht' ? this.water.material.uniforms.gloom.value : 0)); } // ฟ้าครึ้มตอนคลื่นมา
     feel(p, n, t = 1.6) { const a = p && this.actors[p.i]; if (a) a.mood = { n, t }; }
     // หน้าเลือกตัว: หาตัวที่อยู่ใต้นิ้ว/เมาส์ แล้วหมุนตามการลาก
     pick(x, y) { let hit = -1, d = 1e9; this.actors.forEach((a, i) => { if (!a || !this.lobbyX) return; const [cx, foot] = this.project(this.lobbyX[i], 0, 17.4), [, top] = this.project(this.lobbyX[i], 2, 17.4), r = Math.max(48, (foot - top) * 0.45), q = Math.abs(x - cx); if (q < r && q < d && y > top - 20 && y < foot + 30) { d = q; hit = i; } }); return hit; }
@@ -200,7 +205,7 @@ globalThis.CP = globalThis.CP || {};
     /* ---------- เกม ---------- */
     game(w, dt, keys) {
       this.t += dt; this.map.userData.stage.visible = false; this.rock(w); this.camGame(w, dt);
-      const g = this.g; g.clearRect(0, 0, this.w, this.h);
+      const g = this.g; g.clearRect(0, 0, this.w, this.h); const dim = this.flying && this.fly > 0.12 ? 0 : 1; if (dim !== this.dim) { this.dim = dim; g.canvas.style.opacity = dim; } // กล้องบินอยู่ ซ่อนป้าย
       w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.pose(this.actors[i], p, dt); });
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
         const key = CP.itemKey(it); let e = this.items.get(it.id);
