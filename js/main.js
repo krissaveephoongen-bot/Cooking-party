@@ -9,7 +9,9 @@
   let soloCtrl = 'p1'; const solo = () => cfg.mode !== 'battle', tale = () => cfg.mode === 'story', // เนื้อเรื่องกับเล่นอิสระเป็นการเล่นคนเดียวทั้งคู่
      seated = () => solo() ? [{ animal: cfg.slots[0].animal, ctrl: soloCtrl }] : cfg.slots; // คนที่ลงเล่นตามโหมด
   let ui = null, quest = null, after = null; const openMap = i => CP.OPEN_ALL || ui.story.open(i) || stars[CP.MAPS[i].id] > 0; // ui = หน้าร้านในเนื้อเรื่อง, quest = ภารกิจที่กำลังทำ (CP.MISSIONS)
-  let built = null; const stage = () => { if (tale()) return CP.MAPS[quest ? quest.c : ui.story.chapter]; if (solo()) return CP.MAPS[cfg.map]; const k = cfg.bmap + ':' + cfg.menu; if (!built || built.k !== k) { built = CP.buildStage(cfg.bmap, CP.cleanMenu(cfg.menu)); built.k = k; } return built; };
+  // เล่นอิสระสุ่มเมนูทีละไม่กี่จาน: เอาจานที่ไม่ได้เจอนานและยังไม่เคยทำก่อน เล่นจบรอบแล้วจึงเปลี่ยนชุด
+  let round = null; const met = {}, rounds = () => { if (!round || round.i !== cfg.map) { const menu = CP.roundMenu(cfg.map, r => (met[r.id] || 0) * 6 + (cooked(r.id) ? 2 : 0)); round = { i: cfg.map, s: CP.focusStage(cfg.map, menu) }; } return round.s; };
+  let built = null, qs = null; const stage = () => { if (tale()) { if (!quest) return CP.MAPS[ui.story.chapter]; if (!qs || qs.q !== quest) qs = { q: quest, s: CP.questStage(quest) }; return qs.s; } if (solo()) return rounds(); const k = cfg.bmap + ':' + cfg.menu; if (!built || built.k !== k) { built = CP.buildStage(cfg.bmap, CP.cleanMenu(cfg.menu)); built.k = k; } return built; };
   cfg.slots.forEach(s => { if (/^(pad|net)/.test(s.ctrl) || (touchy && s.ctrl === 'p2')) s.ctrl = 'bot'; }); if (!cfg.slots.some(s => s.ctrl !== 'bot')) cfg.slots[0].ctrl = 'p1';
   // การควบคุม: เก็บแยกจาก cfg เพราะเป็นของเครื่องนี้ ไม่เกี่ยวกับห้อง
   const ctl = { by: 'auto', stick: 'float', size: 'm', side: 'r' }; try { const s = JSON.parse(localStorage.getItem('kuanpui-ctl') || '{}'); for (const k in ctl) if (typeof s[k] === 'string') ctl[k] = s[k]; } catch (e) { /* ใช้ค่าเริ่มต้น */ }
@@ -65,8 +67,8 @@
       $('homenav').innerHTML = `<button data-pick="0">${face}ตัวละคร</button><button data-f="0">${icon('wear:0:5:0')}ห้องแต่งตัว</button><button data-go="menu">${icon('plate:sushi')}เมนูอาหาร</button><button data-go="help">${icon('ing:tomato:chop')}วิธีเล่น</button>`;
     },
     solo() {
-      const M = stage(), st = stars[M.id] || 0, shut = !openMap(cfg.map); $('go').disabled = shut; $('go').textContent = shut ? 'ยังล็อกอยู่' : 'เข้าครัว'; $('kpic').src = pic(M.id); $('kname').textContent = M.name; $('kkind').textContent = M.kitchen; $('knote').textContent = shut ? `จบภารกิจที่${CP.MAPS[cfg.map - 1].name}ในเนื้อเรื่องก่อน ครัวนี้จะเปิดให้เล่น` : M.note + (M.wave ? '' : haz(M));
-      $('kgoals').innerHTML = M.goals.map((g, i) => `<span><i class="coin big${i < st ? ' got' : ''}"></i><b>${g}</b></span>`).join('') + '<small>คะแนนใน 3 นาที</small>'; $('kmenu').innerHTML = dishes(M.menu);
+      if (round && round.done) { round = null; view.setMap(stage()); } const M = stage(), st = stars[M.id] || 0, shut = !openMap(cfg.map); $('go').disabled = shut; $('go').textContent = shut ? 'ยังล็อกอยู่' : 'เข้าครัว'; $('kpic').src = pic(M.id); $('kname').textContent = M.name; $('kkind').textContent = M.kitchen; $('knote').textContent = shut ? `จบภารกิจที่${CP.MAPS[cfg.map - 1].name}ในเนื้อเรื่องก่อน ครัวนี้จะเปิดให้เล่น` : M.note + (M.wave ? '' : haz(M));
+      $('kgoals').innerHTML = M.goals.map((g, i) => `<span><i class="coin big${i < st ? ' got' : ''}"></i><b>${g}</b></span>`).join('') + '<small>คะแนนใน 3 นาที</small>'; $('kmenu').innerHTML = dishes(M.menu) + `<p><b>เมนูรอบนี้</b>อีก ${CP.MAPS[cfg.map].menu.length - M.menu.length} เมนูสลับมารอบหน้า</p>`;
       $('maps').innerHTML = CP.MAPS.map((m, i) => `<button data-m="${i}" aria-pressed="${i === cfg.map}" aria-label="${m.name} ได้ ${stars[m.id] || 0} จาก 3 เหรียญ${openMap(i) ? '' : ' ยังไม่ปลดล็อก'}" class="${openMap(i) ? '' : 'shut'}"><img src="${pic(m.id)}" alt="" draggable="false">${openMap(i) ? `<span>${coins(stars[m.id] || 0)}</span>` : svg('lock')}</button>`).join('');
       const on = $('maps').children[cfg.map]; if (on.offsetLeft < $('maps').scrollLeft || on.offsetLeft + on.offsetWidth > $('maps').scrollLeft + $('maps').clientWidth) $('maps').scrollLeft = on.offsetLeft - 20;
     },
@@ -185,7 +187,7 @@
   }
   function begin() {
     if (guest()) return; on.gid++; on.ev = []; for (const p of on.peers.values()) p.grab = p.act = p.dash = undefined;
-    S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null;
+    S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; if (round && round.done) round = null; view.setMap(stage());
     w = new CP.World({ map: stage(), level: cfg.level, duration: quest ? ui.story.time(quest) : solo() ? 180 : cfg.time, quest, seed: (Math.random() * 1e9) | 0, players: seated().map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); label();
     mode = 'count'; actors(); count = 3.6; overT = 0; slow = 1; acc = 0; show('hud'); pads(); $('hud').classList.toggle('alone', solo()); $('hud').querySelector('.s0 span').textContent = quest ? (quest.clean ? 'ห้ามไหม้' : 'ภารกิจ') : solo() ? 'คะแนน' : CP.TEAMS[0].name; $('hud').classList.toggle('quest', !!quest); $('quit').lastChild.textContent = quest ? 'กลับร้าน' : 'ออกจากเกม'; $('hud').querySelector('.s1 span').textContent = CP.TEAMS[1].name; $('big').textContent = ''; $('hud').classList.remove('rush');
     ticketsKey = ''; intro(); hud(); document.activeElement && document.activeElement.blur();
@@ -194,7 +196,7 @@
   const flyIn = () => { view.fly = mode === 'count' ? Math.max(0, Math.min(1, (count - 0.6) / 3)) : 0; };
   // เนื้อเรื่อง: หน้าร้าน แล้วเลือกภารกิจออกไปทำที่ครัว
   function shop() { if (on.role) return; mode = 'resto'; cfg.mode = 'story'; w = null; quest = null; cheer = null; trail.length = 0; I.active = false; view.clearWorld(); view.parts = []; view.closePreview(); noCards(); S.music(false); save(); show('resto'); ui.enter(); }
-  function cook(m) { quest = m; view.setMap(CP.MAPS[m.c]); view.snap = true; start(); }
+  function cook(m) { quest = m; view.setMap(stage()); view.snap = true; start(); }
   function lobby(id) { if (mode === 'resto') view.snap = true; mode = 'lobby'; w = null; cheer = null; I.active = false; view.clearWorld(); S.music(false); enter(id || (on.role || cfg.mode === 'battle' ? 'room' : 'solo')); view.puff && (view.parts = []); }
   function pause() {
     if (mode === 'resto') { ui.back(); return; }
@@ -220,6 +222,7 @@
   }
   function finish() {
     mode = 'result'; I.active = false; S.music(false); view.clearWorld(); const [a, b] = w.score, win = a === b ? -1 : a > b ? 0 : 1, P = w.players, M = w.map, alone = solo(); if (quest) { questEnd(); return; }
+    if (alone && round) { round.done = true; for (const r of M.menu) met[r.id] = (met[r.id] || 0) + 1; }
     const got = alone ? M.goals.filter(g => a >= g).length : 0; $('rduel').hidden = alone; $('rsolo').hidden = !alone;
     if (alone) {
       const had = medals(), top = +best[M.id] || 0, record = a > top; if (record) { best[M.id] = a; keep('kuanpui-best', best); } if (got > (stars[M.id] || 0)) { stars[M.id] = got; keep('kuanpui-stars', stars); }

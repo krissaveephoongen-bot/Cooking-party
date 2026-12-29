@@ -25,7 +25,7 @@ input{font:600 1.8rem Mitr,"Noto Sans Thai",sans-serif;color:var(--ink);backgrou
 /* โครงหน้าจอ: หัว + เนื้อหา + แถบเคาน์เตอร์สีเขียว */
 .scr{position:fixed;inset:0;touch-action:none;padding:0 calc(var(--px) + var(--sr)) 0 calc(var(--px) + var(--sl));display:grid;grid-template-rows:calc(6.6rem + var(--st)) minmax(0,1fr) calc(8.6rem + var(--sb));z-index:2}
 .scr>header{display:flex;align-items:center;gap:1.4rem;padding-top:calc(.6rem + var(--st));z-index:2}.scr>header h2{font-size:2.8rem;line-height:1.3;margin-right:auto;white-space:nowrap;-webkit-text-stroke-width:.45rem;padding-left:.2rem}.back svg,.ic svg{width:2.4rem;height:2.4rem}
-.bar{grid-row:3;margin:0 calc(-1*(var(--px) + var(--sr))) 0 calc(-1*(var(--px) + var(--sl)));padding:1.3rem calc(var(--px) + var(--sr)) var(--sb) calc(var(--px) + var(--sl));background:linear-gradient(var(--ink) 0 .3rem,var(--paper) .3rem 1.1rem,var(--ink) 1.1rem 1.4rem,var(--teal) 1.4rem);color:var(--paper);display:flex;align-items:center;justify-content:flex-end;gap:1.2rem;z-index:3;box-sizing:border-box}
+.bar{grid-row:3;margin:0 calc(-1*(var(--px) + var(--sr))) 0 calc(-1*(var(--px) + var(--sl)));padding:1.3rem calc(var(--px) + var(--sr)) var(--sb) calc(var(--px) + var(--sl));background:linear-gradient(var(--paper) 0 .9rem,#0c5a54 .9rem 1.1rem,var(--teal) 1.1rem);color:var(--paper);display:flex;align-items:center;justify-content:flex-end;gap:1.2rem;z-index:3;box-sizing:border-box}
 .bar>button{flex:none}.bar.four>button{flex:1;height:5.8rem;padding:0 .8rem;gap:1.2rem}.bar.four img{width:4.6rem;height:4.6rem}
 
 /* 01 โหลด */
@@ -164,3 +164,4 @@ html{font-size:clamp(8.4px,min(2.45vw,1.3vh),17px)}:root{--px:1.6rem}
 
 /* เมนูที่ยังไม่เคยทำ */
 .new img{filter:grayscale(1) opacity(.42)}#mgrid .new,.qdishes .new{color:#75624f}
+#kmenu{justify-content:flex-start;align-items:center;gap:1rem}#kmenu p{font-size:1.3rem;line-height:1.35}#kmenu p b{display:block;font-size:1.5rem}

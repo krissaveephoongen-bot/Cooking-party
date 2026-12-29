@@ -34,7 +34,7 @@ globalThis.CP = globalThis.CP || {};
       this.m = method; this.cold = !!CP.METHODS[method].cold; this.x = x; this.z = z; this.g = new T.Group(); this.g.position.set(x, 0, z); this.g.visible = false; parent.add(this.g); this.parent = parent;
       this.slots = []; this.e = 0; this.p = Math.random() * 9; this.last = 'empty'; this.lift = 0.26; this.beat = 0;
       const add = (g, mat) => { const m = new T.Mesh(g, mat); m.receiveShadow = true; this.g.add(m); return m; };
-      if (LIQ[method]) { this.liq = add(disc(method), CP.makeSolid()); this.liq.position.y = TOP[method] - 0.005; this.c0 = new T.Color(CP.METHODS[method].base); }
+      if (LIQ[method]) { this.liq = add(disc(method), CP.makeSolid(undefined, undefined, true)); this.liq.position.y = TOP[method] - 0.005; this.c0 = new T.Color(CP.METHODS[method].base); }
       if (method === 'curry' || method === 'dessert') { this.sw = add(swirl(method), CP.solid); this.sw.position.y = TOP[method] + 0.008; }
       if (method === 'blend') this.jug = add(shared('jug', b => b.as('gloss').cyl('#ffffff', 0, 0.5, 0, 0.245, 0.225, 1, [0, 0, 0], 28)), CP.makeSolid()); // น้ำปั่นในโถ ยืดตามปริมาณ
       this.tool = add(shared('tool' + method, TOOL[method]), CP.solid);
@@ -45,7 +45,7 @@ globalThis.CP = globalThis.CP || {};
       const bad = this.slots.findIndex((s, i) => s.ing !== ins[i]);
       if (bad >= 0) for (const s of this.slots.splice(bad)) { s.pcs.forEach(m => this.g.remove(m)); s.mat.dispose(); }
       while (this.slots.length < ins.length) {
-        const ing = ins[this.slots.length], u = new T.Vector2(), mat = CP.makeSolid({ value: u }, { value: new T.Color(TINT[this.m][ing] || '#000') });
+        const ing = ins[this.slots.length], u = new T.Vector2(), mat = CP.makeSolid({ value: u }, { value: new T.Color(TINT[this.m][ing] || '#000') }, true);
         const pcs = Array.from({ length: ing === 'shrimp' || CP.LITE ? 3 : 4 }, () => { const m = new T.Mesh(CP.foodGeo('bit:' + ing), mat); m.receiveShadow = true; this.g.add(m); return m; });
         this.slots.push({ ing, u, mat, pcs, age: 0, wet: 0 });
       }

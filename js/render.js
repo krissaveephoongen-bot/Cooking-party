@@ -38,13 +38,17 @@ globalThis.CP = globalThis.CP || {};
       }
       if (this.irs !== size) { this.irs = size; this.ir.setSize(size, size, false); }
     }
+    blob(on, c, geo) { // เงานุ่มใต้จานในภาพไอคอน
+      if (!this.bl) { const k = document.createElement('canvas'); k.width = k.height = 128; const g = k.getContext('2d'), d = g.createRadialGradient(64, 64, 20, 64, 64, 64); d.addColorStop(0, 'rgba(70,38,14,.45)'); d.addColorStop(0.62, 'rgba(70,38,14,.22)'); d.addColorStop(1, 'rgba(70,38,14,0)'); g.fillStyle = d; g.fillRect(0, 0, 128, 128); this.bl = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k), transparent: true, depthWrite: false, toneMapped: false })); this.is.add(this.bl); }
+      this.bl.visible = on; if (on) { geo.computeBoundingBox(); const b = geo.boundingBox; this.bl.position.set(c.x + 0.025, b.min.y - 0.004, c.z + 0.03); this.bl.scale.set((b.max.x - b.min.x) * 1.04, 1, (b.max.z - b.min.z) * 1.04); }
+    }
     icon(key, size = 96) { // เรนเดอร์โมเดลอาหารเป็นภาพไอคอน
       this.icons = this.icons || {}; const id = key + size; if (this.icons[id]) return this.icons[id];
       this.studio(size); if (this.pv) this.pv.g.visible = false; const far = key.startsWith('part:') ? 120 : 20; if (this.ic.far !== far) { this.ic.far = far; this.ic.updateProjectionMatrix(); }
       if (/^(animal|stove):/.test(key)) return this.icons[id] = this.figure(key);
-      const geo = CP.foodGeo(key), m = new T.Mesh(geo, CP.solid);
+      const geo = CP.foodGeo(key), m = new T.Mesh(geo, CP.skinOf(key));
       geo.computeBoundingSphere(); const c = geo.boundingSphere.center, r = geo.boundingSphere.radius;
-      if (key.startsWith('wear:')) { const z = key[5] === '3' ? -1 : 1; this.ic.position.set(c.x + r * 1.2, c.y + r * 1.3, c.z + z * r * 4.6); } else this.ic.position.set(c.x, c.y + r * 3.1, c.z + r * 3.7); this.ic.lookAt(c); this.is.add(m); this.ir.render(this.is, this.ic); this.is.remove(m);
+      if (key.startsWith('wear:')) { const z = key[5] === '3' ? -1 : 1; this.ic.position.set(c.x + r * 1.2, c.y + r * 1.3, c.z + z * r * 4.6); } else this.ic.position.set(c.x, c.y + r * 3.24, c.z + r * 3.87); this.ic.lookAt(c); this.is.add(m); const food = /^(plate|ware|ing)/.test(key); this.blob(food, c, geo); this.ir.render(this.is, this.ic); this.is.remove(m); this.blob(false);
       return this.icons[id] = this.ir.domElement.toDataURL();
     }
     figure(key) { // ภาพตัวละคร (animal:ตัว:ทีม:ชุด) และเตา (stove:วิธีทำ)
@@ -226,11 +230,11 @@ globalThis.CP = globalThis.CP || {};
         const k = Math.min(1, dt * 28); e.x = lerp(e.x, x, k); e.y = lerp(e.y, y, k); e.z = lerp(e.z, z, k); e.pop = Math.min(1, e.pop + dt * 5); e.sq = Math.max(0, (e.sq || 0) - dt * 7);
         e.m.position.set(e.x, e.y, e.z); e.m.rotation.y = ry; const z1 = s * 1.12 * (1 + Math.sin(e.pop * Math.PI) * 0.25), sq = Math.sin(e.sq * Math.PI) * 0.3; e.m.rotation.x = 0; e.m.scale.set(z1 * (1 + sq * 0.6), z1 * (1 - sq), z1 * (1 + sq * 0.6)); seen.add(it.id);
       };
-      w.players.forEach((p, i) => { if (p.hold) put(p.hold, p.x + p.fx * 0.52, p.y + 0.55 + Math.abs(Math.sin(p.walk * 5.2)) * 0.05, p.z + p.fz * 0.52, this.actors[i].ry); if (p.hold && this.isHot(p.hold) && Math.random() < dt * 4) this.steam(p.x + p.fx * 0.52, p.y + 0.8, p.z + p.fz * 0.52, 0.32); });
+      w.players.forEach((p, i) => { if (p.hold) put(p.hold, p.x + p.fx * 0.52, p.y + 0.55 + Math.abs(Math.sin(p.walk * 5.2)) * 0.05, p.z + p.fz * 0.52, this.actors[i].ry); if (p.hold && this.isHot(p.hold) && Math.random() < dt * 4) this.steam(p.x + p.fx * 0.52, p.y + 0.8, p.z + p.fz * 0.52, 0.32, CP.steamy(p.hold.dish)); });
       for (const l of w.loose) put(l.item, l.x, l.y - 0.1, l.z, l.age * (l.hot ? 9 : 0));
       for (const s of w.st) {
         if (!s.item) continue; const it = s.item; put(it, s.x, TOPY[s.type], s.z);
-        if (this.isHot(it) && Math.random() < dt * 3) this.steam(s.x, 1, s.z);
+        if (this.isHot(it) && Math.random() < dt * 3) this.steam(s.x, 1, s.z, 0.42, CP.steamy(it.dish));
         if (it.kind === 'ing' && it.chopP > 0 && !it.chopped) this.bar(s.x, 1.5, s.z, it.chopP, '#5fc04a');
       }
       for (const [id, e] of this.items) if (!seen.has(id)) { this.scene.remove(e.m); this.items.delete(id); }
@@ -255,7 +259,7 @@ globalThis.CP = globalThis.CP || {};
     }
     isHot(it) { const r = it.dish && CP.RECIPES.find(r => r.id === it.dish); return !!r && !CP.METHODS[r.m].cold; }
     squash(x, z) { for (const e of this.items.values()) if (Math.hypot(e.x - x, e.z - z) < 0.3) e.sq = 1; }
-    steam(x, y, z, a = 0.42) { this.fx.add({ x: x + (Math.random() - 0.5) * 0.25, y, z: z + (Math.random() - 0.5) * 0.2, vx: (Math.random() - 0.5) * 0.2, vy: 0.75, s: 0.13, grow: 2.6, c: '#ffffff', a, life: 1.1, shape: 'puff', vr: 0.6 }); }
+    steam(x, y, z, a = 0.42, rich = 1) { CP.createSteamEffect(this.fx, [x, y, z], { a, rich }); }
     /* ---------- เตาแต่ละแบบ ---------- */
     kitchen(w, dt) {
       for (const s of w.st) {
@@ -318,7 +322,7 @@ globalThis.CP = globalThis.CP || {};
     }
     quality(q) {
       this.q = q; const plain = q >= 2;
-      if (plain !== !!this.plain) { this.plain = plain; CP.detail.value = plain ? 0 : 1; this.relight(); this.sun.shadow.mapSize.setScalar(plain ? (CP.LITE ? 768 : 1024) : CP.LITE ? 1024 : 2048); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+      if (plain !== !!this.plain) { this.plain = plain; CP.detail.value = plain ? 0 : 1; CP.edible.clearcoat = plain ? 0 : 1; this.relight(); this.sun.shadow.mapSize.setScalar(plain ? (CP.LITE ? 768 : 1024) : CP.LITE ? 1024 : 2048); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
       this.resize();
     }
     finish(dt) {

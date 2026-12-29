@@ -87,5 +87,9 @@ globalThis.CP = globalThis.CP || {};
     }));
     m.position.set((W - 1) / 2, 0.012, (H - 1) / 2); m.renderOrder = 1; m.userData.free = tx; return m;
   }
-  Object.assign(CP, { Soft, Mirror, floorAO });
+  // ไอน้ำบนอาหารร้อน: ปล่อยหนึ่งสายที่ position [x, y, z] เรียกซ้ำตามจังหวะเอง (ภาชนะน้ำซุปกับเข่งไอหนากว่า)
+  const STEAMY = ['tomyum', 'clearsoup', 'ramen', 'redcurry', 'greencurry', 'steamegg', 'baopork', 'hakao'], rr = n => (Math.random() - 0.5) * n;
+  const steamy = dish => STEAMY.includes(dish) ? 2 : 1;
+  function createSteamEffect(fx, [x, y, z], { a = 0.42, rich = 1 } = {}) { for (let i = 0; i < rich; i++) fx.add({ x: x + rr(0.25), y, z: z + rr(0.2), vx: rr(0.2), vz: rr(0.08), vy: 0.75 - i * 0.2, s: 0.13 + i * 0.04, grow: 2.6, c: i ? '#fff4e2' : '#ffffff', a: a * (i ? 0.6 : 1), life: 1.1 + i * 0.5, shape: 'puff', vr: 0.6 }); }
+  Object.assign(CP, { createSteamEffect, steamy, Soft, Mirror, floorAO });
 }

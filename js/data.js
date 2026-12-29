@@ -247,7 +247,8 @@ globalThis.CP = globalThis.CP || {};
   for (const m of CP.MAPS) m.menu = m.menu.map(id => CP.RECIPES.find(r => r.id === id));
 
   /* ---------- โหมดแบทเทิล: หัวห้องเลือกฉากกับเมนูเอง แล้วจัดเตากับลังให้พอดี ---------- */
-  CP.LIMIT = { min: 3, dishes: 6, cookers: 5, ings: 10 };
+  CP.LIMIT = { min: 3, dishes: 4, cookers: 4, ings: 8 };
+  CP.ROUND = 3; // เล่นอิสระ: เมนูต่อรอบ น้อยไว้ให้จำง่าย ที่เหลือสลับมารอบหน้า
   const uniq = a => [...new Set(a)], METH = Object.keys(CP.METHODS), INGK = Object.keys(CP.INGS);
   // คืนเหตุผลที่เมนูชุดนี้ใส่ในครัวเดียวไม่ได้ ('' = ได้)
   CP.menuOver = menu => menu.length > CP.LIMIT.dishes ? `เลือกได้ไม่เกิน ${CP.LIMIT.dishes} จาน` : uniq(menu.map(r => r.m)).length > CP.LIMIT.cookers ? `ใช้เตาได้ไม่เกิน ${CP.LIMIT.cookers} แบบ ลองเลือกจานที่ใช้เตาซ้ำกัน` : uniq(menu.flatMap(r => r.need)).length > CP.LIMIT.ings ? `ใช้วัตถุดิบได้ไม่เกิน ${CP.LIMIT.ings} อย่าง ลองเลือกจานที่ใช้ของซ้ำกัน` : '';
@@ -260,6 +261,23 @@ globalThis.CP = globalThis.CP || {};
     const all = CP.RECIPES.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).map(a => a[1]), out = all.filter(r => r.pts <= 60).slice(0, 2); // จานง่ายอย่างน้อย 2 จานไว้เปิดเกม
     for (const r of all) if (!out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
     return out;
+  };
+  // ครัวเดิมที่เหลือเฉพาะเตา ลัง และภาชนะของเมนูชุดนี้ ของที่เหลืออยู่ตำแหน่งเดิม
+  CP.focusStage = (base, menu) => {
+    const m = CP.MAPS[base], need = uniq(menu.flatMap(r => r.need)), use = uniq(menu.map(r => r.m)), H = m.grid.length;
+    const grid = m.grid.map((row, z) => [...row].map((c, x) => {
+      if (CP.COOKERS.includes(c)) return use.includes(METH[CP.COOKERS.indexOf(c)]) ? c : '#';
+      if (!CP.CRATES[c] || need.includes(CP.CRATES[c])) return c;
+      return z === 0 || (row[x - 1] === '#' && row[x + 1] === '#') ? '#' : '.'; // ริมหลังครัวเป็นเคาน์เตอร์ กลางครัวเป็นทางเดิน
+    }).join(''));
+    return { ...m, menu, grid, key: m.id + '=' + menu.map(r => r.id) };
+  };
+  CP.questStage = q => CP.focusStage(q.c, uniq(q.dishes));
+  // เลือกเมนูของรอบ: ต้องมีจานเปิดเกม เตาไม่เกิน 3 แบบ คะแนนเฉลี่ยใกล้กับทั้งครัว แล้วเลือกชุดที่ cost รวมน้อยสุด
+  CP.roundMenu = (base, cost = () => 0, rnd = Math.random) => {
+    const M = CP.MAPS[base].menu, n = Math.min(CP.ROUND, M.length), avg = L => L.reduce((a, r) => a + r.pts, 0) / L.length, all = [], go = (i, L) => { if (L.length === n) { all.push(L); return; } for (let k = i; k < M.length; k++) go(k + 1, [...L, M[k]]); }; go(0, []);
+    const val = L => L.reduce((a, r) => a + cost(r), 0) + Math.max(0, Math.abs(avg(L) / avg(M) - 1) - 0.12) * 40 + Math.max(0, uniq(L.flatMap(r => r.need)).length - 5) * 1.5 + rnd(), ok = all.filter(L => L.some(r => r.star < 3 && r.pts <= 60) && uniq(L.map(r => r.m)).length <= 3);
+    return ok.map(L => [val(L), L]).sort((a, b) => a[0] - b[0])[0][1];
   };
   CP.buildStage = (base, menu) => {
     const m = CP.MAPS[base], S = m.slots, H = m.grid.length, g = m.grid.map(r => [...r]), old = [], cook = [];

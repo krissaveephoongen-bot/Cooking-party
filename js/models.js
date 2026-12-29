@@ -3,14 +3,38 @@ globalThis.CP = globalThis.CP || {};
 {
   const T = THREE, col = new T.Color();
 
-  // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ 9=ใบไม้ (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
+  // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ 9=ใบไม้ 10=กระเบื้อง 11=ของเหลว 12=ผิวฉ่ำ 13=เนื้อ 14=อบ/ทอด 15=แป้ง/ข้าว ลาย 10 ขึ้นไปมีผลเฉพาะวัสดุอาหาร (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
   const MAT = {
-    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 0], leaf: [0.55, 0, 9], gloss: [0.08, 0, 0], china: [0.16, 0, 0],
+    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 0], leaf: [0.55, 0, 9], gloss: [0.08, 0, 11], china: [0.16, 0, 10],
     iron: [0.42, 0.75, 0], steel: [0.28, 0.9, 0], enamel: [0.32, 0.25, 0], glow: [0.5, 0, 0],
     wood: [0.66, 0, 1], deck: [0.7, 0, 4], stone: [0.3, 0, 6], ice: [0.16, 0, 7], sand: [0.95, 0, 8],
-    wet: [0.2, 0, 0], juicy: [0.32, 0, 0], baked: [0.45, 0, 0], grain: [0.7, 0, 0], char: [0.95, 0, 0],
+    wet: [0.2, 0, 12], juicy: [0.32, 0, 13], baked: [0.45, 0, 14], grain: [0.7, 0, 15], char: [0.95, 0, 0],
   };
   const LITE = CP.LITE = matchMedia('(pointer: coarse)').matches; // มือถือ/แท็บเล็ต
+  // เงาซอกและความต่างของสีต่อจุด ใช้กับชิ้นส่วนอาหารก่อนรวมเป็นโมเดลเดียว คืนสี r,g,b เรียงตามจุด
+  // ao = มืดลงเท่าไรที่ก้นชิ้น, core = มืดเพิ่มเมื่ออยู่ต่ำใกล้กลางจาน, jitter = สีแกว่ง +-เท่าไร
+  const hash3 = (x, y, z) => { const v = Math.sin(Math.round(x * 500) * 12.9898 + Math.round(y * 500) * 78.233 + Math.round(z * 500) * 37.719) * 43758.5453; return v - Math.floor(v); };
+  function applyProceduralVertexShading(geometry, baseColor, { ao = 0.14, core = 0.04, jitter = 0.04 } = {}) {
+    const P = geometry.attributes.position, N = geometry.attributes.normal, out = new Float32Array(P.count * 3); geometry.computeBoundingBox(); const { min, max } = geometry.boundingBox, h = Math.max(1e-4, max.y - min.y), flat = Math.min(1, h / 0.05); // แผ่นบางไม่ต้องไล่เงา
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), t = (y - min.y) / h, up = 1 - t * t * (3 - 2 * t), low = Math.max(0, 1 - y / 0.16) * Math.max(0, 1 - Math.hypot(x, z) / 0.28);
+      const k = 1 - Math.min(0.18, ao * flat * (up * 0.75 + Math.max(0, -N.getY(i)) * 0.25) + core * low), a = 1 + (hash3(x, y, z) - 0.5) * 2 * jitter, w = (hash3(z, x, y) - 0.5) * jitter; // w = อุ่น/เย็นเล็กน้อย
+      col.set(typeof baseColor === 'function' ? baseColor(x, y, z) : baseColor); const s = 1 - k; out[i * 3] = Math.min(1, col.r * (1 - s * 0.8) * (a + w)); out[i * 3 + 1] = Math.min(1, col.g * k * a); out[i * 3 + 2] = Math.min(1, col.b * (1 - s * 1.15) * (a - w)); // เงาออกโทนอุ่น
+    }
+    return out;
+  }
+  // เงาซอกระหว่างชิ้น: ทำแผนที่ความสูงของทั้งจาน แล้วจุดที่มีของสูงกว่าล้อมรอบจะมืดลง
+  function crevice(b) {
+    const n = 56, w = 0.9, H = new Float32Array(n * n), { p, c } = b, at = v => Math.max(0, Math.min(n - 1, ((v / w + 0.5) * n) | 0));
+    for (let i = 0; i < p.length; i += 3) { const k = at(p[i + 2]) * n + at(p[i]); if (p[i + 1] > H[k]) H[k] = p[i + 1]; }
+    for (let i = 0; i < p.length; i += 3) {
+      let o = 0; for (let k = 0; k < 16; k++) { const a = k * 2.4, r = 0.022 + (k % 4) * 0.018, h = H[at(p[i + 2] + Math.sin(a) * r) * n + at(p[i] + Math.cos(a) * r)] - p[i + 1]; o += Math.max(0, Math.min(1, (h - 0.012) / (r * 1.6))); }
+      o = o / 16 * 0.42; c[i] *= 1 - o * 0.8; c[i + 1] *= 1 - o; c[i + 2] *= 1 - o * 1.1;
+    }
+    return b;
+  }
+  CP.applyProceduralVertexShading = applyProceduralVertexShading;
+  let food = false; // true = กำลังปั้นอาหาร
   let low = false; // true = ปั้นแบบหยาบ ใช้เป็นตัวแทนตอนวาดเงาและภาพสะท้อน
   class Builder {
     constructor() { this.i = []; this.p = []; this.n = []; this.c = []; this.m = []; this.mat = MAT.plain; this.dir = 0; this.k = 0; }
@@ -20,20 +44,21 @@ globalThis.CP = globalThis.CP || {};
       if (low && geo === BALL) geo = LOBALL; const g = geo.clone(), at = this.p.length / 3; if (g.index) for (const v of g.index.array) this.i.push(at + v); else for (let k = 0; k < g.attributes.position.count; k++) this.i.push(at + k);
       const sc = typeof s === 'number' ? [s, s, s] : s;
       g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...sc)));
-      const P = g.attributes.position, N = g.attributes.normal, [ro, me, ki] = this.mat, seed = (this.k++ * 0.618) % 1;
+      const P = g.attributes.position, N = g.attributes.normal, [ro, me, ki] = this.mat, seed = (this.k++ * 0.618) % 1, C = food ? applyProceduralVertexShading(g, color, ki === 10 ? { ao: 0.07, core: 0, jitter: 0.008 } : ki === 11 ? { ao: 0.1, core: 0, jitter: 0.015 } : undefined) : null;
       for (let i = 0; i < P.count; i++) {
         this.m.push(ro, me, ki && ki < 6 ? ki + this.dir : ki, seed); this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i));
+        if (C) { this.c.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); continue; }
         col.set(typeof color === 'function' ? color(P.getX(i), P.getY(i), P.getZ(i)) : color);
         this.c.push(col.r, col.g, col.b);
       }
       return this;
     }
-    ball(color, x, y, z, rx, ry = rx, rz = rx, r) { return this.add(Math.max(rx, ry, rz) < 0.1 ? TINY : BALL, color, { p: [x, y, z], s: [rx, ry, rz], r }); }
+    ball(color, x, y, z, rx, ry = rx, rz = rx, r) { return this.add(Math.max(rx, ry, rz) < 0.1 ? (food && Math.max(rx, ry, rz) > 0.03 ? MIDI : TINY) : BALL, color, { p: [x, y, z], s: [rx, ry, rz], r }); }
     box(color, x, y, z, w, h, d, rad = 0.05, r) {
       const keep = this.dir; if (this.mat === MAT.wood) this.dir = w >= d && w >= h ? 0 : d >= h ? 1 : 2; // เสี้ยนไม้วิ่งตามด้านยาว
       this.add(rbox(w, h, d, rad), color, { p: [x, y, z], r }); this.dir = keep; return this;
     }
-    cyl(color, x, y, z, r1, r2, h, r, seg = 18) { return this.add(new T.CylinderGeometry(r1, r2, h, low ? Math.min(8, seg) : seg), color, { p: [x, y, z], r }); }
+    cyl(color, x, y, z, r1, r2, h, r, seg = 18) { return this.add(new T.CylinderGeometry(r1, r2, h, low ? Math.min(8, seg) : food && seg > 14 ? 48 : seg), color, { p: [x, y, z], r }); }
     merge(b, x = 0, y = 0, z = 0, s = 1) {
       const at = this.p.length / 3; for (const v of b.i) this.i.push(at + v);
       for (let i = 0; i < b.p.length; i += 3) this.p.push(b.p[i] * s + x, b.p[i + 1] * s + y, b.p[i + 2] * s + z);
@@ -63,7 +88,7 @@ globalThis.CP = globalThis.CP || {};
       return g;
     }
   }
-  const BALL = new T.SphereGeometry(1, 16, 12), TINY = new T.SphereGeometry(1, 8, 6), LOBALL = new T.SphereGeometry(1, 8, 6);
+  const BALL = new T.SphereGeometry(1, 16, 12), TINY = new T.SphereGeometry(1, 8, 6), MIDI = new T.SphereGeometry(1, 14, 10), LOBALL = new T.SphereGeometry(1, 8, 6);
   function rbox(w, h, d, r) {
     if (low) return new T.BoxGeometry(w, h, d);
     const n = 3, g = new T.BoxGeometry(1, 1, 1, n, n, n), P = g.attributes.position, N = g.attributes.normal;
@@ -78,50 +103,92 @@ globalThis.CP = globalThis.CP || {};
   }
   const VIVID = 'float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,1.22),0.);'; // ชดเชยสีที่ tone mapping ดึงให้ซีด
   const detail = CP.detail = { value: 1 }, sss = CP.sss = { value: new T.Color('#fff') };
+  // ลายผิวอาหาร วาดในโค้ดเป็น CanvasTexture 256x256 ต่อขอบได้: R = คลื่นนุ่ม, G = เม็ดละเอียด, B = เส้นใย
+  function foodTexture() {
+    const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n), R = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const noise = (u, v, fx, fy, s) => { const x = u * fx, y = v * fy, i = Math.floor(x), j = Math.floor(y), e = q => q * q * (3 - 2 * q), a = e(x - i), b = e(y - j), h = (p, q) => R((p + fx) % fx, (q + fy) % fy, s); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, k = (y * n + x) * 4; im.data[k] = 255 * (noise(u, v, 4, 4, 1) * 0.65 + noise(u, v, 9, 9, 2) * 0.35); im.data[k + 1] = 255 * (noise(u, v, 24, 24, 3) * 0.6 + noise(u, v, 57, 57, 4) * 0.4); im.data[k + 2] = 255 * (noise(u, v, 3, 40, 5) * 0.6 + noise(u, v, 7, 90, 6) * 0.4); im.data[k + 3] = 255; }
+    g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t;
+  }
+  let foodTex = null;
+  // eat = วัสดุอาหาร (MeshPhysicalMaterial มีชั้นเคลือบใส) ใช้ shader ชุดเดียวกับฉาก แต่ละจุดเลือกความฉ่ำจาก aMat
   // cook = [สุกแค่ไหน, ใกล้ไหม้แค่ไหน] ของที่อยู่บนเตามีวัสดุของตัวเอง นอกนั้นใช้ solid ร่วมกัน
-  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }) {
-  const solid = new T.MeshStandardMaterial({ vertexColors: true });
+  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }, eat = false) {
+  const solid = eat ? new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1 }) : new T.MeshStandardMaterial({ vertexColors: true });
+  if (eat) { solid.defines = { ...solid.defines, FOOD: '' }; foodTex = foodTex || foodTexture(); }
   // พื้นผิวคำนวณสดใน shader: สี ความเงา และรอยนูนมาจากลายเดียวกัน (ไม่ใช้ไฟล์ภาพ จึงเปิดจาก file:// ได้)
   solid.onBeforeCompile = s => {
-    s.uniforms.uDetail = detail; s.uniforms.uSss = sss; s.uniforms.uCook = cook; s.uniforms.uTint = tint;
+    s.uniforms.uDetail = detail; s.uniforms.uSss = sss; s.uniforms.uCook = cook; s.uniforms.uTint = tint; if (eat) s.uniforms.uFood = { value: foodTex };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat; vP=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vMat; varying vec3 vP; uniform float uDetail; uniform vec3 uSss; uniform vec2 uCook; uniform vec3 uTint;
       float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+      #ifdef FOOD
+      uniform sampler2D uFood;
+      // ชั้นเคลือบใสของแต่ละวัสดุ: x = ความหนา, y = ความด้าน
+      vec2 coat(){ int k=int(vMat.z+.5); return k==10?vec2(.85,.12):k==11?vec2(1.,.05):k==12?vec2(.75,.14):k==13?vec2(.5,.24):k==14?vec2(.14,.38):k==9?vec2(.15,.4):vec2(0.,.5); }
+      vec3 edible(int k){
+        vec2 u=vP.xz+vP.y*vec2(.7,.4)+vMat.w*.37; vec3 a=texture2D(uFood,u*3.).rgb,b=texture2D(uFood,mat2(.8,.6,-.6,.8)*u*4.3+.3).rgb;
+        if(k==10) return vec3(1.,0.,.02);
+        if(k==11) return vec3(.97+.06*a.r,a.r*.0045,.02);
+        if(k==12) return vec3(.94+.12*a.r,a.r*.004+b.g*.0006,(b.g-.5)*.1);
+        if(k==13) return vec3(.86+.28*b.b,b.b*.0035+b.g*.0015,.06+(b.b-.5)*.24);
+        if(k==14) return vec3(.86+.28*mix(a.r,b.g,.4),b.g*.0016+a.r*.004,.15+(b.g-.5)*.25);
+        if(k==15) return vec3(.97+.06*b.r,b.g*.0011+a.r*.002,.2);
+        return vec3(.9+.2*b.b,b.b*.0022+b.g*.0008,(b.g-.5)*.12);
+      }
+      #endif
       // x = ความสว่าง, y = ความสูง (หน่วยโลก), z = บวกเพิ่ม roughness
       vec3 surface(){
-        int k=int(vMat.z+.5); if(k==0||k==9||uDetail<.5) return vec3(1.,0.,0.);
+        int k=int(vMat.z+.5); if(k==0||uDetail<.5) return vec3(1.,0.,0.);
+        #ifdef FOOD
+        if(k>8) return edible(k);
+        #endif
+        if(k>8) return vec3(1.,0.,0.);
         if(k<6){
           int d=k>3?k-4:k-1; vec3 q=d==0?vP.xyz:d==1?vP.zyx:vP.yxz; // q.x = ตามเสี้ยน
           float ac=q.z+q.y*.83, sd=vMat.w*37., gap=0.;
           if(k>3){float b=q.z*3.+.5,i=floor(b),e=abs(fract(b)-.5); sd=h2(vec2(i,floor(q.x+.5)))*37.; gap=smoothstep(.44,.49,e);}
           float g=vn(vec2(q.x*1.3+sd,ac*11.+sd)), f=vn(vec2(q.x*4.+sd,ac*46.)), fade=1.-smoothstep(.25,.9,fwidth(ac)*46.);
           f=mix(.5,f,fade); float l=.80+.26*g+.14*f+.1*(fract(sd)-.5);
-          return vec3(l*(k>3?.86:1.)*(1.-.42*gap),(g*.004+f*.003)-gap*.012,(.5-g)*.22+gap*.2);
+          return vec3(l*(k>3?.86:1.)*(1.-.42*gap),(g*.004+f*.003)-gap*.012,(.5-g)*.22+gap*.2
+          #ifdef FOOD
+          +.12
+          #endif
+          );
         }
         vec2 u=vP.xz+vP.y*vec2(.7,.4);
         if(k==6){float a=vn(u*4.),b=smoothstep(.7,.86,vn(u*34.)); return vec3(.95+.08*a-.1*b,0.,(a-.5)*.16+b*.1);}
         if(k==7){float a=vn(u*1.7),b=vn(u*5.+9.),c=1.-smoothstep(0.,.035,abs(vn(u*1.3+4.)-.5)); return vec3(.93+.1*a+.12*c,b*.006-c*.006,smoothstep(.5,.85,a*.6+b*.4)*.5+c*.25);}
         float a=vn(u*3.),b=vn(u*22.); return vec3(.93+.07*a+.06*b,a*.03+b*.005,0.);
       }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); float ch=0.; diffuseColor.rgb*=sf.x;\n        if(uCook.x+uCook.y>0.){ // สุกจากด้านล่างขึ้นบน แล้วเกรียมเป็นปื้นลามจนทั่ว\n          float n=vn(vP.xz*11.+vP.y*5.)*.65+vn(vP.xz*34.+vP.y*9.)*.35;\n          diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(.8+.4*n),smoothstep(0.,.55,uCook.x*1.5-vP.y*2.2-n*.35)*.85);\n          ch=smoothstep(0.,.22,uCook.y*1.1-n*.95+.24*smoothstep(0.,.25,uCook.y))*step(.001,uCook.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),ch*.93); }\n         if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + VIVID + '')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 sf=surface(); float ch=0.; diffuseColor.rgb*=sf.x;\n        if(uCook.x+uCook.y>0.){ // สุกจากด้านล่างขึ้นบน แล้วเกรียมเป็นปื้นลามจนทั่ว\n          float n=vn(vP.xz*11.+vP.y*5.)*.65+vn(vP.xz*34.+vP.y*9.)*.35;\n          diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(.8+.4*n),smoothstep(0.,.55,uCook.x*1.5-vP.y*2.2-n*.35)*.85);\n          ch=smoothstep(0.,.22,uCook.y*1.1-n*.95+.24*smoothstep(0.,.25,uCook.y))*step(.001,uCook.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),ch*.93); }\n         if(vMat.z>3.5&&vMat.z<5.5) diffuseColor.rgb*=vec3(1.04,.9,.8);' + (eat ? VIVID.replace('1.22', '1.08') : VIVID))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+sf.z+ch*.6,.05,1.);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
-        if(vMat.z>6.5&&uDetail>.5){ // subsurface scattering แบบประมาณ: แสงซึมเลยขอบเงา และทะลุใบไม้จากด้านหลัง
+        if(((vMat.z>6.5&&vMat.z<9.5)
+        #ifdef FOOD
+        ||vMat.z>11.5
+        #endif
+        )&&uDetail>.5){ // subsurface scattering แบบประมาณ: แสงซึมเลยขอบเงา และทะลุใบไม้จากด้านหลัง
           float nl=dot(normal,directionalLights[0].direction), wr=max(0.,(nl+.7)/1.7)-max(0.,nl);
-          reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*(vMat.z>8.5?vec3(.75,.8,.2)*max(0.,.35-nl)*.3:uSss*wr*.22);
+          reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*(vMat.z>8.5&&vMat.z<9.5?vec3(.75,.8,.2)*max(0.,.35-nl)*.3:uSss*wr*.22);
         }
         #endif`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        if(vMat.z>.5&&vMat.z<8.5&&uDetail>.5){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
+        if(vMat.z>.5&&uDetail>.5
+        #ifndef FOOD
+        &&vMat.z<8.5
+        #endif
+        ){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
           vec3 gr=sign(dt)*(dFdx(sf.y)*r1+dFdy(sf.y)*r2); normal=normalize(max(abs(dt),1e-9)*normal-gr); }`);
+    if (eat) s.fragmentShader = s.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nif(vMat.z>10.5&&vMat.z<12.5) clearcoatNormal=normal;\n#endif').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nvec2 cc=coat(); material.clearcoat=cc.x*(1.-ch)*uDetail*smoothstep(.02,.4,abs(dot(normal,normalize(vViewPosition)))); material.clearcoatRoughness=max(cc.y,.0525);\n#endif');
   };
   return solid;
   }
-  const solid = CP.solid = makeSolid();
+  const solid = CP.solid = makeSolid(), edible = CP.edible = makeSolid(undefined, undefined, true), skin = CP.skinOf = key => /^(wear|part):/.test(key) ? solid : edible; // skinOf = วัสดุของโมเดลตามคีย์
   const mesh = (b, shadow = true) => { const m = new T.Mesh(b.geo ? b.geo() : b, solid); m.castShadow = shadow; m.receiveShadow = true; return m; };
 
   /* ---------- ผิวตุ๊กตา: เรียบ ขอบรับแสงนวลแบบกำมะหยี่ วาดชั้นเดียว ---------- */
@@ -320,7 +387,7 @@ globalThis.CP = globalThis.CP || {};
     const a = 3.3; for (const k of [-1, 1]) b.ball('#f2603a', x + Math.cos(a) * 0.19 * s + k * 0.03 * s, y + 0.06 * s, z + Math.sin(a) * 0.19 * s - 0.04 * s, 0.03 * s, 0.015 * s, 0.075 * s, [0, k * 0.5, 0]);
     b.ball('#1d1719', x + 0.17 * s, y + 0.14 * s, z - 0.09 * s, 0.018 * s);
   }
-  function plateB(b) { b.as('china'); b.cyl('#ffffff', 0, 0.025, 0, 0.33, 0.21, 0.05, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.315, 0.02, 8, 32), '#dfe7f5', { p: [0, 0.05, 0], r: [Math.PI / 2, 0, 0] }); b.cyl('#eaf0fa', 0, 0.045, 0, 0.23, 0.23, 0.02, [0, 0, 0], 28); }
+  function plateB(b) { b.as('china'); b.cyl('#ffffff', 0, 0.025, 0, 0.33, 0.21, 0.05, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.315, 0.02, 10, 56), '#dfe7f5', { p: [0, 0.05, 0], r: [Math.PI / 2, 0, 0] }); b.cyl('#eaf0fa', 0, 0.045, 0, 0.23, 0.23, 0.02, [0, 0, 0], 28); }
   const burn = b => { for (let i = 0; i < b.c.length; i += 3) { const v = (b.c[i] + b.c[i + 1] + b.c[i + 2]) / 3; b.c[i] = 0.018 + v * 0.03; b.c[i + 1] = b.c[i + 2] = 0.014 + v * 0.02; } return b; };
   FOOD.egg = { raw(b) { for (const [x, z, a] of [[-0.09, 0.02, 0.3], [0.1, 0.05, -0.4]]) { b.ball('#f3d3ae', x, 0.14, z, 0.11, 0.145, 0.11, [0, 0, a]); b.ball('#fbe6cc', x - 0.02, 0.19, z + 0.04, 0.06, 0.065, 0.055); } } };
   FOOD.noodle = { raw(b) { for (let i = 0; i < 18; i++) b.cyl(i % 2 ? '#f0d48a' : '#f8e5ae', (i % 6 - 2.5) * 0.034, 0.05 + ((i / 6) | 0) * 0.034, 0, 0.016, 0.016, 0.5, [1.57, 0, (i % 3 - 1) * 0.03], 6); b.box('#e2574a', 0, 0.085, 0, 0.24, 0.14, 0.07, 0.03); } };
@@ -329,23 +396,24 @@ globalThis.CP = globalThis.CP || {};
   FOOD.berry = { raw(b) { for (const [x, z] of [[-0.11, -0.05], [0.11, -0.05], [0, 0.12]]) straw(b, x, 0, z); } };
   function straw(b, x, y, z, s = 1) { b.ball('#e62f45', x, y + 0.11 * s, z, 0.095 * s, 0.11 * s, 0.095 * s); b.ball('#e62f45', x, y + 0.06 * s, z, 0.06 * s); for (let i = 0; i < 6; i++) b.ball('#ffe08a', x + Math.cos(i * 1.05) * 0.082 * s, y + (0.1 + (i % 2) * 0.05) * s, z + Math.sin(i * 1.05) * 0.082 * s, 0.011 * s); for (let i = 0; i < 5; i++) b.ball('#4f9c2a', x + Math.cos(i * 1.257) * 0.045 * s, y + 0.21 * s, z + Math.sin(i * 1.257) * 0.045 * s, 0.045 * s, 0.012 * s, 0.022 * s, [0, -i * 1.257, -0.2]); }
   function fish(b, c, belly) { b.ball(c, 0, 0.09, 0, 0.25, 0.075, 0.115); b.ball(belly, 0.02, 0.1, 0.045, 0.19, 0.055, 0.075); for (const k of [-1, 1]) b.ball(c, -0.29, 0.09, k * 0.06, 0.085, 0.02, 0.045, [0, k * 0.7, 0]); b.ball(c, 0, 0.14, -0.08, 0.09, 0.02, 0.05); b.ball('#ffffff', 0.17, 0.145, 0.05, 0.028); b.ball('#1d1719', 0.175, 0.163, 0.055, 0.016); for (const k of [-1, 0, 1]) b.box('#8a5a3a', k * 0.07 - 0.03, 0.155 - Math.abs(k) * 0.006, 0.03, 0.012, 0.012, 0.09, 0.004, [0, 0.4, 0]); }
-  function noodles(b, C, y = 0, s = 1) { for (let i = 0; i < 13; i++) { const a = i * 2.4, r = 0.03 * Math.sqrt(i) * s; b.add(new T.TorusGeometry((0.115 - (i % 3) * 0.014) * s, 0.017 * s, 6, 18), C[i % 3], { p: [Math.cos(a) * r, y + (0.04 + (13 - i) * 0.009) * s, Math.sin(a) * r], r: [Math.PI / 2 + Math.sin(i) * 0.35, Math.cos(i * 1.7) * 0.35, 0] }); } }
+  function noodles(b, C, y = 0, s = 1) { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.021 * Math.sqrt(i) * s; b.add(new T.TorusGeometry((0.118 - (i % 4) * 0.013) * s, 0.0105 * s, low ? 4 : 7, low ? 14 : 36), C[i % 3], { p: [Math.cos(a) * r, y + (0.035 + (26 - i) * 0.005) * s, Math.sin(a) * r], r: [Math.PI / 2 + Math.sin(i) * 0.36, Math.cos(i * 1.7) * 0.36, 0] }); } }
   function friedEgg(b, x, y, z, s = 1) { b.as('wet'); for (let i = 0; i < 7; i++) b.ball('#fffdf6', x + Math.cos(i * 0.9) * 0.08 * s, y, z + Math.sin(i * 0.9) * 0.075 * s, 0.075 * s, 0.02 * s, 0.07 * s); b.ball('#ffb21f', x, y + 0.03 * s, z, 0.062 * s, 0.042 * s, 0.062 * s); }
   function boiledEgg(b, x, y, z, a) { at(b, 'wet', x, y, z, [0.35, a, 0], q => { q.ball('#fffdf6', 0, 0, 0, 0.085, 0.05, 0.065); q.ball('#ffa51f', 0, 0.034, 0, 0.045, 0.024, 0.04); }); }
   function bao(b, x, y, z, s) { b.as('grain').ball('#fffaf0', x, y + 0.1 * s, z, 0.19 * s, 0.125 * s, 0.19 * s); for (let i = 0; i < 9; i++) { const a = i * 0.698; b.ball(i % 2 ? '#ffffff' : '#efe4cf', x + Math.cos(a) * 0.075 * s, y + 0.195 * s, z + Math.sin(a) * 0.075 * s, 0.06 * s, 0.024 * s, 0.026 * s, [0, -a, -0.35]); } b.ball('#8a4a22', x, y + 0.215 * s, z, 0.04 * s, 0.022 * s, 0.04 * s); }
-  function shake(b, layers, straw2, top) { // แก้วทรงสูง ชั้นสีจากล่างขึ้นบน ครีมกับหลอด
-    b.as('china').cyl('#e4f4fa', 0, 0.035, 0, 0.17, 0.18, 0.06, [0, 0, 0], 22); let y = 0.065; const H = 0.37, n = layers.reduce((a, l) => a + l[1], 0), r = y => 0.155 + y * 0.12; b.as('wet');
-    for (const [c, k] of layers) { const h = H * k / n; b.cyl(c, 0, y + h / 2, 0, r(y + h), r(y), h, [0, 0, 0], 22); y += h; }
-    b.as('china').add(new T.TorusGeometry(r(y), 0.016, 6, 24), '#eef8fc', { p: [0, y + 0.01, 0], r: [Math.PI / 2, 0, 0] });
-    b.as('grain'); for (const [x, z, q] of [[0, 0, 0.11], [-0.08, 0.05, 0.075], [0.08, 0.05, 0.075], [0, -0.09, 0.075]]) b.ball('#fffdf6', x, y + 0.03, z, q, q * 0.75, q); b.as('paint').cyl(straw2, 0.08, y + 0.17, -0.05, 0.018, 0.018, 0.36, [0, 0, -0.22], 10); b.as('wet'); top(b, y + 0.09);
+  function shake(b, layers, straw2, top) { // แก้วทรงสูง ไล่สีจากล่างขึ้นบน ปากแก้วใส ครีมหมุนกับหลอด
+    const H = 0.33, n = layers.reduce((a, l) => a + l[1], 0), r = y => 0.15 + (y - 0.05) * 0.13, c1 = new T.Color(), c2 = new T.Color(), stop = []; let k = 0; for (const [c, w] of layers) { stop.push([(k + w / 2) / n, c]); k += w; }
+    const tone = y => { const t = Math.max(0, Math.min(1, (y - 0.05) / H)); let i = 0; while (i < stop.length - 2 && t > stop[i + 1][0]) i++; const a = stop[i], d = stop[i + 1], q = Math.max(0, Math.min(1, (t - a[0]) / (d[0] - a[0]))); return '#' + c1.set(a[1]).lerp(c2.set(d[1]), q * q * (3 - 2 * q)).getHexString(); };
+    b.as('china').cyl('#dff0f5', 0, 0.022, 0, 0.152, 0.15, 0.044, [0, 0, 0], 22); b.as('gloss').add(new T.LatheGeometry(Array.from({ length: 13 }, (_, i) => new T.Vector2(r(0.05 + H * i / 12), 0.05 + H * i / 12)), 48), (x, y) => tone(y), {}); const y = 0.05 + H; b.cyl(tone(y), 0, y - 0.004, 0, r(y), r(y), 0.01, [0, 0, 0], 22);
+    b.add(new T.LatheGeometry([[r(y), y], [r(y) + 0.008, y + 0.05], [r(y) + 0.002, y + 0.05], [r(y) - 0.008, y]].map(q => new T.Vector2(...q)), 48), '#d5ebf1', {}); b.as('china').add(new T.TorusGeometry(r(y) + 0.006, 0.011, 8, 48), '#f7fdff', { p: [0, y + 0.05, 0], r: [Math.PI / 2, 0, 0] });
+    swirl2(b, 0, y + 0.035, 0, 0.13); b.as('paint').cyl(straw2, 0.09, y + 0.19, -0.05, 0.018, 0.018, 0.4, [0, 0, -0.22], 14); b.as('wet'); top(b, y + 0.13);
   }
   const FOODMAT = { egg: 'wet', noodle: 'wet', fish: 'wet', milk: 'paint', berry: 'wet', lettuce: 'leaf', tomato: 'wet', meat: 'juicy', shrimp: 'wet', rice: 'grain', coconut: 'grain', mango: 'wet', dough: 'baked', cheese: 'wet', octopus: 'wet', nori: 'leaf', papaya: 'leaf' };
 
   /* ---------- อาหารสำเร็จ ---------- */
   // ชามกลม: วงนอก + ขอบ + ผิวน้ำ
   function bowlB(b, c, soup, trim = '#ffffff') {
-    b.as('china').add(new T.LatheGeometry([[0.13, 0], [0.15, 0.03], [0.25, 0.08], [0.325, 0.18], [0.345, 0.245], [0.32, 0.25], [0.29, 0.17]].map(q => new T.Vector2(...q)), 34), c, {});
-    b.add(new T.TorusGeometry(0.333, 0.016, 8, 36), trim, { p: [0, 0.247, 0], r: [Math.PI / 2, 0, 0] });
+    b.as('china').add(new T.LatheGeometry([[0.13, 0], [0.15, 0.03], [0.25, 0.08], [0.325, 0.18], [0.345, 0.245], [0.32, 0.25], [0.29, 0.17]].map(q => new T.Vector2(...q)), 56), c, {});
+    b.add(new T.TorusGeometry(0.333, 0.016, 10, 56), trim, { p: [0, 0.247, 0], r: [Math.PI / 2, 0, 0] });
     if (soup) b.as('gloss').cyl(soup, 0, 0.19, 0, 0.306, 0.28, 0.02, [0, 0, 0], 34);
   }
   const at = (b, mat, x, y, z, r, f, s = 1) => { const c = new Builder().as(mat); f(c); c.turn(...r); b.merge(c, x, y, z, s); };
@@ -367,17 +435,20 @@ globalThis.CP = globalThis.CP || {};
       b.as('leaf').box('#1f4a36', x, 0.145, z, 0.055, 0.175, 0.14, 0.012);
     }
   }
+  // ซอสข้นไหลย้อย: ฝาครอบด้านบนกับหยดรอบขอบ
+  const drip = (b, c, x, y, z, r, h, n = 7, k = 0) => { b.as('gloss').ball(c, x, y, z, r, h, r); for (let i = 0; i < n; i++) { const a = i * 6.283 / n + k, l = 0.6 + ((i * 7 + k * 3) % 4) * 0.22; b.ball(c, x + Math.cos(a) * r * 0.86, y - h * 0.35 * l, z + Math.sin(a) * r * 0.86, r * 0.24, h * 0.75 * l, r * 0.24); } };
+  const swirl2 = (b, x, y, z, s) => { b.as('grain'); for (const [k, h] of [[1, 0], [0.72, 0.6], [0.42, 1.1]]) for (let i = 0; i < 7; i++) { const a = i * 0.898 + h; b.ball('#fffaf2', x + Math.cos(a) * s * k * 0.62, y + h * s * 0.62, z + Math.sin(a) * s * k * 0.62, s * 0.45 * (0.5 + k / 2), s * 0.36, s * 0.45 * (0.5 + k / 2)); } b.ball('#fffaf2', x, y + s * 1.05, z, s * 0.24, s * 0.34, s * 0.24); };
   const DISH = {
-    takoyaki(b) { plateB(b); // ทาโกะยากิ 5 ลูกราดซอส หนวดโผล่
-      for (const [x, z] of [[-0.13, -0.09], [0.13, -0.09], [0, 0.02], [-0.13, 0.13], [0.13, 0.13]]) {
-        b.as('baked').ball('#e0a04e', x, 0.14, z, 0.105); b.as('juicy').ball('#5a2712', x, 0.185, z, 0.088, 0.066, 0.088);
-        for (const k of [-1, 0, 1]) b.as('plain').box('#fff3cf', x + k * 0.035, 0.248 - Math.abs(k) * 0.01, z, 0.012, 0.012, 0.11, 0.004, [0, 0.5, 0]);
-        b.as('wet').ball('#c2405e', x + 0.075, 0.2, z + 0.05, 0.034, 0.045, 0.034); b.ball('#ffd9cf', x + 0.09, 0.225, z + 0.066, 0.016);
+    takoyaki(b) { plateB(b); // ทาโกะยากิ 5 ลูก ซอสไหลย้อย มายองเนสขีดซิกแซก
+      for (const [x, z, k] of [[-0.13, -0.09, 0], [0.13, -0.09, 1], [0, 0.02, 2], [-0.13, 0.13, 3], [0.13, 0.13, 4]]) {
+        b.as('baked').ball('#c07a35', x, 0.14, z, 0.108); b.ball('#dfa055', x, 0.125, z, 0.1085, 0.05, 0.1085); drip(b, '#3d1a0d', x, 0.2, z, 0.09, 0.055, 7, k);
+        b.as('wet'); for (let i = 0; i < 5; i++) b.box('#fff3d6', x + (i - 2) * 0.031, 0.256 - Math.abs(i - 2) * 0.0085, z, 0.012, 0.01, 0.12 - Math.abs(i - 2) * 0.018, 0.004, [0, i % 2 ? 0.42 : -0.42, (2 - i) * 0.22]);
+        b.as('leaf'); for (let i = 0; i < 5; i++) b.ball('#4c8f3a', x + Math.cos(i * 2.4 + k) * 0.045, 0.258, z + Math.sin(i * 2.4 + k) * 0.045, 0.011, 0.004, 0.007, [0, i, 0]);
       }
     },
     sushi(b) { b.as('wood').box('#c98a4a', 0, 0.045, 0.02, 0.62, 0.035, 0.46, 0.012); for (const k of [-1, 1]) b.box('#a56a32', k * 0.2, 0.015, 0.02, 0.05, 0.035, 0.42, 0.01); sushi(b); b.as('leaf'); leaf(b, '#4ea53c', 0.23, 0.08, 0.14, 0.6, 0.075); b.as('wet').ball('#a6cf5a', -0.24, 0.085, 0.16, 0.038, 0.03, 0.038); for (let i = 0; i < 3; i++) b.ball('#ffb3b8', -0.23 + i * 0.03, 0.08 + i * 0.012, 0.07, 0.04, 0.012, 0.032, [0.3, i, 0]); },
     teppan(b) { b.as('wood').cyl('#8a5a30', 0, 0.025, 0, 0.35, 0.33, 0.05, [0, 0, 0], 28); b.as('iron').cyl('#2a2e38', 0, 0.075, 0, 0.3, 0.27, 0.05, [0, 0, 0], 28); b.add(new T.TorusGeometry(0.29, 0.022, 8, 30), '#454c5a', { p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 6; i++) slab(b, i % 2 ? '#a4562a' : '#8d431f', -0.12 + (i % 2) * 0.09, 0.135 + (i >> 1) * 0.022, -0.1 + (i >> 1) * 0.1, 0.4 + i * 0.3, 0.15, 0.05); for (let i = 0; i < 3; i++) prawn(b, 0.13, 0.12, -0.13 + i * 0.13, 0.5 + i * 0.4, 0.55, 0.35); for (let i = 0; i < 3; i++) wedge(b, -0.05 + i * 0.09, 0.15, 0.2 - i * 0.015, i * 1.4, 0.75); b.as('baked'); for (let i = 0; i < 12; i++) b.ball('#f3d9a0', Math.cos(i * 2.4) * 0.05 * Math.sqrt(i), 0.2 - i * 0.004, Math.sin(i * 2.4) * 0.05 * Math.sqrt(i), 0.017, 0.012, 0.017); leaf(b, '#3f9a35', 0, 0.24, 0, 0.7, 0.07); },
-    pizza(b) { b.as('wood').cyl('#c98a4a', 0, 0.02, 0, 0.36, 0.36, 0.04, [0, 0, 0], 30); at(b, 'baked', 0, 0.04, 0, [0, 0, 0], q => { crust(q); q.as('wet').cyl('#ffd04a', 0, 0.062, 0, 0.225, 0.225, 0.025, [0, 0, 0], 28); for (let i = 0; i < 7; i++) q.ball('#ffe486', Math.cos(i * 0.9) * 0.15, 0.075, Math.sin(i * 0.9) * 0.15, 0.05, 0.012, 0.04); }, 1.18); b.as('wet'); for (let i = 0; i < 6; i++) { const a = i * 1.257, r = i === 5 ? 0 : 0.165, x = Math.cos(a) * r, z = Math.sin(a) * r; b.cyl('#e8352a', x, 0.135, z, 0.066, 0.066, 0.022, [0, 0, 0], 18); b.cyl('#ff8a73', x, 0.139, z, 0.05, 0.05, 0.022, [0, 0, 0], 16); } for (let i = 0; i < 4; i++) leaf(b, '#3f9a35', Math.cos(i * 1.6 + 0.6) * 0.1, 0.16, Math.sin(i * 1.6 + 0.6) * 0.1, i * 1.9, 0.065, 0.15); },
+    pizza(b) { b.as('wood').cyl('#c98a4a', 0, 0.02, 0, 0.36, 0.36, 0.04, [0, 0, 0], 30); at(b, 'baked', 0, 0.04, 0, [0, 0, 0], q => { crust(q); q.as('wet').cyl('#ffd04a', 0, 0.062, 0, 0.225, 0.225, 0.025, [0, 0, 0], 28); for (let i = 0; i < 7; i++) q.ball('#ffe486', Math.cos(i * 0.9) * 0.15, 0.075, Math.sin(i * 0.9) * 0.15, 0.05, 0.012, 0.04); }, 1.18); b.as('wet'); for (let i = 0; i < 6; i++) { const a = i * 1.257, r = i === 5 ? 0 : 0.165, x = Math.cos(a) * r, z = Math.sin(a) * r; b.cyl('#9e2417', x, 0.135, z, 0.066, 0.066, 0.02, [0, 0, 0], 18); b.cyl('#c8432e', x, 0.138, z, 0.057, 0.057, 0.02, [0, 0, 0], 16); for (let k = 0; k < 5; k++) b.ball('#e8836a', x + Math.cos(k * 2.4 + i) * 0.03, 0.148, z + Math.sin(k * 2.4 + i) * 0.03, 0.01, 0.003, 0.01); } for (let i = 0; i < 4; i++) leaf(b, '#3f9a35', Math.cos(i * 1.6 + 0.6) * 0.1, 0.16, Math.sin(i * 1.6 + 0.6) * 0.1, i * 1.9, 0.065, 0.15); },
     somtam(b) { plateB(b); b.as('leaf'); for (let i = 0; i < 3; i++) leaf(b, '#7cc04e', -0.2 + i * 0.03, 0.08 + i * 0.02, 0.15 - i * 0.12, 2.6 + i * 0.4, 0.14, 0.3); b.as('leaf'); for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 0.031 * Math.sqrt(i); b.box(['#d6e88c', '#b9d868', '#f3c777', '#e6efb0'][i % 4], Math.cos(a) * r, 0.075 + (40 - i) * 0.0036, Math.sin(a) * r, 0.2, 0.016, 0.02, 0.005, [Math.sin(i) * 0.3, a * 1.7, Math.cos(i * 1.3) * 0.35]); } for (let i = 0; i < 4; i++) wedge(b, Math.cos(i * 1.57 + 0.4) * 0.17, 0.13, Math.sin(i * 1.57 + 0.4) * 0.17, i * 1.8, 0.75); prawn(b, 0.02, 0.215, 0.02, 0.6, 0.6, 0.2); prawn(b, -0.12, 0.15, 0.13, 2.6, 0.5, 0.5); prawn(b, 0.15, 0.15, -0.09, 4.6, 0.5, 0.5); for (let i = 0; i < 4; i++) chili(b, Math.cos(i * 1.6) * 0.12, 0.2, Math.sin(i * 1.6) * 0.12, i); b.as('baked'); for (let i = 0; i < 9; i++) b.ball('#d79a52', Math.cos(i * 2.4 + 1) * 0.06 * Math.sqrt(i), 0.215 - i * 0.008, Math.sin(i * 2.4 + 1) * 0.06 * Math.sqrt(i), 0.022, 0.016, 0.016); lime(b, 0.24, 0.085, 0.12, -0.8); },
     tomyum(b) { bowlB(b, '#f7f2e6', '#e8682a', '#c9412c'); for (let i = 0; i < 3; i++) prawn(b, Math.cos(i * 2.1 + 0.5) * 0.14, 0.19, Math.sin(i * 2.1 + 0.5) * 0.14, i * 2.1, 0.62, 0.3); for (let i = 0; i < 3; i++) wedge(b, Math.cos(i * 2.1 + 1.6) * 0.19, 0.2, Math.sin(i * 2.1 + 1.6) * 0.19, -i * 2.1, 0.85); b.as('grain'); for (const [x, z] of [[0.02, 0.21], [-0.2, -0.1], [0.05, -0.03]]) { b.ball('#f3e4cb', x, 0.22, z, 0.055, 0.035, 0.055); b.cyl('#fbf5e8', x + 0.03, 0.205, z + 0.02, 0.02, 0.024, 0.05, [0.6, 0, 0.5], 8); } leaf(b, '#3f9a35', 0.1, 0.27, 0.07, 0.6); leaf(b, '#2f8230', -0.06, 0.27, -0.08, 2.4); for (const [x, z] of [[0.2, 0.12], [-0.1, 0.14], [0, -0.22]]) chili(b, x, 0.215, z, x * 9); b.as('gloss'); for (let i = 0; i < 9; i++) b.ball('#ffb14a', Math.cos(i * 2.4) * 0.27 * Math.sqrt((i + 1) / 10), 0.202, Math.sin(i * 2.4) * 0.27 * Math.sqrt((i + 1) / 10), 0.018, 0.004, 0.018); },
     clearsoup(b) { bowlB(b, '#e9f0f7', '#e9d894', '#4a78b8'); b.as('juicy'); for (let i = 0; i < 5; i++) { const a = i * 1.257; b.ball(i % 2 ? '#c9a07c' : '#b98a66', Math.cos(a) * 0.15, 0.205, Math.sin(a) * 0.15, 0.072, 0.066, 0.072); } for (let i = 0; i < 6; i++) leaf(b, ['#4ea53c', '#7cc04e', '#3a8a34'][i % 3], Math.cos(i * 1.05 + 0.5) * 0.2, 0.215 + (i % 2) * 0.02, Math.sin(i * 1.05 + 0.5) * 0.2, i * 1.3, 0.1); b.as('wet'); for (let i = 0; i < 4; i++) b.cyl('#ff8a2a', Math.cos(i * 1.6 + 1) * 0.07, 0.225, Math.sin(i * 1.6 + 1) * 0.07, 0.045, 0.045, 0.018, [0.4, i, 0.2], 12); for (let i = 0; i < 10; i++) b.cyl('#8fd05a', Math.cos(i * 2.4) * 0.24 * Math.sqrt(i / 10), 0.206, Math.sin(i * 2.4) * 0.24 * Math.sqrt(i / 10), 0.014, 0.014, 0.012, [0, 0, 0], 8); },
@@ -387,33 +458,37 @@ globalThis.CP = globalThis.CP || {};
     greencurry(b) { bowlB(b, '#f4ead2', '#93b34c', '#7a5230'); for (let i = 0; i < 5; i++) slab(b, i % 2 ? '#c99a76' : '#b98562', Math.cos(i * 1.257) * 0.13, 0.215, Math.sin(i * 1.257) * 0.13, i * 1.4, 0.13, 0.05); b.as('wet'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5; b.ball('#5f9f3a', Math.cos(a) * 0.22, 0.205, Math.sin(a) * 0.22, 0.044); b.ball('#d8ecae', Math.cos(a) * 0.22, 0.236, Math.sin(a) * 0.22, 0.026, 0.013, 0.026); } cream(b, 0.203, 0.245); for (const [x, z, a] of [[0, 0, 0.2], [0.06, 0.04, 1.8], [-0.06, 0.02, 3.6]]) leaf(b, '#2f7d32', x, 0.275, z, a, 0.085, 0.35); for (let i = 0; i < 3; i++) chili(b, Math.cos(i * 2.1 + 0.2) * 0.07, 0.25, Math.sin(i * 2.1 + 0.2) * 0.07, i); },
     porkfry(b) { plateB(b); b.as('cloth').box('#f6e6c4', 0, 0.062, 0, 0.42, 0.012, 0.34, 0.005, [0, 0.3, 0]); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.052 * Math.sqrt(i * 1.4); b.as('baked').box(['#c8792a', '#dd9437', '#b5651f'][i % 3], Math.cos(a) * r - 0.03, 0.1 + (9 - i) * 0.014, Math.sin(a) * r, 0.17, 0.065, 0.085, 0.03, [0.2 * (i % 3 - 1), i * 1.3, 0.15]); } for (let i = 0; i < 22; i++) b.ball(i % 3 ? '#f4d48a' : '#e0a94a', Math.cos(i * 2.4) * 0.038 * Math.sqrt(i) - 0.03, 0.235 - i * 0.0055, Math.sin(i * 2.4) * 0.038 * Math.sqrt(i), 0.022, 0.014, 0.02, [i, i, 0]); for (let i = 0; i < 3; i++) cuke(b, 0.1 + i * 0.05, 0.085, 0.2 - i * 0.05, -0.6); cup(b, 0.21, -0.12, '#c23a1d'); leaf(b, '#3f9a35', -0.03, 0.26, 0, 0.8, 0.07); },
     tempura(b) { plateB(b); b.as('cloth').box('#f7efdc', 0, 0.062, 0, 0.44, 0.012, 0.36, 0.005, [0, -0.2, 0]); for (let i = 0; i < 4; i++) at(b, 'baked', -0.02 + (i % 2) * 0.03, [0.115, 0.115, 0.115, 0.2][i], [-0.12, 0, 0.11, -0.03][i], [0.05, [1.45, 1.6, 1.75, 0.95][i], 0], q => { for (let k = 0; k < 6; k++) q.ball(k % 2 ? '#f3c566' : '#e6ac45', Math.sin(k * 0.5) * 0.018, 0.0 + Math.cos(k) * 0.01, 0.16 - k * 0.062, 0.056 - k * 0.003, 0.052 - k * 0.003, 0.05); for (let k = 0; k < 10; k++) q.ball('#ffe3a0', Math.cos(k * 2.4) * 0.05, Math.sin(k * 2.4) * 0.048, 0.15 - k * 0.032, 0.017); q.as('wet'); for (const k of [-1, 1]) q.ball('#ef5a35', k * 0.03, 0, -0.23, 0.028, 0.012, 0.06, [0, -k * 0.5, 0]); }, 0.98); for (const [x, z, a] of [[0.2, -0.05, 0.5], [0.17, -0.15, 1.4]]) { leaf(b, '#8fae46', x, 0.13, z, a, 0.12, 0.5); b.as('baked'); for (let k = 0; k < 5; k++) b.ball('#f0c566', x + Math.cos(k * 2.4) * 0.06, 0.14, z + Math.sin(k * 2.4) * 0.05, 0.025); } cup(b, 0.02, 0.23, '#6b3a14'); lime(b, -0.2, 0.085, 0.14, 0.6); },
-    mooping(b) { plateB(b); b.as('leaf').box('#3f8f3f', 0, 0.062, 0, 0.5, 0.014, 0.4, 0.006, [0, 0.12, 0]); b.box('#7cbf5c', 0, 0.066, 0, 0.5, 0.014, 0.018, 0.005, [0, 0.12, 0]); for (let i = 0; i < 3; i++) skewer(b, -0.11 + i * 0.1, 0.02, 0.08 * (i - 1), q => { for (let k = 0; k < 4; k++) { q.as('juicy').box(k % 2 ? '#a75524' : '#bb6a2f', 0, 0.02, -0.21 + k * 0.105, 0.095, 0.06, 0.1, 0.026, [0, (k % 2) * 0.2 - 0.1, 0.05]); q.as('char'); for (const u of [-1, 1]) q.box('#3a1a0c', u * 0.022, 0.049, -0.21 + k * 0.105, 0.012, 0.008, 0.085, 0.003, [0, 0.5, 0]); } }); cup(b, 0.23, -0.06, '#8a3315'); grains(b, ['#fffdf4', '#efe8d2'], 0.21, 0.06, 0.13, 0.085, 0.09, 0.08, 16); },
+    mooping(b) { plateB(b); b.as('leaf').box('#3f8f3f', 0, 0.062, 0, 0.5, 0.014, 0.4, 0.006, [0, 0.12, 0]); b.box('#7cbf5c', 0, 0.066, 0, 0.5, 0.014, 0.018, 0.005, [0, 0.12, 0]); for (let i = 0; i < 3; i++) skewer(b, -0.11 + i * 0.1, 0.02, 0.08 * (i - 1), q => { for (let k = 0; k < 4; k++) { q.as('juicy').box(k % 2 ? '#7a3614' : '#93481c', 0, 0.02, -0.21 + k * 0.105, 0.095, 0.06, 0.1, 0.026, [0, (k % 2) * 0.2 - 0.1, 0.05]); q.as('char'); for (const u of [-1, 1]) q.box('#2a1008', u * 0.022, 0.049, -0.21 + k * 0.105, 0.012, 0.008, 0.085, 0.003, [0, 0.5, 0]); } }); cup(b, 0.23, -0.06, '#8a3315'); grains(b, ['#fffdf4', '#efe8d2'], 0.21, 0.06, 0.13, 0.085, 0.09, 0.08, 16); },
     bbqshrimp(b) { plateB(b); b.as('leaf').box('#3f8f3f', 0, 0.062, 0, 0.5, 0.014, 0.4, 0.006, [0, -0.15, 0]); for (let i = 0; i < 2; i++) skewer(b, -0.11 + i * 0.19, 0, 0.1 * (0.5 - i), q => { for (let k = 0; k < 5; k++) { const z = -0.23 + k * 0.105; if (k % 2) { q.as('wet').ball('#e23b2c', 0, 0.025, z, 0.062, 0.058, 0.05); q.as('char').box('#4a150c', 0, 0.082, z, 0.05, 0.006, 0.012, 0.002, [0, 0.6, 0]); } else at(q, 'wet', 0, 0, z, [0, 1.2, 0], e => shrimp(e, '#ff7a35', '#ffc79c', 0, 0, 0), 0.72); } }); lime(b, 0.24, 0.09, 0.05, 0.9); cup(b, 0.0, 0.235, '#5f9a2c'); leaf(b, '#4ea53c', -0.24, 0.1, 0.02, 1.2, 0.08); },
     mangorice(b) { plateB(b); grains(b, ['#fffef8', '#f6efdc'], -0.1, 0.05, 0, 0.15, 0.14, 0.17, 36); b.as('gloss').ball('#fffdf6', -0.1, 0.15, 0, 0.11, 0.05, 0.12); for (let i = 0; i < 4; i++) b.ball('#fffdf6', -0.1 + Math.cos(i * 1.7) * 0.115, 0.12 - (i % 2) * 0.02, Math.sin(i * 1.7) * 0.125, 0.026, 0.05, 0.026); b.as('baked'); for (let i = 0; i < 9; i++) b.ball('#e9b93e', -0.1 + Math.cos(i * 2.4) * 0.032 * Math.sqrt(i), 0.202 - i * 0.003, Math.sin(i * 2.4) * 0.032 * Math.sqrt(i), 0.013); b.as('wet'); for (let i = 0; i < 6; i++) b.ball(i % 2 ? '#ffb31a' : '#ffc93f', 0.13 + Math.sin(i * 0.63) * 0.03, 0.1 + Math.sin(i * 0.63) * 0.02, -0.17 + i * 0.066, 0.115 - Math.abs(i - 2.5) * 0.011, 0.05, 0.03, [0.55, 0.12, 0]); leaf(b, '#4ea53c', -0.2, 0.1, 0.17, 0.5, 0.08); leaf(b, '#6fbf4a', -0.13, 0.1, 0.21, -0.5, 0.07); },
-    pudding(b) { b.as('china').cyl('#ffd3e4', 0, 0.03, 0, 0.29, 0.2, 0.05, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.283, 0.016, 8, 32), '#ff8fb8', { p: [0, 0.053, 0], r: [Math.PI / 2, 0, 0] }); b.as('gloss').cyl('#ffc53d', 0, 0.14, 0, 0.145, 0.185, 0.17, [0, 0, 0], 30); b.cyl('#ffe08a', 0, 0.09, 0, 0.176, 0.19, 0.03, [0, 0, 0], 30); b.cyl('#fffaf0', 0, 0.232, 0, 0.142, 0.15, 0.03, [0, 0, 0], 28); for (let i = 0; i < 7; i++) b.ball('#fffaf0', Math.cos(i * 0.9) * 0.142, 0.2 - (i % 3) * 0.02, Math.sin(i * 0.9) * 0.142, 0.027, 0.05, 0.022); b.as('wet'); for (let i = 0; i < 6; i++) b.box(i % 2 ? '#ffae1c' : '#ffc12e', Math.cos(i * 1.05) * 0.06, 0.27 + (i % 2) * 0.02, Math.sin(i * 1.05) * 0.06, 0.055, 0.055, 0.055, 0.012, [i, i, 0]); b.ball('#e0203a', 0, 0.345, 0, 0.042); b.cyl('#5b7a2a', 0.015, 0.4, 0, 0.005, 0.005, 0.07, [0, 0, -0.3], 5); leaf(b, '#4ea53c', 0.09, 0.3, 0.03, 0.2, 0.065, 0.4); b.as('wet'); for (let i = 0; i < 5; i++) b.box('#ffb51f', Math.cos(i * 1.257 + 0.4) * 0.225, 0.075, Math.sin(i * 1.257 + 0.4) * 0.225, 0.04, 0.04, 0.04, 0.01, [i, i, 0]); },
+    pudding(b) { b.as('china').cyl('#ffd3e4', 0, 0.03, 0, 0.29, 0.2, 0.05, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.283, 0.016, 10, 56), '#ff8fb8', { p: [0, 0.053, 0], r: [Math.PI / 2, 0, 0] }); b.as('gloss').cyl('#a4500f', 0, 0.058, 0, 0.225, 0.225, 0.012, [0, 0, 0], 30); b.as('wet').add(new T.LatheGeometry([[0.2, 0.055], [0.198, 0.075], [0.158, 0.245], [0.14, 0.262], [0.001, 0.262]].map(q => new T.Vector2(...q)), 48), '#f6d98c', {}); b.as('gloss').cyl('#8f3f0c', 0, 0.262, 0, 0.143, 0.156, 0.024, [0, 0, 0], 30); for (let i = 0; i < 9; i++) { const a = i * 0.698, l = 0.035 + ((i * 5) % 4) * 0.018; b.ball('#9c480f', Math.cos(a) * 0.158, 0.25 - l * 0.7, Math.sin(a) * 0.158, 0.024, l, 0.02, [0, -a, 0]); } swirl2(b, 0, 0.292, 0, 0.082); b.as('gloss').ball('#d3162f', 0, 0.392, 0, 0.04); b.as('leaf').cyl('#5b7a2a', 0.015, 0.45, 0, 0.005, 0.005, 0.07, [0, 0, -0.3], 5); leaf(b, '#4ea53c', 0.09, 0.32, 0.03, 0.2, 0.06, 0.4); },
   };
   Object.assign(DISH, {
-    baopork(b) { basket(b); for (const [x, z] of [[-0.13, -0.08], [0.13, -0.08], [0, 0.13]]) bao(b, x, 0.12, z, 0.72); },
-    hakao(b) { basket(b); for (const [x, z] of [[-0.12, -0.08], [0.12, -0.08], [0, 0.12]]) { b.as('wet').ball('#ffe6d8', x, 0.2, z, 0.115, 0.07, 0.08); for (let k = -2; k < 3; k++) b.ball('#fffaf2', x + k * 0.035, 0.26 - Math.abs(k) * 0.012, z, 0.016, 0.03, 0.045); b.ball('#ff8a4c', x, 0.21, z + 0.055, 0.07, 0.035, 0.035); } },
+    baopork(b) { basket(b); for (const [x, z] of [[-0.13, -0.08], [0.13, -0.08], [0, 0.13]]) bao(b, x, 0.12, z, 0.7); },
+    hakao(b) { basket(b); for (const [x, z] of [[-0.13, -0.09], [0.13, -0.09], [0, 0.12]]) { b.as('wet').ball('#e9a583', x, 0.175, z + 0.012, 0.098, 0.045, 0.062); b.ball('#fbeee4', x, 0.18, z - 0.016, 0.118, 0.066, 0.064); for (let k = -4; k < 5; k++) b.ball(k % 2 ? '#fffaf4' : '#f1ddd0', x + k * 0.025, 0.232 - k * k * 0.0036, z + 0.006 - Math.abs(k) * 0.003, 0.016, 0.03, 0.05, [0.35, 0, -k * 0.13]); } },
     steamegg(b) { bowlB(b, '#8fc7c0', '#ffd873', '#3f8f86'); prawn(b, -0.06, 0.2, -0.04, 0.5, 0.62, 0.25); prawn(b, 0.1, 0.2, 0.07, 3.4, 0.58, 0.25); b.as('wet'); for (let i = 0; i < 12; i++) b.cyl('#8fd05a', Math.cos(i * 2.4) * 0.24 * Math.sqrt((i + 1) / 12), 0.21, Math.sin(i * 2.4) * 0.24 * Math.sqrt((i + 1) / 12), 0.016, 0.016, 0.014, [0, 0, 0], 8); for (let i = 0; i < 3; i++) b.cyl('#ff8a2a', Math.cos(i * 2.1 + 1) * 0.18, 0.212, Math.sin(i * 2.1 + 1) * 0.18, 0.035, 0.035, 0.016, [0, 0, 0], 12); leaf(b, '#3f9a35', 0.02, 0.27, 0.02, 0.8, 0.06); },
-    steamfish(b) { plateB(b); b.as('gloss').cyl('#8a5a24', 0, 0.056, 0, 0.25, 0.25, 0.012, [0, 0, 0], 28); for (let i = 0; i < 5; i++) leaf(b, i % 2 ? '#7cc04e' : '#4ea53c', Math.cos(i * 1.257) * 0.2, 0.085, Math.sin(i * 1.257) * 0.19, i * 1.4, 0.12); at(b, 'wet', 0, 0.07, 0, [0, 0.25, 0], q => fish(q, '#e9b98a', '#fff1dc'), 1.02); for (let i = 0; i < 3; i++) wedge(b, -0.12 + i * 0.13, 0.12, 0.2 - (i % 2) * 0.03, i * 1.7, 0.75); b.as('leaf'); for (let i = 0; i < 9; i++) b.box(i % 3 ? '#8fce4e' : '#f0e2a0', -0.12 + i * 0.032, 0.24, Math.sin(i * 2) * 0.03, 0.1, 0.012, 0.014, 0.004, [0, i * 1.3, 0.1]); chili(b, 0.03, 0.255, 0.03, 1); chili(b, -0.09, 0.25, -0.03, 2.2); lime(b, 0.24, 0.09, -0.12, 0.6); },
+    steamfish(b) { plateB(b); b.as('gloss').cyl('#8a5a24', 0, 0.056, 0, 0.25, 0.25, 0.012, [0, 0, 0], 28); for (let i = 0; i < 5; i++) leaf(b, i % 2 ? '#7cc04e' : '#4ea53c', Math.cos(i * 1.257) * 0.2, 0.085, Math.sin(i * 1.257) * 0.19, i * 1.4, 0.12); at(b, 'wet', 0, 0.07, 0, [0, 0.25, 0], q => fish(q, '#8d9da0', '#e6e7de'), 1.02); for (let i = 0; i < 3; i++) wedge(b, -0.12 + i * 0.13, 0.12, 0.2 - (i % 2) * 0.03, i * 1.7, 0.75); b.as('leaf'); for (let i = 0; i < 9; i++) b.box(i % 3 ? '#8fce4e' : '#f0e2a0', -0.12 + i * 0.032, 0.24, Math.sin(i * 2) * 0.03, 0.1, 0.012, 0.014, 0.004, [0, i * 1.3, 0.1]); chili(b, 0.03, 0.255, 0.03, 1); chili(b, -0.09, 0.25, -0.03, 2.2); lime(b, 0.24, 0.09, -0.12, 0.6); },
     shrimppizza(b) { b.as('wood').cyl('#c98a4a', 0, 0.02, 0, 0.36, 0.36, 0.04, [0, 0, 0], 30); at(b, 'baked', 0, 0.04, 0, [0, 0, 0], q => { crust(q); q.as('wet').cyl('#ffd04a', 0, 0.062, 0, 0.225, 0.225, 0.025, [0, 0, 0], 28); for (let i = 0; i < 8; i++) q.ball(i % 2 ? '#ffe486' : '#f7ab35', Math.cos(i * 0.8) * 0.15, 0.075, Math.sin(i * 0.8) * 0.15, 0.05, 0.012, 0.04); }, 1.18); for (let i = 0; i < 5; i++) prawn(b, Math.cos(i * 1.257) * 0.15, 0.12, Math.sin(i * 1.257) * 0.15, -i * 1.257 + 1, 0.52, 0.2); for (let i = 0; i < 4; i++) leaf(b, '#3f9a35', Math.cos(i * 1.6 + 0.4) * 0.07, 0.17, Math.sin(i * 1.6 + 0.4) * 0.07, i * 1.9, 0.06, 0.15); },
-    eggtart(b) { plateB(b); for (const [x, z] of [[-0.13, -0.08], [0.13, -0.08], [0, 0.13]]) { b.as('baked').cyl('#d99243', x, 0.11, z, 0.125, 0.095, 0.1, [0, 0, 0], 20); b.add(new T.TorusGeometry(0.115, 0.02, 6, 20), '#efb866', { p: [x, 0.16, z], r: [Math.PI / 2, 0, 0] }); b.as('wet').cyl('#ffc72e', x, 0.158, z, 0.105, 0.105, 0.02, [0, 0, 0], 20); b.ball('#a85a1c', x + 0.03, 0.168, z - 0.02, 0.035, 0.006, 0.025); b.ball('#c97a24', x - 0.04, 0.168, z + 0.03, 0.025, 0.005, 0.02); } },
+    eggtart(b) { plateB(b); for (const [x, z] of [[-0.13, -0.08], [0.13, -0.08], [0, 0.13]]) { b.as('baked').cyl('#d99243', x, 0.11, z, 0.125, 0.095, 0.1, [0, 0, 0], 20); b.add(new T.TorusGeometry(0.115, 0.02, 6, 20), '#efb866', { p: [x, 0.16, z], r: [Math.PI / 2, 0, 0] }); b.as('wet').cyl('#ffc72e', x, 0.158, z, 0.105, 0.105, 0.02, [0, 0, 0], 20); for (let k = 0; k < 7; k++) b.ball(['#7a3410', '#a85a1c', '#d08a2a'][k % 3], x + Math.cos(k * 2.4 + x * 9) * 0.03 * Math.sqrt(k), 0.167, z + Math.sin(k * 2.4 + x * 9) * 0.03 * Math.sqrt(k), 0.026 - (k % 3) * 0.004, 0.005, 0.02, [0, k, 0]); } },
     berrycake(b) { plateB(b); b.as('baked').cyl('#f0c070', 0, 0.1, 0, 0.23, 0.23, 0.09, [0, 0, 0], 28); b.as('wet').cyl('#ef3d5c', 0, 0.16, 0, 0.235, 0.235, 0.035, [0, 0, 0], 28); b.as('baked').cyl('#f0c070', 0, 0.215, 0, 0.23, 0.23, 0.08, [0, 0, 0], 28); b.as('grain').cyl('#fffaf2', 0, 0.275, 0, 0.242, 0.242, 0.05, [0, 0, 0], 28); for (let i = 0; i < 8; i++) b.ball('#fffaf2', Math.cos(i * 0.785) * 0.185, 0.31, Math.sin(i * 0.785) * 0.185, 0.05, 0.045, 0.05); b.as('wet'); for (const [x, z] of [[0, -0.06], [-0.07, 0.05], [0.07, 0.05]]) straw(b, x, 0.29, z, 0.72); },
-    mangoshake(b) { shake(b, [['#ffb71f', 2], ['#ffd97a', 1], ['#fff3d0', 1]], '#3a9e4c', (b, y) => { b.box('#ffb52a', -0.03, y, 0.03, 0.09, 0.08, 0.09, 0.015, [0.2, 0.6, 0]); b.box('#ffc94a', 0.05, y - 0.01, 0.07, 0.07, 0.06, 0.07, 0.015, [0, 0.2, 0.3]); }); },
-    berryshake(b) { shake(b, [['#ef3d5c', 2], ['#ff9db0', 1], ['#ffe3e8', 1]], '#3d52e0', (b, y) => straw(b, -0.03, y - 0.05, 0.04, 0.8)); },
-    cocoshake(b) { shake(b, [['#ffffff', 2], ['#f3eee0', 1], ['#ffffff', 1]], '#2fa7a0', (b, y) => { for (let i = 0; i < 6; i++) b.box(i % 2 ? '#fffdf6' : '#e9dcc0', Math.cos(i * 1.05) * 0.06, y - 0.01, Math.sin(i * 1.05) * 0.06, 0.09, 0.012, 0.03, 0.004, [i, i, 0.3]); b.as('wood').ball('#7b4a28', -0.05, y + 0.02, 0.05, 0.05, 0.04, 0.05); }); },
-    twinshake(b) { shake(b, [['#ffb71f', 3], ['#ff8a4a', 1], ['#ef3d5c', 3]], '#8a4fd0', (b, y) => { straw(b, -0.05, y - 0.05, 0.04, 0.7); b.box('#ffb52a', 0.06, y, 0.05, 0.08, 0.07, 0.08, 0.015, [0.2, 0.6, 0]); }); },
-    ramen(b) { bowlB(b, '#c8372d', '#d9964a', '#fff2dc'); b.as('wet'); noodles(b, ['#f6dd94', '#ffedb8', '#eccb74'], 0.17, 0.95); for (let i = 0; i < 3; i++) slab(b, i % 2 ? '#b9744a' : '#a4562a', -0.16 + i * 0.03, 0.235 + i * 0.012, -0.08 + i * 0.09, 0.5 + i * 0.2, 0.17, 0.045); boiledEgg(b, 0.13, 0.26, 0.09, 0.4); boiledEgg(b, 0.17, 0.25, -0.05, 1.3); b.as('wet'); for (let i = 0; i < 9; i++) b.cyl('#8fd05a', Math.cos(i * 2.4) * 0.05 * Math.sqrt(i), 0.3 - i * 0.004, Math.sin(i * 2.4) * 0.05 * Math.sqrt(i), 0.018, 0.018, 0.014, [0.2, 0, 0.2], 8); },
+    mangoshake(b) { shake(b, [['#f5a50f', 2], ['#fbbf38', 2]], '#2f9a45', (b, y) => { b.box('#ffb52a', -0.05, y - 0.02, 0.07, 0.085, 0.075, 0.085, 0.015, [0.2, 0.6, 0]); b.box('#ffc94a', 0.05, y - 0.04, 0.09, 0.07, 0.06, 0.07, 0.015, [0, 0.2, 0.3]); }); },
+    berryshake(b) { shake(b, [['#ec4668', 2], ['#f77f97', 2]], '#3049d8', (b, y) => straw(b, -0.04, y - 0.05, 0.06, 0.8)); },
+    cocoshake(b) { shake(b, [['#f3eee3', 2], ['#fffdf8', 2]], '#2fa7a0', (b, y) => { for (let i = 0; i < 6; i++) b.box(i % 2 ? '#fffdf6' : '#e9dcc0', Math.cos(i * 1.05) * 0.09, y - 0.045, Math.sin(i * 1.05) * 0.09, 0.09, 0.012, 0.03, 0.004, [i, i, 0.3]); b.as('wood').ball('#7b4a28', -0.05, y, 0.06, 0.055, 0.045, 0.055); }); },
+    twinshake(b) { shake(b, [['#f7a514', 3], ['#fbb23a', 1], ['#ee3f63', 1], ['#f0527a', 3]], '#7f45cc', (b, y) => { straw(b, -0.06, y - 0.06, 0.05, 0.7); b.box('#ffb52a', 0.06, y - 0.03, 0.08, 0.08, 0.07, 0.08, 0.015, [0.2, 0.6, 0]); }); },
+    ramen(b) { bowlB(b, '#c8372d', '#d9964a', '#fff2dc'); b.as('wet'); noodles(b, ['#f3dfa8', '#fbeecb', '#e8cc8c'], 0.17, 0.95); for (let i = 0; i < 3; i++) slab(b, i % 2 ? '#b9744a' : '#a4562a', -0.16 + i * 0.03, 0.235 + i * 0.012, -0.08 + i * 0.09, 0.5 + i * 0.2, 0.17, 0.045); boiledEgg(b, 0.13, 0.26, 0.09, 0.4); boiledEgg(b, 0.17, 0.25, -0.05, 1.3); b.as('wet'); for (let i = 0; i < 9; i++) b.cyl('#8fd05a', Math.cos(i * 2.4) * 0.05 * Math.sqrt(i), 0.3 - i * 0.004, Math.sin(i * 2.4) * 0.05 * Math.sqrt(i), 0.018, 0.018, 0.014, [0.2, 0, 0.2], 8); },
     padthai(b) { plateB(b); b.as('wet'); noodles(b, ['#e08a3c', '#f0a552', '#c9702a'], 0.04, 1.4); b.as('baked'); for (let i = 0; i < 6; i++) b.ball('#ffc93a', Math.cos(i * 1.05) * 0.15, 0.17, Math.sin(i * 1.05) * 0.15, 0.05, 0.022, 0.035, [0, i, 0]); prawn(b, -0.06, 0.22, -0.03, 0.6, 0.62, 0.2); prawn(b, 0.11, 0.18, 0.08, 2.6, 0.55, 0.3); prawn(b, -0.1, 0.17, 0.13, 4.4, 0.55, 0.3); b.as('baked'); for (let i = 0; i < 9; i++) b.ball('#d79a52', 0.2 + Math.cos(i * 2.4) * 0.018 * Math.sqrt(i), 0.09 - i * 0.002, -0.14 + Math.sin(i * 2.4) * 0.018 * Math.sqrt(i), 0.018); lime(b, 0.25, 0.085, 0.06, -0.8); leaf(b, '#4ea53c', 0.02, 0.29, -0.02, 0.8, 0.07); },
-    spaghetti(b) { plateB(b); b.as('wet'); noodles(b, ['#f6dd94', '#ffedb8', '#eccb74'], 0.04, 1.4); b.as('wet').ball('#d8321f', 0, 0.19, 0, 0.17, 0.045, 0.16); for (let i = 0; i < 6; i++) b.ball('#e8452b', Math.cos(i * 1.05) * 0.14, 0.17, Math.sin(i * 1.05) * 0.13, 0.055, 0.025, 0.05); b.as('juicy'); for (const [x, z] of [[-0.08, -0.03], [0.09, -0.04], [0.01, 0.09]]) b.ball('#7a3f1f', x, 0.245, z, 0.065); leaf(b, '#3f9a35', 0, 0.31, 0, 0.7, 0.07); leaf(b, '#3f9a35', 0.04, 0.305, 0.04, 2.4, 0.06); },
-    bibimbap(b) { bowlB(b, '#3b3a42', '#fffdf4', '#5a5964'); grains(b, ['#fffdf4', '#f3ecd8'], 0, 0.17, 0, 0.27, 0.06, 0.27, 40); for (let i = 0; i < 4; i++) slab(b, i % 2 ? '#a4562a' : '#8d431f', -0.17 + (i % 2) * 0.05, 0.25 + i * 0.006, -0.08 + i * 0.055, 0.4 + i, 0.13, 0.04); b.as('wet'); for (let i = 0; i < 10; i++) b.box(i % 2 ? '#ff8a2a' : '#ffb04a', 0.17 + (i % 3 - 1) * 0.025, 0.25 + (i % 4) * 0.008, -0.1 + i * 0.02, 0.12, 0.016, 0.018, 0.004, [0, i * 0.5, 0]); friedEgg(b, 0.01, 0.275, 0.05, 1.05); b.as('wet').ball('#d8321f', 0.02, 0.27, -0.15, 0.055, 0.035, 0.05); b.as('baked'); for (let i = 0; i < 8; i++) b.ball('#fff3cf', Math.cos(i * 2.4) * 0.07 * Math.sqrt(i), 0.3, Math.sin(i * 2.4) * 0.07 * Math.sqrt(i), 0.012, 0.007, 0.009); },
+    spaghetti(b) { plateB(b); b.as('wet'); noodles(b, ['#f3dfa8', '#fbeecb', '#e8cc8c'], 0.04, 1.4); b.as('wet').ball('#d8321f', 0, 0.19, 0, 0.17, 0.045, 0.16); for (let i = 0; i < 6; i++) b.ball('#e8452b', Math.cos(i * 1.05) * 0.14, 0.17, Math.sin(i * 1.05) * 0.13, 0.055, 0.025, 0.05); b.as('juicy'); for (const [x, z] of [[-0.08, -0.03], [0.09, -0.04], [0.01, 0.09]]) b.ball('#7a3f1f', x, 0.245, z, 0.065); leaf(b, '#3f9a35', 0, 0.31, 0, 0.7, 0.07); leaf(b, '#3f9a35', 0.04, 0.305, 0.04, 2.4, 0.06); },
+    bibimbap(b) { bowlB(b, '#3b3a42', '#fffdf4', '#5a5964'); grains(b, ['#fffdf4', '#f3ecd8'], 0, 0.17, 0, 0.27, 0.06, 0.27, 40); for (let i = 0; i < 4; i++) slab(b, i % 2 ? '#a4562a' : '#8d431f', -0.17 + (i % 2) * 0.05, 0.25 + i * 0.006, -0.08 + i * 0.055, 0.4 + i, 0.13, 0.04); b.as('wet'); for (let i = 0; i < 10; i++) b.box(i % 2 ? '#ff8a2a' : '#ffb04a', 0.17 + (i % 3 - 1) * 0.025, 0.25 + (i % 4) * 0.008, -0.1 + i * 0.02, 0.12, 0.016, 0.018, 0.004, [0, i * 0.5, 0]); for (let i = 0; i < 12; i++) leaf(b, ['#2f7d2f', '#46963a', '#256a2b'][i % 3], -0.15 + (i % 4) * 0.028, 0.245 + (i % 3) * 0.008, 0.12 + (i >> 2) * 0.03, i * 1.3, 0.055, 0.2); b.as('juicy'); for (let i = 0; i < 12; i++) b.box(['#6b3216', '#8a4822', '#54240f'][i % 3], 0.1 + (i % 4) * 0.028, 0.245 + (i % 3) * 0.01, 0.12 + (i >> 2) * 0.03, 0.075, 0.02, 0.03, 0.009, [0.2, i * 1.1, 0.1]); friedEgg(b, 0.01, 0.275, 0.05, 1.05); b.as('wet').ball('#d8321f', 0.02, 0.27, -0.15, 0.055, 0.035, 0.05); b.as('baked'); for (let i = 0; i < 8; i++) b.ball('#fff3cf', Math.cos(i * 2.4) * 0.07 * Math.sqrt(i), 0.3, Math.sin(i * 2.4) * 0.07 * Math.sqrt(i), 0.012, 0.007, 0.009); },
     okonomiyaki(b) { plateB(b); b.as('baked').cyl('#d99a48', 0, 0.1, 0, 0.27, 0.26, 0.09, [0, 0, 0], 28); b.as('leaf'); for (let i = 0; i < 12; i++) b.ball(i % 2 ? '#8fd24f' : '#5fae33', Math.cos(i * 0.524) * 0.255, 0.11, Math.sin(i * 0.524) * 0.255, 0.05, 0.03, 0.04); b.as('juicy').cyl('#5a2712', 0, 0.152, 0, 0.225, 0.235, 0.02, [0, 0, 0], 28); b.as('plain'); for (let i = -2; i < 3; i++) for (const q of [0.6, -0.97]) b.box('#fff3cf', Math.cos(q) * i * 0.075, 0.166, -Math.sin(q) * i * 0.075, 0.016, 0.012, 0.4 - Math.abs(i) * 0.08, 0.004, [0, q, 0]); friedEgg(b, 0, 0.185, 0, 0.95); },
     omeletrice(b) { plateB(b); grains(b, ['#fffdf4', '#f3ecd8'], 0, 0.05, 0, 0.23, 0.15, 0.22, 40); b.as('baked').ball('#f2b63a', 0, 0.185, 0, 0.2, 0.075, 0.18); for (let i = 0; i < 10; i++) b.ball(i % 2 ? '#e39a26' : '#ffd367', Math.cos(i * 0.628) * 0.17, 0.175, Math.sin(i * 0.628) * 0.155, 0.055, 0.03, 0.045); b.as('gloss'); for (let i = 0; i < 5; i++) b.ball('#d8321f', -0.1 + i * 0.05, 0.262 - Math.abs(i - 2) * 0.009, (i % 2) * 0.05 - 0.025, 0.036, 0.012, 0.022); for (let i = 0; i < 3; i++) cuke(b, -0.23 + i * 0.05, 0.085, 0.13 + i * 0.05, 0.6); leaf(b, '#3f9a35', 0.02, 0.28, -0.05, 0.8, 0.06); },
     grillsquid(b) { plateB(b); b.as('leaf').box('#3f8f3f', 0, 0.062, 0, 0.5, 0.014, 0.4, 0.006, [0, 0.12, 0]); for (let i = 0; i < 3; i++) skewer(b, -0.12 + i * 0.12, 0, 0.08 * (i - 1), q => { for (let k = 0; k < 4; k++) { const z = -0.2 + k * 0.1; q.as('juicy').cyl(k % 2 ? '#e58a70' : '#d8755c', 0, 0.02, z, 0.05, 0.056, 0.085, [Math.PI / 2, 0, 0], 14); q.as('char').box('#4a1a10', 0, 0.072, z, 0.06, 0.008, 0.012, 0.003, [0, 0.4, 0]); } q.as('juicy'); for (const k of [-1, 0, 1]) q.ball('#c2405e', k * 0.028, 0.015, -0.29, 0.018, 0.016, 0.055, [0, -k * 0.4, 0]); }); cup(b, 0.25, -0.1, '#5f9a2c'); lime(b, 0.24, 0.09, 0.1, 0.9); },
     grillfish(b) { plateB(b); b.as('leaf').box('#3f8f3f', 0, 0.062, 0, 0.54, 0.014, 0.34, 0.006, [0, 0.1, 0]); at(b, 'baked', 0.02, 0.07, 0, [0, 0.1, 0], q => { fish(q, '#c98a4a', '#e8b878'); q.as('char'); for (const k of [-1, 0, 1]) q.box('#3a1a0c', k * 0.08 - 0.02, 0.163 - Math.abs(k) * 0.008, 0.02, 0.018, 0.012, 0.13, 0.004, [0, 0.5, 0]); q.as('plain'); for (let i = 0; i < 16; i++) q.ball('#ffffff', Math.cos(i * 2.4) * 0.05 * Math.sqrt(i) * 1.1, 0.158 - i * 0.003, Math.sin(i * 2.4) * 0.022 * Math.sqrt(i), 0.012); }, 1.1); cup(b, 0.2, 0.2, '#c23a1d'); lime(b, -0.22, 0.09, 0.17, 0.5); leaf(b, '#4ea53c', -0.18, 0.09, -0.16, 0.6, 0.08); },
   });
-  function basket(b) { b.as('wood').cyl('#d9a860', 0, 0.075, 0, 0.32, 0.32, 0.12, [0, 0, 0], 28); b.cyl('#f0d29a', 0, 0.128, 0, 0.28, 0.28, 0.02, [0, 0, 0], 28); for (const y of [0.03, 0.14]) b.add(new T.TorusGeometry(0.31, 0.02, 8, 30), '#a8712f', { p: [0, y, 0], r: [Math.PI / 2, 0, 0] }); }
+  function basket(b) { // เข่งไม้ไผ่: ผนังสองชั้น ขอบมัดหวาย พื้นซี่ไม้มองเห็นช่อง
+    b.as('wood').cyl('#7d532a', 0, 0.07, 0, 0.29, 0.29, 0.1, [0, 0, 0], 28); for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.064, l = 2 * Math.sqrt(0.282 ** 2 - x * x); b.box(i % 2 ? '#e8c48c' : '#dcb47a', x, 0.128, 0, 0.05, 0.016, l, 0.006); }
+    b.add(new T.LatheGeometry([[0.3, 0], [0.322, 0.004], [0.322, 0.165], [0.312, 0.178], [0.296, 0.172], [0.292, 0.11]].map(q => new T.Vector2(...q)), 56), '#d8a866', {}); for (const y of [0.022, 0.15]) b.add(new T.TorusGeometry(0.32, 0.013, 8, 56), '#b98546', { p: [0, y, 0], r: [Math.PI / 2, 0, 0], s: [1, 1, 1.5] });
+    for (const a of [0.9, 2.3, 4.1]) for (const k of [-1, 1]) b.box('#8a5a2a', Math.cos(a + k * 0.045) * 0.334, 0.09, Math.sin(a + k * 0.045) * 0.334, 0.012, 0.1, 0.012, 0.004);
+  }
   // ภาชนะเปล่า ทรงเดียวกับที่ใช้ในจานเสร็จ
   const WARE = {
     plate: plateB, basket, bowl: b => bowlB(b, '#f4f0e6', '#e0d6c4', '#4a78b8'),
@@ -439,7 +514,8 @@ globalThis.CP = globalThis.CP || {};
     egg: b => { b.ball('#fffdf6', 0, 0, 0, 0.09, 0.03, 0.08); b.ball('#ffb21f', 0, 0.022, 0, 0.045, 0.03, 0.045); }, noodle: b => { for (let i = 0; i < 3; i++) b.add(new T.TorusGeometry(0.075 - i * 0.018, 0.014, 5, 14), ['#f6dd94', '#ffedb8', '#eccb74'][i], { p: [0, i * 0.014, 0], r: [Math.PI / 2 + i * 0.2, 0, 0] }); },
     fish: b => { b.box('#a9c3d0', 0, 0, 0, 0.17, 0.05, 0.1, 0.022); b.box('#fdf3ea', 0, 0.012, 0.01, 0.15, 0.05, 0.075, 0.018); }, milk: b => { b.ball('#ffffff', 0, 0, 0, 0.075, 0.05, 0.07); b.ball('#ffffff', 0.05, 0.01, 0.03, 0.04); }, berry: b => straw(b, 0, -0.07, 0, 0.75),
   });
-  function foodB(key) {
+  function foodB(key) { food = true; try { const b = foodRaw(key); return key.startsWith('bit:') ? b : crevice(b); } finally { food = false; } }
+  function foodRaw(key) {
     const b = new Builder(), [kind, a, state] = key.split(':');
     if (kind === 'ing') { b.as(state === 'burnt' ? 'char' : FOODMAT[a]); FOOD[a][state === 'burnt' ? (CP.INGS[a].chop ? 'chop' : 'raw') : state](b); return state === 'burnt' ? burn(b) : b; }
     if (kind === 'bit') { BIT[a](b.as(FOODMAT[a])); return b; }
@@ -449,7 +525,7 @@ globalThis.CP = globalThis.CP || {};
   const cache = {};
   CP.itemKey = it => it.kind === 'plate' ? (it.dish ? 'plate:' + it.dish : 'ware:' + (it.ware || 'plate')) : `ing:${it.ing}:${it.burnt ? 'burnt' : it.chopped ? 'chop' : 'raw'}`;
   CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('wear:') ? CP.wearB(key) : key.startsWith('part:') ? CP.partB(key) : foodB(key)).geo();
-  CP.makeFood = key => mesh(CP.foodGeo(key));
+  CP.makeFood = key => { const m = mesh(CP.foodGeo(key)); m.material = skin(key); return m; };
   CP.makeSolid = makeSolid;
   CP.makeStation = (type, method) => { const b = new Builder(); stationB(b, { type, method, x: 0, z: 0, side: 0 }, THEME.island); return mesh(b); };
 

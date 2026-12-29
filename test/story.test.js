@@ -4,7 +4,7 @@ CP.OPEN_ALL = false; // เทสต์กติกาเต็มของเ�
 const M = CP.MISSIONS, DAY = 864e5; let now = new Date(2027, 0, 5, 12).getTime(); CP.clock = () => now;
 const copy = (s, shop) => new CP.Story(JSON.parse(JSON.stringify(s.save())), shop);
 const play = (s, n) => { for (let i = 0; i < n; i++) { if (!s.left) now += DAY; assert.ok(s.win(s.next)); } };
-const world = (m, o) => new CP.World({ map: m.c, quest: m, duration: m.time, seed: 1, players: [{ animal: 0, team: 0, ctrl: 'p1' }], ...o }), hand = (w, id) => w.deliver(w.players[0], { dish: id }, { x: 0, z: 0 });
+const world = (m, o) => new CP.World({ map: CP.questStage(m), quest: m, duration: m.time, seed: 1, players: [{ animal: 0, team: 0, ctrl: 'p1' }], ...o }), hand = (w, id) => w.deliver(w.players[0], { dish: id }, { x: 0, z: 0 });
 
 test('มี 100 ภารกิจ ครบทุกจานทุกครัว และโจทย์ลูกค้าใช้เฉพาะจานที่เก็บสูตรแล้ว', () => {
   assert.equal(M.length, 100); assert.equal(CP.CHAPTERS.length, CP.MAPS.length); const got = new Set();
