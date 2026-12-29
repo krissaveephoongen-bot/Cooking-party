@@ -94,3 +94,9 @@ test('ตัวสอนเล่นชี้ทางได้จนเสิ�
   for (const m of [M[0], M[3], M[5]]) { const a = run(m), b = run(m, true); assert.deepEqual([b.w.t, b.w.won, b.w.seed, b.w.score, b.w.players[0].x], [a.w.t, a.w.won, a.w.seed, a.w.score, a.w.players[0].x]); assert.ok(b.w.won); for (const k of ['crate:grab', 'plates:grab', 'deliver:grab', ...(m.r && m.r.sea ? ['seas:grab'] : [])]) assert.ok(b.log.includes(k), m.title + ' ' + k + ' ' + [...new Set(b.log)]); }
 });
 test('สองภารกิจแรกไม่มีอุปสรรค ข้อที่สามมีตามปกติ', () => { for (const [i, calm] of [[0, true], [1, true], [2, false]]) { const w = new CP.World({ map: CP.questStage(M[i]), duration: 90, quest: M[i], players: [{ animal: 0, team: 0, ctrl: 'p1' }] }); let hit = false; while (w.t < 60) { w.t += 0.5; hit = hit || !!CP.hazard(w); } assert.equal(hit, !calm); } });
+test('หัวห้องตั้งด่านได้จากสูตรที่เปิดแล้ว: สูตรตั้งต้นใช้ได้ทันทีและการสุ่มไม่หลุดไปจานที่ล็อก', () => {
+  assert.equal(CP.STARTERS.length, 4); assert.equal(CP.menuOver(CP.STARTERS), '');
+  for (let i = 0; i < 50; i++) { const m = CP.rollMenu(Math.random, CP.STARTERS); assert.ok(m.length >= CP.LIMIT.min && m.every(r => CP.STARTERS.includes(r))); }
+  for (let b = 0; b < CP.MAPS.length; b++) assert.ok(CP.buildStage(b, CP.STARTERS).grid.length);
+  for (const r of CP.RECIPES) assert.ok(CP.MISSIONS.some(m => m.dishes.includes(r)), r.id + ' ต้องมีภารกิจที่เปิดสูตรได้');
+});

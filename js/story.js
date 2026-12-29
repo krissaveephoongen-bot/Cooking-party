@@ -105,6 +105,8 @@ globalThis.CP = globalThis.CP || {};
   CP.zone = null; // นาทีที่เร็วกว่า UTC ถ้ามีบัญชีจะใช้เวลาไทยเหมือนเซิร์ฟเวอร์ (420)
   const local = () => { const t = CP.clock(); return t + (CP.zone ?? -new Date(t).getTimezoneOffset()) * 6e4; }, today = () => Math.floor(local() / 864e5); // วันตามเวลาเครื่อง ขึ้นวันใหม่ตอนเที่ยงคืน
 
+  // สูตรตั้งต้นที่ทุกคนใช้ตั้งด่านแบทเทิลได้: สี่จานแรกของเนื้อเรื่อง ที่เหลือต้องเปิดสูตรเองก่อน
+  CP.STARTERS = [...new Set(CP.MISSIONS.flatMap(m => m.dishes))].slice(0, 4);
   class Story {
     // เซฟแยกตามร้าน { v, shops: { home: {…} }, day } ร้านใหม่ในอนาคตเพิ่มคีย์ใน shops ได้เลย คีย์ที่เวอร์ชันนี้ไม่รู้จักจะถูกเก็บไว้ครบ
     constructor(save, shop = 'home') { this.load(save, shop); }

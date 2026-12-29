@@ -24,5 +24,5 @@ globalThis.CP = globalThis.CP || {};
     return say(0, near(s => s.type === 'crate' && s.ing === left[0]), `หยิบ${I[left[0]].name}จากลัง`);
   };
   // ครัวฝึก: จานเดียว ไม่มีอุปสรรค เวลาเหลือเฟือ
-  CP.practice = () => { const r = CP.RECIPES.find(r => r.id === 'tomyum'), i = CP.MAPS.findIndex(m => m.menu.includes(r)), s = CP.focusStage(i, [r]); return { map: { ...s, hazard: null, wave: null, key: s.key + '+ฝึก' }, quest: { dishes: [r], title: 'ฝึกทำ' + r.name }, duration: 600 }; };
+  CP.practice = (id = 'tomyum') => { const r = CP.RECIPES.find(r => r.id === id), i = CP.MAPS.findIndex(m => m.menu.includes(r)), s = CP.focusStage(i, [r]); return { map: { ...s, hazard: null, wave: null, key: s.key + '+ฝึก' }, quest: { dishes: [r], title: 'ฝึกทำ' + r.name }, duration: 600 }; };
 }
