@@ -206,3 +206,5 @@ html{font-size:clamp(8.4px,min(2.45vw,1.3vh),17px)}:root{--px:1.6rem}
 .rquest q{display:block;text-wrap:balance}
 
 @media(max-aspect-ratio:1/1){#optpic.z-s{--k:.56}#optpic.z-m{--k:.66}#optpic.z-l{--k:.78}}
+/* ฟ้าแลบ: สว่างวาบทับฉาก ไม่ทับปุ่ม */
+#bolt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(120% 90% at 60% 0,#f4f8ff,#c3d6ff)}#bolt.near{animation:bolt .75s ease-out}#bolt.far{--p:.22;animation:bolt .6s ease-out}@keyframes bolt{0%{opacity:0}8%{opacity:var(--p,.5)}100%{opacity:0}}@media(prefers-reduced-motion:reduce){#bolt{display:none}}

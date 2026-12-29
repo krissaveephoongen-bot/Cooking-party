@@ -55,7 +55,7 @@ globalThis.CP = globalThis.CP || {};
       for (let i = 0; i < L.length; i++) { await new Promise(f => setTimeout(f, 16)); if (!still()) return; const f = grid.children[i], c = f.firstElementChild; CP.drawPanel(view, resto(), L[i], c, Math.max(40, f.clientWidth), Math.max(40, f.clientHeight), who, story); if (i && !my.fast) await new Promise(f => { my.skip = f; setTimeout(f, 1100); }); if (!still()) return; step(my); } // ช่องโผล่เองทีละช่อง แตะเพื่อเร่ง
       my.ready = true;
     }
-    function step(my) { const f = grid.children[my.shown]; if (!f) return; f.classList.remove('wait'); my.shown++; S.play('ui'); }
+    function step(my) { const f = grid.children[my.shown]; if (!f) return; f.classList.remove('wait'); my.shown++; S.play('page'); }
     function next() { const my = run; if (!my) return; if (!my.ready) { my.fast = true; if (my.skip) my.skip(); return; } if (my.i < my.pages.length - 1) { my.i++; draw(my); } else close(); }
     function close() { const my = run; run = null; box.hidden = true; grid.innerHTML = ''; if (my) my.done(); }
     box.addEventListener('click', e => { e.stopPropagation(); S.start(); if (e.target.closest('#qbskip')) close(); else next(); });
