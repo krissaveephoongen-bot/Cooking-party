@@ -323,7 +323,7 @@
     drawSetup();
   });
 
-  const HINTS = { p1: ['J', 'K'], p2: [',', '.'], pad1: ['A', 'X'], pad2: ['A', 'X'], pad3: ['A', 'X'], pad4: ['A', 'X'] };
+  const HINTS = { p1: ['คลิกซ้าย', 'คลิกขวา'], p2: [',', '.'], pad1: ['A', 'X'], pad2: ['A', 'X'], pad3: ['A', 'X'], pad4: ['A', 'X'] };
   const list = r => r.need.map(i => CP.INGS[i].name + (CP.INGS[i].chop ? ' (สับ)' : '')).join(' + ');
   $('recipes').innerHTML = CP.MAPS.map(m => `<li class="scene"><b>${m.name}</b> ${m.kitchen}</li>` + m.menu.map(r => [r, PAGES.indexOf(r)]).map(([r, i]) => `<li><button data-b="${i}">${icon('plate:' + r.id, '')}<div><b>${r.name}</b><span>${list(r)}</span></div><div class="tags">${rate(r)}${chip(r.m)}</div></button></li>`).join('')).join('');
 

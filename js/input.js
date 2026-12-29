@@ -1,8 +1,8 @@
-// คีย์บอร์ด 2 คน + จอยเกม 4 ตัว + จอสัมผัส
+// คีย์บอร์ด 2 คน + เมาส์ (ผู้เล่น 1) + จอยเกม 4 ตัว + จอสัมผัส
 globalThis.CP = globalThis.CP || {};
 {
   const KEYS = {
-    p1: { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], grab: ['KeyJ', 'KeyF', 'Space'], act: ['KeyK', 'KeyG'] },
+    p1: { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], grab: ['MouseL', 'KeyF', 'Space'], act: ['MouseR', 'KeyG'] },
     p2: { u: ['ArrowUp'], d: ['ArrowDown'], l: ['ArrowLeft'], r: ['ArrowRight'], grab: ['Comma', 'Numpad1', 'Enter'], act: ['Period', 'Numpad2', 'Slash'] },
   };
   const down = new Set(), edge = new Set(), pad = {}, touch = { x: 0, z: 0, held: false, grab: false, act: false };
@@ -37,6 +37,11 @@ globalThis.CP = globalThis.CP || {};
     if (!I.active || !all.has(e.code)) return; e.preventDefault(); if (!e.repeat) { down.add(e.code); edge.add(e.code); }
   });
   addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => { down.clear(); touch.x = touch.z = 0; touch.held = false; });
+  // คลิกซ้าย = หยิบ/วาง คลิกขวา = สับ/ขว้าง/พุ่งชน กดค้างได้ ไม่นับคลิกบนปุ่มหน้าจอ และไม่นับการแตะที่เบราว์เซอร์แปลงเป็นคลิก
+  const BTN = { 0: 'MouseL', 2: 'MouseR' }; let kind = 'mouse';
+  addEventListener('pointerdown', e => { kind = e.pointerType; }, true);
+  addEventListener('mousedown', e => { const c = BTN[e.button]; if (!c || !I.active || kind !== 'mouse' || (e.target.closest && e.target.closest('button, .modal, #touch'))) return; e.preventDefault(); down.add(c); edge.add(c); });
+  addEventListener('mouseup', e => down.delete(BTN[e.button]));
   I.initTouch = (zone, knob, grab, act) => {
     let id = null, ox = 0, oy = 0;
     const mv = e => { const dx = e.clientX - ox, dy = e.clientY - oy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 42), dead = d < 9; touch.x = dead ? 0 : dx / d * k; touch.z = dead ? 0 : dy / d * k; knob.firstElementChild.style.transform = `translate(${dx / d * Math.min(d, 42)}px,${dy / d * Math.min(d, 42)}px)`; };
