@@ -222,35 +222,41 @@ globalThis.CP = globalThis.CP || {};
   function ears(b, c, x, y, r, h, tilt) { for (const s of [-1, 1]) b.add(new T.ConeGeometry(r, h, 20, 4), c, { p: [s * x, y, 0], r: [0, 0, -s * tilt], s: [1, 1, 0.55] }); }
   function inner(b, c, x, y, r, h, tilt) { for (const s of [-1, 1]) b.add(new T.ConeGeometry(r, h, 16), c, { p: [s * x, y - 0.01, 0.075], r: [-0.12, 0, -s * tilt], s: [1, 1, 0.4] }); }
 
-  CP.makeAnimal = function (idx, team) {
-    const L = LOOK[CP.ANIMALS[idx].id], tc = CP.TEAMS[team], root = new T.Group(), body = new T.Group(), head = new T.Group();
-    const bb = new Builder(), hb = new Builder(), fb = new Builder().as('baked'), tb = new Builder();
-    bb.add(BALLHI, L.body || ((x, y, z) => z > 0.16 && Math.abs(x) < 0.27 && y < 0.72 ? L.belly : L.main), { p: [0, 0.5, 0], s: [0.4, 0.42, 0.36] });
-    hb.add(BALLHI, L.head, { s: [0.5, 0.44, 0.45] }); L.parts(hb, bb); L.face(fb);
-    // ผ้าพันคอสีทีม + หมวกเชฟ
-    tb.as('cloth');
-    tb.add(new T.TorusGeometry(0.29, 0.075, 10, 28), tc.color, { p: [0, 0.83, 0.02], r: [Math.PI / 2 + 0.1, 0, 0], s: [1.08, 1, 1] });
-    tb.add(new T.ConeGeometry(0.17, 0.3, 3), tc.color, { p: [0, 0.7, 0.41], r: [Math.PI - 0.15, 0, 0], s: [1.2, 1, 0.35] });
-    const hat = new Builder().as(L.hat ? 'baked' : 'cloth');
+  // หมวกประจำตัว: ส้มของคาปิบารา นอกนั้นหมวกเชฟ
+  CP.ownHat = (idx, color) => {
+    const L = LOOK[CP.ANIMALS[idx].id], tc = { color }, hat = new Builder().as(L.hat ? 'baked' : 'cloth');
     if (L.hat === 'orange') { hat.ball('#ff9320', 0, 0.55, 0, 0.17, 0.145, 0.17); hat.cyl('#3f7a2c', 0, 0.7, 0, 0.015, 0.02, 0.05); hat.ball('#54a03a', 0.07, 0.71, 0, 0.08, 0.015, 0.045, [0, 0, 0.3]); hat.add(new T.TorusGeometry(0.17, 0.035, 8, 24), tc.color, { p: [0, 0.45, 0], r: [Math.PI / 2, 0, 0] }); }
     else {
       const y = 0.44, z = -0.02; hat.cyl(tc.color, 0, y, z, 0.19, 0.18, 0.12, [0, 0, 0], 24); hat.cyl('#ffffff', 0, y + 0.1, z, 0.21, 0.19, 0.1, [0, 0, 0], 24);
       for (let i = 0; i < 5; i++) hat.ball('#ffffff', Math.cos(i * 1.257) * 0.13, y + 0.23, z + Math.sin(i * 1.257) * 0.13, 0.13, 0.12, 0.13); hat.ball('#ffffff', 0, y + 0.29, z, 0.15);
     }
-    const hatM = mesh(hat); hatM.rotation.z = L.hat ? 0 : -0.1;
-    const face = CP.makeFace(CP.ANIMALS[idx].id);
+    return hat;
+  };
+  CP.makeAnimal = function (idx, team, wear) {
+    const who = CP.ANIMALS[idx].id, D = CP.dress(who, wear, CP.TEAMS[team].color), L = LOOK[who], tc = CP.TEAMS[team], root = new T.Group(), body = new T.Group(), head = new T.Group();
+    const bb = new Builder(), hb = new Builder(), fb = new Builder().as('baked'), tb = new Builder();
+    bb.add(BALLHI, L.body || ((x, y, z) => z > 0.16 && Math.abs(x) < 0.27 && y < 0.72 ? L.belly : L.main), { p: [0, 0.5, 0], s: [0.4, 0.42, 0.36] });
+    hb.add(BALLHI, L.head, { s: [0.5, 0.44, 0.45] }); L.parts(hb, bb); L.face(fb); if (D.face) fb.merge(D.face);
+    // ผ้าพันคอสีทีม + หมวกเชฟ
+    tb.as('cloth');
+    tb.add(new T.TorusGeometry(0.29, 0.075, 10, 28), tc.color, { p: [0, 0.83, 0.02], r: [Math.PI / 2 + 0.1, 0, 0], s: [1.08, 1, 1] });
+    tb.add(new T.ConeGeometry(0.17, 0.3, 3), tc.color, { p: [0, 0.7, 0.41], r: [Math.PI - 0.15, 0, 0], s: [1.2, 1, 0.35] });
+    if (D.body) tb.merge(D.body);
+    const hat = D.own ? CP.ownHat(idx, tc.color) : D.hat || new Builder();
+    const hatM = hat.p.length ? mesh(hat) : new T.Group(); hatM.rotation.z = D.own && !L.hat ? -0.1 : 0;
+    const face = CP.makeFace(who);
     head.add(furry(hb, [[0, -0.03, 0.4, 0.4], [0, -0.1, 0.6, 0.3], ...(L.calm || [])]), mesh(fb, false), face, hatM); head.position.y = 1.16;
-    body.add(furry(bb), mesh(tb), head);
-    const limb = (len, r, foot) => { const b = new Builder(); b.add(new T.CapsuleGeometry(r, len, 5, 14), (x, y) => y < -len - r * 0.3 ? L.paw : L.limb, { p: [0, -len / 2 - 0.02, 0] }); if (foot) b.ball(L.paw, 0, -len - 0.04, 0.05, r * 1.05, r * 0.62, r * 1.45); return furry(b); };
+    body.add(furry(bb, D.body ? [[0, 0.5, 0, 0.46]] : []), mesh(tb), head); const back = D.back && mesh(D.back); if (back) body.add(back); // ใต้เสื้อผ้าขนต้องสั้น
+    const limb = (len, r, foot, cuff) => { const b = new Builder(); b.add(new T.CapsuleGeometry(r, len, 5, 14), (x, y) => y < -len - r * 0.3 ? L.paw : L.limb, { p: [0, -len / 2 - 0.02, 0] }); if (foot) b.ball(L.paw, 0, -len - 0.04, 0.05, r * 1.05, r * 0.62, r * 1.45); const g = furry(b, cuff ? [[0, -0.04, 0, 0.17]] : []); if (cuff) g.add(mesh(cuff)); return g; };
     const arms = [], legs = [];
     for (const s of [-1, 1]) {
-      const a = new T.Group(); a.add(limb(0.2, 0.105)); a.position.set(s * 0.36, 0.72, 0.03); body.add(a); arms.push(a);
-      const l = new T.Group(); l.add(limb(0.1, 0.12, true)); l.position.set(s * 0.18, 0.24, 0); root.add(l); legs.push(l);
+      const a = new T.Group(); a.add(limb(0.2, 0.105, false, D.arm)); a.position.set(s * 0.36, 0.72, 0.03); body.add(a); arms.push(a);
+      const l = new T.Group(); l.add(limb(0.1, 0.12, true, D.leg)); l.position.set(s * 0.18, 0.24, 0); root.add(l); legs.push(l);
     }
     const stars = new Builder(); for (let i = 0; i < 4; i++) star(stars, Math.cos(i * 1.57) * 0.5, 0, Math.sin(i * 1.57) * 0.5, 0.12);
     const st = mesh(stars, false); st.position.y = 1.75; st.visible = false;
     const inner = new T.Group(); inner.add(body, ...legs); root.add(inner, st);
-    root.userData = { inner, body, head, face, arms, legs, stars: st }; return root;
+    root.userData = { inner, body, head, face, arms, legs, stars: st, back, sway: D.sway }; return root;
   };
   const starShape = (() => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.45 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new T.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }); })();
   function star(b, x, y, z, s) { b.add(starShape, '#ffd93b', { p: [x, y, z], s }); }
@@ -420,7 +426,7 @@ globalThis.CP = globalThis.CP || {};
   }
   const cache = {};
   CP.itemKey = it => it.kind === 'plate' ? 'plate:' + (it.dish || '') : `ing:${it.ing}:${it.burnt ? 'burnt' : it.chopped ? 'chop' : 'raw'}`;
-  CP.foodGeo = key => cache[key] = cache[key] || foodB(key).geo();
+  CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('wear:') ? CP.wearB(key) : foodB(key)).geo();
   CP.makeFood = key => mesh(CP.foodGeo(key));
   CP.makeSolid = makeSolid;
   CP.makeStation = (type, method) => { const b = new Builder(); stationB(b, { type, method, x: 0, z: 0, side: 0 }, THEME.island); return mesh(b); };
