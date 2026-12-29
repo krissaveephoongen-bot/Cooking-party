@@ -8,7 +8,7 @@
   let stars = {}; try { stars = JSON.parse(localStorage.getItem('kuanpui-stars') || '{}') || {}; } catch (e) { /* ยังไม่มีดาว */ }
   let soloCtrl = 'p1'; const solo = () => cfg.mode !== 'battle', tale = () => cfg.mode === 'story', // เนื้อเรื่องกับเล่นอิสระเป็นการเล่นคนเดียวทั้งคู่
      seated = () => solo() ? [{ animal: cfg.slots[0].animal, ctrl: soloCtrl }] : cfg.slots; // คนที่ลงเล่นตามโหมด
-  let ui = null, quest = null; const openMap = i => ui.story.open(i) || stars[CP.MAPS[i].id] > 0; // ui = หน้าร้านในเนื้อเรื่อง, quest = ภารกิจที่กำลังทำ (CP.MISSIONS)
+  let ui = null, quest = null, after = null; const openMap = i => CP.OPEN_ALL || ui.story.open(i) || stars[CP.MAPS[i].id] > 0; // ui = หน้าร้านในเนื้อเรื่อง, quest = ภารกิจที่กำลังทำ (CP.MISSIONS)
   let built = null; const stage = () => { if (tale()) return CP.MAPS[quest ? quest.c : ui.story.chapter]; if (solo()) return CP.MAPS[cfg.map]; const k = cfg.bmap + ':' + cfg.menu; if (!built || built.k !== k) { built = CP.buildStage(cfg.bmap, CP.cleanMenu(cfg.menu)); built.k = k; } return built; };
   cfg.slots.forEach(s => { if (/^(pad|net)/.test(s.ctrl) || (touchy && s.ctrl === 'p2')) s.ctrl = 'bot'; }); if (!cfg.slots.some(s => s.ctrl !== 'bot')) cfg.slots[0].ctrl = 'p1';
   // การควบคุม: เก็บแยกจาก cfg เพราะเป็นของเครื่องนี้ ไม่เกี่ยวกับห้อง
@@ -202,14 +202,14 @@
   for (const b of document.querySelectorAll('[data-start]')) b.onclick = start;
   $('nextk').onclick = () => { cfg.map = (cfg.map + 1) % CP.MAPS.length; lobby('solo'); }; $('change').onclick = () => { lobby('room'); openSetup(); };
   $('home2').onclick = () => guest() ? leave() : quest ? shop() : lobby(on.role ? 'room' : 'home'); $('quit').onclick = () => guest() ? leave() : quest ? shop() : lobby();
-  $('again').onclick = () => { if (quest && w && w.won) { if (ui.story.next && ui.story.left) cook(ui.story.next); else shop(); return; } start(); }; $('resume').onclick = $('pausebtn').onclick = pause;
+  $('again').onclick = () => { if (quest && w && w.won) { if (after) cook(after); else shop(); return; } start(); }; $('resume').onclick = $('pausebtn').onclick = pause;
 
   let best = {}; try { best = JSON.parse(localStorage.getItem('kuanpui-best') || '{}') || {}; } catch (e) { /* ยังไม่มีสถิติ */ }
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* จำไม่ได้ก็เล่นต่อได้ */ } };
   function questEnd() { // จบภารกิจในเนื้อเรื่อง: ได้ดาวกับหน้าสูตร หรือชวนลองใหม่
-    const m = quest, ok = w.won, Y = ui.story, k = CP.MAPS[m.c]; if (ok) ui.win(m); else ui.lose(m); const more = ok && Y.next && Y.next.c === m.c && Y.left > 0 && !Y.talk().length, L = Y.list(m.c).length;
-    $('rduel').hidden = true; $('rsolo').hidden = false;
-    $('rcard').innerHTML = `<p class="rtop"><b>${ok ? (m.kind === 'page' ? 'เก็บสูตรได้แล้ว!' : 'ลูกค้าถูกใจ!') : w.fail === 'burnt' ? 'ไหม้ไปหนึ่ง!' : 'หมดเวลาพอดี!'}</b><span class="tag">ภารกิจ ${m.n}/${Y.total}</span></p><div class="rquest">${icon('plate:' + m.r.id)}<p><b>${m.title}</b>${ok ? `เสิร์ฟครบใน ${mmss(Math.ceil(w.t))} นาที` : m.dishes.length > 1 ? `เสิร์ฟไปแล้ว ${w.sent}/${m.dishes.length} จาน` : `ต้องใช้ ${m.r.need.map(i => CP.INGS[i].name).join(' ')}`}${ok && m.thanks ? `<q>${m.thanks}</q>` : ''}</p>${ok ? '<strong>★ +1</strong>' : ''}</div><div class="rbar"><i style="width:${Y.count(m.c) / L * 100}%"></i></div><p>${ok ? `${k.name} ${Y.count(m.c)}/${L} · ${Y.left ? `วันนี้เหลือ ${Y.left}` : 'ครบโควตาวันนี้'}` : `ไม่เสียโควตา รอบหน้าได้เวลา ${mmss(Y.time(m))}`}</p>`;
+    const m = quest, ok = w.won, Y = ui.story, k = CP.MAPS[m.c], real = m === Y.next; if (ok) ui.win(m); else ui.lose(m); const more = ok && (real ? Y.next && Y.next.c === m.c && Y.left > 0 && !Y.talk().length : m.n < Y.total), L = Y.list(m.c).length;
+    after = more ? CP.MISSIONS[m.n] : null; $('rduel').hidden = true; $('rsolo').hidden = false;
+    $('rcard').innerHTML = `<p class="rtop"><b>${ok ? (real && m.kind === 'page' ? 'เก็บสูตรได้แล้ว!' : 'ลูกค้าถูกใจ!') : w.fail === 'burnt' ? 'ไหม้ไปหนึ่ง!' : 'หมดเวลาพอดี!'}</b><span class="tag">ภารกิจ ${m.n}/${Y.total}</span></p><div class="rquest">${icon('plate:' + m.r.id)}<p><b>${m.title}</b>${ok ? `เสิร์ฟครบใน ${mmss(Math.ceil(w.t))} นาที` : m.dishes.length > 1 ? `เสิร์ฟไปแล้ว ${w.sent}/${m.dishes.length} จาน` : `ต้องใช้ ${m.r.need.map(i => CP.INGS[i].name).join(' ')}`}${ok && m.thanks ? `<q>${m.thanks}</q>` : ''}</p>${ok && real ? '<strong>★ +1</strong>' : ''}</div><div class="rbar"><i style="width:${Y.count(m.c) / L * 100}%"></i></div><p>${!real ? `เล่นนอกลำดับ ไม่นับดาว เนื้อเรื่องอยู่ที่ภารกิจ ${Math.min(Y.n + 1, Y.total)}` : ok ? `${k.name} ${Y.count(m.c)}/${L}${CP.OPEN_ALL ? '' : ` · ${Y.left ? `วันนี้เหลือ ${Y.left}` : 'ครบโควตาวันนี้'}`}` : `${CP.OPEN_ALL ? '' : 'ไม่เสียโควตา '}รอบหน้าได้เวลา ${mmss(Y.time(m))}`}</p>`;
     $('home2').lastElementChild.textContent = ok ? 'กลับร้าน' : 'กลับร้านก่อน'; $('change').hidden = $('nextk').hidden = true; $('again').hidden = ok && !more; $('again').innerHTML = ok ? `ภารกิจ ${m.n + 1}` : svg('redo') + 'ลองอีกครั้ง'; $('again').classList.add('cta');
     cheer = [ok]; S.play(ok ? 'rush' : 'over'); show('result'); (ok && !more ? $('home2') : $('again')).focus();
   }

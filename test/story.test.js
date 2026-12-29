@@ -1,5 +1,6 @@
 const test = require('node:test'), assert = require('node:assert');
 for (const f of ['data', 'sim', 'bot', 'tale', 'story']) require(`../js/${f}.js`);
+CP.OPEN_ALL = false; // เทสต์กติกาเต็มของเนื้อเรื่อง
 const M = CP.MISSIONS, DAY = 864e5; let now = new Date(2027, 0, 5, 12).getTime(); CP.clock = () => now;
 const copy = (s, shop) => new CP.Story(JSON.parse(JSON.stringify(s.save())), shop);
 const play = (s, n) => { for (let i = 0; i < n; i++) { if (!s.left) now += DAY; assert.ok(s.win(s.next)); } };
@@ -62,4 +63,12 @@ test('ทุกภารกิจมีคำขอกับคำขอบค�
   const ok = k => k === 'me' || k === 'b' || CP.CAST[k], moods = ['Neutral', 'Blink', 'Focus', 'Laugh', 'Happy', 'Angry', 'Sad', 'Excited', 'Shocked', 'Sleepy', 'Confused', 'Cheeky', 'Scared', 'Proud', 'Crying', 'Disgusted', 'Panicked', 'Loved', 'Tired']; assert.equal(CP.BOARDS.length, 7); assert.equal(CP.BEATS.length, 7);
   for (const [k, mood, text] of [...CP.CHAPTERS.flatMap(c => [...c.open, ...c.close]), ...CP.BEATS.flat(), ...CP.FINALE]) { assert.ok(ok(k) && moods.includes(mood) && text, text); }
   for (const p of [...CP.BOARDS.flat(2), ...CP.BOARD_END.flat()]) { assert.ok(p.cap || p.say); assert.ok(p.at === 'shop' || CP.MAPS[p.c]); for (const [k, , , , mood] of p.cast || []) assert.ok(ok(k) && moods.includes(mood)); if (p.say) assert.ok(ok(p.say[0])); for (const [k] of p.props || []) if (k.startsWith('plate:')) assert.ok(CP.RECIPES.some(r => r.id === k.slice(6)), k); }
+});
+
+test('เปิดทุกด่าน: เล่นข้อไหนก็ได้ไม่มีโควตา เล่นข้ามลำดับไม่ได้ดาวและไม่ทำเนื้อเรื่องพัง', () => {
+  CP.OPEN_ALL = true; try {
+    const s = new CP.Story(); assert.ok(M.every(m => s.can(m))); assert.equal(s.win(M[49]), false); assert.equal(s.n, 0); assert.equal(s.time(M[49]), M[49].time);
+    for (const m of M) assert.ok(s.win(m)); assert.equal(s.next, null); assert.ok(s.can(M[0])); assert.equal(s.day.used, 0); assert.equal(copy(s).n, 100);
+    CP.OPEN_ALL = false; const f = new CP.Story(); assert.ok(f.can(M[0]) && !f.can(M[1])); assert.equal(f.left, 10);
+  } finally { CP.OPEN_ALL = false; }
 });
