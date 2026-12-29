@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/story.css">
 </head>
 <body>
 <canvas id="gl" aria-label="ฉากเกม"></canvas>
@@ -21,7 +22,8 @@
   <div class="hero"><i class="spot" data-i="0"></i><button class="plate0" id="heroname" data-pick="0"></button></div>
   <div class="tiles">
     <button class="tile battle" id="gobattle"><span><b>แบทเทิล</b>2 ต่อ 2 แย่งออร์เดอร์กัน</span><i id="tduel" aria-hidden="true"></i></button>
-    <button class="tile solo" id="gosolo"><span><b>เล่นคนเดียว</b><small id="tsolo"></small></span><i id="tdish" aria-hidden="true"></i></button>
+    <button class="tile story" id="gostory"><span><b>เนื้อเรื่อง</b><small id="tstory"></small></span></button>
+    <button class="tile free" id="gosolo"><span><b>เล่นอิสระ</b><small id="tsolo"></small></span></button>
     <button class="tile net" id="onbtn"><span><b>ออนไลน์</b>ใส่รหัสห้อง</span></button>
   </div>
   <nav class="bar four" id="homenav"></nav>
@@ -98,6 +100,16 @@
 </section>
 </main>
 
+<section class="scr" id="resto" hidden>
+  <header class="qtop"><button class="ic back" id="qback" aria-label="กลับหน้าแรก"><svg aria-hidden="true"><use href="#i-back"/></svg></button><div class="qrank"><b id="qrank"></b><small id="qlevel"></small><i class="qbar"><i id="qbar"></i></i></div><div id="qday" class="tag"></div><div id="qstar" class="medals" aria-label="ดาวที่ใช้ได้"><i class="qs">★</i><b id="qstars">0</b></div></header>
+  <div id="qpins"></div>
+  <div class="qfoot bar"><button id="qjobs"><svg aria-hidden="true"><use href="#i-hammer"/></svg><span>งานในร้าน</span><em id="qbadge"></em></button><button id="qbook"><svg aria-hidden="true"><use href="#i-page"/></svg><span>สมุดสูตร</span><small id="qpages"></small></button><button id="qcook" class="cta"></button></div>
+  <div id="qpick" class="card" hidden><b id="qpname"></b><div id="qstyles" role="group" aria-label="แบบ"></div><button id="qpok" class="cta">ใช้แบบนี้</button></div>
+  <div id="qsay" class="card" role="dialog" aria-label="บทสนทนา" hidden><img id="qface" alt=""><div class="qbox"><b id="qwho"></b><p id="qline" aria-live="polite"></p></div><button id="qskip">ข้าม</button><button id="qnext" class="cta">ต่อไป</button></div>
+  <div id="qcard" class="modal" hidden><div class="card qsheet" id="qcardin"></div></div>
+</section>
+
+
 <div id="hud" hidden>
   <i class="rail"></i>
   <div class="score s0"><span>ทีมพริก</span><b id="s0">0</b></div>
@@ -118,6 +130,9 @@
 </section>
 <div id="toast" role="status" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M4 9l6-6 5 3-2 2 1.500 1.500-3.500 3.500L9.500 11.500 7.500 13zM12.500 11.500 21 20l-2 2-8.500-8.500"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8.500 9h7M8.500 13h7M8.500 17h4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-grab" viewBox="0 0 24 24"><path d="M8 12V5.500a1.5 1.5 0 0 1 3 0V11V3.800a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v7V8a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.800L3.5 14.300a1.5 1.5 0 0 1 2.3-1.900L8 14.500z"/></symbol>
   <symbol id="i-wear" viewBox="0 0 24 24"><path d="M8 3 2.5 6.5 5 11l2-1v11h10V10l2 1 2.5-4.5L16 3a4 4 0 0 1-8 0z"/></symbol>
   <symbol id="i-put" viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.500M4 20h16"/></symbol>
@@ -153,9 +168,12 @@
 <script src="js/fx.js"></script>
 <script src="js/cook.js"></script>
 <script src="js/hazards.js"></script>
+<script src="js/story.js"></script>
+<script src="js/resto.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>
+<script src="js/storyui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

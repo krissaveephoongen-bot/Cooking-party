@@ -1,0 +1,58 @@
+const test = require('node:test'), assert = require('node:assert');
+for (const f of ['data', 'sim', 'bot', 'story']) require(`../js/${f}.js`);
+const M = CP.MISSIONS, DAY = 864e5; let now = new Date(2027, 0, 5, 12).getTime(); CP.clock = () => now;
+const copy = (s, shop) => new CP.Story(JSON.parse(JSON.stringify(s.save())), shop);
+const play = (s, n) => { for (let i = 0; i < n; i++) { if (!s.left) now += DAY; assert.ok(s.win(s.next)); } };
+const world = (m, o) => new CP.World({ map: m.c, quest: m, duration: m.time, seed: 1, players: [{ animal: 0, team: 0, ctrl: 'p1' }], ...o }), hand = (w, id) => w.deliver(w.players[0], { dish: id }, { x: 0, z: 0 });
+
+test('มี 100 ภารกิจ ครบทุกจานทุกครัว และโจทย์ลูกค้าใช้เฉพาะจานที่เก็บสูตรแล้ว', () => {
+  assert.equal(M.length, 100); assert.equal(CP.CHAPTERS.length, CP.MAPS.length); const got = new Set();
+  for (const m of M) { assert.equal(m.n, M.indexOf(m) + 1); assert.ok(m.dishes.length <= 4 && m.title && CP.JOBS[m.kind], m.title); if (m.kind === 'page') { assert.ok(!got.has(m.c + m.r.id)); got.add(m.c + m.r.id); } else for (const r of m.dishes) assert.ok(got.has(m.c + r.id), `${m.n} ${r.id}`); }
+  CP.MAPS.forEach((k, c) => k.menu.forEach(r => assert.ok(got.has(c + r.id), k.id + r.id))); assert.equal(new Set(M.filter(m => m.kind !== 'page').map(m => m.title)).size, 57);
+  for (const m of M.filter(m => m.clean)) assert.ok(m.dishes.some(r => !CP.METHODS[r.m].keep), 'ห้ามไหม้ต้องมีของที่ไหม้ได้ ' + m.n);
+});
+test('ดาวที่ได้ในแต่ละบทพอดีกับงานซ่อมของบทนั้น จึงซ่อมร้านครบได้เสมอ', () => {
+  CP.CHAPTERS.forEach((_, c) => assert.equal(CP.TASKS.filter(k => k.ch === c).reduce((n, k) => n + k.cost, 0), M.filter(m => m.c === c).length, 'บท ' + c));
+  assert.equal(new Set(CP.TASKS.map(k => k.id)).size, CP.TASKS.length); assert.ok(CP.TASKS.every(k => !k.styles || k.styles.length === 3));
+});
+test('ทำตามลำดับ ได้ครั้งละดาว จบครัวจึงเปิดครัวถัดไป', () => {
+  const s = new CP.Story(); assert.ok(s.open(0) && !s.open(1)); assert.equal(s.win(M[1]), false); assert.ok(s.win(M[0])); assert.equal(s.win(M[0]), false); assert.equal(s.stars(), 1); assert.ok(s.has(0, M[0].r));
+  play(s, 8); assert.ok(!s.open(1)); play(s, 1); assert.ok(s.open(1) && !s.open(2)); assert.equal(s.chapter, 1);
+});
+test('โควตาต่อวัน: วันแรก 10 วันถัดไป 5 แพ้ไม่เสียสิทธิ์ ไม่สะสม และย้อนนาฬิกาไม่ได้เพิ่ม', () => {
+  let s = new CP.Story(); assert.equal(s.left, 10); s.lose(s.next); assert.equal(s.left, 10); play(s, 10); assert.equal(s.left, 0); assert.equal(s.win(s.next), false); assert.equal(s.wait, 720);
+  s = copy(s); assert.equal(s.left, 0); now -= 3 * DAY; assert.equal(s.left, 0); assert.ok(s.wait > 3 * 1440); now += 3 * DAY; assert.equal(s.left, 0);
+  now += 4 * DAY; assert.equal(s.left, 5); play(s, 2); s = copy(s); assert.equal(s.left, 3);
+  s = new CP.Story(); let days = 1; while (s.next) { if (!s.left) { now += DAY; days++; } s.win(s.next); } assert.equal(days, 19);
+});
+test('แพ้แล้วได้เวลาเพิ่มทีละขั้น ไม่เกินสามขั้น ชนะแล้วกลับเป็นปกติ', () => {
+  const s = new CP.Story(), m = s.next, t = [s.time(m)]; for (let i = 0; i < 4; i++) { s.lose(m); t.push(s.time(m)); } assert.ok(t[1] > t[0] && t[2] > t[1] && t[3] > t[2]); assert.equal(t[4], t[3]); s.win(m); assert.equal(s.time(s.next), s.next.time);
+});
+test('ซ่อมร้านต้องมีดาวพอ ทำบทก่อนให้ครบก่อน และเปลี่ยนแบบฟรีภายหลัง', () => {
+  const s = new CP.Story(); assert.equal(s.build('clear'), false); play(s, 10); assert.equal(s.build('floor'), false, 'ต้องเก็บซากก่อน'); assert.equal(s.build('walls'), false);
+  for (const id of ['clear', 'floor', 'stove', 'table']) { assert.equal(s.level, 0); assert.ok(s.build(id)); assert.equal(s.build(id), false); }
+  assert.equal(s.level, 1); assert.equal(s.stars(), 0); assert.ok(s.restyle('floor', 2)); assert.equal(s.stars(), 0); assert.equal(s.restyle('floor', 3), false); assert.equal(s.restyle('walls', 0), false);
+});
+test('เล่นจนจบได้สุดยอดภัตตาคาร บทพูดมาครบตามลำดับ และเซฟกลับมาเหมือนเดิม', () => {
+  let s = new CP.Story(), heard = []; const hear = () => s.talk().forEach(t => { heard.push(t.id); s.seen[t.id] = 1; });
+  CP.MAPS.forEach((_, c) => { hear(); play(s, s.list(c).length); hear(); CP.TASKS.filter(k => k.ch === c).forEach(k => assert.ok(s.build(k.id, k.styles ? 1 : 0), k.id)); s = copy(s); assert.equal(s.level, c + 1); assert.equal(s.stars(), 0); }); hear();
+  assert.equal(s.rank, 'สุดยอดภัตตาคาร'); assert.equal(s.next, null); assert.deepEqual(heard, ['o0', 'c0', 'o1', 'c1', 'o2', 'c2', 'o3', 'c3', 'o4', 'c4', 'o5', 'c5', 'o6', 'c6', 'end']);
+});
+test('เซฟแยกตามร้าน ร้านที่เวอร์ชันนี้ไม่รู้จักไม่หาย', () => {
+  const s = new CP.Story({ v: 9, coins: 7, shops: { beach: { n: 3, x: 1 } } }); play(s, 1); const f = s.save(); assert.deepEqual(f.shops.beach, { n: 3, x: 1 }); assert.equal(f.coins, 7); assert.equal(f.shops.home.n, 1); assert.equal(new CP.Story(f, 'beach').n, 3);
+});
+test('เซฟเสียหรือโกงดาวไม่ทำให้พัง', () => {
+  for (const x of [null, 5, 'x', [], { shops: [], day: 3 }, { shops: { home: { n: 'a', built: [] } } }, { shops: { home: { n: -4, built: { loft: 0, clear: 9 } } } }]) { const s = new CP.Story(x); assert.equal(s.stars(), 0); assert.equal(s.level, 0); assert.ok(s.left > 0); s.save(); }
+});
+test('ออร์เดอร์ในภารกิจ: ชุดมาพร้อมกัน คิวมาทีละใบ ไม่หมดอายุก่อนเวลา', () => {
+  let m = M.find(m => m.kind === 'set' && m.dishes.length === 3), w = world(m); while (w.t < 60) w.step(1 / 60, []); assert.equal(w.orders.length, 3); assert.equal(hand(w, 'nope'), false);
+  for (const r of [...m.dishes].reverse()) { assert.ok(!w.over); assert.ok(hand(w, r.id)); } assert.ok(w.over && w.won);
+  m = M.find(m => m.queue); w = world(m); assert.equal(w.orders.length, 1); assert.equal(hand(w, m.dishes[1].id), false); m.dishes.forEach(r => assert.ok(hand(w, r.id))); assert.ok(w.won);
+  w = world(M[0]); while (!w.over) w.step(1 / 60, []); assert.equal(w.won, false); assert.ok(w.t > M[0].time - 1);
+});
+test('ห้ามไหม้: ไหม้ครั้งเดียวจบทันที ภารกิจอื่นไหม้แล้วทำต่อได้', () => {
+  for (const kind of ['clean', 'page']) { const m = M.find(m => m.kind === kind && !CP.METHODS[m.r.m].keep), w = world(m), s = w.st.find(s => s.method === m.r.m); s.in = [...m.r.need]; s.dish = m.r; while (!w.over && s.burnP < 1) w.step(1 / 60, []); assert.equal(w.over, kind === 'clean'); assert.equal(w.fail, kind === 'clean' ? 'burnt' : ''); assert.equal(w.won, false); }
+});
+for (const part of [0, 1]) test(`ทุกภารกิจทำสำเร็จได้ในเวลาที่ให้ โดยเหลือเวลาให้คนพอสมควร (ครึ่งที่ ${part + 1})`, () => {
+  const bad = []; for (const m of M.filter(m => m.n % 2 === part)) { let ok = 0; for (let seed = 1; seed < 3; seed++) { const w = world(m, { seed, players: [{ animal: 0, team: 0, ctrl: 'bot' }] }); while (!w.over) w.step(1 / 60, w.players.map(p => CP.botInput(w, p, 1 / 60))); if (w.won && w.t < m.time * 0.75) ok++; } if (!ok) bad.push(`${m.n} ${m.title}`); } assert.deepEqual(bad, []);
+});

@@ -436,7 +436,7 @@ globalThis.CP = globalThis.CP || {};
   }
   const cache = {};
   CP.itemKey = it => it.kind === 'plate' ? 'plate:' + (it.dish || '') : `ing:${it.ing}:${it.burnt ? 'burnt' : it.chopped ? 'chop' : 'raw'}`;
-  CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('wear:') ? CP.wearB(key) : foodB(key)).geo();
+  CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('wear:') ? CP.wearB(key) : key.startsWith('part:') ? CP.partB(key) : foodB(key)).geo();
   CP.makeFood = key => mesh(CP.foodGeo(key));
   CP.makeSolid = makeSolid;
   CP.makeStation = (type, method) => { const b = new Builder(); stationB(b, { type, method, x: 0, z: 0, side: 0 }, THEME.island); return mesh(b); };

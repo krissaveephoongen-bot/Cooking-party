@@ -40,7 +40,7 @@ globalThis.CP = globalThis.CP || {};
     }
     icon(key, size = 96) { // เรนเดอร์โมเดลอาหารเป็นภาพไอคอน
       this.icons = this.icons || {}; const id = key + size; if (this.icons[id]) return this.icons[id];
-      this.studio(size); if (this.pv) this.pv.g.visible = false;
+      this.studio(size); if (this.pv) this.pv.g.visible = false; const far = key.startsWith('part:') ? 120 : 20; if (this.ic.far !== far) { this.ic.far = far; this.ic.updateProjectionMatrix(); }
       if (/^(animal|stove):/.test(key)) return this.icons[id] = this.figure(key);
       const geo = CP.foodGeo(key), m = new T.Mesh(geo, CP.solid);
       geo.computeBoundingSphere(); const c = geo.boundingSphere.center, r = geo.boundingSphere.radius;
@@ -51,6 +51,11 @@ globalThis.CP = globalThis.CP || {};
       const [k, a, t, w] = key.split(':'), who = k === 'animal', m = who ? CP.makeAnimal(+a, +t, w) : CP.makeStation('cook', a); this.is.add(m); if (who) { const f = m.userData; f.face.userData.set('Happy'); f.stars.visible = false; f.arms.forEach((o, i) => { o.rotation.z = (i ? 1 : -1) * 0.42; }); }
       const b = new T.Box3().setFromObject(m), c = b.getCenter(new T.Vector3()), r = Math.max(b.max.y - b.min.y, b.max.x - b.min.x) / 2; this.ic.position.set(c.x, c.y + r * (who ? 0.5 : 2), c.z + r * (who ? 5.6 : 5)); this.ic.lookAt(c); this.ir.render(this.is, this.ic); this.is.remove(m); m.traverse(o => { if (o.geometry && who) o.geometry.dispose(); });
       return this.ir.domElement.toDataURL();
+    }
+    portrait(animal, mood, wear, team = 0) { // หน้าตัวละครครึ่งตัวสำหรับกล่องคำพูด
+      const id = ['who', animal, mood, wear || '', team].join(':'); this.icons = this.icons || {}; if (this.icons[id]) return this.icons[id];
+      this.studio(300); if (this.pv) this.pv.g.visible = false; const m = CP.makeAnimal(animal, team, wear); m.userData.stars.visible = false; m.userData.face.userData.set(mood); m.rotation.y = 0.22; this.is.add(m);
+      this.ic.position.set(0, 1.35, 4.6); this.ic.lookAt(0, 1.12, 0); this.ir.render(this.is, this.ic); this.is.remove(m); return this.icons[id] = this.ir.domElement.toDataURL();
     }
     // สมุดเมนู: เล่นวนก่อนทำ → ระหว่างทำ → เสร็จ คืนเลขช่วง 0-2
     preview(canvas, r, dt) {
