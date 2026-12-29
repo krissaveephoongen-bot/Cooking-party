@@ -5,5 +5,5 @@ await p.goto('file://'+root+'/index.html');await p.waitForFunction(()=>window.CP
 const d=await p.evaluate(({id,L})=>{const v=CP.debug.view;window.requestAnimationFrame=()=>0;v.adapt=()=>{};
 if(L){v.setMap(CP.MAPS[0]);const A=[[2,'80000000'],[0,'51300000'],[4,'00000000'],[6,'41600000'],[3,'70700000']];v.setActors(A.map(([animal,wear])=>({animal,team:0,wear})));const s=A.map((_,i)=>({i,x:v.w*(.17+i*.165),w:170,top:v.h*.40,foot:v.h*1.02}));v.snap=true;for(let i=0;i<4;i++){v.camLobby(s,.016);v.lobby(A,.05,null);}}
 else{const m=CP.MAPS.find(m=>m.id===id);v.setMap(m);const w=new CP.World({map:m,level:1,players:[0,2,5,3].map((a,i)=>({animal:a,team:i>>1,ctrl:'bot'}))});for(let i=0;i<240;i++)w.step(1/120,w.players.map(p=>CP.botInput(w,p,1/120)));w.events=[];v.setActors([0,2,5,3].map((a,i)=>({animal:a,team:i>>1,wear:CP.PLAIN})));v.u=.01;v.snap=true;for(let i=0;i<4;i++)v.game(w,.03,{});}
-v.r.render(v.scene,v.cam);return v.r.domElement.toDataURL('image/jpeg',.86);},{id,L});
+v.post.render(v.r,v.scene,v.cam);return v.r.domElement.toDataURL('image/jpeg',.86);},{id,L});
 fs.writeFileSync(root+`/art/ui/${L?'load':'map-'+id}.jpg`,Buffer.from(d.split(',')[1],'base64'));await p.close();console.log(id,d.length*.75|0)}await b.close()})()
