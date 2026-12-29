@@ -311,7 +311,7 @@
   function fx() {
     if (on.role === 'host') for (const e of w.events) on.ev.push([++on.seq, e]); if (on.ev.length > 24) on.ev = on.ev.slice(-24);
     const v = view; for (const e of w.events) {
-      S.play(e.type === 'chop' && CP.INGS[e.ing].verb ? 'knead' : e.type === 'stir' ? 'stir_' + e.m : e.type === 'start' ? 'start_' + e.r.m : e.type); const a = e.p && v.actors[e.p.i]; feel(e);
+      S.play(e.type === 'chop' && CP.INGS[e.ing].verb ? 'knead' : e.type === 'stir' ? 'stir_' + e.m : e.type === 'start' ? 'start_' + e.r.m : e.type === 'taste' ? (['เหยาะ', 'ราด', 'บีบ', 'เท'].includes(CP.SEAS[e.sea].verb) ? 'taste_wet' : 'taste_dry') : e.type); const a = e.p && v.actors[e.p.i]; feel(e);
       switch (e.type) {
         case 'chop': v.squash(e.x, e.z); v.puff(e.x, 0.95, e.z, 3, CRUMB[e.ing], { v: 1.2, up: 1.6, s: 0.05, life: 0.4 }); break;
         case 'served': if (e.p && (guest() ? e.p.i === on.mine : !['bot', 'net'].includes(e.p.ctrl)) && collect(e.o.r.id)) v.float(e.x, 2.3, e.z, 'เมนูใหม่!', '#ffffff', 26); served.push({ r: e.o.r, pts: e.pts, team: e.team }); v.sparkle(e.x, 1.2, e.z, '#ffe14a', 14); for (let i = 0; i < 5; i++) v.steam(e.x, 1, e.z); v.float(e.x, 1.6, e.z, '+' + e.pts, '#ffe14a', 34); v.puff(e.x, 1, e.z, 22, ['#ffe14a', CP.TEAMS[e.team].color, '#ffffff'], { v: 2.6, up: 4, s: 0.1, life: 0.9 }); $('s' + e.team).classList.remove('bump'); void $('s' + e.team).offsetWidth; $('s' + e.team).classList.add('bump'); break;
