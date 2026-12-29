@@ -1,52 +1,75 @@
-// เสียงทั้งหมดสังเคราะห์สด ไม่ต้องโหลดไฟล์
+// ตัวผสมเสียงของเกม: เพลง เอฟเฟกต์ และเสียงบรรยากาศ แยกช่องปรับดังได้ ไฟล์อยู่ใน snd/ รายการอยู่ใน js/sounds.js
+// ทุกอย่างโหลดเมื่อจะใช้ ระหว่างที่ยังไม่มาเกมเล่นต่อได้ตามปกติ
 globalThis.CP = globalThis.CP || {};
 {
-  let ac, master, music, timer, step = 0, next = 0, fast = false, muted = false, playing = false, noiseBuf;
-  const A = CP.audio = {
-    start() {
-      if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
-      const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
-      ac = new K(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(ac.destination); music = ac.createGain(); music.gain.value = 0.32; music.connect(master);
-      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      timer = setInterval(tick, 40);
-    },
-    mute(v) { muted = v; if (master) master.gain.value = v ? 0 : 0.55; },
-    music(on) { playing = on; fast = false; step = 0; next = ac ? ac.currentTime + 0.05 : 0; },
-    rush() { fast = true; },
-    play(n) { if (ac && FX[n]) FX[n](ac.currentTime); },
+  const DIR = 'snd/', PRE = 0.1, MARK = 0.02; // PRE: ส่วนเกินหัวลูป  MARK: ตำแหน่งคลิกต้นไฟล์รวม ใช้หาว่าเบราว์เซอร์เติมความเงียบไว้เท่าไร
+  const VOICES = 26, KEEP = 3, LOUD = 1.5; // เสียงพร้อมกันสูงสุด และจำนวนเพลงที่เก็บไว้ในหน่วยความจำ
+  // ชื่อเหตุการณ์ในเกม -> เสียงที่เล่น [ชื่อ, ดัง, หน่วงเวลา]
+  const ALIAS = {
+    tilt: [['creak1', 1], ['creak2', 0.9, 0.7], ['swash', 0.55, 0.2]], hz_swash: [['swash', 1]], hz_rain: [], hz_gull: [['gull2', 1]], hz_wind: [],
+    creak: [['creak1', 1], ['creak2', 1], ['creak3', 1]], far: [['far1', 1], ['far2', 1], ['far3', 1]], thunder: [['thunder1', 1], ['thunder2', 1]], bolt: [['bolt1', 1], ['bolt2', 1]], gull: [['gull1', 1], ['gull3', 0.9]], bird: [['bird1', 1], ['bird2', 1], ['bird3', 0.9]],
+  }, ANY = new Set(['creak', 'far', 'thunder', 'bolt', 'gull', 'bird']); // กลุ่มที่สุ่มมาหนึ่งเสียง
+  const TUNED = /^(ui|star|coin|join|leave|toast|served|gold|cooked|season|order|chopped|catch|beep|tick|hz_|horn|alarm)/; // เสียงมีระดับโน้ต ไม่สุ่มความสูงต่ำ
+  const DUCK = { go: 0.6, served: 0.45, gold: 0.6, rush: 0.85, over: 0.9, win: 0.95, lose: 0.9, draw: 0.9, unlock: 0.8, built: 0.7, rankup: 0.95, page_got: 0.6 }; // เพลงหลบให้เสียงสำคัญ
+  let ac, out, bus = {}, pass, duckG, muted = false, vol = { music: 0.7, sfx: 1, amb: 0.7 }, live = [], want = { music: null, amb: {}, soft: false }, song = null, talkId = 0;
+  const raw = new Map(), buf = new Map(), loops = new Map(), last = {}, at = {}, lag = {}, where = {};
+  const file = k => DIR + k + '.mp3';
+  const fetchRaw = k => { if (!raw.has(k)) raw.set(k, fetch(file(k)).then(r => { if (!r.ok) throw new Error(k + ' ' + r.status); return r.arrayBuffer(); }).catch(() => { setTimeout(() => raw.delete(k), 8000); return null; })); return raw.get(k); };
+  const decode = b => new Promise((ok, no) => { const p = ac.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); });
+  function load(k) { // ได้ AudioBuffer หรือ null ถ้ายังโหลดไม่ได้
+    if (!buf.has(k)) buf.set(k, fetchRaw(k).then(b => { raw.delete(k); return b ? decode(b) : null; }).then(b => { if (b && k[0] === 's') lag[k] = mark(b); if (!b) setTimeout(() => buf.delete(k), 8000); return b; }).catch(() => null));
+    return buf.get(k);
+  }
+  function mark(b) { const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * 0.095 | 0); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) if (Math.abs(d[i]) > m * 0.5) return i / b.sampleRate - MARK; return 0; }
+  const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
+  const slide = (p, v, t) => { const n = ac.currentTime; p.cancelScheduledValues(n); p.setTargetAtTime(v, n, Math.max(0.005, t / 3)); };
+  function boot() {
+    const K = window.AudioContext || window.webkitAudioContext; if (!K) return false;
+    ac = new K({ latencyHint: 'interactive' }); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.003; lim.release.value = 0.18; lim.connect(ac.destination);
+    out = gain(muted ? 0 : LOUD, lim); for (const k in vol) bus[k] = gain(vol[k], out); pass = ac.createBiquadFilter(); pass.type = 'lowpass'; pass.frequency.value = 20000; pass.connect(bus.music); duckG = gain(1, pass); return true;
+  }
+  function start() { // เรียกจากการแตะหรือกดปุ่มครั้งแรก เบราว์เซอร์ไม่ให้มีเสียงก่อนนั้น
+    if (!ac && !boot()) return; if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); if (start.done) return; start.done = true;
+    for (const [s, v] of Object.entries(CP.SOUNDS.sprites)) for (const k in v) where[k] = s; load('s_ui'); load('s_jingle'); setTimeout(() => { load('s_game'); load('s_nature'); }, 1200); scene(want);
+  }
+  function fire(k, o = {}, late = 0) {
+    const s = where[k]; if (!s) return; const now = ac.currentTime; if (now - (at[k] || -9) < 0.03) return; at[k] = now;
+    const f = b => {
+      if (!b || ac.currentTime - now > 0.6) return; const V = CP.SOUNDS.sprites[s][k]; let i = Math.random() * V.length | 0; if (V.length > 1 && i === last[k]) i = (i + 1) % V.length; last[k] = i;
+      live = live.filter(v => v.end > ac.currentTime); if (live.length >= VOICES) { const q = live.shift(); slide(q.g.gain, 0, 0.03); q.n.stop(ac.currentTime + 0.05); }
+      const n = ac.createBufferSource(), g = gain(o.gain ?? 1, bus[o.bus || (s === 'nature' ? 'amb' : 'sfx')]); n.buffer = b; const r = (o.rate || 1) * (TUNED.test(k) || s === 'jingle' ? 1 : 0.95 + Math.random() * 0.1); n.playbackRate.value = r;
+      if (o.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, o.pan)); n.connect(p).connect(g); } else n.connect(g);
+      const t = ac.currentTime + late, [a, d] = V[i]; n.start(t, a + lag['s_' + s], d); live.push({ n, g, end: t + d / r }); n.onended = () => g.disconnect(); if (DUCK[k]) duck(DUCK[k], d);
+    };
+    const b = buf.get('s_' + s) || load('s_' + s); b.then(f);
+  }
+  function duck(k, d) { const g = duckG.gain, n = ac.currentTime; g.cancelScheduledValues(n); g.setTargetAtTime(1 - k * 0.85, n, 0.03); g.setTargetAtTime(1, n + d * 0.7, 0.35); }
+  function play(k, o) { if (!ac || muted || ac.state === 'closed') return; const L = ALIAS[k]; if (!L) { fire(k, o); return; } for (const [n, v, t] of ANY.has(k) ? [L[Math.random() * L.length | 0]] : L) if (v) { const p = { ...o, gain: (o && o.gain || 1) * v }; if (ALIAS[n]) play(n, p); else fire(n, p, t); } }
+  // ลูป: เพลงและเสียงบรรยากาศ เล่นวนในช่วงที่ตัดต่อหัวท้ายไว้แล้ว
+  function spin(b, k, g) { const n = ac.createBufferSource(), d = CP.SOUNDS.loops[k]; n.buffer = b; n.loop = true; n.loopStart = PRE; n.loopEnd = Math.min(b.duration, PRE + d); n.connect(g); return n; }
+  function level(k, v) { // เสียงบรรยากาศหรือเสียงเตา ปรับทีละนิด เงียบแล้วหยุดเอง
+    let l = loops.get(k); if (!l) { if (v < 0.01) return; l = { g: gain(0, bus[k.startsWith('a_cook') ? 'sfx' : 'amb']), v: 0 }; loops.set(k, l); load(k).then(b => { if (!b || loops.get(k) !== l) { loops.delete(k); return; } l.n = spin(b, k, l.g); l.n.start(0, PRE + Math.random() * CP.SOUNDS.loops[k]); slide(l.g.gain, l.v, 1.2); }); }
+    if (Math.abs(l.v - v) > 0.015 || (v < 0.01 && l.v)) { l.v = v < 0.01 ? 0 : v; slide(l.g.gain, l.v, k.startsWith('a_cook') ? 0.35 : 1.4); clearTimeout(l.off); if (!l.v) l.off = setTimeout(() => { if (l.n) l.n.stop(); l.g.disconnect(); loops.delete(k); }, 4000); }
+  }
+  function tune(k) { // เปลี่ยนเพลงแบบจางเข้าจางออก
+    if (song && song.k === k) return; const old = song, quick = k && old && k === old.k + '_rush'; song = null; if (old) { slide(old.g.gain, 0, quick ? 0.12 : 0.7); setTimeout(() => { if (old.n) old.n.stop(); old.g.disconnect(); }, 1500); } if (!k) return;
+    const me = song = { k, g: gain(0, duckG) }; load('m_' + k).then(b => { if (song !== me) return; if (!b) { song = null; return; } me.n = spin(b, 'm_' + k, me.g); me.n.start(ac.currentTime + (quick ? 0.75 : 0.02), PRE); slide(me.g.gain, 1, quick ? 0.05 : 0.5); const M = [...buf.keys()].filter(q => q[0] === 'm'); for (const q of M.slice(0, Math.max(0, M.length - KEEP))) if (q !== 'm_' + k) buf.delete(q); });
+    const b = buf.get('m_' + k); if (b) { buf.delete('m_' + k); buf.set('m_' + k, b); }
+  }
+  // บอกว่าตอนนี้ควรได้ยินอะไร เรียกทุกเฟรมได้ ทำงานเฉพาะส่วนที่เปลี่ยน
+  function scene(s) {
+    want = s; if (!ac || !start.done || ac.state !== 'running') return; tune(s.music || null); const A = s.amb || {}; for (const k in A) level('a_' + k, A[k]); for (const k of loops.keys()) if (!(k.slice(2) in A)) level(k, 0);
+    if (!!s.soft !== !!scene.soft) { scene.soft = !!s.soft; slide(pass.frequency, s.soft ? 620 : 20000, 0.4); }
+  }
+  function talk(n, rate = 1) { const id = ++talkId; for (let i = 0; i < Math.min(14, n); i++) setTimeout(() => { if (id === talkId) play('talk', { rate: rate * (0.94 + Math.random() * 0.14) }); }, i * 74); } // เสียงพูดงึมงำตามความยาวประโยค
+  CP.audio = {
+    start, play, scene, talk, hush() { talkId++; }, soon(k) { if (ac) load('m_' + k); else fetchRaw('m_' + k); },
+    mute(v) { muted = v; if (ac) slide(out.gain, v ? 0 : LOUD, 0.08); }, vol(k, v) { vol[k] = v; if (ac) slide(bus[k].gain, v, 0.1); },
+    get state() { return { on: !!ac && ac.state, song: song && song.k, playing: !!(song && song.n), loops: Object.fromEntries([...loops].map(([k, l]) => [k, l.v])), voices: live.filter(v => v.end > ac.currentTime).length, lag, soft: !!scene.soft }; }, get ctx() { return ac; }, get bus() { return out; }, ALIAS, load,
   };
-  function tone(t, f, d, type = 'sine', v = 0.3, f2, out = master) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); }
-  function noise(t, d, f, v = 0.3, q = 1, type = 'bandpass', out = master) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b).connect(g).connect(out); s.start(t, Math.random() * 0.5); s.stop(t + d); }
-  const FX = {
-    pick: t => tone(t, 420, 0.09, 'triangle', 0.25, 700), place: t => tone(t, 300, 0.09, 'triangle', 0.28, 180), plate: t => { tone(t, 1300, 0.18, 'sine', 0.2); tone(t + 0.04, 1950, 0.2, 'sine', 0.14); },
-    chop: t => { noise(t, 0.05, 1800, 0.45); tone(t, 210, 0.05, 'square', 0.1, 120); }, chopped: t => { tone(t, 660, 0.1, 'triangle', 0.25); tone(t + 0.08, 990, 0.14, 'triangle', 0.25); },
-    knead: t => { noise(t, 0.12, 320, 0.4, 0.7); tone(t, 120, 0.1, 'sine', 0.22, 80); }, sizzle: t => { noise(t, 1.1, 5600, 0.24, 0.6); noise(t, 0.2, 500, 0.25, 0.6); },
-    season: t => { tone(t, 1175, 0.12, 'sine', 0.2); tone(t + 0.13, 1175, 0.16, 'sine', 0.2); }, taste_wet: t => { for (let i = 0; i < 5; i++) tone(t + i * 0.1, 330 + i * 40, 0.08, 'sine', 0.2, 520 + i * 50); noise(t + 0.12, 0.6, 3800, 0.14, 0.6); }, taste_dry: t => { for (let i = 0; i < 5; i++) noise(t + i * 0.11, 0.06, 6800, 0.22, 0.8); },
-    add: t => { tone(t, 520, 0.09, 'sine', 0.25, 240); noise(t, 0.12, 1500, 0.18); },
-    start_boil: t => { noise(t, 0.5, 700, 0.3, 0.7); [240, 330, 290, 400].forEach((f, i) => tone(t + 0.1 + i * 0.09, f, 0.09, 'sine', 0.16, f * 1.7)); }, start_stir: t => { noise(t, 0.9, 5200, 0.3, 0.6); noise(t, 0.35, 420, 0.4, 0.6); }, start_curry: t => { noise(t, 0.4, 420, 0.3); [170, 210, 150].forEach((f, i) => tone(t + i * 0.13, f, 0.12, 'sine', 0.24, f * 1.5)); },
-    start_fry: t => { noise(t, 1.2, 6800, 0.32, 0.5); noise(t + 0.05, 0.6, 3000, 0.2, 0.6); }, start_grill: t => { noise(t, 0.5, 600, 0.35, 0.6); noise(t + 0.08, 0.8, 4200, 0.22, 0.7); }, start_dessert: t => [1047, 1319, 1568].forEach((f, i) => tone(t + i * 0.06, f, 0.22, 'sine', 0.14)),
-    start_set: t => { noise(t, 0.06, 2200, 0.25); [784, 988, 1175].forEach((f, i) => tone(t + i * 0.07, f, 0.14, 'triangle', 0.16)); }, stir_set: t => { tone(t, 1500 + Math.random() * 300, 0.035, 'square', 0.05); tone(t + 0.05, 1900, 0.035, 'square', 0.04); },
-    stir_boil: t => tone(t, 260 + Math.random() * 160, 0.09, 'sine', 0.16, 560), stir_stir: t => { noise(t, 0.12, 5600, 0.2); tone(t, 1700, 0.05, 'square', 0.035); }, stir_curry: t => tone(t, 150 + Math.random() * 60, 0.13, 'sine', 0.22, 300), stir_fry: t => noise(t, 0.16, 7200, 0.18, 0.6), stir_grill: t => { noise(t, 0.14, 3600, 0.17); tone(t, 900, 0.04, 'triangle', 0.08); }, stir_dessert: t => { noise(t, 0.05, 3000, 0.14, 3); noise(t + 0.09, 0.05, 3600, 0.12, 3); },
-    start_steam: t => { noise(t, 1, 4600, 0.26, 0.4, 'highpass'); tone(t, 900, 0.5, 'sine', 0.05, 1500); }, start_bake: t => { tone(t, 180, 0.18, 'triangle', 0.3, 90); noise(t + 0.12, 0.8, 380, 0.4, 0.6); }, start_blend: t => { tone(t, 90, 0.7, 'sawtooth', 0.14, 260); noise(t, 0.7, 1500, 0.2, 0.8); },
-    stir_steam: t => noise(t, 0.2, 5200, 0.12, 0.5, 'highpass'), stir_bake: t => noise(t, 0.2, 420 + Math.random() * 200, 0.22, 0.7), stir_blend: t => { tone(t, 230 + Math.random() * 40, 0.24, 'sawtooth', 0.09, 270); noise(t, 0.22, 1700, 0.12, 0.8); },
-    wave: t => { for (const d of [0, 0.42]) { tone(t + d, 233, 0.34, 'sawtooth', 0.13); tone(t + d, 311, 0.34, 'sawtooth', 0.1); } }, hz_warn: t => { tone(t, 660, 0.16, 'triangle', 0.25); tone(t + 0.2, 880, 0.24, 'triangle', 0.25); }, hz_swash: t => { noise(t, 2.2, 700, 0.5, 0.4); noise(t + 2, 2.4, 1600, 0.3, 0.5); }, hz_rain: t => { noise(t, 6, 5200, 0.22, 0.3); noise(t, 5, 900, 0.16, 0.4); tone(t + 0.3, 70, 1.6, 'triangle', 0.3, 38); },
-    hz_holes: t => { for (let i = 0; i < 5; i++) noise(t + i * 0.09, 0.07, 2600 - i * 300, 0.5, 2); noise(t + 0.45, 0.9, 500, 0.5, 0.6); }, hz_gull: t => { for (let i = 0; i < 4; i++) tone(t + i * 0.19, 1500, 0.16, 'sawtooth', 0.09, 950); }, hz_dark: t => { tone(t, 220, 0.9, 'sawtooth', 0.16, 45); noise(t, 0.12, 3200, 0.3); }, hz_wind: t => { noise(t, 4.6, 620, 0.42, 1.4); noise(t + 0.4, 4, 1300, 0.2, 2.2); }, snatch: t => { tone(t, 1700, 0.2, 'sawtooth', 0.1, 900); noise(t, 0.2, 900, 0.25); }, shoo: t => { tone(t, 700, 0.1, 'triangle', 0.22); tone(t + 0.09, 1050, 0.14, 'triangle', 0.22); }, tilt: t => { noise(t, 2.6, 420, 0.5, 0.5); noise(t + 0.3, 1.8, 1500, 0.28, 0.5); tone(t, 120, 1.1, 'triangle', 0.2, 60); },
-    cooked: t => { tone(t, 1568, 0.5, 'sine', 0.25); tone(t + 0.12, 2093, 0.6, 'sine', 0.2); }, burnt: t => { noise(t, 0.6, 700, 0.4); tone(t, 240, 0.5, 'sawtooth', 0.12, 90); },
-    served: t => [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.07, f, 0.28, 'triangle', 0.3)), order: t => { tone(t, 880, 0.1, 'sine', 0.14); tone(t + 0.1, 1175, 0.16, 'sine', 0.14); }, expire: t => tone(t, 330, 0.4, 'triangle', 0.22, 160),
-    dash: t => noise(t, 0.2, 900, 0.3, 0.8), throw: t => tone(t, 300, 0.18, 'sine', 0.25, 760), catch: t => tone(t, 700, 0.1, 'triangle', 0.25, 950), lift: t => tone(t, 220, 0.25, 'square', 0.1, 480),
-    bonk: t => { tone(t, 190, 0.16, 'square', 0.26, 70); noise(t, 0.08, 1100, 0.4); }, ko: t => { tone(t, 150, 0.3, 'square', 0.3, 45); noise(t, 0.16, 800, 0.5); [1200, 1500, 1100].forEach((f, i) => tone(t + 0.12 + i * 0.09, f, 0.1, 'sine', 0.13)); },
-    splash: t => { noise(t, 0.5, 1300, 0.5, 0.5); noise(t + 0.08, 0.5, 500, 0.4, 0.5); }, respawn: t => tone(t, 300, 0.3, 'sine', 0.2, 900), trash: t => noise(t, 0.15, 400, 0.4), deny: t => tone(t, 170, 0.12, 'square', 0.09, 130), poof: t => noise(t, 0.2, 600, 0.2),
-    beep: t => tone(t, 660, 0.18, 'square', 0.14), go: t => { tone(t, 1320, 0.5, 'square', 0.14); tone(t, 990, 0.5, 'square', 0.1); }, rush: t => [0, 0.16, 0.32].forEach(d => tone(t + d, 1100, 0.12, 'square', 0.16)), over: t => [784, 659, 523, 1047].forEach((f, i) => tone(t + i * 0.16, f, 0.4, 'triangle', 0.3)), ui: t => tone(t, 620, 0.07, 'triangle', 0.2, 840),
-  };
-  // ลูปเพนทาโทนิกจังหวะเด้ง ๆ
-  const N = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784], LEAD = [4, -1, 5, 4, 3, -1, 2, 3, 4, -1, 6, 5, 4, 3, 2, -1, 3, -1, 4, 3, 2, -1, 0, 2, 3, 4, 5, 7, 6, -1, 5, -1], BASS = [130.8, 110, 146.8, 98];
-  function tick() {
-    if (!playing || !ac || ac.state !== 'running') return; const d = 60 / (fast ? 158 : 124) / 2; if (next < ac.currentTime - 0.2) next = ac.currentTime + 0.02;
-    while (next < ac.currentTime + 0.12) {
-      const i = step % 32, bar = (step >> 3) % 4, s = i % 8, n = LEAD[i]; if (n >= 0) { tone(next, N[n], 0.26, 'triangle', 0.5, 0, music); tone(next, N[n] * 4, 0.05, 'sine', 0.12, 0, music); }
-      if (s % 4 === 0) tone(next, BASS[bar], 0.24, 'square', 0.17, 0, music); if (s % 4 === 2) tone(next, BASS[bar] * 1.5, 0.12, 'square', 0.11, 0, music);
-      if (s % 4 === 0) tone(next, 130, 0.12, 'sine', 0.7, 45, music); if (s % 4 === 2) noise(next, 0.09, 2100, 0.3, 0.7, 'bandpass', music); if (fast || s % 2) noise(next, 0.03, 8000, 0.15, 1, 'highpass', music);
-      step++; next += d;
-    }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    for (const e of ['pointerup', 'touchend', 'keydown', 'click']) document.addEventListener(e, () => { if (!ac || ac.state !== 'running') start(); }, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); });
+    if (typeof fetch === 'function' && location.protocol !== 'file:') { fetchRaw('s_ui'); addEventListener('load', () => setTimeout(() => fetchRaw('m_home'), 1500)); }
   }
 }
