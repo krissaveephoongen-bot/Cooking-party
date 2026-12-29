@@ -37,7 +37,7 @@ globalThis.CP = globalThis.CP || {};
     return b;
   };
   CP.boatName = function () { // ป้ายชื่อท้ายเรือ
-    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1024; c.height = 128; g.fillStyle = '#1f3563'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#ffffff'; g.font = '600 84px "Mitr", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Fluffy Kitchen', 512, 68);
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1024; c.height = 128; g.fillStyle = '#1f3563'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#ffffff'; g.font = '600 84px "Mitr", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Cooking Party', 512, 68);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(5.2, 0.65), new T.MeshBasicMaterial({ map: t })); m.position.set(8, -0.47, 10.76); return m;
   };
   CP.boatHull = function (b) {
