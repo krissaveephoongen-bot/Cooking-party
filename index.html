@@ -21,7 +21,7 @@
     <div class="seg" id="modes" role="group" aria-label="โหมด"></div>
     <div class="step" id="maps"></div>
     <div id="mapinfo"><div id="mapmenu" role="group" aria-label="เมนูของครัวนี้"></div><p id="mapnote"></p></div>
-    <div class="side"><button id="onbtn">เล่นออนไลน์</button><button id="bookbtn">เมนูอาหาร</button><button id="helpbtn">วิธีเล่น</button><button id="mute">ปิดเสียง</button></div>
+    <div class="side"><button id="onbtn">เล่นออนไลน์</button><button id="bookbtn">เมนูอาหาร</button><button id="helpbtn">วิธีเล่น</button><button id="optbtn">ตั้งค่า</button></div>
     <button id="go" class="cta">เริ่มแข่ง!</button>
   </section>
 </main>
@@ -34,10 +34,10 @@
   <button id="pausebtn" aria-label="หยุดพัก"><i></i><i></i></button>
   <div id="dish0" class="served d0" hidden></div><div id="dish1" class="served d1" hidden></div>
   <div id="big" aria-live="assertive"></div>
-  <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tact">พุ่งชน</button><button id="tgrab">หยิบ</button></div>
+  <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tdash"><svg aria-hidden="true"><use href="#i-dash"/></svg><i></i><span>พุ่งชน</span></button><button id="tact"><svg aria-hidden="true"><use href="#i-knife"/></svg><span>ทำ</span></button><button id="tgrab"><svg aria-hidden="true"><use href="#i-grab"/></svg><span>หยิบ</span></button></div>
 </div>
 
-<div id="pause" class="modal" hidden><div class="sheet small"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="restart">เริ่มใหม่</button><button id="mute2">ปิดเสียง</button><button id="quit">กลับหน้าแรก</button></div></div>
+<div id="pause" class="modal" hidden><div class="sheet small"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="restart">เริ่มใหม่</button><button id="optbtn2">ตั้งค่า</button><button id="quit">กลับหน้าแรก</button></div></div>
 
 <div id="result" hidden><h2 id="rtitle"></h2><div id="rscore"></div><div id="stand"></div><div class="foot"><ul id="awards"></ul><div class="acts"><button id="again" class="cta">แข่งอีกตา</button><button id="nextk">ครัวถัดไป</button><button id="home">เปลี่ยนตัว / สนาม</button></div></div></div>
 
@@ -63,6 +63,15 @@
   <div class="bkinfo"><p><span id="bkm"></span><span id="bkpts"></span><span id="bkn"></span></p><h2 id="bkname" aria-live="polite"></h2><ul id="bkneed"></ul><ol id="bkstep"></ol><button id="bkx" class="cta">ปิดเมนู</button></div>
   <button id="bknext" class="turn" aria-label="จานถัดไป">›</button>
 </div></div>
+<div id="opts" class="modal" hidden><div class="sheet op"><h2>ตั้งค่า</h2><div id="optrows"></div><p id="optnote" role="status"></p><button id="optx" class="cta">เสร็จแล้ว</button></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-grab" viewBox="0 0 24 24"><path d="M8 12V5.500a1.5 1.5 0 0 1 3 0V11V3.800a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v7V8a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.800L3.5 14.300a1.5 1.5 0 0 1 2.3-1.900L8 14.500z"/></symbol>
+  <symbol id="i-put" viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.500M4 20h16"/></symbol>
+  <symbol id="i-knife" viewBox="0 0 24 24"><path d="M3 21C3 15 8 9 12.5 6.5L17.5 11.5C14 16 9 21 3 21zM15 9l5.5-5.5"/></symbol>
+  <symbol id="i-pan" viewBox="0 0 24 24"><path d="M2 12h14v2a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5zM16 13l6-3M6 8c-1-1.5 1-2.5 0-4M11 8c-1-1.5 1-2.5 0-4"/></symbol>
+  <symbol id="i-throw" viewBox="0 0 24 24"><path d="M3 19C5 9 11 5 19 7M14 3l5.5 4L15 12"/><circle cx="6" cy="20" r="1.5"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/></symbol>
+</defs></svg>
 <div id="toast" role="status" hidden></div>
 
 <div id="rotate" class="modal" hidden><div class="sheet small"><i class="phone" aria-hidden="true"></i><h2>หมุนจอแนวนอน</h2><p>เห็นครัวกว้างกว่าและเล่นลื่นกว่า ถ้าจอไม่หมุน ให้ปิดล็อกการหมุนของเครื่องก่อน</p><button id="upright">เล่นแนวตั้งต่อ</button></div></div>
@@ -73,7 +82,7 @@
   <p><b>ดาว ★</b> คือความยากของจาน ตั้งแต่ ★ ง่าย ถึง ★★★ ยาก ยิ่งยากยิ่งได้คะแนนเยอะ</p>
   <ol><li>หยิบวัตถุดิบจากลัง</li><li>ชิ้นที่ตั๋วเขียนว่าสับ เอาไปสับบนเขียงก่อน</li><li>ใส่เตาที่ป้ายตรงกับตั๋ว ของครบเมื่อไรเตาทำเอง ยืนกดค้างช่วยทำจะเสร็จเร็วขึ้น</li><li>เสร็จแล้วถือจานเปล่าไปตักก่อนไหม้ แล้ววางที่ช่องเสิร์ฟสีทีมตัวเอง</li></ol>
   <table><thead><tr><th></th><th>เดิน</th><th>หยิบ / วาง</th><th>สับ / ทำอาหาร / ขว้าง / พุ่งชน</th></tr></thead><tbody>
-  <tr><th>ผู้เล่น 1</th><td>W A S D</td><td>คลิกซ้าย (หรือ F)</td><td>คลิกขวา (หรือ G)</td></tr><tr><th>ผู้เล่น 2</th><td>ลูกศร</td><td>, หรือ Num 1</td><td>. หรือ Num 2</td></tr><tr><th>จอยเกม</th><td>อนาล็อก</td><td>A</td><td>X</td></tr></tbody></table>
+  <tr><th>ผู้เล่น 1</th><td>W A S D</td><td>คลิกซ้าย (หรือ F)</td><td>คลิกขวา (หรือ G)</td></tr><tr><th>ผู้เล่น 2</th><td>ลูกศร</td><td>, หรือ Num 1</td><td>. หรือ Num 2</td></tr><tr><th>จอยเกม</th><td>อนาล็อก</td><td>A</td><td>X</td></tr><tr><th>ปุ่มบนจอ</th><td>วงล้อ</td><td>ปุ่มเขียว</td><td>ปุ่มส้ม และปุ่มฟ้าพุ่งชน</td></tr></tbody></table><p>เปลี่ยนวิธีควบคุม ขนาดปุ่ม และฝั่งของปุ่มได้ที่ “ตั้งค่า”</p>
   <p>มือว่างแล้วพุ่งชนคู่แข่ง เขาจะทำของหล่น ชนซ้ำอีกทีจะสลบ ทีนี้อุ้มขึ้นมาแล้วเหวี่ยงลงน้ำได้เลย ขว้างของให้เพื่อนรับกลางอากาศก็ได้ กดชื่อใต้ตัวละครเพื่อเปลี่ยนว่าใครเป็นคนเล่น และลากที่ตัวละครเพื่อหมุนดูรอบตัวได้</p>
   <p>เล่นข้ามเครื่อง: กด “เล่นออนไลน์” สร้างห้อง แล้วส่งรหัส 5 ตัวให้เพื่อน ที่ว่างจะเป็นบอท ใครหลุดบอทเล่นแทนให้</p>
   <h3>เมนู (กดดูทีละจาน)</h3><ul id="recipes"></ul>

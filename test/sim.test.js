@@ -75,3 +75,10 @@ test('หันกลับหลังตรง ๆ ได้', () => {
   const w = mk({ ctrl: 'p1' }), p = w.players[0]; Object.assign(p, { fx: 1, fz: 0 });
   for (let i = 0; i < 60; i++) w.step(DT, [{ x: -1, z: 0 }]); assert.ok(p.fx < -0.95);
 });
+
+test('ปุ่มพุ่งชนแยก: พุ่งได้แม้ยืนหน้าเขียงที่มีของรอสับ แต่ไม่พุ่งตอนถือของ', () => {
+  const w = new CP.World({ map: 0, players: [{ animal: 0, team: 0, ctrl: 'p1' }] }), p = w.players[0], b = w.st.find(s => s.type === 'board' && s.side === 0);
+  Object.assign(p, { x: b.x, z: b.z + 0.95, fx: 0, fz: -1 }); b.item = w.ing('tomato', p);
+  w.step(1 / 120, [{ act: true }]); assert.equal(p.dashCd, 0); w.step(1 / 120, [{ dash: true }]); assert.ok(p.dashCd > 0);
+  p.dashCd = p.dashT = 0; p.hold = w.ing('tomato', p); w.step(1 / 120, [{ dash: true }]); assert.equal(p.dashCd, 0); assert.ok(p.hold);
+});

@@ -214,7 +214,7 @@ globalThis.CP = globalThis.CP || {};
         const s = p.stun > 0 || p.heldBy ? null : w.target(p);
         const m = this.marks[mi++]; if (s) { m.visible = true; m.position.set(s.x, 0.74 + Math.sin(this.t * 6) * 0.02, s.z); m.material.color.set(CP.TEAMS[p.team].color); }
         this.tag(p, keys[p.ctrl] || '');
-        if (keys.hints && !(p.stun > 0)) {
+        if (keys.hints && keys.hints[p.ctrl] && !(p.stun > 0)) {
           const a = w.grab(p, false), b = w.actName(p), k = keys.hints[p.ctrl], [x, y] = this.project(p.x, 0, p.z); let yy = y + 26;
           if (a) { this.pill(x, yy, k[0], a, '#1f8a4c'); yy += 25; } if (b) this.pill(x, yy, k[1], b, '#c2541a');
         }
