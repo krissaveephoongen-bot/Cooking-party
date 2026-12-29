@@ -10,7 +10,7 @@ globalThis.CP = globalThis.CP || {};
       this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
       this.r.shadowMap.enabled = true; this.r.shadowMap.type = CP.LITE ? T.PCFShadowMap : T.PCFSoftShadowMap; film(this.r);
       canvas.addEventListener('webglcontextrestored', () => this.relight());
-      this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(36, 1, 0.5, 120);
+      this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(36, 1, 0.5, 120); this.user = { yaw: 0, zoom: 1, up: 0 }; this.orb = { ...this.user }; // user = มุมที่ผู้เล่นปรับ (js/orbit.js), orb = ค่าที่ไล่ตามให้ลื่น
       this.hemi = new T.HemisphereLight('#fff', '#fff', 0.6); this.sun = new T.DirectionalLight('#fff', 3.1);
       this.sun.position.set(2, 17, 13); this.sun.target.position.set(8, 0, 6); this.sun.castShadow = true;
       this.sun.shadow.mapSize.setScalar(CP.LITE ? 1024 : 2048); this.sun.shadow.normalBias = 0.04; this.sun.shadow.bias = -0.0004;
@@ -124,23 +124,29 @@ globalThis.CP = globalThis.CP || {};
     /* ---------- กล้อง ---------- */
     camGame(w, dt) {
       const humans = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [];
-      const vw = this.stage.view || { yaw: 0, up: 1.5 }, sy = Math.sin(vw.yaw), cy = Math.cos(vw.yaw), pts = vw.pts || [[-0.7, -0.6], [-0.7, 10.5], [16.7, -0.6], [16.7, 10.5]]; // yaw = มุมเฉียงของกล้อง
-      const dir = V.set(sy, vw.up, cy).normalize().clone(), right = new T.Vector3(cy, 0, -sy), up = dir.clone().cross(right), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
+      const vw = this.stage.view || { yaw: 0, up: 1.5 }, O = this.orb, ez = this.snap ? 1 : 1 - Math.exp(-14 * dt); for (const k in O) O[k] += (this.user[k] - O[k]) * ez;
+      const yaw = this.yaw = (vw.yaw || 0) + O.yaw, moved = Math.abs(O.yaw) > 0.01 || Math.abs(O.zoom - 1) > 0.01 || Math.abs(O.up) > 0.01, sy = Math.sin(yaw), cy = Math.cos(yaw), pts = vw.pts ? [...vw.pts] : [[-0.7, -0.6], [-0.7, 10.5], [16.7, -0.6], [16.7, 10.5]]; // yaw = มุมเฉียงของกล้อง
+      const dir = V.set(sy, vw.up + O.up, cy).normalize().clone(), right = new T.Vector3(cy, 0, -sy), up = dir.clone().cross(right), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
       const topPad = Math.min(0.3, 118 * this.u / this.h); // เว้นที่ให้แถบออร์เดอร์
       const need = d => { let ok = true; for (const [x, z] of pts) { const e = new T.Vector3(x, 0, z).sub(cen).sub(dir.clone().multiplyScalar(d)); const depth = -e.dot(dir), yy = e.dot(up) / depth / tan, xx = e.dot(right) / depth / tan / this.cam.aspect; if (Math.abs(xx) > 0.985 || yy > 1 - topPad * 2 || yy < -0.98) ok = false; } return ok; };
       // เลื่อนจุดมองขึ้นเล็กน้อยเพื่อชดเชยแถบบน
       let d = 12; for (; d < 60; d += 0.5) { const q = d * tan * topPad * 0.95; cen.x = 8 - q * sy; cen.z = 5 - q * cy; if (need(d)) break; }
-      const px = this.h / (2 * d * tan);
+      const px = this.h / (2 * d * tan), wide = d, pad = d => d * tan * topPad * 0.95;
       if (px < 34 && humans.length === 1) { // จอแคบ: ซูมตามผู้เล่น
-        const p = humans[0], nd = this.h / (2 * tan * Math.max(44, Math.min(this.w, this.h) / 9)), vis = nd * tan * this.cam.aspect; d = nd;
+        const p = humans[0], nd = this.h / (2 * tan * Math.max(44, Math.min(this.w, this.h) / 9)), vis = nd * tan * this.cam.aspect; d = nd; if (moved) { cen.x = p.x - pad(d) * sy; cen.z = p.z - pad(d) * cy; } else {
         const q = d * tan * topPad * 0.95, lo = sy ? 4 : vis - 2; // กล้องเฉียง: ตามใกล้ขึ้น ไม่งั้นมุมหัวเรือไปอยู่หลังแถบออร์เดอร์
-        cen.x = (vis > 10 && !sy ? 8 : Math.max(lo, Math.min(16 - lo, p.x))) - q * sy; cen.z = Math.max(vw.pts ? 1 : 2.6, Math.min(8.5, p.z)) - q * cy;
+        cen.x = (vis > 10 && !sy ? 8 : Math.max(lo, Math.min(16 - lo, p.x))) - q * sy; cen.z = Math.max(vw.pts ? 1 : 2.6, Math.min(8.5, p.z)) - q * cy; }
+      }
+      if (Math.abs(O.zoom - 1) > 0.001) { // ซูมเข้าแล้วกล้องตามคนเล่น ซูมออกแล้วกลับไปอยู่กลางครัว เล่นหลายคนบนจอเดียวจะไม่ซูมจนใครหลุดจอ
+        const from = d, hs = humans.length ? humans : [{ x: 8, z: 5 }], mx = hs.reduce((a, p) => a + p.x, 0) / hs.length, mz = hs.reduce((a, p) => a + p.z, 0) / hs.length; d = Math.max(9, Math.min(wide * 1.35, d / O.zoom)); pts.length = 0; pts.push(...hs.map(p => [p.x, p.z]));
+        const goal = d < from ? [mx, mz, Math.min(1, (from / d - 1) * 2)] : [8, 5, from < wide - 0.6 ? Math.min(1, (d - from) / (wide - from)) : 1], at = [cen.x + pad(from) * sy, cen.z + pad(from) * cy].map((v, i) => v + (goal[i] - v) * goal[2]);
+        const put = () => { cen.x = at[0] - pad(d) * sy; cen.z = at[1] - pad(d) * cy; }; put(); if (d < from && hs.length > 1) while (d < from && !need(d)) { d += 0.5; put(); }
       }
       const eye = cen.clone().add(dir.multiplyScalar(d)), f = this.stage.fly && !still.matches ? Math.max(0, this.fly || 0) : 0; // fly 1 → 0 ระหว่างนับถอยหลัง
       if (f > 0) { // บินจากหัวเรืออ้อมข้างลำ แล้วลงมาหามุมเล่น
         const q = Math.min(1, f / 0.55), k = q * q * (3 - 2 * q), tall = this.cam.aspect < 1.1, a = tall ? 0.2 + f * 0.45 : 0.45 + f * 2.1, R = tall ? 54 : 31; // จอแนวตั้งมองตามยาวของเรือ จะได้เห็นทั้งลำ
         eye.lerp(V.set(8 + Math.sin(a) * R, (tall ? 29 : 9) + (1 - f) * 7, -5 + Math.cos(a) * R), k); cen.lerp(V.set(8, 0.6, -5), k); if (!this.flying) this.snap = true; this.moveCam(eye, cen, dt, 14);
-      } else this.moveCam(eye, cen, dt, 4);
+      } else { const busy = Math.abs(this.user.yaw - O.yaw) + Math.abs(this.user.zoom - O.zoom) + Math.abs(this.user.up - O.up); this.quick = busy > 0.004 ? 0.35 : Math.max(0, (this.quick || 0) - dt); this.moveCam(eye, cen, dt, this.quick > 0 ? 18 : 4); } // กำลังปรับมุม: ตามนิ้วให้ทัน
       this.flying = f > 0;
     }
     camLobby(spots, dt) { // spots = ช่องยืนบนจอ (px) {i, x, w, top, foot} ช่องใหญ่สุดกำหนดระยะกล้อง ช่องเล็กกว่าย่อตัวลง
@@ -154,7 +160,7 @@ globalThis.CP = globalThis.CP || {};
       const a = this.snap ? 1 : 1 - Math.exp(-k * dt); this.snap = false;
       this.eye.lerp(eye, a); this.look.lerp(look, a); this.shake *= Math.exp(-7 * dt);
       this.cam.position.copy(this.eye).add(V.set(Math.sin(this.t * 71) * this.shake, Math.sin(this.t * 83) * this.shake, 0));
-      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } const b = this.flying ? Math.min(1, this.fly / 0.35) : 0; this.cam.up.set(-Math.sin(r) * b, Math.cos(r) * b, b - 1); this.cam.lookAt(V); } // มุมเล่น: หัวเรือชี้ขึ้นจอเสมอ เห็นแค่ดาดฟ้าเอียงซ้ายขวา กล้องบิน (b = 1): ขอบฟ้าต้องอยู่ระดับ ไม่งั้นภาพตะแคง
+      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } const b = this.flying ? Math.min(1, this.fly / 0.35) : 0; this.cam.up.set(-Math.sin(r) * b + (b - 1) * Math.sin(this.yaw || 0), Math.cos(r) * b, (b - 1) * Math.cos(this.yaw || 0)); this.cam.lookAt(V); } // มุมเล่น: หัวเรือชี้ขึ้นจอเสมอ เห็นแค่ดาดฟ้าเอียงซ้ายขวา กล้องบิน (b = 1): ขอบฟ้าต้องอยู่ระดับ ไม่งั้นภาพตะแคง
       else { this.cam.up.set(0, 1, 0); this.cam.lookAt(this.look); }
     }
 
