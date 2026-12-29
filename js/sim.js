@@ -13,11 +13,21 @@ globalThis.CP = globalThis.CP || {};
   const canAdd = (s, i) => s.type === 'cook' && !s.dish && ready(i) && !s.in.includes(i.ing) &&
     s.menu.some(r => r.need.includes(i.ing) && s.in.every(k => r.need.includes(k)));
 
-  // จังหวะคลื่นของด่านเรือ คิดจากเวลาในเกมล้วน ๆ ทุกเครื่องในห้องออนไลน์จึงตรงกันเอง: null = สงบ, warn 0-1 = กำลังเตือน, k 0-1 = เอียงแค่ไหน
-  const tilt = w => {
-    const W = w.map.wave; if (!W) return null; const c = w.t % W.every - (W.every - W.warn - W.hold), dir = Math.sin(Math.floor(w.t / W.every) * 2.4 + 1) > 0 ? 1 : -1; if (c < 0) return null;
-    if (c < W.warn) return { dir, warn: c / W.warn, k: 0, left: W.warn - c };
-    const u = c - W.warn, k = Math.max(0, Math.min(1, u / 0.7, (W.hold - u) / 0.7)); return { dir, warn: 1, k: k * k * (3 - 2 * k), left: 0 };
+  // จังหวะอุปสรรคของด่าน คิดจากเวลาในเกมล้วน ๆ ทุกเครื่องในห้องออนไลน์จึงตรงกันเอง
+  // null = สงบ, warn 0-1 = กำลังเตือน, k 0-1 = แรงแค่ไหน, u = เกิดมาแล้วกี่วินาที, fx fz = แรงที่พัดคนและของ, n = รอบที่
+  const hazard = w => {
+    const W = w.map.wave || w.map.hazard; if (!W) return null; const n = Math.floor(w.t / W.every), c = w.t % W.every - (W.every - W.warn - W.hold), dir = Math.sin(n * 2.4 + 1) > 0 ? 1 : -1, type = W.type || 'tilt'; if (c < 0) return null;
+    if (c < W.warn) return { type, n, dir, warn: c / W.warn, k: 0, left: W.warn - c, u: 0, fx: 0, fz: 0, front: 20 };
+    const u = c - W.warn, q = Math.max(0, Math.min(1, u / 0.7, (W.hold - u) / 0.7)), a = u / W.hold, h = { type, n, dir, warn: 1, k: q * q * (3 - 2 * q), left: 0, u, fx: 0, fz: 0, front: 20 };
+    if (type === 'tilt' || type === 'wind') h.fx = dir * h.k * W.push;
+    if (type === 'swash') { h.k = Math.sin(Math.PI * a); h.front = 11.6 - 8 * h.k; h.fz = -Math.sin(2 * Math.PI * a) * W.push * (a < 0.5 ? 1 : 0.8); } // ซัดขึ้นแล้วลากกลับลงทะเล
+    return h;
+  };
+  const tilt = w => w.map.wave ? hazard(w) : null;
+  const sweep = w => { const h = hazard(w); return h && ['tilt', 'wind', 'swash'].includes(h.type) ? h : null; }; // อุปสรรคที่ต้องเกาะเคาน์เตอร์
+  // ช่องน้ำแข็งที่จะแตกรอบนี้: all = มีรอยร้าว, open = เป็นหลุมแล้ว
+  const NONE = { all: [], open: false }, holes = w => {
+    const H = w.map.hazard; if (!H || H.type !== 'holes') return NONE; if (w.hc && w.hc.t === w.t) return w.hc; const h = hazard(w); return w.hc = h ? { t: w.t, all: H.sets[h.n % H.sets.length].filter(([x, z]) => w.map.grid[z][x] === '.'), open: h.k > 0.5 } : { ...NONE, t: w.t };
   };
 
   class World {
@@ -25,7 +35,7 @@ globalThis.CP = globalThis.CP || {};
       this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.level = CP.LEVELS[level];
       this.seed = seed >>> 0; this.t = 0; this.left = duration; this.over = false;
       this.score = [0, 0]; this.events = []; this.loose = []; this.orders = [];
-      this.nextId = 1; this.orderT = 7; this.lastRecipe = ''; this.rush = false;
+      this.nextId = 1; this.orderT = 7; this.lastRecipe = ''; this.rush = false; this.prey = [];
       this.st = []; this.at = {};
       this.map.grid.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === '.' || c === '~') return;
@@ -57,7 +67,8 @@ globalThis.CP = globalThis.CP || {};
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
     emit(type, o = {}) { this.events.push({ type, ...o }); }
-    tile(x, z) { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= W || z >= H ? '~' : this.map.grid[z][x]; }
+    tile(x, z) { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= W || z >= H ? '~' : this.cracked(x, z) ? '~' : this.map.grid[z][x]; }
+    cracked(x, z) { const h = holes(this); return h.open && h.all.some(q => q[0] === x && q[1] === z); }
     water(x, z) { return this.tile(x, z) === '~'; }
     station(x, z) { return this.at[Math.round(x) + ',' + Math.round(z)]; }
     freeNear(x, z) {
@@ -244,8 +255,27 @@ globalThis.CP = globalThis.CP || {};
       for (const s of this.st) {
         s.idle += dt; if (s.dish) this.heat(s, dt);
       }
+      this.hz = hazard(this); if (this.map.hazard && this.map.hazard.type === 'gull') this.stepGull(this.hz);
       this.players.forEach((p, i) => this.stepPlayer(p, inputs[i] || {}, dt));
       this.bump(); this.stepLoose(dt);
+    }
+    // นกนางนวลเล็งของฝั่งละชิ้น: ของที่วางทิ้งไว้นานสุดก่อน ไม่มีก็เล็งของในมือ ยืนเฝ้าหรือวิ่งหนีทันนกจะพลาด
+    stepGull(h) {
+      if (!h) { this.prey = []; return; }
+      if (this.preyN !== h.n) {
+        this.preyN = h.n; this.prey = [0, 1].map(k => {
+          const at = x => (x < 8 ? 0 : 1) === k, s = this.st.filter(s => s.item && at(s.x)).sort((a, b) => b.idle - a.idle)[0], l = this.loose.find(l => at(l.x) && l.y < 0.5), p = this.players.find(p => p.team === k && p.hold && !p.gone);
+          return s ? { s, x: s.x, z: s.z } : l ? { l, x: l.x, z: l.z } : p ? { p, x: p.x, z: p.z } : null;
+        }).filter(Boolean);
+      }
+      for (const q of this.prey) {
+        if (q.done) continue; const o = q.l || q.p; if (o) { q.x = o.x; q.z = o.z; }
+        if (q.s ? !q.s.item : q.l ? !this.loose.includes(q.l) : !q.p.hold || q.p.gone) { q.done = 2; continue; }
+        if (h.u < 0.5) continue;
+        const safe = q.p ? Math.hypot(q.p.vx, q.p.vz) > 2 : this.players.some(p => !p.gone && p.stun <= 0 && Math.hypot(p.x - q.x, p.z - q.z) < 1.3); q.done = safe ? 2 : 1;
+        if (!safe) { if (q.s) q.s.item = null; else if (q.l) this.loose.splice(this.loose.indexOf(q.l), 1); else q.p.hold = null; }
+        this.emit(safe ? 'shoo' : 'snatch', { x: q.x, z: q.z });
+      }
     }
     heat(s, dt) {
       const ph = phase(s);
@@ -290,8 +320,9 @@ globalThis.CP = globalThis.CP || {};
           if (b !== p.beat) { p.beat = b; this.emit('stir', { x: s.x, z: s.z, m: s.method }); } this.heat(s, dt * HASTE * p.a.chef);
         }
       }
-      const max = 4.6 * p.a.speed * (p.carry ? 0.7 : 1) * (p.woozy > 0 ? 0.6 : 1) * (p.bot ? this.level.speed : 1);
-      const tl = tilt(this), slide = tl && tl.k > 0 && !this.braced(p) ? tl.dir * tl.k * this.map.wave.push : 0;
+      const max = 4.6 * p.a.speed * (p.carry ? 0.7 : 1) * (p.woozy > 0 ? 0.6 : 1) * (p.bot ? this.level.speed * (this.hz && this.hz.type === 'dark' && this.hz.k > 0 ? 0.75 : 1) : 1);
+      const hz = this.hz, blown = hz && (hz.fx || hz.fz) && p.z > hz.front - 20 * (hz.type !== 'swash') - 0.3 && !this.braced(p), sx = blown ? hz.fx : 0, sz = blown ? hz.fz : 0, slide = sx || sz;
+      const grip = hz && hz.type === 'rain' ? this.map.grip + (this.map.hazard.grip - this.map.grip) * hz.k : this.map.grip;
       if (p.dashT > 0) {
         p.dashT -= dt; p.vx = p.fx * 9.5; p.vz = p.fz * 9.5;
         for (const q of this.players) {
@@ -303,8 +334,8 @@ globalThis.CP = globalThis.CP || {};
           }
         }
       } else if (p.y <= 0.02) {
-        const k = 1 - Math.exp(-(p.stun > 0 ? Math.min(4, this.map.grip) : this.map.grip) * dt);
-        p.vx += (ix * max + slide - p.vx) * k; p.vz += (iz * max - p.vz) * k;
+        const k = 1 - Math.exp(-(p.stun > 0 ? Math.min(4, grip) : grip) * dt);
+        p.vx += (ix * max + sx - p.vx) * k; p.vz += (iz * max + sz - p.vz) * k;
       }
       // เดินเองจะไม่ตกน้ำ แต่ถ้าโดนชน โดนเหวี่ยง หรือพุ่งเอง ตกได้
       const guard = !slide && p.stun <= 0 && p.dashT <= 0 && p.y <= 0.02 && Math.hypot(p.vx, p.vz) < 6 && !this.water(p.x, p.z);
@@ -358,7 +389,7 @@ globalThis.CP = globalThis.CP || {};
       }
     }
     stepLoose(dt) {
-      const tl = tilt(this), roll = tl ? tl.dir * tl.k * this.map.wave.push * 6 : 0;
+      const hz = this.hz;
       for (const l of [...this.loose]) {
         const kill = () => this.loose.splice(this.loose.indexOf(l), 1);
         l.age += dt; l.vy -= GRAV * 0.8 * dt; l.y += l.vy * dt; l.x += l.vx * dt; l.z += l.vz * dt;
@@ -377,11 +408,11 @@ globalThis.CP = globalThis.CP || {};
         if (l.y <= 0.12) {
           if (this.water(l.x, l.z)) { this.emit('splash', { x: l.x, z: l.z }); kill(); continue; }
           l.y = 0.12; l.vy = l.vy < -3 ? -l.vy * 0.35 : 0; l.hot = false;
-          const k = Math.exp(-6 * dt); l.vx = l.vx * k + roll * dt; l.vz *= k;
+          const k = Math.exp(-6 * dt); const b = hz && (hz.type !== 'swash' || l.z > hz.front) ? 6 * dt : 0; l.vx = l.vx * k + (b && hz.fx * b); l.vz = l.vz * k + (b && hz.fz * b);
         }
         if (l.age > 25) { this.emit('poof', { x: l.x, z: l.z }); kill(); }
       }
     }
   }
-  Object.assign(CP, { World, tilt, W, H, ready, canChop, canAdd, match, phase, RUSH });
+  Object.assign(CP, { World, hazard, sweep, holes, tilt, W, H, ready, canChop, canAdd, match, phase, RUSH });
 }

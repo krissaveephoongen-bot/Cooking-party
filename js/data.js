@@ -104,6 +104,7 @@ globalThis.CP = globalThis.CP || {};
   CP.MAPS = [
     {
       id: 'island', look: 'island', name: 'เกาะมะพร้าว', kitchen: 'ซีฟู้ดริมหาด', note: 'ของสดกองกลางเกาะ แย่งกันเอาเอง', grip: 13, goals: [300, 550, 850],
+      hazard: { type: 'swash', every: 28, warn: 3, hold: 4.6, push: 4.2 },
       menu: ['bbqshrimp', 'grillsquid', 'grillfish', 'somtam', 'steamfish', 'cocoshake'],
       grid: [
         '##CC#P..s..P#CC##',
@@ -121,6 +122,7 @@ globalThis.CP = globalThis.CP || {};
     },
     {
       id: 'market', look: 'market', name: 'ตลาดน้ำ', kitchen: 'ตำรับไทย', note: 'หมูกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13, goals: [400, 700, 950],
+      hazard: { type: 'rain', every: 34, warn: 3, hold: 10, grip: 2.6 },
       menu: ['tomyum', 'clearsoup', 'redcurry', 'greencurry', 'mangorice', 'pudding'],
       grid: [
         '#CC#P..~~~..P#CC#',
@@ -138,6 +140,7 @@ globalThis.CP = globalThis.CP || {};
     },
     {
       id: 'ice', look: 'ice', name: 'ลานน้ำแข็ง', kitchen: 'คาเฟ่ขนมอบ', note: 'พื้นลื่น พุ่งแรงไปมีสิทธิ์ไถลลงทะเล', grip: 3.6, goals: [350, 600, 850],
+      hazard: { type: 'holes', every: 26, warn: 3.5, hold: 7, sets: [[[4, 5], [12, 5], [6, 2], [10, 2]], [[5, 8], [11, 8], [7, 1], [9, 1]], [[5, 4], [11, 4], [6, 9], [10, 9]]] },
       menu: ['eggtart', 'berrycake', 'pizza', 'shrimppizza', 'berryshake', 'mangoshake', 'twinshake'],
       grid: [
         '~~PCC#d...d#CCP~~',
@@ -155,6 +158,7 @@ globalThis.CP = globalThis.CP || {};
     },
     {
       id: 'sunset', look: 'island', name: 'อ่าวตะวันตก', kitchen: 'ครัวญี่ปุ่นเกาหลี', note: 'กุ้ง ไข่ หมูอยู่กลางหาด อย่าให้อีกทีมกวาดไปก่อน', grip: 13, goals: [400, 700, 1000],
+      hazard: { type: 'gull', every: 22, warn: 3.5, hold: 2.4 },
       menu: ['sushi', 'ramen', 'tempura', 'takoyaki', 'okonomiyaki', 'bibimbap'],
       grid: [
         '~P#CC#.....#CC#P~',
@@ -172,6 +176,7 @@ globalThis.CP = globalThis.CP || {};
     },
     {
       id: 'street', look: 'market', name: 'ตลาดกลางคืน', kitchen: 'สตรีทฟู้ด', note: 'ไข่กับเส้นอยู่บนสะพานแคบ ใครช้าโดนชนตกน้ำ', grip: 13, goals: [400, 750, 1050],
+      hazard: { type: 'dark', every: 36, warn: 2.5, hold: 9 },
       menu: ['mooping', 'porkfry', 'omeletrice', 'friedrice', 'kale', 'padthai'],
       grid: [
         '~#CC#P.....P#CC#~',
@@ -189,6 +194,7 @@ globalThis.CP = globalThis.CP || {};
     },
     {
       id: 'snow', look: 'ice', name: 'ทะเลสาบหิมะ', kitchen: 'ติ่มซำและจานร้อน', note: 'พื้นลื่น กุ้งกับไข่อยู่บนทางน้ำแข็งกลางทะเลสาบ', grip: 3.6, goals: [300, 550, 850],
+      hazard: { type: 'wind', every: 28, warn: 3, hold: 5, push: 3 },
       menu: ['baopork', 'hakao', 'steamegg', 'spaghetti', 'teppan'],
       grid: [
         '~~P#CC#...#CC#P~~',
@@ -213,7 +219,7 @@ globalThis.CP = globalThis.CP || {};
       // every = รอบคลื่น, warn = เตือนล่วงหน้า, hold = เอียงนาน (วินาที), deg = องศาที่เอียง, push = แรงไถล, cam = สัดส่วนที่กล้องเอียงตามเรือ
       wave: { every: 25, warn: 3, hold: 4, deg: 16, push: 5.4, cam: 0.2 },
       fly: true, // นับถอยหลังด้วยกล้องบินดูเรือทั้งลำ
-      view: { yaw: 0.3, up: 1.08, pts: [[-0.8, 2.6], [-0.8, 8.4], [1.3, 10.6], [14.7, 10.6], [16.8, 8.4], [16.8, 2.6], [14.8, -1.5], [1.2, -1.5]] },
+      view: { yaw: 0, up: 1.3, pts: [[-0.8, 2.6], [-0.8, 8.4], [1.3, 10.6], [14.7, 10.6], [16.8, 8.4], [16.8, 2.6], [14.8, -1.5], [1.2, -1.5]] },
       grid: [
         '~~#CCPlt#tlPCC#~~',
         '~1.............1~',
@@ -263,6 +269,16 @@ globalThis.CP = globalThis.CP || {};
     while (set.length < CP.LIMIT.cookers) { const k = uniq(set).sort((a, b) => load(b) - load(a) || METH.indexOf(a) - METH.indexOf(b))[0]; if (load(k) < 2) break; set.push(k); } // เตาที่มีหลายเมนูได้เพิ่มอีกใบ
     set.sort((a, b) => METH.indexOf(a) - METH.indexOf(b)).forEach((k, i) => { const [x, z] = cook[i]; g[z][x] = g[z][16 - x] = CP.COOKERS[METH.indexOf(k)]; });
     return { ...m, kitchen: 'เมนูจัดเอง', menu, grid: g.map(r => r.join('')), key: m.id + ':' + menu.map(r => r.id) };
+  };
+  // ข้อความเตือนของอุปสรรค [ก่อนเกิด, ตอนเกิด, คำแนะนำในล็อบบี้] ← → เติมเองเมื่ออุปสรรคมีทิศ
+  CP.HAZARDS = {
+    tilt: ['คลื่นใหญ่! เรือจะเอียง', 'หันเข้าเคาน์เตอร์ เกาะไว้! เอียง', 'คลื่นซัดเรือเอียง หันเข้าเคาน์เตอร์เพื่อเกาะ'],
+    swash: ['คลื่นกำลังซัดขึ้นหาด!', 'หันเข้าเคาน์เตอร์ เกาะไว้!', 'คลื่นซัดขึ้นหาดแล้วลากกลับ หันเข้าเคาน์เตอร์เพื่อเกาะ'],
+    rain: ['ฟ้าครึ้ม ฝนกำลังมา!', 'ฝนเท! พื้นไม้ลื่น ระวังไถล', 'ฝนเทเป็นพัก ๆ พื้นไม้จะลื่น'],
+    holes: ['น้ำแข็งร้าว! ออกจากรอยแตก', 'น้ำแข็งแตก! อย่าตกหลุม', 'น้ำแข็งแตกเป็นหลุม เห็นรอยร้าวให้รีบหลบ'],
+    gull: ['นกนางนวลเล็งของอยู่!', 'นกโฉบแล้ว!', 'นกนางนวลโฉบของที่วางทิ้งไว้ ยืนเฝ้าหรือถือแล้ววิ่ง'],
+    dark: ['ไฟตกแล้ว…', 'ไฟดับ! มองแสงจากเตา', 'ไฟดับเป็นพัก ๆ จำที่วางของไว้ให้ดี'],
+    wind: ['พายุหิมะกำลังมา! พัดไปทาง', 'ลมแรง! เกาะเคาน์เตอร์ไว้ พัดไปทาง', 'พายุหิมะพัดตัวไถล หันเข้าเคาน์เตอร์เพื่อเกาะ'],
   };
   CP.LEVELS = [
     { name: 'ชิลล์', speed: 0.72, think: 0.75, fight: 0.12 },

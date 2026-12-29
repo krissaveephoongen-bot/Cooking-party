@@ -45,7 +45,7 @@
     const M = stage(), n = CP.MAPS.length, off = guest() ? 'disabled' : '', st = stars[M.id] || 0;
     $('modes').innerHTML = [['solo', 'เล่นคนเดียว'], ['battle', 'แบทเทิล']].map(([v, t]) => `<button data-mode="${v}" ${on.role ? 'disabled' : ''} aria-pressed="${v === cfg.mode}">${t}</button>`).join('');
     $('maps').innerHTML = solo() ? stepper(cfg.map, `${M.name}<small>${M.kitchen} <span class="coins" aria-label="ได้ ${st} จาก 3 เหรียญ">${coins(st)}</span></small>`, 'm') : `<button data-setup="1" ${off}>ตั้งด่านและเมนู</button><button data-roll="1" ${off}>สุ่มเมนู</button>`;
-    $('mapnote').textContent = solo() ? `ทำให้ได้ ${M.goals.join(' / ')} คะแนนใน 3 นาที${M.wave ? ' ระวังคลื่นซัดเรือเอียง หันเข้าเคาน์เตอร์เพื่อเกาะ' : ''}` : `${M.name}: ${guest() ? 'หัวห้องเป็นคนเลือกเมนู' : M.note}`; $('mapmenu').innerHTML = M.menu.map(r => `<button data-r="${r.id}" title="${r.name}">${icon('plate:' + r.id, r.name)}${rate(r)}</button>`).join('');
+    $('mapnote').textContent = solo() ? `ทำให้ได้ ${M.goals.join(' / ')} คะแนนใน 3 นาที${haz(M)}` : `${M.name}: ${guest() ? 'หัวห้องเป็นคนเลือกเมนู' : M.note}${M.wave ? '' : haz(M)}`; $('mapmenu').innerHTML = M.menu.map(r => `<button data-r="${r.id}" title="${r.name}">${icon('plate:' + r.id, r.name)}${rate(r)}</button>`).join('');
     view.setMap(M); actors(); save(); if (mode === 'wear') { if (canWear(wi)) drawWear(); else closeHelp(); }
     $('title').hidden = !!on.role; $('roombar').hidden = !on.role; $('onbtn').hidden = !!on.role; $('go').disabled = guest(); $('go').textContent = guest() ? 'รอโฮสต์เริ่ม' : solo() ? 'เข้าครัว!' : 'เริ่มแข่ง!';
     if (on.role) { $('rcode').textContent = on.code; $('rcount').textContent = guest() ? (on.mine < 0 ? 'ที่นั่งเต็ม กำลังดู' : 'อยู่ในห้องแล้ว') : on.peers.size ? `เพื่อนเข้ามา ${on.peers.size} เครื่อง` : 'รอเพื่อนเข้าห้อง'; }
@@ -86,6 +86,7 @@
     else if (b.id === 'wbare') setWear(CP.wearParse(CP.PLAIN), 'กลับเป็นชุดประจำตัวแล้ว'); else if (b.id === 'wok') closeHelp();
   });
   /* ---------- ตั้งค่า ---------- */
+  const haz = M => { const h = CP.HAZARDS[M.wave ? 'tilt' : M.hazard && M.hazard.type]; return h ? ` ระวัง: ${h[2]}` : ''; };
   const OPTS = [['by', 'การควบคุม', [['auto', 'อัตโนมัติ'], ['touch', 'ปุ่มบนจอ'], ['keys', 'เมาส์ + คีย์บอร์ด']]], ['stick', 'วงล้อเดิน', [['float', 'ตามนิ้ว'], ['fixed', 'อยู่กับที่']]], ['size', 'ขนาดปุ่ม', [['s', 'เล็ก'], ['m', 'กลาง'], ['l', 'ใหญ่']]], ['side', 'ปุ่มสกิลอยู่', [['l', 'ซ้าย'], ['r', 'ขวา']]], ['mute', 'เสียง', [['on', 'เปิด'], ['off', 'ปิด']]]];
   const optVal = k => k === 'mute' ? (cfg.mute ? 'off' : 'on') : ctl[k];
   function pads() { // วงล้อกับปุ่มสกิลตามที่ตั้งไว้
@@ -157,8 +158,11 @@
   /* ---------- HUD ---------- */
   let swell = 0; // 0 สงบ 1 เตือน 2 เอียง
   function waveBar() {
-    const l = ['play', 'count'].includes(mode) ? CP.tilt(w) : null, n = !l ? 0 : l.k > 0 || l.warn >= 1 ? 2 : 1, e = $('wave');
-    if (n !== swell) { swell = n; e.hidden = !n; e.classList.toggle('now', n === 2); if (n) { const r = l.dir > 0, t = (n === 1 ? 'คลื่นใหญ่! เรือจะเอียง' : 'หันเข้าเคาน์เตอร์ เกาะไว้! เอียง') + (r ? 'ขวา' : 'ซ้าย'); e.firstElementChild.textContent = r ? t + ' >>>' : '<<< ' + t; S.play(n === 1 ? 'wave' : 'tilt'); if (n === 2) view.shake = 0.25; } }
+    const l = ['play', 'count'].includes(mode) ? CP.hazard(w) : null, n = !l ? 0 : l.u > 0 || l.warn >= 1 ? 2 : 1, e = $('wave');
+    if (n !== swell) {
+      swell = n; e.hidden = !n; e.classList.toggle('now', n === 2);
+      if (n) { const M = CP.HAZARDS[l.type], way = l.type === 'tilt' || l.type === 'wind', r = l.dir > 0, t = M[n - 1] + (way ? (r ? 'ขวา' : 'ซ้าย') : ''); e.firstElementChild.textContent = !way ? t : r ? t + ' >>>' : '<<< ' + t; S.play(n === 1 ? (way || l.type === 'swash' ? 'wave' : 'hz_warn') : l.type === 'tilt' ? 'tilt' : 'hz_' + l.type); if (n === 2) view.shake = { gull: 0, dark: 0, rain: 0.05 }[l.type] ?? 0.25; }
+    }
     if (n) e.lastElementChild.style.transform = `scaleX(${n === 1 ? 1 - l.warn : 0})`;
   }
   let ticketsKey = ''; const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -202,6 +206,8 @@
         case 'ko': v.impact(e.x, 0.9, e.z, true); v.puff(e.x, 0.9, e.z, 18, ['#ffffff', '#ffe14a', '#ff7a4a'], { v: 4, up: 3, s: 0.14 }); v.float(e.x, 1.7, e.z, 'สลบ!', '#ff8a4a', 32); v.shake = 0.2; if (a) a.pop = 0.5; break;
         case 'splash': v.puff(e.x, -0.8, e.z, e.big ? 26 : 9, ['#ffffff', '#bfeefa'], { v: e.big ? 2.6 : 1.4, up: e.big ? 6 : 3, g: 12, s: e.big ? 0.15 : 0.08, life: 0.8 }); if (e.big) { v.float(e.x, 0.8, e.z, 'ตูม!', '#9fe8ff', 30); v.shake = 0.14; } break;
         case 'dash': v.puff(e.p.x, 0.15, e.p.z, 6, '#ffffff', { v: 1.4, up: 0.8, g: 0, s: 0.12, life: 0.35 }); if (a) a.pop = 0.75; break;
+        case 'snatch': v.puff(e.x, 1, e.z, 8, '#ffffff', { v: 1.6, up: 1.2, g: 2, s: 0.1 }); v.float(e.x, 1.7, e.z, 'นกคาบไปแล้ว!', '#ff8a4a', 22); break;
+        case 'shoo': v.float(e.x, 1.7, e.z, 'ไล่นกได้!', '#9dff8a', 22); break;
         case 'land': case 'poof': case 'respawn': v.puff(e.x ?? e.p.x, 0.15, e.z ?? e.p.z, 8, '#ffffff', { v: 1.8, up: 0.7, g: 0, s: 0.12, life: 0.4 }); break;
         case 'pick': case 'catch': if (a) a.pop = 0.88; break;
         case 'cooked': v.sparkle(e.x, 1.3, e.z, '#ffd23c', 10); v.present(e.x, e.z, e.r, w); break;

@@ -11,6 +11,7 @@ globalThis.CP = globalThis.CP || {};
     dist[sz * W + sx] = 0;
     const extra = {};
     for (const q of w.players) if (q !== p && !q.gone) extra[Math.round(q.z) * W + Math.round(q.x)] = 3;
+    for (const [x, z] of CP.holes(w).all) extra[z * W + x] = 12; // เห็นรอยร้าวแล้วเดินอ้อม
     for (;;) {
       let c = -1, b = 1e9;
       for (let i = 0; i < W * H; i++) if (!done[i] && dist[i] < b) { b = dist[i]; c = i; }
@@ -112,8 +113,8 @@ globalThis.CP = globalThis.CP || {};
       if (b.side > 0) { b.side -= dt; inp.x = Math.cos(b.sd); inp.z = Math.sin(b.sd); inp.act = false; }
       return inp;
     };
-    // เรือเอียง: รีบไปเกาะเคาน์เตอร์ที่ใกล้ที่สุด แล้วค่อยทำต่อเมื่อคลื่นผ่าน
-    const tl = CP.tilt(w);
+    // คลื่น ลม หรือเรือเอียง: รีบไปเกาะเคาน์เตอร์ที่ใกล้ที่สุด แล้วค่อยทำต่อเมื่อคลื่นผ่าน
+    const tl = CP.sweep(w);
     if (!tl) b.alert = undefined;
     else if (!p.carry) {
       if (b.alert === undefined) b.alert = w.rnd() < 0.5 + L.fight * 0.75 ? 1.3 + w.rnd() : 0.15; // ระดับง่ายเผลอบ่อยกว่า

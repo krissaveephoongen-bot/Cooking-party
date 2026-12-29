@@ -140,7 +140,8 @@ globalThis.CP = globalThis.CP || {};
   CP.boatRock = function (sea, w, t, on) {
     const l = on && w ? CP.tilt(w) : null, W = CP.MAPS.find(m => m.wave).wave, a = on ? (l ? l.dir * l.k * W.deg * PI / 180 : 0) + Math.sin(t * 0.8) * 0.012 : 0;
     sea.rotation.z = a; sea.position.y = -1 - Math.tan(Math.abs(a)) * 8.4;
-    const storm = l ? (l.k > 0 ? 1 : l.warn >= 1 ? 0.75 : l.warn * 0.75) : 0, u = sea.material.uniforms.amp, want = (calm.matches ? 0.8 : 1.35) + storm * (calm.matches ? 0.5 : 1.75), G = sea.material.uniforms.gloom; u.value += (want - u.value) * 0.03; G.value += (storm - G.value) * 0.03; // ทะเลเริ่มแรงตั้งแต่ช่วงเตือน return a * (1 - (calm.matches ? 0.7 : W.cam));
+    const storm = l ? (l.k > 0 ? 1 : l.warn >= 1 ? 0.75 : l.warn * 0.75) : 0, u = sea.material.uniforms.amp, want = (calm.matches ? 0.8 : 1.35) + storm * (calm.matches ? 0.5 : 1.75), G = sea.material.uniforms.gloom; u.value += (want - u.value) * 0.03; G.value += (storm - G.value) * 0.03; // ทะเลเริ่มแรงตั้งแต่ช่วงเตือน
+    return a * (1 - (calm.matches ? 0.7 : W.cam));
   };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 }

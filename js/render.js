@@ -70,6 +70,7 @@ globalThis.CP = globalThis.CP || {};
       const key = m.key || m.id; if (this.mapK === key) return; this.mapK = key; this.stage = m;
       if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.free) { o.userData.free.dispose(); o.material.dispose(); } }); }
       const th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
+      if (this.haz) { this.scene.remove(this.haz.g); this.haz.dispose(); } this.haz = CP.makeHazard(m); this.scene.add(this.haz.g); this.gloom = 0;
       this.water = this.map.children.find(c => c.userData.water);
       this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, m.fly ? 70 : 34, m.fly ? 135 : 75);
       this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); CP.sss.value.set({ ice: '#7fc4ff', market: '#ffb070', island: '#ffb27a', yacht: '#ffb27a' }[m.look]); this.fx.list = []; this.mid = m.look; this.relight();
@@ -116,7 +117,7 @@ globalThis.CP = globalThis.CP || {};
       if (px < 34 && humans.length === 1) { // จอแคบ: ซูมตามผู้เล่น
         const p = humans[0], nd = this.h / (2 * tan * Math.max(44, Math.min(this.w, this.h) / 9)), vis = nd * tan * this.cam.aspect; d = nd;
         const q = d * tan * topPad * 0.95, lo = sy ? 4 : vis - 2; // กล้องเฉียง: ตามใกล้ขึ้น ไม่งั้นมุมหัวเรือไปอยู่หลังแถบออร์เดอร์
-        cen.x = (vis > 10 && !sy ? 8 : Math.max(lo, Math.min(16 - lo, p.x))) - q * sy; cen.z = Math.max(sy ? 1 : 2.6, Math.min(8.5, p.z)) - q * cy;
+        cen.x = (vis > 10 && !sy ? 8 : Math.max(lo, Math.min(16 - lo, p.x))) - q * sy; cen.z = Math.max(vw.pts ? 1 : 2.6, Math.min(8.5, p.z)) - q * cy;
       }
       const eye = cen.clone().add(dir.multiplyScalar(d)), f = this.stage.fly && !still.matches ? Math.max(0, this.fly || 0) : 0; // fly 1 → 0 ระหว่างนับถอยหลัง
       if (f > 0) { // บินจากหัวเรืออ้อมข้างลำ แล้วลงมาหามุมเล่น
@@ -136,7 +137,8 @@ globalThis.CP = globalThis.CP || {};
       const a = this.snap ? 1 : 1 - Math.exp(-k * dt); this.snap = false;
       this.eye.lerp(eye, a); this.look.lerp(look, a); this.shake *= Math.exp(-7 * dt);
       this.cam.position.copy(this.eye).add(V.set(Math.sin(this.t * 71) * this.shake, Math.sin(this.t * 83) * this.shake, 0));
-      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } this.cam.up.set(-Math.sin(r), Math.cos(r), 0); this.cam.lookAt(V); } else { this.cam.up.set(0, 1, 0); this.cam.lookAt(this.look); }
+      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } this.cam.up.set(0, 0, -1); this.cam.lookAt(V); } // หัวเรือชี้ขึ้นจอเสมอ เห็นแค่ดาดฟ้าเอียงซ้ายขวา
+      else { this.cam.up.set(0, 1, 0); this.cam.lookAt(this.look); }
     }
 
     /* ---------- ตัวละคร ---------- */
@@ -185,7 +187,7 @@ globalThis.CP = globalThis.CP || {};
       if (p.inv > 0 && a.m.visible) a.m.visible = Math.floor(t * 14) % 3 > 0;
     }
     lobby(slots, dt, cheer) {
-      this.t += dt; this.map.userData.stage.visible = true; this.rock(null); this.g.clearRect(0, 0, this.w, this.h);
+      this.t += dt; this.map.userData.stage.visible = true; this.rock(null); if (this.haz) this.gloom = this.haz.update(null, dt, this); this.g.clearRect(0, 0, this.w, this.h);
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return;
         if (a.spin && !a.drag) { a.turn = (a.turn || 0) + a.spin * dt; a.spin *= Math.exp(-3.2 * dt); if (Math.abs(a.spin) < 0.05) a.spin = 0; } const face = Math.atan2(-(this.lobbyX[i] - 8) * 0.06, 1);
@@ -194,7 +196,7 @@ globalThis.CP = globalThis.CP || {};
       });
       this.finish(dt);
     }
-    rock(w) { this.scare = w ? CP.tilt(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; this.sun.intensity = 3.1 * (1 - 0.32 * (this.mid === 'yacht' ? this.water.material.uniforms.gloom.value : 0)); } // ฟ้าครึ้มตอนคลื่นมา
+    rock(w) { this.scare = w ? CP.sweep(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; this.sun.intensity = 3.1 * (1 - (this.gloom || 0)) * (1 - 0.32 * (this.mid === 'yacht' ? this.water.material.uniforms.gloom.value : 0)); } // ฟ้าครึ้มตอนคลื่นมา
     feel(p, n, t = 1.6) { const a = p && this.actors[p.i]; if (a) a.mood = { n, t }; }
     // หน้าเลือกตัว: หาตัวที่อยู่ใต้นิ้ว/เมาส์ แล้วหมุนตามการลาก
     pick(x, y) { let hit = -1, d = 1e9; this.actors.forEach((a, i) => { if (!a || !this.lobbyX) return; const [cx, foot] = this.project(this.lobbyX[i], 0, 17.4), [, top] = this.project(this.lobbyX[i], 2, 17.4), r = Math.max(48, (foot - top) * 0.45), q = Math.abs(x - cx); if (q < r && q < d && y > top - 20 && y < foot + 30) { d = q; hit = i; } }); return hit; }
@@ -206,6 +208,7 @@ globalThis.CP = globalThis.CP || {};
     game(w, dt, keys) {
       this.t += dt; this.map.userData.stage.visible = false; this.rock(w); this.camGame(w, dt);
       const g = this.g; g.clearRect(0, 0, this.w, this.h); const dim = this.flying && this.fly > 0.12 ? 0 : 1; if (dim !== this.dim) { this.dim = dim; g.canvas.style.opacity = dim; } // กล้องบินอยู่ ซ่อนป้าย
+      this.gloom = this.haz.update(w, dt, this);
       w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.pose(this.actors[i], p, dt); });
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
         const key = CP.itemKey(it); let e = this.items.get(it.id);
