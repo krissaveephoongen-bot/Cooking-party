@@ -68,6 +68,8 @@ globalThis.CP = globalThis.CP || {};
     const s0 = b.order && pot(b.order), ph = s0 && CP.phase(s0), miss = b.order && !s0.dish ? b.order.r.need.filter(i => !s0.in.includes(i)) : [];
 
     p.want = b.order ? CP.wareOf(b.order.r.id) : ''; // ภาชนะที่จะหยิบ
+    p.wantSea = (b.order && b.order.r.sea) || ''; // เครื่องปรุงที่จะหยิบ
+    if (h && h.kind === 'sea') return s0 && s0.dish === b.order.r && CP.lacks(s0) ? (h.sea === p.wantSea ? go(s => s === s0) : go(s => s.type === 'seas' && mine(s))) : trash();
     if (h && h.kind === 'plate') {
       if (h.dish) return b.order ? go(s => s.type === 'deliver' && mine(s)) : trash();
       if (ph === 'done' && h.ware === p.want) return go(s => s === s0);
@@ -86,6 +88,7 @@ globalThis.CP = globalThis.CP || {};
     if (junk) return junk;
     if (!b.order) return null;
     if (ph === 'done') return go(s => s.type === 'plates' && mine(s));
+    if (s0.dish && CP.lacks(s0) && !w.players.some(q => q !== p && q.team === p.team && q.hold && q.hold.sea === p.wantSea)) return go(s => s.type === 'seas' && mine(s)); // หยิบเครื่องปรุงระหว่างรอสุก
     if (ph === 'cook') return go(s => s === s0, 'stir');
     let best = null, bs = 1e8;
     const consider = (g, cost) => { if (g && cost + g.d * 0.12 < bs) { bs = cost + g.d * 0.12; best = g; } };

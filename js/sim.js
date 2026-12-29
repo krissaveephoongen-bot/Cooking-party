@@ -3,15 +3,16 @@ globalThis.CP = globalThis.CP || {};
 if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมาก่อนแล้ว บรรทัดนี้ใช้ตอนรันใน Node
 {
   const W = 17, H = 11, R = 0.36, GRAV = 20, TOP = 0.8;
-  const BURN = 15, CHOP = 1.7, PAN = 3.5, RUSH = 30, HASTE = 1.3;
+  const BURN = 15, WAIT = 3, CHOP = 1.7, PAN = 3.5, RUSH = 30, HASTE = 1.3;
   const INGS = CP.INGS, METHODS = CP.METHODS, KEYS = Object.keys(METHODS);
 
   const ready = (i, m) => i.kind === 'ing' && !i.burnt && !!CP.prepOf(i.ing, m) === !!i.chopped; // เตรียมถูกแบบสำหรับเตาวิธี m แล้ว
   const canFry = i => i.kind === 'ing' && !!INGS[i.ing].pan && !i.chopped && !i.burnt;
   const canChop = i => i.kind === 'ing' && INGS[i.ing].chop && !i.chopped && !i.burnt;
   const match = (s, on) => s.menu.find(r => r.need.length === on.length && on.every(i => r.need.includes(i))) || null;
-  // สถานะของสถานีทำอาหาร: empty → prep (ของยังไม่ครบ) → cook → done → burnt
-  const phase = s => !s.in.length ? 'empty' : !s.dish ? 'prep' : s.cookP < 1 ? 'cook' : s.burnP < 1 ? 'done' : 'burnt';
+  // สถานะของสถานีทำอาหาร: empty → prep (ของยังไม่ครบ) → cook → season (สุกแล้วรอเครื่องปรุง) → done → burnt
+  const phase = s => !s.in.length ? 'empty' : !s.dish ? 'prep' : s.cookP < 1 ? 'cook' : s.burnP >= 1 ? 'burnt' : s.dish.sea && !s.sea ? 'season' : 'done';
+  const lacks = s => !!s.dish && !!s.dish.sea && !s.sea && phase(s) !== 'burnt'; // เตานี้ยังรอเครื่องปรุง ใส่ได้ตั้งแต่เริ่มทำ
   const suits = (s, i) => s.type === 'cook' && i.kind === 'ing' && !s.dish && !s.in.includes(i.ing) &&
     s.menu.some(r => r.need.includes(i.ing) && s.in.every(k => r.need.includes(k))), canAdd = (s, i) => suits(s, i) && ready(i, s.method);
 
@@ -35,16 +36,16 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
   class World {
     constructor({ map = 0, players, duration = 180, level = 1, seed = 1, quest = null }) { // quest = ภารกิจเนื้อเรื่อง { dishes: [สูตร], queue: ออร์เดอร์มาทีละใบ, clean: ห้ามไหม้ }
       this.quest = quest; this.won = false; this.sent = 0; this.fail = '';
-      this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.wares = CP.waresIn(this.map.menu); this.level = CP.LEVELS[level];
+      this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.wares = CP.waresIn(this.map.menu); this.seas = CP.seasIn(this.map.menu); this.level = CP.LEVELS[level];
       this.seed = seed >>> 0; this.t = 0; this.left = duration; this.over = false;
       this.score = [0, 0]; this.events = []; this.loose = []; this.orders = [];
       this.nextId = 1; this.orderT = 7; this.lastRecipe = ''; this.rush = false; this.prey = [];
       this.st = []; this.at = {};
       this.map.grid.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === '.' || c === '~') return;
-        const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash', E: 'pan' }[c];
-        const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[CP.COOKERS.indexOf(c)], in: [], dish: null, cookP: 0, burnP: 0 };
-        s.menu = this.map.menu.filter(r => r.m === s.method); if (type === 'plates') s.wares = this.wares;
+        const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash', E: 'pan', K: 'seas' }[c];
+        const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[CP.COOKERS.indexOf(c)], in: [], dish: null, sea: false, cookP: 0, burnP: 0 };
+        s.menu = this.map.menu.filter(r => r.m === s.method); if (type === 'plates') s.wares = this.wares; if (type === 'seas') s.seas = this.seas;
         this.st.push(s); this.at[x + ',' + z] = s;
       }));
       const spawns = [[3, 4], [3, 7], [13, 4], [13, 7]];
@@ -86,7 +87,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       if (!pool.length) { const M = this.map.menu, rest = M.length > 1 ? M.filter(r => r.id !== this.lastRecipe) : M, low = Math.min(...rest.map(r => r.pts)); pool.push(...rest.filter(r => r.pts === low)); }
       const r = pool[Math.floor(this.rnd() * pool.length)];
       this.lastRecipe = r.id;
-      const life = 85 + 12 * Math.max(0, r.need.filter(i => CP.prepOf(i, r.m)).length - 1); // เตรียมหลายอย่าง ลูกค้ารอนานขึ้น
+      const life = 85 + 12 * Math.max(0, r.need.filter(i => CP.prepOf(i, r.m)).length - 1) + (r.sea ? 8 : 0); // เตรียมหลายอย่างหรือต้องปรุง ลูกค้ารอนานขึ้น
       const o = { id: this.nextId++, r, t: life, max: life, gold: this.t > 25 && this.rnd() < 0.18 };
       this.orders.push(o); this.emit('order', { o });
     }
@@ -113,8 +114,20 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       for (const id of [...L, ...[...this.orders].sort((a, b) => a.t - b.t).map(o => o.r.id)]) { const k = CP.wareOf(id), i = held.indexOf(k); if (i < 0) return k; held.splice(i, 1); }
       return this.wares[0];
     }
+    sea(sea, p) { return { id: this.nextId++, kind: 'sea', sea, owner: p.i }; }
+    // เครื่องปรุงที่น่าจะต้องใช้ตอนนี้: เตาที่สุกแล้วรออยู่ > เตาที่ใกล้สุก > ออร์เดอร์ที่ใกล้หมดเวลา หักขวดที่เพื่อนถืออยู่แล้ว
+    seaFor(p) {
+      if (this.seas.includes(p.wantSea)) return p.wantSea;
+      const alone = this.players.every(q => q.team === p.team), held = this.players.filter(q => q !== p && q.team === p.team && q.hold && q.hold.kind === 'sea').map(q => q.hold.sea);
+      const L = this.st.filter(s => s.type === 'cook' && lacks(s) && (alone || s.side === -1 || s.side === p.team)).sort((a, b) => b.cookP - a.cookP).map(s => s.dish.sea);
+      for (const k of [...L, ...[...this.orders].sort((a, b) => a.t - b.t).map(o => o.r.sea)]) { if (!k) continue; const i = held.indexOf(k); if (i < 0) return k; held.splice(i, 1); }
+      return this.seas[0];
+    }
+    taste(s, item, p) { // ปรุงรส ถ้าสุกรออยู่แล้วก็เสร็จทันที
+      const e = { x: s.x, z: s.z }; s.sea = true; s.idle = 0; this.emit('taste', { p, ...e, sea: item.sea }); if (s.cookP >= 1) { s.burnP = 0; this.emit('cooked', { ...e, r: s.dish }); }
+    }
     put(s, item) { s.item = item; s.idle = 0; }
-    empty(s) { s.in = []; s.dish = null; s.cookP = s.burnP = s.idle = 0; }
+    empty(s) { s.in = []; s.dish = null; s.sea = false; s.cookP = s.burnP = s.idle = 0; }
     // ใส่วัตถุดิบลงเตา ครบสูตรเมื่อไรเริ่มทำเอง
     add(s, item, p) {
       s.in.push(item.ing); s.idle = 0; this.emit('add', { p, x: s.x, z: s.z });
@@ -186,8 +199,20 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
           }
           return null;
         }
+        if (s.type === 'seas') {
+          if (h.kind === 'sea') { // กดซ้ำ = เปลี่ยนขวด ครบทุกอย่างแล้วเก็บคืน
+            const L = this.seas, k = L[(L.indexOf(h.sea) + 1) % L.length]; if (k === (h.first || h.sea)) { drop(); return 'เก็บคืน'; }
+            if (doit) { h.first = h.first || h.sea; h.sea = k; this.emit('pick', { p }); } return 'เปลี่ยนเป็น' + CP.SEAS[k].name;
+          }
+          return null;
+        }
         if (s.type === 'cook') {
+          if (h.kind === 'sea') {
+            if (!lacks(s)) return null; const k = s.dish.sea, S = CP.SEAS[k]; if (k !== h.sea) return doit ? null : 'ต้องใช้' + S.name;
+            if (doit) { p.hold = null; this.taste(s, h, p); } return S.verb + S.name;
+          }
           if (h.kind === 'plate') {
+            if (!doit && !h.dish && phase(s) === 'season') return 'ต้องใส่' + CP.SEAS[s.dish.sea].name + 'ก่อน';
             if (h.dish || phase(s) !== 'done') return null;
             const k = CP.wareOf(s.dish.id); if (h.ware !== k) return doit ? null : 'ต้องใช้' + CP.WARES[k];
             if (doit) { h.dish = s.dish.id; this.empty(s); this.emit('plate', { p, x: s.x, z: s.z }); } return 'ตักใส่' + CP.WARES[k];
@@ -206,7 +231,9 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       if (s) {
         if (s.type === 'crate') return take(doit ? this.ing(s.ing, p) : null);
         if (s.type === 'plates') return take(doit ? this.plate(p, null, this.wareFor(p)) : null);
+        if (s.type === 'seas') return take(doit ? this.sea(this.seaFor(p), p) : null);
         if (s.type === 'cook') {
+          if (!doit && phase(s) === 'season') return 'ต้องใส่' + CP.SEAS[s.dish.sea].name;
           const ph = phase(s), back = burnt => { const it = this.ing(burnt ? s.in[0] : s.in.pop(), p); it.burnt = burnt; it.chopped = burnt || !!CP.prepOf(it.ing, s.method); if (burnt) this.empty(s); else s.idle = 0; return it; };
           if (ph === 'prep') { take(doit ? back(false) : null); return 'หยิบออก'; }
           if (ph === 'burnt') { take(doit ? back(true) : null); return 'เอาของไหม้ออก'; }
@@ -298,8 +325,9 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
     }
     heat(s, dt) {
       const ph = phase(s);
-      if (ph === 'cook') { s.cookP += dt / METHODS[s.method].time; if (s.cookP >= 1) { s.cookP = 1; s.burnP = 0; this.emit('cooked', { x: s.x, z: s.z, r: s.dish }); } }
-      else if (ph === 'done' && !METHODS[s.method].keep) { s.burnP += dt / BURN; if (s.burnP >= 1) { s.burnP = 1; this.emit('burnt', { x: s.x, z: s.z }); if (this.quest && this.quest.clean && !this.over) { this.over = true; this.fail = 'burnt'; this.emit('over'); } } }
+      if (ph === 'cook') { s.cookP += dt / METHODS[s.method].time; if (s.cookP >= 1) { s.cookP = 1; s.burnP = 0; this.emit(phase(s) === 'season' ? 'season' : 'cooked', { x: s.x, z: s.z, r: s.dish }); } }
+      else if ((ph === 'done' || ph === 'season') && !METHODS[s.method].keep) { s.burnP += dt / (ph === 'done' ? BURN : BURN * WAIT); // รอเครื่องปรุงอยู่ ไหม้ช้ากว่าสามเท่า
+        if (s.burnP >= 1) { s.burnP = 1; this.emit('burnt', { x: s.x, z: s.z }); if (this.quest && this.quest.clean && !this.over) { this.over = true; this.fail = 'burnt'; this.emit('over'); } } }
     }
     stepPlayer(p, inp, dt) {
       p.chopping = p.stirring = false;
@@ -420,6 +448,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
         const s = this.station(l.x, l.z);
         if (s && l.y < 1 && l.vy < 0) {
           if (l.y > 0.5 && canAdd(s, l.item)) { this.add(s, l.item, l.by); kill(); continue; }
+          if (l.y > 0.5 && l.item.kind === 'sea' && s.type === 'cook' && lacks(s) && s.dish.sea === l.item.sea) { this.taste(s, l.item, l.by); kill(); continue; }
           if (l.y > 0.5 && this.accepts(s, l.item)) { this.put(s, l.item); this.emit('place', { x: s.x, z: s.z }); kill(); continue; }
           if (l.y > 0.5 && s.type === 'trash') { this.emit('trash', { x: s.x, z: s.z }); kill(); continue; }
           this.collide(l, 0.2, 1);
@@ -433,5 +462,5 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       }
     }
   }
-  Object.assign(CP, { World, hazard, sweep, holes, tilt, W, H, ready, canChop, canFry, canAdd, match, phase, RUSH });
+  Object.assign(CP, { World, hazard, sweep, holes, tilt, W, H, ready, canChop, canFry, canAdd, match, phase, lacks, RUSH });
 }
