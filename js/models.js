@@ -5,7 +5,7 @@ globalThis.CP = globalThis.CP || {};
 
   // วัสดุ: [roughness, metalness, ลาย] ลาย 0=เรียบ 1=ไม้ 4=พื้นไม้กระดาน 6=หิน 7=น้ำแข็ง 8=ทราย/หิมะ 9=ใบไม้ 10=กระเบื้อง 11=ของเหลว 12=ผิวฉ่ำ 13=เนื้อ 14=อบ/ทอด 15=แป้ง/ข้าว/เส้น 16=ขนมปัง ลาย 10 ขึ้นไปมีผลเฉพาะวัสดุอาหาร (ไม้ +0/+1/+2 = เสี้ยนตามแกน x/z/y)
   const MAT = {
-    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 0], leaf: [0.55, 0, 9], gloss: [0.07, 0, 11], china: [0.16, 0, 10],
+    plain: [0.62, 0, 0], paint: [0.42, 0, 0], cloth: [0.95, 0, 17], leaf: [0.55, 0, 9], gloss: [0.07, 0, 11], china: [0.16, 0, 10],
     iron: [0.42, 0.75, 0], steel: [0.28, 0.9, 0], enamel: [0.32, 0.25, 0], glow: [0.5, 0, 0],
     wood: [0.66, 0, 1], deck: [0.7, 0, 4], stone: [0.3, 0, 6], ice: [0.16, 0, 7], sand: [0.95, 0, 8],
     wet: [0.2, 0, 12], juicy: [0.43, 0, 13], baked: [0.43, 0, 14], grain: [0.92, 0, 15], pasta: [0.9, 0, 15], bread: [0.9, 0, 16], char: [0.95, 0, 0], // juicy = เนื้อ/กุ้งสุก, baked = ของทอด, grain = ข้าว/แป้ง, pasta = เส้น, bread = ขนมปัง/ขอบพิซซ่า
@@ -38,7 +38,8 @@ globalThis.CP = globalThis.CP || {};
   CP.applyProceduralVertexShading = applyProceduralVertexShading;
   // ความเกรียมของเมนูอบ/ย่าง/นึ่ง [แรงแค่ไหน, ลายวัสดุที่โดน] ของนึ่งให้แค่อุ่นบาง ๆ
   const TOAST = { pizza: [0.75, 16], shrimppizza: [0.75, 16], eggtart: [0.8, 16], mooping: [0.6, 13], grillfish: [0.7, 14], grillsquid: [0.55, 13], baopork: [0.14, 15], hakao: [0.12, 15] };
-  let brown = null, food = false; // true = กำลังปั้นอาหาร
+  let brown = null, food = false, far = false; // far = ของในลัง เห็นเล็ก ไม่ต้องใช้ลูกกลมละเอียด
+  // food: true = กำลังปั้นอาหาร
   let low = false; // true = ปั้นแบบหยาบ ใช้เป็นตัวแทนตอนวาดเงาและภาพสะท้อน
   class Builder {
     constructor() { this.i = []; this.p = []; this.n = []; this.c = []; this.m = []; this.mat = MAT.plain; this.dir = 0; this.k = 0; }
@@ -57,7 +58,7 @@ globalThis.CP = globalThis.CP || {};
       }
       return this;
     }
-    ball(color, x, y, z, rx, ry = rx, rz = rx, r) { return this.add(Math.max(rx, ry, rz) < 0.1 ? (food && Math.max(rx, ry, rz) > 0.03 ? MIDI : TINY) : food ? FINE : BALL, color, { p: [x, y, z], s: [rx, ry, rz], r }); }
+    ball(color, x, y, z, rx, ry = rx, rz = rx, r) { return this.add(Math.max(rx, ry, rz) < 0.1 ? (food && !far && Math.max(rx, ry, rz) > 0.03 ? MIDI : TINY) : food && !far && Math.max(rx, ry, rz) >= 0.15 ? FINE : BALL, color, { p: [x, y, z], s: [rx, ry, rz], r }); }
     box(color, x, y, z, w, h, d, rad = 0.05, r) {
       const keep = this.dir; if (this.mat === MAT.wood) this.dir = w >= d && w >= h ? 0 : d >= h ? 1 : 2; // เสี้ยนไม้วิ่งตามด้านยาว
       this.add(rbox(w, h, d, rad), color, { p: [x, y, z], r }); this.dir = keep; return this;
@@ -117,8 +118,8 @@ globalThis.CP = globalThis.CP || {};
   let foodTex = null;
   // eat = วัสดุอาหาร (MeshPhysicalMaterial มีชั้นเคลือบใส) ใช้ shader ชุดเดียวกับฉาก แต่ละจุดเลือกความฉ่ำจาก aMat
   // cook = [สุกแค่ไหน, ใกล้ไหม้แค่ไหน] ของที่อยู่บนเตามีวัสดุของตัวเอง นอกนั้นใช้ solid ร่วมกัน
-  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }, eat = false) {
-  const solid = eat ? new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1 }) : new T.MeshStandardMaterial({ vertexColors: true });
+  function makeSolid(cook = { value: new T.Vector2() }, tint = { value: new T.Color() }, eat = false, wear = false) {
+  const solid = wear ? new T.MeshPhysicalMaterial({ vertexColors: true, sheen: 0.5, sheenRoughness: 0.8, sheenColor: '#ffffff' }) : eat ? new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1 }) : new T.MeshStandardMaterial({ vertexColors: true });
   if (eat) { solid.defines = { ...solid.defines, FOOD: '' }; foodTex = foodTex || foodTexture(); }
   // พื้นผิวคำนวณสดใน shader: สี ความเงา และรอยนูนมาจากลายเดียวกัน (ไม่ใช้ไฟล์ภาพ จึงเปิดจาก file:// ได้)
   solid.onBeforeCompile = s => {
@@ -134,7 +135,7 @@ globalThis.CP = globalThis.CP || {};
       vec2 coat(){ int k=int(vMat.z+.5); return k==10?vec2(.85,.12):k==11?vec2(1.,.04):k==12?vec2(.75,.14):k==13?vec2(.25,.24):k==14?vec2(.25,.34):k==9?vec2(.15,.4):vec2(0.,.5); }
       vec3 edible(int k){
         vec2 u=vP.xz+vP.y*vec2(.7,.4)+vMat.w*.37; vec3 a=texture2D(uFood,u*3.).rgb,b=texture2D(uFood,mat2(.8,.6,-.6,.8)*u*4.3+.3).rgb;
-        if(k==10) return vec3(1.,0.,.02);
+        if(k==10||k==17) return vec3(1.,0.,.02);
         if(k==11){ sheen=smoothstep(.56,.74,a.r)*(.7+.3*b.r); return vec3(.97+.06*a.r,a.r*.013+b.r*.005,0.); }
         if(k==12) return vec3(.94+.12*a.r,a.r*.004+b.g*.0006,(b.g-.5)*.1);
         if(k==13) return vec3(.93+.14*b.g,b.g*.0014+a.r*.002,(b.b-.5)*.1);
@@ -191,26 +192,38 @@ globalThis.CP = globalThis.CP || {};
         #endif
         ){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
           vec3 gr=sign(dt)*(dFdx(sf.y)*r1+dFdy(sf.y)*r2); normal=normalize(max(abs(dt),1e-9)*normal-gr); }`);
+    if (wear) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.sheenColor=vMat.z>16.5?sheenColor*mix(diffuseColor.rgb,vec3(1.),.3):vec3(0.);'); // เฉพาะเนื้อผ้า แว่นกับกระดุมไม่ฟู
     if (eat) s.fragmentShader = s.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nif(vMat.z>10.5&&vMat.z<12.5) clearcoatNormal=normal;\n#endif').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined(RE_IndirectSpecular)\nif(vMat.z>10.5&&vMat.z<11.5){ radiance*=1.6;\n#ifdef USE_CLEARCOAT\nclearcoatRadiance*=1.6;\n#endif\n}\n#endif').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nvec2 cc=coat(); material.clearcoat=cc.x*(1.-ch)*uDetail*smoothstep(.02,.4,abs(dot(normal,normalize(vViewPosition)))); material.clearcoatRoughness=max(cc.y,.04);\n#endif');
   };
   return solid;
   }
-  const solid = CP.solid = makeSolid(), edible = CP.edible = makeSolid(undefined, undefined, true), skin = CP.skinOf = key => /^(wear|part):/.test(key) ? solid : edible; // skinOf = วัสดุของโมเดลตามคีย์
+  const solid = CP.solid = makeSolid(), edible = CP.edible = makeSolid(undefined, undefined, true), fabric = CP.fabric = makeSolid(undefined, undefined, false, true), skin = CP.skinOf = key => /^(wear|part):/.test(key) ? fabric : edible; // skinOf = วัสดุของโมเดลตามคีย์
   const mesh = (b, shadow = true) => { const m = new T.Mesh(b.geo ? b.geo() : b, solid); m.castShadow = shadow; m.receiveShadow = true; return m; };
 
   /* ---------- ผิวตุ๊กตา: เรียบ ขอบรับแสงนวลแบบกำมะหยี่ วาดชั้นเดียว ---------- */
   const PLUMP = 0.034, SKIN = new T.SphereGeometry(1, LITE ? 56 : 88, LITE ? 40 : 64), PAW = new T.SphereGeometry(1, 20, 14);
-  const plush = CP.plush = new T.MeshLambertMaterial({ vertexColors: true });
+  // ผิวกำมะหยี่ละเอียดมาก (ใช้จาง ๆ ไม่ให้เห็นเป็นเส้นขน) วาดในโค้ดเป็น CanvasTexture 256x256 ต่อขอบได้: เส้นขนเล็ก ๆ ทับกันหลายชั้น เอียงไปทางเดียวกันแบบขนลู่
+  function furTexture() {
+    const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); let q = 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#707070'; g.fillRect(0, 0, n, n); g.lineCap = 'round';
+    for (let i = 0; i < 5200; i++) { const x = rnd() * n, y = rnd() * n, a = 1.57 + (rnd() - 0.5) * 1.5, l = 4 + rnd() * 7, v = Math.round(40 + rnd() * 205); g.strokeStyle = `rgba(${v},${v},${v},.55)`; g.lineWidth = 0.8 + rnd() * 0.9; for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { if (x + ox < -12 || x + ox > n + 12 || y + oy < -12 || y + oy > n + 12) continue; g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke(); } }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t;
+  }
+  // ขนกำมะหยี่: sheen ให้ขอบนวลเหมือนแสงติดปลายขน สีนวลคิดจากสีขนตรงนั้นผสมครีม จึงอ่อนกว่าตัวเล็กน้อยทุกตัวเอง
+  const plush = CP.plush = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, sheen: 0.75, sheenRoughness: 0.65, sheenColor: '#fff0d8', envMapIntensity: 0.35 }); let furTex = null;
   plush.onBeforeCompile = s => {
-    s.vertexShader = 'varying vec3 vCloth;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth=position;');
-    // เนื้อผ้านุ่ม: เกล็ดละเอียดจางๆ หายไปเองเมื่ออยู่ไกล
-    s.fragmentShader = `varying vec3 vCloth;
-      float nh(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-      float nap(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(nh(i),nh(i+vec3(1,0,0)),f.x),mix(nh(i+vec3(0,1,0)),nh(i+vec3(1,1,0)),f.x),f.y),mix(mix(nh(i+vec3(0,0,1)),nh(i+vec3(1,0,1)),f.x),mix(nh(i+vec3(0,1,1)),nh(i+vec3(1,1,1)),f.x),f.y),f.z); }
-      ` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + VIVID + `diffuseColor.rgb*=1.3;
-        float nf=1.-smoothstep(.25,.9,length(fwidth(vCloth))*95.), nz=(nap(vCloth*95.)*.65+nap(vCloth*38.)*.35-.5)*nf; diffuseColor.rgb*=1.+nz*.2;`)
-      .replace('#include <opaque_fragment>', `outgoingLight+=diffuseColor.rgb*.07; vec3 pn=normalize(vNormal); float rim=pow(1.-abs(dot(pn,normalize(vViewPosition))),2.)*(1.+nz*1.4);
-      outgoingLight+=(diffuseColor.rgb*.5+.08)*rim*max(0.,.6+.4*pn.y);
+    s.uniforms.uFur = { value: furTex = furTex || furTexture() }; s.uniforms.uDetail = detail;
+    s.vertexShader = 'varying vec3 vFur; varying vec3 vFurN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFur=position; vFurN=normal;');
+    s.fragmentShader = `varying vec3 vFur; varying vec3 vFurN; uniform sampler2D uFur; uniform float uDetail;
+      float fur(float k){ vec3 w=pow(abs(normalize(vFurN)),vec3(4.)); w/=w.x+w.y+w.z; vec3 p=vFur*k; return texture2D(uFur,p.zy).r*w.x+texture2D(uFur,p.xz).r*w.y+texture2D(uFur,p.xy).r*w.z; }
+      ` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + VIVID + `
+        float fz=0.; if(uDetail>.5) fz=(fur(2.6)*.65+fur(1.1)*.35-.46)*(1.-smoothstep(.006,.03,length(fwidth(vFur)))); diffuseColor.rgb*=1.22*(1.+fz*.1);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if(uDetail>.5){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection;
+          normal=normalize(max(abs(dt),1e-9)*normal-sign(dt)*(dFdx(fz)*r1+dFdy(fz)*r2)*.0011); }`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.sheenColor=sheenColor*mix(diffuseColor.rgb,vec3(1.),.35)*(1.+fz*.25);')
+      .replace('#include <opaque_fragment>', `vec3 pn=normalize(vNormal); float rim=pow(1.-abs(dot(pn,normalize(vViewPosition))),2.)*(1.+fz*.25);
+      outgoingLight+=diffuseColor.rgb*.05+(diffuseColor.rgb*.45+.07)*rim*max(0.,.6+.4*pn.y);
       #include <opaque_fragment>`);
   };
   const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // วาดแต่เงา
@@ -312,6 +325,7 @@ globalThis.CP = globalThis.CP || {};
   const bump = (v, c, w) => Math.exp(-(((v - c) / w) ** 2));
   const JOWL = (x, y, z) => Math.hypot(x, y, z) > 0.53 ? 0 : 0.05 * bump(y, -0.2, 0.17) * T.MathUtils.smoothstep(Math.abs(x), 0.26, 0.44); // แก้มย้อย
   const PEAR = (x, y, z) => z < -0.36 ? 0 : 0.055 * bump(y, 0.33, 0.16) * (z > 0 ? 1 : 0.6) - 0.03 * bump(y, 0.74, 0.1); // พุงย้อย ไหล่ลู่
+  const worn = b => { const m = mesh(b); m.material = fabric; return m; }; // เสื้อผ้า ผ้าพันคอ หมวก
   CP.makeAnimal = function (idx, team, wear) {
     const who = CP.ANIMALS[idx].id, D = CP.dress(who, wear, CP.TEAMS[team].color), L = LOOK[who], tc = CP.TEAMS[team], root = new T.Group(), body = new T.Group(), head = new T.Group();
     const bb = new Builder(), hb = new Builder(), fb = new Builder().as('baked'), tb = new Builder();
@@ -323,14 +337,14 @@ globalThis.CP = globalThis.CP || {};
     tb.add(new T.ConeGeometry(0.17, 0.3, 3), tc.color, { p: [0, 0.7, 0.41], r: [Math.PI - 0.15, 0, 0], s: [1.2, 1, 0.35] });
     if (D.body) tb.merge(D.body);
     const hat = D.own ? CP.ownHat(idx, tc.color) : D.hat || new Builder();
-    const hatM = hat.p.length ? mesh(hat) : new T.Group(); hatM.rotation.z = D.own && !L.hat ? -0.1 : 0;
+    const hatM = hat.p.length ? worn(hat) : new T.Group(); hatM.rotation.z = D.own && !L.hat ? -0.1 : 0;
     const face = CP.makeFace(who);
     head.add(plushie(hb, [[0, -0.03, 0.4, 0.4], [0, -0.1, 0.6, 0.3], ...(L.calm || [])], JOWL), mesh(fb, false), face, hatM); head.position.y = 1.16;
-    body.add(plushie(bb, D.body ? [[0, 0.5, 0, 0.46]] : [], D.body ? null : PEAR), mesh(tb), head); const back = D.back && mesh(D.back); if (back) body.add(back); // ใต้เสื้อผ้าไม่พอง
+    body.add(plushie(bb, D.body ? [[0, 0.5, 0, 0.46]] : [], D.body ? null : PEAR), worn(tb), head); const back = D.back && worn(D.back); if (back) body.add(back); // ใต้เสื้อผ้าไม่พอง
     const limb = (s, foot, cuff) => {
       const b = new Builder(), len = foot ? 0.2 : 0.34, nrm = foot ? new T.Vector3(s * 0.55, 0.1, 0.5) : new T.Vector3(s * 0.8, 0.45, 0.25);
       b.add(foot ? LIMB(0.165, 0.13, len, 0, nrm) : LIMB(0.105, 0.128, len, 0.05, nrm), blur((x, y) => y < (foot ? -0.1 : -0.21) ? L.paw : L.limb, 0.012)); if (foot) b.add(PAW, L.paw, { p: [0, -0.145, 0.065], s: [0.142, 0.092, 0.19] });
-      const g = plushie(b, cuff ? [[0, -0.04, 0, 0.17]] : []); if (cuff) g.add(mesh(cuff)); return g;
+      const g = plushie(b, cuff ? [[0, -0.04, 0, 0.17]] : []); if (cuff) g.add(worn(cuff)); return g;
     };
     const arms = [], legs = [];
     for (const s of [-1, 1]) {
@@ -414,7 +428,7 @@ globalThis.CP = globalThis.CP || {};
   function shake(b, layers, straw2, top) { // แก้วทรงสูง ไล่สีจากล่างขึ้นบน ปากแก้วใส ครีมหมุนกับหลอด
     const H = 0.33, n = layers.reduce((a, l) => a + l[1], 0), r = y => 0.15 + (y - 0.05) * 0.13, c1 = new T.Color(), c2 = new T.Color(), stop = []; let k = 0; for (const [c, w] of layers) { stop.push([(k + w / 2) / n, c]); k += w; }
     const tone = y => { const t = Math.max(0, Math.min(1, (y - 0.05) / H)); let i = 0; while (i < stop.length - 2 && t > stop[i + 1][0]) i++; const a = stop[i], d = stop[i + 1], q = Math.max(0, Math.min(1, (t - a[0]) / (d[0] - a[0]))); return '#' + c1.set(a[1]).lerp(c2.set(d[1]), q * q * (3 - 2 * q)).getHexString(); };
-    b.as('china').cyl('#dff0f5', 0, 0.022, 0, 0.152, 0.15, 0.044, [0, 0, 0], 22); b.as('gloss').add(new T.LatheGeometry(Array.from({ length: 13 }, (_, i) => new T.Vector2(r(0.05 + H * i / 12), 0.05 + H * i / 12)), 48), (x, y) => tone(y), {}); const y = 0.05 + H; b.cyl(tone(y), 0, y - 0.004, 0, r(y), r(y), 0.01, [0, 0, 0], 22);
+    b.as('china').cyl('#dff0f5', 0, 0.022, 0, 0.152, 0.15, 0.044, [0, 0, 0], 22); b.add(new T.LatheGeometry(Array.from({ length: 13 }, (_, i) => new T.Vector2(r(0.05 + H * i / 12), 0.05 + H * i / 12)), 48), (x, y) => tone(y), {}); const y = 0.05 + H; b.cyl(tone(y), 0, y - 0.004, 0, r(y), r(y), 0.01, [0, 0, 0], 22);
     b.add(new T.LatheGeometry([[r(y), y], [r(y) + 0.008, y + 0.05], [r(y) + 0.002, y + 0.05], [r(y) - 0.008, y]].map(q => new T.Vector2(...q)), 48), '#d5ebf1', {}); b.as('china').add(new T.TorusGeometry(r(y) + 0.006, 0.011, 8, 48), '#f7fdff', { p: [0, y + 0.05, 0], r: [Math.PI / 2, 0, 0] });
     swirl2(b, 0, y + 0.035, 0, 0.13); b.as('paint').cyl(straw2, 0.09, y + 0.19, -0.05, 0.018, 0.018, 0.4, [0, 0, -0.22], 14); b.as('wet'); top(b, y + 0.13);
   }
@@ -422,10 +436,10 @@ globalThis.CP = globalThis.CP || {};
 
   /* ---------- อาหารสำเร็จ ---------- */
   // ชามกลม: วงนอก + ขอบ + ผิวน้ำ
-  function bowlB(b, c, soup, trim = '#ffffff') {
+  function bowlB(b, c, soup, trim = '#ffffff', wet = 'gloss') {
     b.as('china').add(new T.LatheGeometry([[0.13, 0], [0.15, 0.03], [0.25, 0.08], [0.325, 0.18], [0.345, 0.245], [0.32, 0.25], [0.29, 0.17]].map(q => new T.Vector2(...q)), 56), c, {});
     b.add(new T.TorusGeometry(0.333, 0.016, 10, 56), trim, { p: [0, 0.247, 0], r: [Math.PI / 2, 0, 0] });
-    if (soup) b.as('gloss').add(new T.LatheGeometry([[0.311, 0.212], [0.304, 0.206], [0.294, 0.202], [0.27, 0.2], [0.13, 0.2], [0, 0.2]].map(q => new T.Vector2(...q)), 56), soup, {}); // ขอบน้ำโค้งขึ้นแตะชาม รับแสงเป็นเส้นวาว
+    if (soup) b.as(wet).add(new T.LatheGeometry([[0.311, 0.212], [0.304, 0.206], [0.294, 0.202], [0.27, 0.2], [0.13, 0.2], [0, 0.2]].map(q => new T.Vector2(...q)), 56), soup, {}); // ขอบน้ำโค้งขึ้นแตะชาม รับแสงเป็นเส้นวาว
   }
   const at = (b, mat, x, y, z, r, f, s = 1) => { const c = new Builder().as(mat); f(c); c.turn(...r); b.merge(c, x, y, z, s); };
   const leaf = (b, c, x, y, z, a, l = 0.09, up = 0.25) => { b.as('leaf').ball(c, x, y, z, l, l * 0.14, l * 0.48, [0, a, up]); b.ball('#cfe8a0', x, y + l * 0.13, z, l * 0.8, l * 0.05, l * 0.04, [0, a, up]); };
@@ -502,8 +516,8 @@ globalThis.CP = globalThis.CP || {};
   }
   // ภาชนะเปล่า ทรงเดียวกับที่ใช้ในจานเสร็จ
   const WARE = {
-    plate: plateB, basket, bowl: b => bowlB(b, '#f4f0e6', '#e0d6c4', '#4a78b8'),
-    glass(b) { b.as('china').cyl('#e4f4fa', 0, 0.035, 0, 0.17, 0.18, 0.06, [0, 0, 0], 22); b.as('gloss').add(new T.LatheGeometry([[0.162, 0.06], [0.207, 0.43], [0.19, 0.43], [0.148, 0.1], [0.001, 0.1]].map(q => new T.Vector2(...q)), 26), (x, y) => y > 0.4 ? '#f4fcff' : '#b9e0ee', {}); b.as('china').add(new T.TorusGeometry(0.2, 0.014, 6, 26), '#ffffff', { p: [0, 0.43, 0], r: [Math.PI / 2, 0, 0] }); },
+    plate: plateB, basket, bowl: b => bowlB(b, '#f4f0e6', '#e0d6c4', '#4a78b8', 'china'),
+    glass(b) { b.as('china').cyl('#e4f4fa', 0, 0.035, 0, 0.17, 0.18, 0.06, [0, 0, 0], 22); b.add(new T.LatheGeometry([[0.162, 0.06], [0.207, 0.43], [0.19, 0.43], [0.148, 0.1], [0.001, 0.1]].map(q => new T.Vector2(...q)), 26), (x, y) => y > 0.4 ? '#f4fcff' : '#b9e0ee', {}); b.as('china').add(new T.TorusGeometry(0.2, 0.014, 6, 26), '#ffffff', { p: [0, 0.43, 0], r: [Math.PI / 2, 0, 0] }); },
     board(b) { b.as('wood').cyl('#c98a4a', 0, 0.02, 0, 0.34, 0.34, 0.04, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.325, 0.016, 6, 30), '#a56a32', { p: [0, 0.042, 0], r: [Math.PI / 2, 0, 0] }); for (const k of [-1, 0, 1]) b.box('#b87a3e', 0, 0.042, k * 0.13, 0.5, 0.004, 0.012, 0.002); },
   };
   const wareStack = { plate: [5, 0.055], bowl: [3, 0.09], glass: [1, 0], basket: [3, 0.12], board: [4, 0.045] };
@@ -603,7 +617,7 @@ globalThis.CP = globalThis.CP || {};
       for (const y of [0.14, 0.36, 0.58]) for (const k of [-1, 1]) { b.box('#d79a58', x, y, z + k * 0.45, 0.98, 0.17, 0.07, 0.025); b.box('#d79a58', x + k * 0.45, y, z, 0.07, 0.17, 0.98, 0.025); }
       for (const [i, k] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.box('#b87a3e', x + i * 0.46, 0.36, z + k * 0.46, 0.12, 0.72, 0.12, 0.03);
       const n = ['rice', 'lettuce', 'coconut', 'mango', 'dough', 'papaya', 'nori', 'cheese'].includes(s.ing) ? [[-0.2, -0.18], [0.2, -0.16], [0, 0.2]] : [[-0.22, -0.2], [0.2, -0.2], [0.21, 0.2], [-0.2, 0.2], [0, 0.0]];
-      n.forEach(([i, k], j) => { const f = foodB(`ing:${s.ing}:raw`); b.merge(f, x + i, 0.55 + (j === n.length - 1 ? 0.13 : 0), z + k, 0.95); });
+      n.forEach(([i, k], j) => { far = true; const f = foodB(`ing:${s.ing}:raw`); far = false; b.merge(f, x + i, 0.55 + (j === n.length - 1 ? 0.13 : 0), z + k, 0.95); });
     }
     if (s.type === 'deliver') {
       const c = CP.TEAMS[s.side], d = s.side ? 1 : -1;
