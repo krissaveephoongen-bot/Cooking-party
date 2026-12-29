@@ -67,9 +67,10 @@ globalThis.CP = globalThis.CP || {};
     }
     const s0 = b.order && pot(b.order), ph = s0 && CP.phase(s0), miss = b.order && !s0.dish ? b.order.r.need.filter(i => !s0.in.includes(i)) : [];
 
+    p.want = b.order ? CP.wareOf(b.order.r.id) : ''; // ภาชนะที่จะหยิบ
     if (h && h.kind === 'plate') {
       if (h.dish) return b.order ? go(s => s.type === 'deliver' && mine(s)) : trash();
-      if (ph === 'done') return go(s => s === s0);
+      if (ph === 'done' && h.ware === p.want) return go(s => s === s0);
       return go(s => s.type === 'plates' && mine(s));
     }
     if (h) {

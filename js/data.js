@@ -99,6 +99,11 @@ globalThis.CP = globalThis.CP || {};
   // d แป้ง  e ชีส  o ปลาหมึก  n สาหร่าย  p มะละกอ
   // x ไข่  w เส้น  f ปลา  k นม  b สตรอว์เบอร์รี
   CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya', x: 'egg', w: 'noodle', f: 'fish', k: 'milk', b: 'berry' };
+  // ภาชนะ: จานไหนใส่อะไร ไม่ระบุ = จาน
+  CP.WARES = { plate: 'จาน', bowl: 'ชาม', glass: 'แก้ว', basket: 'เข่ง', board: 'ถาดไม้' };
+  const WARE = { bowl: ['tomyum', 'clearsoup', 'redcurry', 'greencurry', 'ramen', 'bibimbap', 'steamegg'], glass: ['mangoshake', 'berryshake', 'cocoshake', 'twinshake'], basket: ['baopork', 'hakao'], board: ['pizza', 'shrimppizza', 'sushi', 'teppan'] };
+  CP.wareOf = id => Object.keys(WARE).find(k => WARE[k].includes(id)) || 'plate';
+  CP.waresIn = menu => Object.keys(CP.WARES).filter(k => menu.some(r => CP.wareOf(r.id) === k));
   CP.COOKERS = '123456789B'; // ตัวอักษรของเตาในผัง เรียงตาม CP.METHODS
   // แต่ละฉากเป็นครัวของตัวเอง: menu = จานที่ออกในฉากนี้ ผังต้องมีเฉพาะเตาและลังที่จานพวกนี้ใช้, look = ชุดฉากที่ใช้วาด, goals = คะแนนของเหรียญ 1-3 ในโหมดเล่นคนเดียว
   CP.MAPS = [

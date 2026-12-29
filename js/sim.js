@@ -33,7 +33,7 @@ globalThis.CP = globalThis.CP || {};
   class World {
     constructor({ map = 0, players, duration = 180, level = 1, seed = 1, quest = null }) { // quest = ภารกิจเนื้อเรื่อง { dishes: [สูตร], queue: ออร์เดอร์มาทีละใบ, clean: ห้ามไหม้ }
       this.quest = quest; this.won = false; this.sent = 0; this.fail = '';
-      this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.level = CP.LEVELS[level];
+      this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.wares = CP.waresIn(this.map.menu); this.level = CP.LEVELS[level];
       this.seed = seed >>> 0; this.t = 0; this.left = duration; this.over = false;
       this.score = [0, 0]; this.events = []; this.loose = []; this.orders = [];
       this.nextId = 1; this.orderT = 7; this.lastRecipe = ''; this.rush = false; this.prey = [];
@@ -42,7 +42,7 @@ globalThis.CP = globalThis.CP || {};
         if (c === '.' || c === '~') return;
         const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash' }[c];
         const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[CP.COOKERS.indexOf(c)], in: [], dish: null, cookP: 0, burnP: 0 };
-        s.menu = this.map.menu.filter(r => r.m === s.method);
+        s.menu = this.map.menu.filter(r => r.m === s.method); if (type === 'plates') s.wares = this.wares;
         this.st.push(s); this.at[x + ',' + z] = s;
       }));
       const spawns = [[3, 4], [3, 7], [13, 4], [13, 7]];
@@ -101,7 +101,15 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- ไอเทม ---------- */
     ing(ing, p) { return { id: this.nextId++, kind: 'ing', ing, chopped: false, burnt: false, chopP: 0, owner: p.i }; }
-    plate(p, dish = null) { return { id: this.nextId++, kind: 'plate', dish, owner: p.i }; }
+    plate(p, dish = null, ware = dish ? CP.wareOf(dish) : 'plate') { return { id: this.nextId++, kind: 'plate', dish, ware, owner: p.i }; }
+    // ภาชนะที่น่าจะต้องใช้ตอนนี้: จานที่เสร็จแล้ว > จานที่ใกล้เสร็จ > ออร์เดอร์ที่ใกล้หมดเวลา โดยหักใบที่เพื่อนถืออยู่แล้ว
+    wareFor(p) {
+      if (this.wares.includes(p.want)) return p.want;
+      const alone = this.players.every(q => q.team === p.team), held = this.players.filter(q => q !== p && q.team === p.team && q.hold && q.hold.kind === 'plate' && !q.hold.dish).map(q => q.hold.ware);
+      const L = this.st.filter(s => s.type === 'cook' && s.dish && phase(s) !== 'burnt' && (alone || s.side === -1 || s.side === p.team)).sort((a, b) => (phase(b) === 'done') - (phase(a) === 'done') || b.cookP - a.cookP).map(s => s.dish.id);
+      for (const id of [...L, ...[...this.orders].sort((a, b) => a.t - b.t).map(o => o.r.id)]) { const k = CP.wareOf(id), i = held.indexOf(k); if (i < 0) return k; held.splice(i, 1); }
+      return this.wares[0];
+    }
     put(s, item) { s.item = item; s.idle = 0; }
     empty(s) { s.in = []; s.dish = null; s.cookP = s.burnP = s.idle = 0; }
     // ใส่วัตถุดิบลงเตา ครบสูตรเมื่อไรเริ่มทำเอง
@@ -169,13 +177,17 @@ globalThis.CP = globalThis.CP || {};
           return null;
         }
         if (s.type === 'plates') {
-          if (h.kind === 'plate' && !h.dish) { drop(); return 'เก็บคืน'; }
+          if (h.kind === 'plate' && !h.dish) { // กดซ้ำที่ชั้น = เปลี่ยนภาชนะไปเรื่อย ๆ ครบทุกแบบแล้วจึงเก็บคืน
+            const L = this.wares, k = L[(L.indexOf(h.ware) + 1) % L.length]; if (k === (h.first || h.ware)) { drop(); return 'เก็บคืน'; }
+            if (doit) { h.first = h.first || h.ware; h.ware = k; this.emit('pick', { p }); } return 'เปลี่ยนเป็น' + CP.WARES[k];
+          }
           return null;
         }
         if (s.type === 'cook') {
           if (h.kind === 'plate') {
             if (h.dish || phase(s) !== 'done') return null;
-            if (doit) { h.dish = s.dish.id; this.empty(s); this.emit('plate', { p, x: s.x, z: s.z }); } return 'ตักใส่จาน';
+            const k = CP.wareOf(s.dish.id); if (h.ware !== k) return doit ? null : 'ต้องใช้' + CP.WARES[k];
+            if (doit) { h.dish = s.dish.id; this.empty(s); this.emit('plate', { p, x: s.x, z: s.z }); } return 'ตักใส่' + CP.WARES[k];
           }
           if (!canAdd(s, h)) return null;
           if (doit) { p.hold = null; this.add(s, h, p); } return 'ใส่' + METHODS[s.method].tool;
@@ -190,7 +202,7 @@ globalThis.CP = globalThis.CP || {};
       if (v) { if (doit) { p.carry = v; v.heldBy = p; v.stun = Math.max(v.stun, 1.8); this.emit('lift', { p }); } return 'อุ้ม!'; }
       if (s) {
         if (s.type === 'crate') return take(doit ? this.ing(s.ing, p) : null);
-        if (s.type === 'plates') return take(doit ? this.plate(p) : null);
+        if (s.type === 'plates') return take(doit ? this.plate(p, null, this.wareFor(p)) : null);
         if (s.type === 'cook') {
           const ph = phase(s), back = burnt => { const it = this.ing(burnt ? s.in[0] : s.in.pop(), p); it.burnt = burnt; it.chopped = burnt || !!INGS[it.ing].chop; if (burnt) this.empty(s); else s.idle = 0; return it; };
           if (ph === 'prep') { take(doit ? back(false) : null); return 'หยิบออก'; }

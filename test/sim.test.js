@@ -82,3 +82,12 @@ test('ปุ่มพุ่งชนแยก: พุ่งได้แม้ย
   w.step(1 / 120, [{ act: true }]); assert.equal(p.dashCd, 0); w.step(1 / 120, [{ dash: true }]); assert.ok(p.dashCd > 0);
   p.dashCd = p.dashT = 0; p.hold = w.ing('tomato', p); w.step(1 / 120, [{ dash: true }]); assert.equal(p.dashCd, 0); assert.ok(p.hold);
 });
+
+test('ภาชนะต้องตรงกับอาหาร ชั้นเลือกให้ตามของที่เสร็จ และกดซ้ำเปลี่ยนได้จนครบแล้วเก็บคืน', () => {
+  for (const r of CP.RECIPES) assert.ok(CP.WARES[CP.wareOf(r.id)]); const w = mk({ map: CP.MAPS.find(m => m.id === 'island') }), p = w.players[0]; assert.deepEqual(w.wares, ['plate', 'glass']);
+  const shelf = w.st.find(s => s.type === 'plates' && s.side === 0), pot = w.st.find(s => s.type === 'cook' && s.method === 'blend' && s.side === 0), r = CP.RECIPES.find(r => r.id === 'cocoshake');
+  w.target = () => shelf; w.orders = []; w.grab(p); assert.equal(p.hold.ware, 'plate'); pot.in = [...r.need]; pot.dish = r; pot.cookP = 1; assert.equal(CP.phase(pot), 'done');
+  w.target = () => pot; assert.equal(w.grab(p, false), 'ต้องใช้แก้ว'); assert.equal(w.grab(p), null); assert.equal(p.hold.dish, null); assert.equal(pot.dish, r);
+  w.target = () => shelf; assert.equal(w.grab(p), 'เปลี่ยนเป็นแก้ว'); assert.equal(p.hold.ware, 'glass'); assert.equal(w.grab(p), 'เก็บคืน'); assert.equal(p.hold, null);
+  w.grab(p); assert.equal(p.hold.ware, 'glass', 'น้ำปั่นเสร็จแล้วต้องได้แก้ว'); w.target = () => pot; assert.equal(w.grab(p), 'ตักใส่แก้ว'); assert.equal(p.hold.dish, 'cocoshake');
+});

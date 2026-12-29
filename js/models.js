@@ -414,6 +414,17 @@ globalThis.CP = globalThis.CP || {};
     grillfish(b) { plateB(b); b.as('leaf').box('#3f8f3f', 0, 0.062, 0, 0.54, 0.014, 0.34, 0.006, [0, 0.1, 0]); at(b, 'baked', 0.02, 0.07, 0, [0, 0.1, 0], q => { fish(q, '#c98a4a', '#e8b878'); q.as('char'); for (const k of [-1, 0, 1]) q.box('#3a1a0c', k * 0.08 - 0.02, 0.163 - Math.abs(k) * 0.008, 0.02, 0.018, 0.012, 0.13, 0.004, [0, 0.5, 0]); q.as('plain'); for (let i = 0; i < 16; i++) q.ball('#ffffff', Math.cos(i * 2.4) * 0.05 * Math.sqrt(i) * 1.1, 0.158 - i * 0.003, Math.sin(i * 2.4) * 0.022 * Math.sqrt(i), 0.012); }, 1.1); cup(b, 0.2, 0.2, '#c23a1d'); lime(b, -0.22, 0.09, 0.17, 0.5); leaf(b, '#4ea53c', -0.18, 0.09, -0.16, 0.6, 0.08); },
   });
   function basket(b) { b.as('wood').cyl('#d9a860', 0, 0.075, 0, 0.32, 0.32, 0.12, [0, 0, 0], 28); b.cyl('#f0d29a', 0, 0.128, 0, 0.28, 0.28, 0.02, [0, 0, 0], 28); for (const y of [0.03, 0.14]) b.add(new T.TorusGeometry(0.31, 0.02, 8, 30), '#a8712f', { p: [0, y, 0], r: [Math.PI / 2, 0, 0] }); }
+  // ภาชนะเปล่า ทรงเดียวกับที่ใช้ในจานเสร็จ
+  const WARE = {
+    plate: plateB, basket, bowl: b => bowlB(b, '#f4f0e6', '#e0d6c4', '#4a78b8'),
+    glass(b) { b.as('china').cyl('#e4f4fa', 0, 0.035, 0, 0.17, 0.18, 0.06, [0, 0, 0], 22); b.as('gloss').add(new T.LatheGeometry([[0.162, 0.06], [0.207, 0.43], [0.19, 0.43], [0.148, 0.1], [0.001, 0.1]].map(q => new T.Vector2(...q)), 26), (x, y) => y > 0.4 ? '#f4fcff' : '#b9e0ee', {}); b.as('china').add(new T.TorusGeometry(0.2, 0.014, 6, 26), '#ffffff', { p: [0, 0.43, 0], r: [Math.PI / 2, 0, 0] }); },
+    board(b) { b.as('wood').cyl('#c98a4a', 0, 0.02, 0, 0.34, 0.34, 0.04, [0, 0, 0], 30); b.add(new T.TorusGeometry(0.325, 0.016, 6, 30), '#a56a32', { p: [0, 0.042, 0], r: [Math.PI / 2, 0, 0] }); for (const k of [-1, 0, 1]) b.box('#b87a3e', 0, 0.042, k * 0.13, 0.5, 0.004, 0.012, 0.002); },
+  };
+  const wareStack = { plate: [5, 0.055], bowl: [3, 0.09], glass: [1, 0], basket: [3, 0.12], board: [4, 0.045] };
+  function shelfB(b, W, x, z) { // กองภาชนะบนชั้น แยกมุมละแบบ
+    const n = W.length, S = n === 1 ? 1.12 : n === 2 ? 0.72 : 0.62, P = n === 1 ? [[0, 0]] : n === 2 ? [[-0.22, 0.14], [0.24, -0.14]] : [[-0.23, 0.22], [0.23, 0.22], [-0.23, -0.22], [0.23, -0.22], [0, 0]];
+    W.forEach((k, i) => { const [c, dy] = wareStack[k], [px, pz] = P[i]; const at = k === 'glass' ? (n === 1 ? [[-0.2, -0.14], [0.2, -0.14], [0, 0.2]] : [[-0.1, 0], [0.12, -0.05]]) : [[0, 0]]; for (const [gx, gz] of at) for (let j = 0; j < c; j++) { const p = new Builder(); WARE[k](p); b.merge(p, x + px + gx, 0.73 + j * dy * S, z + pz + gz, k === 'glass' ? Math.min(S, 0.75) : S); } });
+  }
   // ชิ้นเล็กที่กระเด้งอยู่ในหม้อ/กระทะ/ตะแกรง
   const BIT = {
     lettuce: b => { b.ball('#69b83d', 0, 0, 0, 0.12, 0.018, 0.06, [0, 0, 0.15]); b.ball('#b7e07e', 0, 0.012, 0, 0.1, 0.008, 0.01, [0, 0, 0.15]); }, tomato: b => { b.add(new T.SphereGeometry(0.095, 12, 8, 0, 1.6), '#e8352a', {}); b.ball('#ff8d73', 0.028, 0, 0.028, 0.05, 0.07, 0.05); },
@@ -432,10 +443,11 @@ globalThis.CP = globalThis.CP || {};
     const b = new Builder(), [kind, a, state] = key.split(':');
     if (kind === 'ing') { b.as(state === 'burnt' ? 'char' : FOODMAT[a]); FOOD[a][state === 'burnt' ? (CP.INGS[a].chop ? 'chop' : 'raw') : state](b); return state === 'burnt' ? burn(b) : b; }
     if (kind === 'bit') { BIT[a](b.as(FOODMAT[a])); return b; }
+    if (kind === 'ware') { WARE[a](b); return b; }
     if (a) DISH[a](b); else plateB(b); return b;
   }
   const cache = {};
-  CP.itemKey = it => it.kind === 'plate' ? 'plate:' + (it.dish || '') : `ing:${it.ing}:${it.burnt ? 'burnt' : it.chopped ? 'chop' : 'raw'}`;
+  CP.itemKey = it => it.kind === 'plate' ? (it.dish ? 'plate:' + it.dish : 'ware:' + (it.ware || 'plate')) : `ing:${it.ing}:${it.burnt ? 'burnt' : it.chopped ? 'chop' : 'raw'}`;
   CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('wear:') ? CP.wearB(key) : key.startsWith('part:') ? CP.partB(key) : foodB(key)).geo();
   CP.makeFood = key => mesh(CP.foodGeo(key));
   CP.makeSolid = makeSolid;
@@ -492,7 +504,7 @@ globalThis.CP = globalThis.CP || {};
       if (m === 'fry') { b.as('steel').box('#c3ccd5', x, 0.87, z, 0.9, 0.34, 0.9, 0.05); b.box('#e8edf2', x, 1.03, z, 0.94, 0.05, 0.94, 0.02); b.as('iron').box('#4a3a22', x, 1.045, z, 0.76, 0.03, 0.76, 0.02); b.as('gloss').box(CP.METHODS.fry.base, x, 1.05, z, 0.73, 0.03, 0.73, 0.01); }
       if (m === 'grill') { b.as('iron').box('#30343c', x, 0.83, z, 0.96, 0.24, 0.9, 0.05); b.as('char').box('#1a1414', x, 0.945, z, 0.84, 0.03, 0.78, 0.01); b.as('sand'); for (let i = 0; i < 22; i++) b.ball(['#ff5a1e', '#7a2412', '#ff8a30', '#3a1a12'][i % 4], x + ((i * 0.618) % 1 - 0.5) * 0.76, 0.955, z + ((i * 0.381) % 1 - 0.5) * 0.68, 0.075, 0.05, 0.065, [0, i, 0]); b.as('steel'); for (let i = 0; i < 9; i++) b.box('#8a929c', x - 0.4 + i * 0.1, 1.015, z, 0.022, 0.022, 0.84, 0.008); for (const k of [-1, 1]) b.box('#aab2bc', x, 1.015, z + k * 0.42, 0.88, 0.03, 0.03, 0.01); }
     }
-    if (s.type === 'plates') { counterB(b, th, x, z); for (let i = 0; i < 5; i++) { const p = new Builder(); plateB(p); b.merge(p, x, 0.73 + i * 0.055, z, 1.12); } }
+    if (s.type === 'plates') { counterB(b, th, x, z); shelfB(b, s.wares || ['plate'], x, z); }
     if (s.type === 'trash') { b.as('enamel').cyl('#5d6b7c', x, 0.36, z, 0.4, 0.33, 0.72, [0, 0, 0], 24); b.cyl('#1b2027', x, 0.73, z, 0.34, 0.34, 0.02, [0, 0, 0], 24); b.add(new T.TorusGeometry(0.39, 0.05, 8, 28), '#8b9aab', { p: [x, 0.73, z], r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 10; i++) b.box('#4c5968', x + Math.cos(i * 0.628) * 0.37, 0.36, z + Math.sin(i * 0.628) * 0.37, 0.04, 0.5, 0.04, 0.015, [0, -i * 0.628, 0]); }
     if (s.type === 'crate') {
       b.as('wood').box('#8d5a2f', x, 0.3, z, 0.86, 0.56, 0.86, 0.03);
