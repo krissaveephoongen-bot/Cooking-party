@@ -71,7 +71,7 @@ globalThis.CP = globalThis.CP || {};
       if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.free) { o.userData.free.dispose(); o.material.dispose(); } }); }
       const th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
       this.water = this.map.children.find(c => c.userData.water);
-      this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, m.fly ? 60 : 34, m.fly ? 115 : 75);
+      this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, m.fly ? 70 : 34, m.fly ? 135 : 75);
       this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); CP.sss.value.set({ ice: '#7fc4ff', market: '#ffb070', island: '#ffb27a', yacht: '#ffb27a' }[m.look]); this.fx.list = []; this.mid = m.look; this.relight();
     }
     relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } this.env = CP.makeEnv(this.r, CP.THEME[this.stage.id]); this.scene.environment = this.env.texture; }
