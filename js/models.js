@@ -63,7 +63,7 @@ globalThis.CP = globalThis.CP || {};
       return g;
     }
   }
-  const BALL = new T.SphereGeometry(1, 16, 12), TINY = new T.SphereGeometry(1, 8, 6), BALLHI = new T.SphereGeometry(1, LITE ? 24 : 36, LITE ? 18 : 26), LOBALL = new T.SphereGeometry(1, 8, 6);
+  const BALL = new T.SphereGeometry(1, 16, 12), TINY = new T.SphereGeometry(1, 8, 6), LOBALL = new T.SphereGeometry(1, 8, 6);
   function rbox(w, h, d, r) {
     if (low) return new T.BoxGeometry(w, h, d);
     const n = 3, g = new T.BoxGeometry(1, 1, 1, n, n, n), P = g.attributes.position, N = g.attributes.normal;
@@ -124,38 +124,40 @@ globalThis.CP = globalThis.CP || {};
   const solid = CP.solid = makeSolid();
   const mesh = (b, shadow = true) => { const m = new T.Mesh(b.geo ? b.geo() : b, solid); m.castShadow = shadow; m.receiveShadow = true; return m; };
 
-  /* ---------- ขนปุย: วาดผิวซ้อนกันหลายชั้น แต่ละชั้นเหลือแค่ปลายขน ---------- */
-  const SHELLS = LITE ? 7 : 12, furK = { value: 1 }; // furK ยืดระยะชั้นขนเมื่อวาดน้อยชั้นลง
-  const fur = new T.MeshLambertMaterial({ vertexColors: true }); // ขนไม่สะท้อนแสง ใช้วัสดุเบาได้ เพราะวาดซ้อนหลายชั้น
-  CP.setFur = (list, n) => { n = Math.min(SHELLS, n); furK.value = (SHELLS - 1) / (n - 1); for (const a of list) if (a) a.m.traverse(o => { if (o.material === fur) o.count = n; }); };
-  fur.onBeforeCompile = s => {
-    s.uniforms.uFurK = furK;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFurK; attribute float aShell; attribute float aLen; varying float vS; varying float vL; varying vec3 vQ;')
-      .replace('#include <begin_vertex>', 'float sh=aShell*uFurK; vS=sh; vL=smoothstep(.14,.6,aLen); vQ=position; vec3 transformed=position+normal*sh*.062*aLen; transformed.y-=sh*sh*.026*aLen;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vS; varying float vL; varying vec3 vQ;
-      float fh(vec3 p){p=fract(p*vec3(.1031,.1130,.1370));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*vQ*40.; vec3 cell=floor(q); float hh=fh(cell+50.); vec3 off=vec3(fh(cell+11.),fh(cell+23.),fh(cell+37.))*.36-.18;
-      if(vS>0.){ if(length(fract(q)-.5+off)>.8*(1.-vS*.72)||hh<vS*.8) discard; }
-      if(vS>0.&&vL<.02) discard;
-      diffuseColor.rgb*=mix(1.,mix(.74,1.12,vS)*(.93+.14*hh),vL)*1.62;`)
-      .replace('#include <opaque_fragment>', `float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5); // ขอบขนรับแสงฟ้า
-      outgoingLight+=(diffuseColor.rgb*.6+.12)*rim*(.25+.75*vS)*max(0.,.55+.45*normalize(vNormal).y);
+  /* ---------- ผิวตุ๊กตา: เรียบ ขอบรับแสงนวลแบบกำมะหยี่ วาดชั้นเดียว ---------- */
+  const PLUMP = 0.034, SKIN = new T.SphereGeometry(1, LITE ? 56 : 88, LITE ? 40 : 64), PAW = new T.SphereGeometry(1, 20, 14);
+  const plush = CP.plush = new T.MeshLambertMaterial({ vertexColors: true });
+  plush.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vCloth;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth=position;');
+    // เนื้อผ้านุ่ม: เกล็ดละเอียดจางๆ หายไปเองเมื่ออยู่ไกล
+    s.fragmentShader = `varying vec3 vCloth;
+      float nh(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+      float nap(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(nh(i),nh(i+vec3(1,0,0)),f.x),mix(nh(i+vec3(0,1,0)),nh(i+vec3(1,1,0)),f.x),f.y),mix(mix(nh(i+vec3(0,0,1)),nh(i+vec3(1,0,1)),f.x),mix(nh(i+vec3(0,1,1)),nh(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      ` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + VIVID + `diffuseColor.rgb*=1.3;
+        float nf=1.-smoothstep(.25,.9,length(fwidth(vCloth))*95.), nz=(nap(vCloth*95.)*.65+nap(vCloth*38.)*.35-.5)*nf; diffuseColor.rgb*=1.+nz*.2;`)
+      .replace('#include <opaque_fragment>', `outgoingLight+=diffuseColor.rgb*.07; vec3 pn=normalize(vNormal); float rim=pow(1.-abs(dot(pn,normalize(vViewPosition))),2.)*(1.+nz*1.4);
+      outgoingLight+=(diffuseColor.rgb*.5+.08)*rim*max(0.,.6+.4*pn.y);
       #include <opaque_fragment>`);
   };
-  // calm = จุดที่ขนต้องสั้น (รอบตา จมูก) จะได้ไม่บังหน้า: [x, y, z, รัศมี]
-  function furry(b, calm = []) {
-    const L = new Float32Array(b.p.length / 3).fill(1);
-    for (let i = 0; i < L.length; i++) for (const [x, y, z, r] of calm) { const d = Math.hypot(b.p[i * 3] - x, b.p[i * 3 + 1] - y, b.p[i * 3 + 2] - z); L[i] = Math.min(L[i], Math.max(0.12, Math.min(1, (d - r) / 0.12))); }
-    const g = b.geo(), m = new T.InstancedMesh(g, fur, SHELLS), I = new T.Matrix4(), a = new Float32Array(SHELLS);
-    for (let i = 0; i < SHELLS; i++) { m.setMatrixAt(i, I); a[i] = i / (SHELLS - 1); }
-    g.setAttribute('aLen', new T.Float32BufferAttribute(L, 1)); g.setAttribute('aShell', new T.InstancedBufferAttribute(a, 1));
-    m.frustumCulled = false; m.receiveShadow = true;
-    const sh = new T.Mesh(g, ghost); sh.castShadow = true; // เงาวาดแค่ชั้นเดียว
-    const grp = new T.Group(); grp.add(m, sh); return grp;
+  const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // วาดแต่เงา
+  // พองผิวออกให้อวบ calm = จุดที่ต้องแนบเดิม (หน้า ใต้เสื้อผ้า): [x, y, z, รัศมี]
+  function plushie(b, calm = [], warp) {
+    for (let i = 0; i < b.p.length; i += 3) {
+      const x0 = b.p[i], y0 = b.p[i + 1], z0 = b.p[i + 2];
+      let k = 1; for (const [x, y, z, r] of calm) k = Math.min(k, Math.max(0.1, Math.min(1, (Math.hypot(b.p[i] - x, b.p[i + 1] - y, b.p[i + 2] - z) - r) / 0.14)));
+      k = k * k * (3 - 2 * k) * PLUMP; if (warp) k += warp(x0, y0, z0); for (let a = 0; a < 3; a++) b.p[i + a] += b.n[i + a] * k;
+    }
+    const m = new T.Mesh(b.geo(), plush); m.castShadow = m.receiveShadow = true; return m;
   }
-  const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  // แขนขาตุ๊กตายัดนุ่น: เรียวที่โคน ป่องที่ปลาย งอนิดๆ แสงที่โคนกลืนไปกับตัว จึงไม่เห็นเป็นลูกบอลต่อกัน
+  const LIMB = (top, tip, len, bend, nrm) => {
+    const g = new T.LatheGeometry(Array.from({ length: 23 }, (_, i) => { const k = i / 22, y = -len + k * (len + 0.07), r = tip + (top - tip) * T.MathUtils.smoothstep(k, 0.2, 0.75), e = Math.min(1, k / 0.32), c = Math.min(1, (1 - k) / 0.2); return new T.Vector2(Math.max(0.0005, r * Math.sqrt(1 - (1 - e) ** 2) * Math.sqrt(1 - (1 - c) ** 2)), y); }), 22), p = g.attributes.position, n = g.attributes.normal, v = new T.Vector3();
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = T.MathUtils.smoothstep(y, -len * 0.55, 0.02) * 0.85; p.setZ(i, p.getZ(i) + bend * (y / len) ** 2); v.set(n.getX(i), n.getY(i), n.getZ(i)).lerp(nrm, w).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+    return g;
+  };
+  // เฉลี่ยสีรอบจุด ขอบลายบนตัวจึงนุ่ม ไม่เป็นฟันเลื่อย
+  const mixed = new T.Color(), near = new T.Color(), JIT = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0.6, 0.6, 0.5], [-0.6, 0.6, 0.5], [0.6, -0.6, -0.5], [-0.6, -0.6, -0.5]];
+  const blur = (f, d = 0.018) => (x, y, z) => { mixed.setRGB(0, 0, 0); for (const j of JIT) mixed.add(near.set(f(x + j[0] * d, y + j[1] * d, z + j[2] * d))); return mixed.multiplyScalar(1 / JIT.length); };
 
   /* ---------- ตัวละคร ---------- */
   const tube = (pts, r, seg = 24) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), seg, r, 10);
@@ -163,7 +165,7 @@ globalThis.CP = globalThis.CP || {};
   const LOOK = {
     cat: {
       main: '#f7952f', belly: '#fff0d8', inner: '#ff9d9d', limb: '#f7952f', paw: '#fff0d8',
-      head: (x, y, z) => (y < -0.02 && z > 0.2 && Math.abs(x) < 0.3) ? '#fff0d8' : (y > 0.2 && Math.abs(x) < 0.26 && wave(x, 17, 0.45)) || (Math.abs(x) > 0.36 && wave(y, 17, 0.4)) ? '#d2691b' : '#f7952f',
+      head: (x, y, z) => (z > 0.1 && (x / 0.31) ** 2 + ((y + 0.2) / 0.19) ** 2 < 1) ? '#fff0d8' : (y > 0.2 && Math.abs(x) < 0.26 && wave(x, 17, 0.45)) || (Math.abs(x) > 0.36 && wave(y, 17, 0.4)) ? '#d2691b' : '#f7952f',
       parts(h, b) { ears(h, '#f7952f', 0.29, 0.4, 0.17, 0.34, 0.42); b.add(tube([[0, 0.3, -0.3], [0.05, 0.3, -0.62], [0.12, 0.6, -0.72], [0.05, 0.86, -0.6]], 0.075), (x, y) => wave(y, 13, 0.4) ? '#d2691b' : '#f7952f'); },
       // หัวเกลี้ยง มีแค่จมูกกับหนวด ส่วนตา คิ้ว ปาก อยู่บนแผ่น Mat_CatFace (js/faces.js)
       face(f) {
@@ -219,8 +221,9 @@ globalThis.CP = globalThis.CP || {};
       face(f) { for (const s of [-1, 1]) { f.ball('#f3b4c4', s * 0.6, 0.06, 0.045, 0.2, 0.24, 0.035, [0, -s * 0.35, 0]); f.ball('#ffffff', s * 0.2, -0.24, 0.45, 0.045, 0.045, 0.13, [-0.4, 0, 0]); } },
     },
   };
-  function ears(b, c, x, y, r, h, tilt) { for (const s of [-1, 1]) b.add(new T.ConeGeometry(r, h, 20, 4), c, { p: [s * x, y, 0], r: [0, 0, -s * tilt], s: [1, 1, 0.55] }); }
-  function inner(b, c, x, y, r, h, tilt) { for (const s of [-1, 1]) b.add(new T.ConeGeometry(r, h, 16), c, { p: [s * x, y - 0.01, 0.075], r: [-0.12, 0, -s * tilt], s: [1, 1, 0.4] }); }
+  const cone = (r, h) => new T.LatheGeometry(Array.from({ length: 15 }, (_, i) => new T.Vector2(r * (1 - i / 14) ** 0.62, (i / 14 - 0.5) * h)), 24); // หูทรงกรวยปลายมน
+  function ears(b, c, x, y, r, h, tilt) { for (const s of [-1, 1]) b.add(cone(r, h * 0.92), c, { p: [s * x, y, 0], r: [0, 0, -s * tilt], s: [1, 1, 0.6] }); }
+  function inner(b, c, x, y, r, h, tilt) { for (const s of [-1, 1]) b.add(cone(r, h), c, { p: [s * x, y, 0.1], r: [-0.12, 0, -s * tilt], s: [1, 1, 0.5] }); }
 
   // หมวกประจำตัว: ส้มของคาปิบารา นอกนั้นหมวกเชฟ
   CP.ownHat = (idx, color) => {
@@ -232,11 +235,14 @@ globalThis.CP = globalThis.CP || {};
     }
     return hat;
   };
+  const bump = (v, c, w) => Math.exp(-(((v - c) / w) ** 2));
+  const JOWL = (x, y, z) => Math.hypot(x, y, z) > 0.53 ? 0 : 0.05 * bump(y, -0.2, 0.17) * T.MathUtils.smoothstep(Math.abs(x), 0.26, 0.44); // แก้มย้อย
+  const PEAR = (x, y, z) => z < -0.36 ? 0 : 0.055 * bump(y, 0.33, 0.16) * (z > 0 ? 1 : 0.6) - 0.03 * bump(y, 0.74, 0.1); // พุงย้อย ไหล่ลู่
   CP.makeAnimal = function (idx, team, wear) {
     const who = CP.ANIMALS[idx].id, D = CP.dress(who, wear, CP.TEAMS[team].color), L = LOOK[who], tc = CP.TEAMS[team], root = new T.Group(), body = new T.Group(), head = new T.Group();
     const bb = new Builder(), hb = new Builder(), fb = new Builder().as('baked'), tb = new Builder();
-    bb.add(BALLHI, L.body || ((x, y, z) => z > 0.16 && Math.abs(x) < 0.27 && y < 0.72 ? L.belly : L.main), { p: [0, 0.5, 0], s: [0.4, 0.42, 0.36] });
-    hb.add(BALLHI, L.head, { s: [0.5, 0.44, 0.45] }); L.parts(hb, bb); L.face(fb); if (D.face) fb.merge(D.face);
+    bb.add(SKIN, blur(L.body || ((x, y, z) => z > 0 && (x / 0.28) ** 2 + ((y - 0.44) / 0.31) ** 2 < 1 ? L.belly : L.main)), { p: [0, 0.5, 0], s: [0.42, 0.42, 0.385] });
+    hb.add(SKIN, blur(L.head), { s: [0.5, 0.44, 0.45] }); L.parts(hb, bb); L.face(fb); if (D.face) fb.merge(D.face);
     // ผ้าพันคอสีทีม + หมวกเชฟ
     tb.as('cloth');
     tb.add(new T.TorusGeometry(0.29, 0.075, 10, 28), tc.color, { p: [0, 0.83, 0.02], r: [Math.PI / 2 + 0.1, 0, 0], s: [1.08, 1, 1] });
@@ -245,13 +251,17 @@ globalThis.CP = globalThis.CP || {};
     const hat = D.own ? CP.ownHat(idx, tc.color) : D.hat || new Builder();
     const hatM = hat.p.length ? mesh(hat) : new T.Group(); hatM.rotation.z = D.own && !L.hat ? -0.1 : 0;
     const face = CP.makeFace(who);
-    head.add(furry(hb, [[0, -0.03, 0.4, 0.4], [0, -0.1, 0.6, 0.3], ...(L.calm || [])]), mesh(fb, false), face, hatM); head.position.y = 1.16;
-    body.add(furry(bb, D.body ? [[0, 0.5, 0, 0.46]] : []), mesh(tb), head); const back = D.back && mesh(D.back); if (back) body.add(back); // ใต้เสื้อผ้าขนต้องสั้น
-    const limb = (len, r, foot, cuff) => { const b = new Builder(); b.add(new T.CapsuleGeometry(r, len, 5, 14), (x, y) => y < -len - r * 0.3 ? L.paw : L.limb, { p: [0, -len / 2 - 0.02, 0] }); if (foot) b.ball(L.paw, 0, -len - 0.04, 0.05, r * 1.05, r * 0.62, r * 1.45); const g = furry(b, cuff ? [[0, -0.04, 0, 0.17]] : []); if (cuff) g.add(mesh(cuff)); return g; };
+    head.add(plushie(hb, [[0, -0.03, 0.4, 0.4], [0, -0.1, 0.6, 0.3], ...(L.calm || [])], JOWL), mesh(fb, false), face, hatM); head.position.y = 1.16;
+    body.add(plushie(bb, D.body ? [[0, 0.5, 0, 0.46]] : [], D.body ? null : PEAR), mesh(tb), head); const back = D.back && mesh(D.back); if (back) body.add(back); // ใต้เสื้อผ้าไม่พอง
+    const limb = (s, foot, cuff) => {
+      const b = new Builder(), len = foot ? 0.2 : 0.34, nrm = foot ? new T.Vector3(s * 0.55, 0.1, 0.5) : new T.Vector3(s * 0.8, 0.45, 0.25);
+      b.add(foot ? LIMB(0.165, 0.13, len, 0, nrm) : LIMB(0.105, 0.128, len, 0.05, nrm), blur((x, y) => y < (foot ? -0.1 : -0.21) ? L.paw : L.limb, 0.012)); if (foot) b.add(PAW, L.paw, { p: [0, -0.145, 0.065], s: [0.142, 0.092, 0.19] });
+      const g = plushie(b, cuff ? [[0, -0.04, 0, 0.17]] : []); if (cuff) g.add(mesh(cuff)); return g;
+    };
     const arms = [], legs = [];
     for (const s of [-1, 1]) {
-      const a = new T.Group(); a.add(limb(0.2, 0.105, false, D.arm)); a.position.set(s * 0.36, 0.72, 0.03); body.add(a); arms.push(a);
-      const l = new T.Group(); l.add(limb(0.1, 0.12, true, D.leg)); l.position.set(s * 0.18, 0.24, 0); root.add(l); legs.push(l);
+      const a = new T.Group(); a.add(limb(s, false, D.arm)); a.position.set(s * 0.335, 0.72, 0.03); a.rotation.set(-0.12, 0, s * 0.42); body.add(a); arms.push(a);
+      const l = new T.Group(); l.add(limb(s, true, D.leg)); l.position.set(s * 0.19, 0.24, 0); l.rotation.y = s * 0.28; root.add(l); legs.push(l);
     }
     const stars = new Builder(); for (let i = 0; i < 4; i++) star(stars, Math.cos(i * 1.57) * 0.5, 0, Math.sin(i * 1.57) * 0.5, 0.12);
     const st = mesh(stars, false); st.position.y = 1.75; st.visible = false;

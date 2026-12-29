@@ -141,15 +141,20 @@ globalThis.CP = globalThis.CP || {};
       const want = Math.atan2(p.fx, p.fz); a.ry += Math.atan2(Math.sin(want - a.ry), Math.cos(want - a.ry)) * Math.min(1, dt * 16); a.m.rotation.y = a.ry;
       // ความย้วย: ตัวเอนสวนทางกับความเร่ง
       const c = Math.cos(a.ry), s = Math.sin(a.ry), fwd = p.vx * s + p.vz * c, side = p.vx * c - p.vz * s;
-      a.lz = lerp(a.lz, fwd, Math.min(1, dt * 7)); a.lx = lerp(a.lx, side, Math.min(1, dt * 7));
-      const ph = p.walk * 5.2, lean = (fwd - a.lz) * 0.09 + mv * 0.13 + (p.dashT > 0 ? 0.75 : 0), roll = Math.sin(ph) * 0.15 * mv - (side - a.lx) * 0.08;
+      // สปริงหน่วงน้อย: ขยับแล้วเด้งเลยไปหน่อยก่อนนิ่ง เหมือนตุ๊กตายัดนุ่น
+      const h = Math.min(dt, 0.033), sv = a.sv || (a.sv = {}), sp1 = (k, now, to, hard, soft) => { sv[k] = (sv[k] || 0) + ((to - now) * hard - (sv[k] || 0) * soft) * h; return now + sv[k] * h; };
+      a.lz = sp1('lz', a.lz, fwd, 70, 9); a.lx = sp1('lx', a.lx, side, 70, 9);
+      const ph = p.walk * 5.2, lean = (fwd - a.lz) * 0.09 + mv * 0.13 + (p.dashT > 0 ? 0.75 : 0), idle = (1 - mv) * (down ? 0 : 1), sway = Math.sin(t * 1.1 + a.blink) * 0.045 * idle, roll = Math.sin(ph) * 0.2 * mv - (side - a.lx) * 0.08 + sway;
       a.fall = lerp(a.fall || 0, down ? 1 : 0, Math.min(1, dt * (down ? 14 : 8)));
-      a.pop = lerp(a.pop, 1, Math.min(1, dt * 9)); const br = 1 + Math.sin(t * 2.6 + a.blink) * 0.018;
+      a.pop = Math.min(1.25, Math.max(0.5, sp1('pop', a.pop, 1 - Math.cos(ph * 2) * 0.06 * mv, 260, 13))); const br = 1 + Math.sin(t * 2.6 + a.blink) * 0.022;
       u.inner.rotation.set(lean * (1 - a.fall) - a.fall * 1.45, 0, roll + (p.heldBy ? Math.sin(t * 18) * 0.12 : 0));
       u.inner.position.y = Math.abs(Math.sin(ph)) * 0.07 * mv + a.fall * 0.34 + (extra.hop || 0);
       if (p.stirring) { u.inner.rotation.z += Math.sin(t * 9) * 0.07; u.inner.position.y += Math.abs(Math.sin(t * 9)) * 0.035; }
       u.body.scale.set(1 / Math.sqrt(br * a.pop), br * a.pop, 1 / Math.sqrt(br * a.pop));
-      u.head.rotation.set(-lean * 0.55 + Math.sin(ph * 2) * 0.04 * mv, Math.sin(t * 0.9 + a.blink) * 0.1 * (1 - mv), -roll * 0.7);
+      // หัวหนักตามตัวช้ากว่าเสมอ แล้วโยกกลับ
+      const turn = Math.atan2(Math.sin(a.ry - (a.ryo ?? a.ry)), Math.cos(a.ry - (a.ryo ?? a.ry))); a.ryo = a.ry; const hd = a.hd || (a.hd = [0, 0, 0]);
+      hd[1] = Math.max(-0.5, Math.min(0.5, hd[1] - turn * 0.6)); hd[0] = sp1('hx', hd[0], -lean * 0.6 + Math.sin(ph * 2) * 0.05 * mv, 150, 9); hd[1] = sp1('hy', hd[1], Math.sin(t * 0.9 + a.blink) * 0.12 * (1 - mv), 110, 9); hd[2] = sp1('hz', hd[2], -roll * 0.9 + Math.sin(t * 0.7 + a.blink * 2) * 0.05 * idle, 120, 8);
+      u.head.rotation.set(hd[0], hd[1], hd[2]); const hs = 1 - (1 - a.pop) * 0.45; u.head.scale.set(1 / Math.sqrt(hs), hs, 1 / Math.sqrt(hs));
       u.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * 0.95 * mv + (p.y > 0.1 ? Math.sin(t * 22 + i * 3) * 0.7 : 0); });
       if (u.back) { // ผ้าคลุมปลิว ปีกกระพือ
         if (u.sway === 'cape') u.back.rotation.x = 0.06 + mv * 0.3 + (p.dashT > 0 ? 0.4 : 0) + Math.sin(t * (3 + mv * 9) + a.blink) * (0.03 + mv * 0.05);
@@ -158,11 +163,11 @@ globalThis.CP = globalThis.CP || {};
       const hold = p.hold || extra.hold, busy = p.carry;
       a.chop = p.chopping ? a.chop + dt * 26 : 0;
       u.arms.forEach((m, i) => {
-        const sd = i ? 1 : -1; let x = Math.sin(ph + (i ? 0 : Math.PI)) * 0.8 * mv, z = sd * 0.35;
+        const sd = i ? 1 : -1; let x = Math.sin(ph + (i ? 0 : Math.PI)) * 0.8 * mv - 0.1 * idle, z = sd * (0.42 + mv * 0.25 + Math.sin(t * 1.6 + a.blink + i) * 0.05); const free = !hold && !busy && !p.chopping && !p.stirring;
         if (hold) { x = -1.35; z = -sd * 0.22; } if (busy) { x = -2.9; z = sd * 0.1; } if (p.dashT > 0) { x = 0.9; z = sd * 0.7; }
         if (p.chopping) { x = i ? -1.5 + Math.sin(a.chop) * 0.75 : -1.1; z = -sd * 0.15; } if (down || p.y > 0.3) { x = -2.4 + Math.sin(t * 20 + i * 2) * 0.5; z = sd * 0.6; } if (this.scare && this.scare.k > 0.2 && !extra.noRing && !hold && !p.stirring && !p.chopping) { x = -2.3 + Math.sin(t * 17 + i * 2) * 0.5; z = sd * 0.7; } if (extra.wave && i) { x = -2.7; z = 0.35 + Math.sin(t * 9) * 0.35; } if (extra.cheer) { x = -2.8 + Math.sin(t * 10 + i) * 0.25; z = sd * 0.35; }
         if (p.stirring) { const q = t * 9, big = p.stirring === 'fry' || p.stirring === 'grill' || p.stirring === 'stir'; x = -1.45 + (i ? Math.sin(q) * (big ? 0.55 : 0.3) : 0.2); z = -sd * 0.2 + (i ? Math.cos(q) * 0.45 : 0); }
-        const k = Math.min(1, dt * 18); m.rotation.x = p.chopping ? x : lerp(m.rotation.x, x, k); m.rotation.z = lerp(m.rotation.z, z, k);
+        const k = Math.min(1, dt * 18); if (free) { m.rotation.x = sp1('ax' + i, m.rotation.x, x, 170, 11); m.rotation.z = sp1('az' + i, m.rotation.z, z, 170, 11); } else { sv['ax' + i] = sv['az' + i] = 0; m.rotation.x = p.chopping ? x : lerp(m.rotation.x, x, k); m.rotation.z = lerp(m.rotation.z, z, k); }
       });
       a.blink += dt; const shut = a.blink % 3.4 < 0.12;
       const dz = !!(p.ko || p.heldBy || p.woozy > 0), eek = this.scare && !extra.noRing && !down && !(p.gone > 0); if (a.mood) a.mood.t -= dt; a.still = mv > 0.1 || p.hold || p.chopping || p.stirring || extra.noRing ? 0 : (a.still || 0) + dt; u.face.userData.set(CP.mood(p, a, { tilt: eek ? this.scare : null, shut, base: extra.face }));
@@ -175,7 +180,7 @@ globalThis.CP = globalThis.CP || {};
       if (p.inv > 0 && a.m.visible) a.m.visible = Math.floor(t * 14) % 3 > 0;
     }
     lobby(slots, dt, cheer) {
-      this.t += dt; this.map.userData.stage.visible = true; this.rock(null); CP.setFur(this.actors, 12); this.g.clearRect(0, 0, this.w, this.h);
+      this.t += dt; this.map.userData.stage.visible = true; this.rock(null); this.g.clearRect(0, 0, this.w, this.h);
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return;
         if (a.spin && !a.drag) { a.turn = (a.turn || 0) + a.spin * dt; a.spin *= Math.exp(-3.2 * dt); if (Math.abs(a.spin) < 0.05) a.spin = 0; } const face = Math.atan2(-(this.lobbyX[i] - 8) * 0.06, 1);
@@ -194,7 +199,7 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- เกม ---------- */
     game(w, dt, keys) {
-      this.t += dt; this.map.userData.stage.visible = false; this.rock(w); CP.setFur(this.actors, (CP.LITE ? [5, 5, 4, 3] : [8, 7, 5, 4])[this.q || 0]); this.camGame(w, dt);
+      this.t += dt; this.map.userData.stage.visible = false; this.rock(w); this.camGame(w, dt);
       const g = this.g; g.clearRect(0, 0, this.w, this.h);
       w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.pose(this.actors[i], p, dt); });
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1) => {
