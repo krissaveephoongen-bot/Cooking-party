@@ -3,7 +3,7 @@
 globalThis.CP = globalThis.CP || {};
 CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเครื่อง { save, extra }, apply(สถานะจากเซิร์ฟเวอร์, เป็นบัญชีเดิมของเครื่องนี้ไหม) }
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* จำไม่ได้ก็เล่นต่อได้ */ } } };
-  const SAY = { quota: 'วันนี้ทำภารกิจครบแล้ว พรุ่งนี้มาต่อ', sync: 'ความคืบหน้าอัปเดตจากอีกเครื่องแล้ว', reload: 'เกมมีเวอร์ชันใหม่ รีเฟรชหน้านี้ก่อนเล่น', slow: 'กดถี่ไปหน่อย รอสักครู่แล้วลองใหม่', name: 'ชื่อต้องยาว 2 ถึง 12 ตัว', other: 'เครื่องนี้ผูกกับ Google อีกบัญชีอยู่ ออกจากระบบก่อน', google: 'Google ยืนยันบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง', late: 'พักเกมนานเกิน 10 นาที รอบนี้ไม่นับอันดับ', net: 'ต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
+  const SAY = { quota: 'วันนี้ทำภารกิจครบแล้ว พรุ่งนี้มาต่อ', sync: 'ความคืบหน้าอัปเดตจากอีกเครื่องแล้ว', reload: 'เกมมีเวอร์ชันใหม่ กำลังอัปเดตให้', slow: 'กดถี่ไปหน่อย รอสักครู่แล้วลองใหม่', name: 'ชื่อต้องยาว 2 ถึง 12 ตัว', other: 'เครื่องนี้ผูกกับ Google อีกบัญชีอยู่ ออกจากระบบก่อน', google: 'Google ยืนยันบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง', late: 'พักเกมนานเกิน 10 นาที รอบนี้ไม่นับอันดับ', net: 'ต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
   const A = { on: false, me: null, google: '', run: null, say: e => SAY[e.message] || 'เซิร์ฟเวอร์ไม่นับรอบนี้' }, site = !globalThis.claude && /^https?:$/.test(location.protocol);
   async function api(op, body = {}, ms = 9000, alive = false) {
     let r, j; try { r = await fetch('/api/' + op, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', keepalive: alive, signal: AbortSignal.timeout(ms) }); j = await r.json(); } catch (e) { throw new Error('net'); }
@@ -37,6 +37,7 @@ CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเ
   /* ---------- เซฟ ---------- */
   let timer = 0; const flush = () => { if (!timer) return; clearTimeout(timer); timer = 0; api('save', c.local(), 9000, true).catch(() => {}); };
   A.saved = () => { if (!A.me) return; clearTimeout(timer); timer = setTimeout(flush, 1500); }; addEventListener('pagehide', flush);
+  A.ver = () => (site ? api('ver') : Promise.resolve(null)); A.flush = () => flush();
   A.board = b => api('board', b);
   A.name = async name => { await A.ensure(); const r = await api('name', { name }); A.me.name = r.name; return r.name; };
   const leave = async op => { flush(); await api(op); for (const k of ['kuanpui-acc', 'kuanpui-send', 'kuanpui-story', 'kuanpui-stars', 'kuanpui-best', 'kuanpui-wear']) LS.set(k, null); location.reload(); };

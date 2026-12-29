@@ -105,5 +105,5 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
     }
   }
   function back() { if (board.on) board.close(); else if (talk) next(true); else if (pick) chosen(); else if (!$('qcard').hidden) { card(''); flow(); } else c.home(); }
-  return { story, enter, frame, back, win(m) { const ok = story.win(m); save(); return ok; }, lose(m) { story.lose(m); save(); }, wait, redraw() { if (R && !busy()) { R.sync(story); draw(); } }, get resto() { return R; }, save };
+  return { story, enter, frame, back, win(m) { const ok = story.win(m); save(); return ok; }, lose(m) { story.lose(m); save(); }, wait, redraw() { if (R && !busy()) { R.sync(story); draw(); } }, get resto() { return R; }, save, get talking() { return !!(talk || pick); } };
 };
