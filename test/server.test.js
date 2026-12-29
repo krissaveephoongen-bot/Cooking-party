@@ -1,6 +1,6 @@
 // ทดสอบเซิร์ฟเวอร์จริงกับ Postgres ในหน่วยความจำ (PGlite) รวมการลองโกงแบบต่าง ๆ
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const { PGlite } = require('@electric-sql/pglite'), core = require('../server/core.js'), CP = globalThis.CP, DT = 1 / 120;
+const { PGlite } = require('@electric-sql/pglite'), core = require('../api/_core.js'), CP = globalThis.CP, DT = 1 / 120;
 const root = path.join(__dirname, '..');
 async function boot(google = '') {
   const pg = new PGlite(); await pg.exec(fs.readFileSync(root + '/server/schema.sql', 'utf8'));

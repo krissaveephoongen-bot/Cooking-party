@@ -1,5 +1,5 @@
-// ทางเข้าเดียวของ API: POST /api/<คำสั่ง> ข้อมูลเป็น JSON  กติกาทั้งหมดอยู่ใน server/core.js
-const { neon } = require('@neondatabase/serverless'), core = require('../server/core.js');
+// ทางเข้าเดียวของ API: POST /api/<คำสั่ง> ข้อมูลเป็น JSON  กติกาทั้งหมดอยู่ใน api/_core.js
+const { neon } = require('@neondatabase/serverless'), core = require('./_core.js');
 let handle; const NAME = '__Host-cp';
 function make() {
   const sql = neon(process.env.DATABASE_URL);
