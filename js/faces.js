@@ -105,6 +105,11 @@ globalThis.CP = globalThis.CP || {};
     }
     const g = new T.BufferGeometry(); g.setIndex(I); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g;
   };
+  // จุดกลางตาบนผิวหน้า (s = -1 ซ้าย, 1 ขวา, 0 ตรงกลาง) ใช้วางแว่น
+  CP.eyeSpot = (who, s, lift = 0.05) => {
+    const o = LOOKS[who], a = s * (o.gap || 99) * LON, b = (o.lat ?? -0.11) + (215 - EY - (o.eye ? o.eye[0] : 0)) * LAT, d = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)], t = Math.max(...[[0, 0, 0, 0.5, 0.44, 0.45], ...(o.skin || [])].map(e => hit(d, e))) + lift, e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromEuler(new T.Euler(-b * 0.6, a * 0.8, 0, 'YXZ')));
+    return { p: d.map(v => v * t), r: [e.x, e.y, e.z] };
+  };
   CP.makeFace = who => {
     const Who = who[0].toUpperCase() + who.slice(1), m = new T.Mesh(CP.faceGeo(who), new T.MeshLambertMaterial({ name: `Mat_${Who}Face`, map: CP.faceTex(who, IDLE), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     m.name = Who + 'Face'; m.receiveShadow = true; m.renderOrder = 2; m.dispose = () => m.material.dispose();

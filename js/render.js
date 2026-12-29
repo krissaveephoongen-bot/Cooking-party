@@ -43,7 +43,7 @@ globalThis.CP = globalThis.CP || {};
       this.studio(size); if (this.pv) this.pv.g.visible = false;
       const geo = CP.foodGeo(key), m = new T.Mesh(geo, CP.solid);
       geo.computeBoundingSphere(); const c = geo.boundingSphere.center, r = geo.boundingSphere.radius;
-      this.ic.position.set(c.x, c.y + r * 3.1, c.z + r * 3.7); this.ic.lookAt(c); this.is.add(m); this.ir.render(this.is, this.ic); this.is.remove(m);
+      if (key.startsWith('wear:')) { const z = key[5] === '3' ? -1 : 1; this.ic.position.set(c.x + r * 1.2, c.y + r * 1.3, c.z + z * r * 4.6); } else this.ic.position.set(c.x, c.y + r * 3.1, c.z + r * 3.7); this.ic.lookAt(c); this.is.add(m); this.ir.render(this.is, this.ic); this.is.remove(m);
       return this.icons[id] = this.ir.domElement.toDataURL();
     }
     // สมุดเมนู: เล่นวนก่อนทำ → ระหว่างทำ → เสร็จ คืนเลขช่วง 0-2
@@ -76,14 +76,15 @@ globalThis.CP = globalThis.CP || {};
     }
     relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } this.env = CP.makeEnv(this.r, CP.THEME[this.stage.id]); this.scene.environment = this.env.texture; }
     setActors(list) { // [{animal, team}]
-      const key = list.map(a => a ? a.animal + '-' + a.team : 'x');
+      const key = list.map(a => a ? a.animal + '-' + a.team + '-' + (a.wear || '') : 'x');
       list.forEach((a, i) => {
         if (this.actors[i] && this.actors[i].key === key[i]) return;
+        const old = this.actors[i], keep = old && a && old.key.split('-')[0] === String(a.animal) ? { turn: old.turn, ry: old.ry } : {}; // เปลี่ยนแค่ชุด ยังหันทางเดิม
         if (this.actors[i]) { this.scene.remove(this.actors[i].m); this.actors[i].m.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.dispose) o.dispose(); }); this.actors[i] = null; }
         if (!a) return;
-        const m = CP.makeAnimal(a.animal, a.team); m.scale.setScalar(S); this.scene.add(m);
+        const m = CP.makeAnimal(a.animal, a.team, a.wear); m.scale.setScalar(S); this.scene.add(m);
         const ring = new T.Mesh(new T.RingGeometry(0.4, 0.5, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: CP.TEAMS[a.team].color, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); this.scene.add(ring);
-        m.userData.ring = ring; this.actors[i] = { m, key: key[i], ry: 0, lx: 0, lz: 0, pop: 1, chop: 0, blink: Math.random() * 4 };
+        m.userData.ring = ring; this.actors[i] = { m, key: key[i], ry: 0, lx: 0, lz: 0, pop: 1, chop: 0, blink: Math.random() * 4, ...keep };
         this.actors[i].dispose = () => this.scene.remove(ring);
       });
       for (let i = 0; i < 4; i++) { const a = this.actors[i]; if (!a && !list[i]) continue; }
@@ -155,6 +156,10 @@ globalThis.CP = globalThis.CP || {};
       u.body.scale.set(1 / Math.sqrt(br * a.pop), br * a.pop, 1 / Math.sqrt(br * a.pop));
       u.head.rotation.set(-lean * 0.55 + Math.sin(ph * 2) * 0.04 * mv, Math.sin(t * 0.9 + a.blink) * 0.1 * (1 - mv), -roll * 0.7);
       u.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * 0.95 * mv + (p.y > 0.1 ? Math.sin(t * 22 + i * 3) * 0.7 : 0); });
+      if (u.back) { // ผ้าคลุมปลิว ปีกกระพือ
+        if (u.sway === 'cape') u.back.rotation.x = 0.06 + mv * 0.3 + (p.dashT > 0 ? 0.4 : 0) + Math.sin(t * (3 + mv * 9) + a.blink) * (0.03 + mv * 0.05);
+        else if (u.sway === 'angel' || u.sway === 'fly') u.back.scale.x = 1 + Math.sin(t * (3 + mv * 12 + (p.y > 0.1 ? 20 : 0))) * (0.08 + mv * 0.14);
+      }
       const hold = p.hold || extra.hold, busy = p.carry;
       a.chop = p.chopping ? a.chop + dt * 26 : 0;
       u.arms.forEach((m, i) => {
@@ -189,7 +194,7 @@ globalThis.CP = globalThis.CP || {};
     // หน้าเลือกตัว: หาตัวที่อยู่ใต้นิ้ว/เมาส์ แล้วหมุนตามการลาก
     pick(x, y) { let hit = -1, d = 1e9; this.actors.forEach((a, i) => { if (!a || !this.lobbyX) return; const [cx, foot] = this.project(this.lobbyX[i], 0, 17.4), [, top] = this.project(this.lobbyX[i], 2, 17.4), r = Math.max(48, (foot - top) * 0.45), q = Math.abs(x - cx); if (q < r && q < d && y > top - 20 && y < foot + 30) { d = q; hit = i; } }); return hit; }
     turn(i, by, spin) { const a = this.actors[i]; if (!a) return; a.turn = (a.turn || 0) + by; a.spin = spin; }
-    turnHint() { const a = this.actors[0]; if (a && this.lobbyX) { const [x, y] = this.project(this.lobbyX[0], 0, 17.4); this.pill(x, y - 4, '<  >', 'ลากเพื่อหมุนตัว', '#3d52e0'); } }
+    turnHint(i = 0) { const a = this.actors[i]; if (a && this.lobbyX) { const [x, y] = this.project(this.lobbyX[i], 0, 17.4); this.pill(x, y - 4, '<  >', 'ลากเพื่อหมุนตัว', '#3d52e0'); } }
     hop(i) { if (this.actors[i]) { this.actors[i].hop = 0.45; this.actors[i].pop = 0.8; } }
 
     /* ---------- เกม ---------- */
