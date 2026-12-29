@@ -431,6 +431,9 @@ globalThis.CP = globalThis.CP || {};
     market: { a: '#b9774a', b: '#a96a40', side: '#6d4025', base: '#d9553f', top: '#ffe9c4', sea: ['#2f7d5f', '#5fae7f'], sky: '#ffc98f', sun: '#ffdcab', amb: ['#ffe9d2', '#9d6a4c'] },
     yacht: { a: '#bd8049', b: '#aa6e3b', side: '#7a4d28', base: '#a4672f', top: '#f3dcb4', sea: ['#0a86a8', '#37d3d2'], sky: '#a5e6ef', sun: '#fff4e0', amb: ['#cfeaff', '#c79a6c'] },
     ice: { a: '#e3f4ff', b: '#cde9fb', side: '#8cc3e6', base: '#4a73b8', top: '#ffffff', sea: ['#1f5f9e', '#4b9bd0'], sky: '#b9e2f7', sun: '#ffffff', amb: ['#eaf6ff', '#a5c6e4'] },
+    sunset: { a: '#e9b184', b: '#dc9f70', side: '#8f5638', base: '#b8434f', top: '#ffeede', sea: ['#a8506e', '#f59a78'], sky: '#ffb79a', sun: '#ffcf9e', amb: ['#ffe0d2', '#b5706a'] },
+    street: { a: '#8a5f58', b: '#7b534f', side: '#4b3036', base: '#6a45b0', top: '#ffe6c8', sea: ['#1d3560', '#3a6d94'], sky: '#4a4f92', sun: '#ffdcb4', amb: ['#cfd2ff', '#8b5c74'] },
+    snow: { a: '#f1ecff', b: '#dcd6f7', side: '#9c93d0', base: '#c03a48', top: '#fffaf2', sea: ['#30508f', '#58a9b8'], sky: '#a7b4e6', sun: '#fff0f4', amb: ['#efeaff', '#a9a4d4'] },
   };
   function counterB(b, th, x, z) { b.as('paint').box(th.base, x, 0.3, z, 0.96, 0.62, 0.96, 0.07); b.as('stone').box(th.top, x, 0.66, z, 1.0, 0.13, 1.0, 0.05); }
   function stationB(b, s, th) {
@@ -493,19 +496,19 @@ globalThis.CP = globalThis.CP || {};
 
   /* ---------- ฉาก ---------- */
   CP.makeMap = function (map) {
-    const th = THEME[map.id], g = new T.Group(), w = new CP.World({ map: CP.MAPS.indexOf(map), players: [] });
+    const th = THEME[map.id], g = new T.Group(), w = new CP.World({ map, players: [] });
     const floor = b => map.grid.forEach((row, z) => [...row].forEach((c, x) => {
       if (c === '~') return;
-      if (map.id === 'ice') b.as('ice').box((x + z) % 2 ? th.a : th.b, x, -0.3, z, 1.02, 0.6, 1.02, 0.03);
+      if (map.look === 'ice') b.as('ice').box((x + z) % 2 ? th.a : th.b, x, -0.3, z, 1.02, 0.6, 1.02, 0.03);
       else if (map.id === 'yacht') { b.as('wood'); for (let i = 0; i < 3; i++) b.box([th.a, th.b, '#c98f56', '#b37640'][(x * 3 + i * 3 + ((z + x) >> 2)) % 4], x - 0.333 + i * 0.333, -0.07, z, 0.325, 0.14, 1.0, 0.008); }
-      else if (map.id === 'market') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
+      else if (map.look === 'market') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
       else { b.as('deck', (x + z) % 2).box((x + z) % 2 ? th.a : th.b, x, -0.15, z, 1.01, 0.3, 1.01, 0.03); b.as('wood').box(th.side, x, -0.6, z, 1.12, 0.7, 1.12, 0.12); }
     }));
     const props = b => { w.st.forEach(s => {
       const n = b.p.length; stationB(b, s, th);
       for (let i = n; i < b.p.length; i += 3) { const k = 0.52 + 0.48 * Math.min(1, Math.max(0, b.p[i + 1]) / 0.5); for (let j = 0; j < 3; j++) b.c[i + j] *= k; } // เงาซอกโคนเคาน์เตอร์
     });
-    b.as('plain'); decor(b, map.id); if (map.id === 'yacht') CP.boatHull(b); };
+    b.as('plain'); decor(b, map.look); if (map.id === 'yacht') CP.boatHull(b); };
     const b = new Builder(); floor(b); props(b); const full = mesh(b.cull(), false); g.add(full);
     // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
@@ -513,7 +516,7 @@ globalThis.CP = globalThis.CP || {};
     g.userData.swap = on => { full.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
     const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') sea.add(CP.boatSea()); g.add(sea); g.add(CP.floorAO(map, w.st));
     // เวทีหน้าเกาะสำหรับหน้าเลือกตัวละคร
-    const s = new Builder().as(map.id === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
+    const s = new Builder().as(map.look === 'ice' ? 'ice' : 'wood'); for (let i = -6; i <= 6; i++) s.box(i % 2 ? th.a : th.b, 8 + i * 0.95, -0.12, 17, 0.93, 0.24, 3.2, 0.05); s.box(th.side, 8, -0.5, 17, 12.6, 0.6, 2.8, 0.15);
     g.userData.stage = mesh(s); g.add(g.userData.stage);
     return g;
   };

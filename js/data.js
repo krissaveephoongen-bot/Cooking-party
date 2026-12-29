@@ -100,58 +100,116 @@ globalThis.CP = globalThis.CP || {};
   // x ไข่  w เส้น  f ปลา  k นม  b สตรอว์เบอร์รี
   CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya', x: 'egg', w: 'noodle', f: 'fish', k: 'milk', b: 'berry' };
   CP.COOKERS = '123456789B'; // ตัวอักษรของเตาในผัง เรียงตาม CP.METHODS
+  // แต่ละฉากเป็นครัวของตัวเอง: menu = จานที่ออกในฉากนี้ ผังต้องมีเฉพาะเตาและลังที่จานพวกนี้ใช้, look = ชุดฉากที่ใช้วาด, goals = คะแนนของเหรียญ 1-3 ในโหมดเล่นคนเดียว
   CP.MAPS = [
     {
-      id: 'island', name: 'เกาะมะพร้าว', note: 'วัตถุดิบกองกลางเกาะและริมหาด แย่งกันเอาเอง', grip: 13,
+      id: 'island', look: 'island', name: 'เกาะมะพร้าว', kitchen: 'ซีฟู้ดริมหาด', note: 'ของสดกองกลางเกาะ แย่งกันเอาเอง', grip: 13, goals: [300, 550, 850],
+      menu: ['bbqshrimp', 'grillsquid', 'grillfish', 'somtam', 'steamfish', 'cocoshake'],
       grid: [
-        '#9CCBPb.g.bPBCC9#',
-        '1...............1',
-        '2....#..l..#....2',
-        '3....w..t..w....3',
-        '7....x..r..x....7',
+        '##CC#P..s..P#CC##',
+        '5...............5',
+        '5.......o.......5',
+        '7.......f.......7',
+        '#.......t.......#',
         'D...............D',
-        '8....f..m..f....8',
-        '4....k..s..k....4',
-        '5.......c.......5',
-        '6...............6',
-        '~T.ndep.o.pedn.T~',
+        '#.......p.......#',
+        '8.......l.......8',
+        'B...............B',
+        '#...............#',
+        '~T.#..c.k.c..#.T~',
       ],
     },
     {
-      id: 'market', name: 'ตลาดน้ำ', note: 'หมูกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13,
+      id: 'market', look: 'market', name: 'ตลาดน้ำ', kitchen: 'ตำรับไทย', note: 'หมูกับกุ้งอยู่กลางคลอง ระวังโดนผลักตกสะพาน', grip: 13, goals: [400, 700, 950],
+      menu: ['tomyum', 'clearsoup', 'redcurry', 'greencurry', 'mangorice', 'pudding'],
       grid: [
-        '#9CCPde~~~edPCC9#',
+        '#CC#P..~~~..P#CC#',
         '1......~~~......1',
-        '2..k#.......#k..2',
+        '1...............1',
         '3...............3',
-        '7..lw..~m~..wl..7',
-        'D..tx..~~~..xt..D',
-        '8..rf..~s~..fr..8',
-        '4...............4',
-        '5..cb.......bc..5',
-        '6......~~~......6',
-        '~TBpgno~~~ongpBT~',
+        '#..l...~m~...l..#',
+        'D..t...~~~...t..D',
+        '#..c...~s~...c..#',
+        '3...............3',
+        '6...............6',
+        '#......~~~......#',
+        '~T.r.g.~~~.g.r.T~',
       ],
     },
     {
-      id: 'ice', name: 'ลานน้ำแข็ง', note: 'พื้นลื่น พุ่งแรงไปมีสิทธิ์ไถลลงทะเล', grip: 3.6,
+      id: 'ice', look: 'ice', name: 'ลานน้ำแข็ง', kitchen: 'คาเฟ่ขนมอบ', note: 'พื้นลื่น พุ่งแรงไปมีสิทธิ์ไถลลงทะเล', grip: 3.6, goals: [350, 600, 850],
+      menu: ['eggtart', 'berrycake', 'pizza', 'shrimppizza', 'berryshake', 'mangoshake', 'twinshake'],
       grid: [
-        '~~PCCnpdedpnCCP~~',
-        '7...............7',
-        '1..lw...m...wl..1',
-        '2..tx.......xt..2',
-        '3.....~~.~~.....3',
-        'D.....~~s~~.....D',
-        '4.....~~.~~.....4',
-        '5..rf.......fr..5',
-        '6..ck.bgogb.kc..6',
-        '8...............8',
-        '~9T#B.~~~~~.B#T9~',
+        '~~PCC#d...d#CCP~~',
+        '~...............~',
+        '9..x....b....x..9',
+        '9..k.........k..9',
+        '#.....~~.~~.....#',
+        'D.....~~g~~.....D',
+        '#.....~~.~~.....#',
+        'B..e.........e..B',
+        '#..t....s....t..#',
+        '~...............~',
+        '~~T#..~~~~~..#T~~',
       ],
     },
     {
-      id: 'yacht', name: 'เรือยอชต์', note: 'ทุก 25 วินาทีคลื่นซัดเรือเอียง รีบหันเข้าเคาน์เตอร์เพื่อเกาะไว้ก่อนไถลตกน้ำ', grip: 13,
-      menu: ['tomyum', 'clearsoup', 'steamfish', 'grillfish', 'grillsquid', 'bbqshrimp', 'mooping', 'tempura', 'porkfry'],
+      id: 'sunset', look: 'island', name: 'อ่าวตะวันตก', kitchen: 'ครัวญี่ปุ่นเกาหลี', note: 'กุ้ง ไข่ หมูอยู่กลางหาด อย่าให้อีกทีมกวาดไปก่อน', grip: 13, goals: [400, 700, 1000],
+      menu: ['sushi', 'ramen', 'tempura', 'takoyaki', 'okonomiyaki', 'bibimbap'],
+      grid: [
+        '~P#CC#.....#CC#P~',
+        '1...............1',
+        '2...r.......r...2',
+        '7...n.......n...7',
+        '#.......s.......#',
+        'D.......x.......D',
+        '#.......m.......#',
+        '4...l.......l...4',
+        '2...w.......w...2',
+        '~...............~',
+        '~T.#..o.d.o..#.T~',
+      ],
+    },
+    {
+      id: 'street', look: 'market', name: 'ตลาดกลางคืน', kitchen: 'สตรีทฟู้ด', note: 'ไข่กับเส้นอยู่บนสะพานแคบ ใครช้าโดนชนตกน้ำ', grip: 13, goals: [400, 750, 1050],
+      menu: ['mooping', 'porkfry', 'omeletrice', 'friedrice', 'kale', 'padthai'],
+      grid: [
+        '~#CC#P.....P#CC#~',
+        '~...............~',
+        '2...m.......m...2',
+        '4...r.......r...4',
+        '#......~x~......#',
+        'D......~.~......D',
+        '#......~w~......#',
+        '5...l.......l...5',
+        '2...s.......s...2',
+        '~...............~',
+        '~~T#..~~~~~..#T~~',
+      ],
+    },
+    {
+      id: 'snow', look: 'ice', name: 'ทะเลสาบหิมะ', kitchen: 'ติ่มซำและจานร้อน', note: 'พื้นลื่น กุ้งกับไข่อยู่บนทางน้ำแข็งกลางทะเลสาบ', grip: 3.6, goals: [300, 550, 850],
+      menu: ['baopork', 'hakao', 'steamegg', 'spaghetti', 'teppan'],
+      grid: [
+        '~~P#CC#...#CC#P~~',
+        '~...............~',
+        '8...d...m...d...8',
+        '#....~~...~~....#',
+        '2....~~.s.~~....2',
+        'D....~~...~~....D',
+        '#....~~.x.~~....#',
+        '8...w.......w...8',
+        '#...t.......t...#',
+        '~...............~',
+        '~~T#..~~~~~..#T~~',
+      ],
+    },
+    {
+      id: 'yacht', look: 'yacht', name: 'เรือยอชต์', kitchen: 'รวมทะเลเดือด', note: 'ทุก 25 วินาทีคลื่นซัดเรือเอียง รีบหันเข้าเคาน์เตอร์เพื่อเกาะไว้ก่อนไถลตกน้ำ', grip: 13, goals: [300, 550, 850],
+      reuse: true, // ยืมจานจากครัวอื่นมารวมกัน จานอื่นอยู่ได้ฉากเดียว
+      menu: ['tomyum', 'clearsoup', 'steamfish', 'grillfish', 'grillsquid', 'mooping', 'tempura'],
+      // แบทเทิล: ช่องวางเตาและลังครึ่งซ้าย [x, z] (หัวเรือโค้ง ใช้ขอบ x = 0 แบบฉากอื่นไม่ได้)
+      slots: { cook: [[1, 1], [1, 2], [0, 4], [0, 6], [2, 0]], crate: [[6, 0], [7, 0], [4, 9], [7, 4], [7, 6], [2, 10], [6, 10], [8, 4], [8, 6], [8, 9]] },
       // every = รอบคลื่น, warn = เตือนล่วงหน้า, hold = เอียงนาน (วินาที), deg = องศาที่เอียง, push = แรงไถล, cam = สัดส่วนที่กล้องเอียงตามเรือ
       wave: { every: 25, warn: 3, hold: 4, deg: 28, push: 5.4, cam: 0.2 },
       view: { yaw: 0.3, up: 1.08, pts: [[-0.8, 2.6], [-0.8, 8.4], [1.3, 10.6], [14.7, 10.6], [16.8, 8.4], [16.8, 2.6], [14.8, -1.5], [1.2, -1.5]] },
@@ -170,6 +228,41 @@ globalThis.CP = globalThis.CP || {};
       ],
     },
   ];
+  // ดาวความยาก 1-3 คิดจากงานจริง: จำนวนของที่ต้องหยิบ ของที่ต้องสับ เวลาบนเตา และเสี่ยงไหม้ไหม เมนูใหม่ได้ดาวเอง
+  CP.STARS = ['', 'ง่าย', 'ปานกลาง', 'ยาก'];
+  CP.effort = r => { const m = CP.METHODS[r.m]; return r.need.length * 2.5 + r.need.filter(i => CP.INGS[i].chop).length * 1.5 + m.time / 4 + (m.keep ? 0 : 1); };
+  for (const r of CP.RECIPES) { const e = CP.effort(r); r.star = e < 9 ? 1 : e < 11.5 ? 2 : 3; }
+  for (const m of CP.MAPS) m.menu = m.menu.map(id => CP.RECIPES.find(r => r.id === id));
+
+  /* ---------- โหมดแบทเทิล: หัวห้องเลือกฉากกับเมนูเอง แล้วจัดเตากับลังให้พอดี ---------- */
+  CP.LIMIT = { min: 3, dishes: 6, cookers: 5, ings: 10 };
+  const uniq = a => [...new Set(a)], METH = Object.keys(CP.METHODS), INGK = Object.keys(CP.INGS);
+  // คืนเหตุผลที่เมนูชุดนี้ใส่ในครัวเดียวไม่ได้ ('' = ได้)
+  CP.menuOver = menu => menu.length > CP.LIMIT.dishes ? `เลือกได้ไม่เกิน ${CP.LIMIT.dishes} จาน` : uniq(menu.map(r => r.m)).length > CP.LIMIT.cookers ? `ใช้เตาได้ไม่เกิน ${CP.LIMIT.cookers} แบบ ลองเลือกจานที่ใช้เตาซ้ำกัน` : uniq(menu.flatMap(r => r.need)).length > CP.LIMIT.ings ? `ใช้วัตถุดิบได้ไม่เกิน ${CP.LIMIT.ings} อย่าง ลองเลือกจานที่ใช้ของซ้ำกัน` : '';
+  // รับรายการลำดับเมนูจากที่ไหนก็ได้ (ที่บันทึกไว้หรือจากเน็ต) คืนชุดที่เล่นได้แน่ ๆ
+  CP.cleanMenu = list => {
+    const out = []; for (const r of (Array.isArray(list) ? list.slice(0, 12) : []).map(i => CP.RECIPES[i])) if (r && !out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
+    return out.length < CP.LIMIT.min ? CP.MAPS[0].menu.slice(0, CP.LIMIT.dishes) : out;
+  };
+  CP.rollMenu = (rnd = Math.random) => {
+    const all = CP.RECIPES.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).map(a => a[1]), out = all.filter(r => r.pts <= 60).slice(0, 2); // จานง่ายอย่างน้อย 2 จานไว้เปิดเกม
+    for (const r of all) if (!out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
+    return out;
+  };
+  CP.buildStage = (base, menu) => {
+    const m = CP.MAPS[base], S = m.slots, H = m.grid.length, g = m.grid.map(r => [...r]), old = [], cook = [];
+    for (let z = 0; z < H; z++) for (let x = 0; x <= 8; x++) {
+      if (CP.CRATES[g[z][x]]) { old.push([x, z]); g[z][x] = g[z][16 - x] = '.'; }
+      if (S ? S.cook.some(c => c[0] === x && c[1] === z) : x === 0 && z > 0 && z < H - 1 && (g[z][0] === '#' || CP.COOKERS.includes(g[z][0]))) { cook.push([x, z]); g[z][x] = g[z][16 - x] = '#'; }
+    }
+    const pairs = a => a.sort((p, q) => (p[0] === 8) - (q[0] === 8)), edge = (z, c) => pairs(Array.from({ length: 8 }, (_, i) => [i + 1, z]).filter(([x]) => g[z][x] === c && g[z ? z - 1 : 1][x] === '.' && !old.some(o => o[0] === x && o[1] === z)));
+    const slots = S ? S.crate : [...pairs(old), ...edge(0, '.'), ...edge(H - 1, '.'), ...edge(0, '#'), ...edge(H - 1, '#')], uses = i => menu.filter(r => r.need.includes(i)).length;
+    uniq(menu.flatMap(r => r.need)).sort((a, b) => uses(b) - uses(a) || INGK.indexOf(a) - INGK.indexOf(b)).forEach((ing, k) => { const [x, z] = slots[k]; g[z][x] = g[z][16 - x] = Object.keys(CP.CRATES).find(c => CP.CRATES[c] === ing); });
+    const set = uniq(menu.map(r => r.m)), load = k => menu.filter(r => r.m === k).length / set.filter(s => s === k).length;
+    while (set.length < CP.LIMIT.cookers) { const k = uniq(set).sort((a, b) => load(b) - load(a) || METH.indexOf(a) - METH.indexOf(b))[0]; if (load(k) < 2) break; set.push(k); } // เตาที่มีหลายเมนูได้เพิ่มอีกใบ
+    set.sort((a, b) => METH.indexOf(a) - METH.indexOf(b)).forEach((k, i) => { const [x, z] = cook[i]; g[z][x] = g[z][16 - x] = CP.COOKERS[METH.indexOf(k)]; });
+    return { ...m, kitchen: 'เมนูจัดเอง', menu, grid: g.map(r => r.join('')), key: m.id + ':' + menu.map(r => r.id) };
+  };
   CP.LEVELS = [
     { name: 'ชิลล์', speed: 0.72, think: 0.75, fight: 0.12 },
     { name: 'ปกติ', speed: 0.86, think: 0.38, fight: 0.35 },

@@ -25,7 +25,11 @@ test('ยืนกลางเรือไถลตกน้ำและทำ�
 });
 
 test('ออร์เดอร์มีแต่เมนูประจำเรือ และเครื่องอื่นในห้องเห็นเรือเอียงตรงกัน', () => {
-  const w = mk(), g = mk(), seen = new Set(), menu = CP.MAPS[map].menu;
+  const w = mk(), g = mk(), seen = new Set(), menu = CP.MAPS[map].menu.map(r => r.id);
   run(w, HIT + 2, () => w.orders.forEach(o => seen.add(o.r.id))); for (const id of seen) assert.ok(menu.includes(id), id); assert.ok(seen.size > 1);
   w.players[0].woozy = 1; CP.net.decode(g, JSON.parse(JSON.stringify(CP.net.encode(w, []))), 0); const a = CP.tilt(w), b = CP.tilt(g); assert.equal(a.dir, b.dir); assert.ok(Math.abs(a.k - b.k) < 0.01); assert.ok(g.players[0].woozy > 0);
+});
+
+test('ด่านแบทเทิลที่จัดเมนูเองบนเรือยังมีคลื่นและมุมกล้องของเรือ', () => {
+  const s = CP.buildStage(map, CP.cleanMenu([])), w = new CP.World({ map: s, players: [] }); w.t = HIT + 2; assert.equal(CP.tilt(w).k, 1); assert.equal(s.view, CP.MAPS[map].view);
 });

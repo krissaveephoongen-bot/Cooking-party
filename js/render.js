@@ -66,15 +66,15 @@ globalThis.CP = globalThis.CP || {};
     }
     closePreview() { const v = this.pv; if (!v) return; v.v.dispose(); this.is.remove(v.g); v.st.geometry.dispose(); v.fx.list = []; v.fx.flush(0); this.pv = null; }
     img(key) { const m = this.imgs = this.imgs || {}; if (!m[key]) { m[key] = new Image(); m[key].src = this.icon(key); } return m[key]; }
-    setMap(i) {
-      if (this.mapI === i) return; this.mapI = i;
+    setMap(m) { // รับข้อมูลฉากจาก CP.MAPS หรือ CP.buildStage
+      const key = m.key || m.id; if (this.mapK === key) return; this.mapK = key; this.stage = m;
       if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.free) { o.userData.free.dispose(); o.material.dispose(); } }); }
-      const m = CP.MAPS[i], th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
+      const th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
       this.water = this.map.children.find(c => c.userData.water);
       this.scene.background = new T.Color(th.sky); this.scene.fog = new T.Fog(th.sky, 34, 75);
-      this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); CP.sss.value.set({ ice: '#7fc4ff', market: '#ffb070', island: '#ffb27a', yacht: '#ffb27a' }[m.id]); this.fx.list = []; this.mid = m.id; this.relight();
+      this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); CP.sss.value.set({ ice: '#7fc4ff', market: '#ffb070', island: '#ffb27a', yacht: '#ffb27a' }[m.look]); this.fx.list = []; this.mid = m.look; this.relight();
     }
-    relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } this.env = CP.makeEnv(this.r, CP.THEME[CP.MAPS[this.mapI].id]); this.scene.environment = this.env.texture; }
+    relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } this.env = CP.makeEnv(this.r, CP.THEME[this.stage.id]); this.scene.environment = this.env.texture; }
     setActors(list) { // [{animal, team}]
       const key = list.map(a => a ? a.animal + '-' + a.team : 'x');
       list.forEach((a, i) => {
@@ -105,7 +105,7 @@ globalThis.CP = globalThis.CP || {};
     /* ---------- กล้อง ---------- */
     camGame(w, dt) {
       const humans = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [];
-      const vw = CP.MAPS[this.mapI].view || { yaw: 0, up: 1.5 }, sy = Math.sin(vw.yaw), cy = Math.cos(vw.yaw), pts = vw.pts || [[-0.7, -0.6], [-0.7, 10.5], [16.7, -0.6], [16.7, 10.5]]; // yaw = มุมเฉียงของกล้อง
+      const vw = this.stage.view || { yaw: 0, up: 1.5 }, sy = Math.sin(vw.yaw), cy = Math.cos(vw.yaw), pts = vw.pts || [[-0.7, -0.6], [-0.7, 10.5], [16.7, -0.6], [16.7, 10.5]]; // yaw = มุมเฉียงของกล้อง
       const dir = V.set(sy, vw.up, cy).normalize().clone(), right = new T.Vector3(cy, 0, -sy), up = dir.clone().cross(right), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
       const topPad = Math.min(0.3, 118 / this.h); // เว้นที่ให้แถบออร์เดอร์
       const need = d => { let ok = true; for (const [x, z] of pts) { const e = new T.Vector3(x, 0, z).sub(cen).sub(dir.clone().multiplyScalar(d)); const depth = -e.dot(dir), yy = e.dot(up) / depth / tan, xx = e.dot(right) / depth / tan / this.cam.aspect; if (Math.abs(xx) > 0.985 || yy > 1 - topPad * 2 || yy < -0.98) ok = false; } return ok; };
@@ -246,7 +246,7 @@ globalThis.CP = globalThis.CP || {};
       const w = g.measureText(M.name).width + 12, h = z + 6; let l = out > 0 ? x : x - w; l = Math.max(3, Math.min(this.w - w - 3, l)); this.rr(l, y - h / 2, w, h, h / 2, M.color); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(M.name, l + w / 2, y + 1);
     }
     needs(w, s) { // ก่อนทำ: ใส่อะไรไปแล้ว ขาดอะไร (อิงออร์เดอร์ที่ค้างอยู่ก่อน)
-      const ok = r => r.m === s.method && s.in.every(i => r.need.includes(i)), o = w.orders.find(o => ok(o.r)), r = o ? o.r : CP.RECIPES.find(ok); if (!r) return;
+      const ok = r => s.menu.includes(r) && s.in.every(i => r.need.includes(i)), o = w.orders.find(o => ok(o.r)), r = o ? o.r : s.menu.find(ok); if (!r) return;
       const [x, y] = this.project(s.x, 1.75, s.z), g = this.g, z = this.w < 1000 ? 22 : 28, n = r.need.length, W = n * z + 10; this.rr(x - W / 2 - 2, y - z / 2 - 5, W + 4, z + 10, 11, '#2b1a1e'); this.rr(x - W / 2, y - z / 2 - 3, W, z + 6, 9, '#fffaf0');
       r.need.forEach((i, k) => { const m = this.img(`ing:${i}:${CP.INGS[i].chop ? 'chop' : 'raw'}`), has = s.in.includes(i), l = x - W / 2 + 5 + k * z; g.globalAlpha = has ? 1 : 0.38 + Math.sin(this.t * 5) * 0.14; if (m.complete) g.drawImage(m, l, y - z / 2, z, z); g.globalAlpha = 1; if (has) { g.beginPath(); g.arc(l + z - 5, y + z / 2 - 4, 5, 0, 7); g.fillStyle = '#2f9e4f'; g.fill(); } });
     }

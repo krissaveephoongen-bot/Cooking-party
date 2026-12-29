@@ -1,1 +1,1 @@
-require('./bots.js')(3);
+require('./bots.js')(6);

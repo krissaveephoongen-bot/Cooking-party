@@ -7,11 +7,11 @@ globalThis.CP = globalThis.CP || {};
 
   const ready = i => i.kind === 'ing' && !i.burnt && (!INGS[i.ing].chop || i.chopped);
   const canChop = i => i.kind === 'ing' && INGS[i.ing].chop && !i.chopped && !i.burnt;
-  const match = (m, on) => CP.RECIPES.find(r => r.m === m && r.need.length === on.length && on.every(i => r.need.includes(i))) || null;
+  const match = (s, on) => s.menu.find(r => r.need.length === on.length && on.every(i => r.need.includes(i))) || null;
   // สถานะของสถานีทำอาหาร: empty → prep (ของยังไม่ครบ) → cook → done → burnt
   const phase = s => !s.in.length ? 'empty' : !s.dish ? 'prep' : s.cookP < 1 ? 'cook' : s.burnP < 1 ? 'done' : 'burnt';
   const canAdd = (s, i) => s.type === 'cook' && !s.dish && ready(i) && !s.in.includes(i.ing) &&
-    CP.RECIPES.some(r => r.m === s.method && r.need.includes(i.ing) && s.in.every(k => r.need.includes(k)));
+    s.menu.some(r => r.need.includes(i.ing) && s.in.every(k => r.need.includes(k)));
 
   // จังหวะคลื่นของด่านเรือ คิดจากเวลาในเกมล้วน ๆ ทุกเครื่องในห้องออนไลน์จึงตรงกันเอง: null = สงบ, warn 0-1 = กำลังเตือน, k 0-1 = เอียงแค่ไหน
   const tilt = w => {
@@ -22,7 +22,7 @@ globalThis.CP = globalThis.CP || {};
 
   class World {
     constructor({ map = 0, players, duration = 180, level = 1, seed = 1 }) {
-      this.map = CP.MAPS[map]; this.level = CP.LEVELS[level];
+      this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.level = CP.LEVELS[level];
       this.seed = seed >>> 0; this.t = 0; this.left = duration; this.over = false;
       this.score = [0, 0]; this.events = []; this.loose = []; this.orders = [];
       this.nextId = 1; this.orderT = 7; this.lastRecipe = ''; this.rush = false;
@@ -31,6 +31,7 @@ globalThis.CP = globalThis.CP || {};
         if (c === '.' || c === '~') return;
         const type = CP.CRATES[c] ? 'crate' : CP.COOKERS.includes(c) ? 'cook' : { '#': 'counter', C: 'board', P: 'plates', D: 'deliver', T: 'trash' }[c];
         const s = { x, z, type, ing: CP.CRATES[c], side: x < 8 ? 0 : x > 8 ? 1 : -1, item: null, idle: 0, method: KEYS[CP.COOKERS.indexOf(c)], in: [], dish: null, cookP: 0, burnP: 0 };
+        s.menu = this.map.menu.filter(r => r.m === s.method);
         this.st.push(s); this.at[x + ',' + z] = s;
       }));
       const spawns = [[3, 4], [3, 7], [13, 4], [13, 7]];
@@ -66,7 +67,8 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- ออร์เดอร์ ---------- */
     spawnOrder() {
-      const pool = CP.RECIPES.filter(r => (!this.map.menu || this.map.menu.includes(r.id)) && r.id !== this.lastRecipe && this.orders.filter(o => o.r === r).length < 2 && !(this.t < 15 && r.pts > 60));
+      const pool = this.map.menu.filter(r => r.id !== this.lastRecipe && this.orders.filter(o => o.r === r).length < 2 && !(this.t < 15 && r.pts > 60));
+      if (!pool.length) { const rest = this.map.menu.filter(r => r.id !== this.lastRecipe), low = Math.min(...rest.map(r => r.pts)); pool.push(...rest.filter(r => r.pts === low)); }
       const r = pool[Math.floor(this.rnd() * pool.length)];
       this.lastRecipe = r.id;
       const o = { id: this.nextId++, r, t: 85, max: 85, gold: this.t > 25 && this.rnd() < 0.18 };
@@ -91,7 +93,7 @@ globalThis.CP = globalThis.CP || {};
     // ใส่วัตถุดิบลงเตา ครบสูตรเมื่อไรเริ่มทำเอง
     add(s, item, p) {
       s.in.push(item.ing); s.idle = 0; this.emit('add', { p, x: s.x, z: s.z });
-      s.dish = match(s.method, s.in); if (s.dish) this.emit('start', { x: s.x, z: s.z, r: s.dish });
+      s.dish = match(s, s.in); if (s.dish) this.emit('start', { x: s.x, z: s.z, r: s.dish });
     }
     accepts(s, item) {
       if (s.item) return false;

@@ -2,8 +2,8 @@ const test = require('node:test'), assert = require('node:assert');
 for (const f of ['data', 'sim', 'bot', 'net']) require(`../js/${f}.js`);
 const DT = 1 / 120, players = [0, 1, 2, 3].map(i => ({ animal: i, team: i >> 1, ctrl: 'bot' }));
 
-test('สถานะเกมส่งไปกลับตรงกัน และไม่เกินเพดานของห้อง', () => {
-  const w = new CP.World({ map: 0, level: 2, seed: 5, players }), g = new CP.World({ map: 0, players });
+for (const map of [0, 2, 4]) test('สถานะเกมส่งไปกลับตรงกัน และไม่เกินเพดานของห้อง: ' + CP.MAPS[map].name, () => {
+  const w = new CP.World({ map, level: 2, seed: 5, players }), g = new CP.World({ map, players });
   let ev = [], seq = 0, seen = 0, max = 0, heard = 0, sent = 0;
   for (let n = 0; !w.over; n++) {
     w.step(DT, w.players.map(p => CP.botInput(w, p, DT))); for (const e of w.events.splice(0)) { ev.push([++seq, e]); sent++; } ev = ev.slice(-24);

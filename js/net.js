@@ -41,7 +41,7 @@ globalThis.CP = globalThis.CP || {};
       const c = w.players[a[10]]; p.carry = c && c !== p ? c : null; if (p.carry) c.heldBy = p; p.hold = a[11] ? item(a[11], a[12]) : null;
     });
     w.st.forEach(s => { s.item = null; if (s.type === 'cook') w.empty(s); }); for (const [i, id, c, pr] of g.c) if (w.st[i]) w.st[i].item = item(id, c, num(pr) / 100);
-    for (const [i, c, pr, bu] of g.v || []) { const s = w.st[i]; if (!s || s.type !== 'cook') continue; s.in = [...String(c).slice(0, 3)].map(k => CP.CRATES[k]).filter(Boolean); s.dish = CP.match(s.method, s.in); s.cookP = num(pr, 0, 100) / 100; s.burnP = num(bu, 0, 100) / 100; }
+    for (const [i, c, pr, bu] of g.v || []) { const s = w.st[i]; if (!s || s.type !== 'cook') continue; s.in = [...String(c).slice(0, 3)].map(k => CP.CRATES[k]).filter(Boolean); s.dish = CP.match(s, s.in); s.cookP = num(pr, 0, 100) / 100; s.burnP = num(bu, 0, 100) / 100; }
     w.loose = g.l.slice(0, 40).flatMap(([id, c, x, y, z, hot]) => { const it = item(id, c); return it ? [{ item: it, x: num(x) / 100, y: num(y) / 100, z: num(z) / 100, hot: !!hot, age: 1 + w.t % 7, vx: 0, vy: 0, vz: 0 }] : []; });
     w.orders = g.o.slice(0, 6).filter(o => CP.RECIPES[o[1]]).map(([id, k, t, gold]) => ({ id: num(id), r: CP.RECIPES[k], t: num(t) / 10, max: 85, gold: !!gold }));
     let top = seen;

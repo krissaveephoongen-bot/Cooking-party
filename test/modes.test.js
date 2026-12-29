@@ -1,0 +1,53 @@
+const test = require('node:test'), assert = require('node:assert');
+for (const f of ['data', 'sim', 'bot', 'net']) require(`../js/${f}.js`);
+const lcg = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, DT = 1 / 120, uniq = a => [...new Set(a)];
+const bots = [0, 1, 2, 3].map(i => ({ animal: i, team: i >> 1, ctrl: 'bot' }));
+
+test('ดาวความยากมี 3 ระดับ และจานที่ดาวมากกว่าได้คะแนนมากกว่าเสมอ', () => {
+  const by = n => CP.RECIPES.filter(r => r.star === n).map(r => r.pts);
+  for (const n of [1, 2, 3]) assert.ok(by(n).length >= 9, `${n} ดาวมี ${by(n).length} จาน`);
+  assert.ok(Math.max(...by(1)) < Math.min(...by(2)) && Math.max(...by(2)) < Math.min(...by(3)));
+  for (const m of CP.MAPS) assert.ok(m.menu.some(r => r.star < 3 && r.pts <= 60), m.id + ' ต้องมีจานไว้เปิดเกม');
+});
+
+test('สุ่มเมนูแล้วจัดครัวได้พอดีทุกฉาก: สมมาตร เตากับลังครบไม่เกิน เดินถึงทุกจุด', () => {
+  const rnd = lcg(7), seen = new Set();
+  for (let n = 0; n < 240; n++) {
+    const base = n % CP.MAPS.length, menu = CP.rollMenu(rnd), s = CP.buildStage(base, menu), g = s.grid; menu.forEach(r => seen.add(r.id));
+    assert.equal(CP.menuOver(menu), ''); assert.ok(menu.length >= CP.LIMIT.min); assert.ok(g.every(r => r.length === 17 && r === [...r].reverse().join('')));
+    const w = new CP.World({ map: s, players: [] });
+    assert.deepEqual(uniq(w.st.filter(t => t.type === 'cook').map(t => t.method)).sort(), uniq(menu.map(r => r.m)).sort());
+    assert.deepEqual(uniq(w.st.filter(t => t.type === 'crate').map(t => t.ing)).sort(), uniq(menu.flatMap(r => r.need)).sort());
+    const walk = (x, z) => g[z] && g[z][x] === '.', todo = [], ok = new Set();
+    let from; for (let z = 5; !from; z++) for (let x = 2; x < 6 && !from; x++) if (walk(x, z)) from = [x, z];
+    todo.push(from); ok.add(from + ''); while (todo.length) { const [x, z] = todo.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = [x + a, z + b]; if (walk(...k) && !ok.has(k + '')) { ok.add(k + ''); todo.push(k); } } }
+    g.forEach((r, z) => [...r].forEach((c, x) => { if (x > 8 || '.~#'.includes(c)) return; assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => ok.has([x + a, z + b] + '')), `${s.key} ${c} ที่ ${x},${z} เดินไม่ถึง`); }));
+  }
+  assert.equal(seen.size, CP.RECIPES.length);
+});
+
+test('เมนูเสียหรือเกินเพดานจากเน็ตถูกคัดออก และสองเครื่องสร้างครัวเดียวกัน', () => {
+  for (const bad of [null, 'x', [], [999, -1, {}], [0, 0, 0]]) assert.equal(CP.menuOver(CP.cleanMenu(bad)), '');
+  const all = CP.cleanMenu(CP.RECIPES.map((_, i) => i)); assert.ok(all.length <= CP.LIMIT.dishes); assert.equal(CP.menuOver(all), '');
+  const ids = CP.rollMenu(lcg(3)).map(r => CP.RECIPES.indexOf(r)), b = CP.cleanMenu(JSON.parse(JSON.stringify(ids)));
+  assert.deepEqual(b.map(r => CP.RECIPES.indexOf(r)), ids); assert.deepEqual(CP.buildStage(4, b).grid, CP.buildStage(4, CP.cleanMenu(ids)).grid);
+});
+
+test('เมนูยากล้วน 3 จานก็ยังมีออร์เดอร์เข้าตั้งแต่ต้นเกม', () => {
+  const w = new CP.World({ map: CP.buildStage(1, CP.RECIPES.filter(r => r.star === 3).slice(0, 3)), players: [] });
+  w.step(DT, []); for (let i = 0; i < 1200; i++) w.step(DT, []); assert.ok(w.orders.length > 0);
+});
+
+for (let base = 0; base < CP.MAPS.length; base++) test('แบทเทิลเมนูสุ่ม เล่นจบและทำคะแนนได้ทั้งสองทีม: ' + CP.MAPS[base].name, () => {
+  const w = new CP.World({ map: CP.buildStage(base, CP.rollMenu(lcg(base + 21))), level: 1, seed: base + 1, players: bots });
+  while (!w.over) { w.step(DT, w.players.map(p => CP.botInput(w, p, DT))); w.events.length = 0; }
+  assert.ok(w.score[0] > 0 && w.score[1] > 0, w.map.key + ' ' + w.score);
+});
+
+test('เล่นคนเดียว: คนเดียวทำเหรียญแรกได้ทุกครัว', () => {
+  CP.MAPS.forEach((m, map) => {
+    const w = new CP.World({ map, level: 0, seed: 3, players: [bots[0]] });
+    while (!w.over) { w.step(DT, w.players.map(p => CP.botInput(w, p, DT))); w.events.length = 0; }
+    assert.ok(w.score[0] >= m.goals[0] * 0.8, `${m.id} ${w.score[0]}`); assert.equal(w.score[1], 0); assert.ok(m.goals[0] < m.goals[1] && m.goals[1] < m.goals[2]);
+  });
+});
