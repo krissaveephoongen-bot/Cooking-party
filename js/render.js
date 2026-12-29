@@ -124,12 +124,28 @@ globalThis.CP = globalThis.CP || {};
       }
     }
     float(x, y, z, text, color, size = 22) { this.floats.push({ x, y, z, text, color, size, t: 0 }); }
-    project(x, y, z) { V.set(x, y, z).project(this.cam); return [(V.x * 0.5 + 0.5) * this.w, (-V.y * 0.5 + 0.5) * this.h]; }
+    project(x, y, z) { V.set(x, y, z).applyMatrix4(this.cam.matrixWorldInverse); if (V.z > -0.3) return [-9999, -9999]; V.applyMatrix4(this.cam.projectionMatrix); return [(V.x * 0.5 + 0.5) * this.w, (-V.y * 0.5 + 0.5) * this.h]; }
+
+    // จุดในครัวบนจอ ถ้าอยู่นอกจอคืนตำแหน่งริมจอฝั่งที่ต้องหันไป [x, y, อยู่นอกจอไหม, มุมที่ชี้] ไม่ลงไปทับวงล้อกับปุ่มด้านล่าง
+    edge(x, y, z, m = 40) {
+      const top = 104 * this.u, [a, b] = this.project(x, y, z); if (a > m * 0.5 && a < this.w - m * 0.5 && b > top * 0.8 && b < this.h - 12) return [a, b, false, 0];
+      V.set(x, y, z).applyMatrix4(this.cam.matrixWorldInverse); const dx = V.x, dy = V.z > -0.3 ? 1 : -V.y, f = V.z > -0.3 ? 1 : dy / Math.max(1, Math.abs(dx)), X = dx < 0 ? m : this.w - m, low = this.h * 0.56;
+      const up = b > -9000 && b <= top * 0.8 && a > m && a < this.w - m, Y = up ? top : Math.max(this.mapOn && dx < 0 ? top + 100 * this.u : top, Math.min(low, this.h * 0.42 + f * this.h * 0.2)); return [up ? a : X, Y, true, up ? -Math.PI / 2 : dx < 0 ? Math.PI : 0];
+    }
 
     /* ---------- กล้อง ---------- */
+    /* กล้องตามตัว: อยู่หลังตัวละครระดับไหล่เฉียงลง เห็นเคาน์เตอร์ เพื่อน และขอบฟ้ารอบตัว
+       นำหน้าไปทางที่เดิน ขยับเข้าใกล้ตอนสับหรือผัด ถอยออกตอนพุ่ง  หมุนและซูมเองได้เหมือนเดิม */
+    camNear(p, dt, vw, O) {
+      const F = this.fol || (this.fol = { x: 0, z: 0, d: 1 }), ez = this.snap ? 1 : 1 - Math.exp(-3 * dt), work = p.chopping || p.stirring, run = p.dashT > 0, tall = this.cam.aspect < 1;
+      F.x += ((p.vx || 0) * 0.2 + p.fx * (work ? 0.45 : 0.3) - F.x) * ez; F.z += ((p.vz || 0) * 0.2 + p.fz * (work ? 0.45 : 0.3) - F.z) * ez; F.d += ((work ? 0.84 : run ? 1.1 : 1) - F.d) * ez;
+      const yaw = this.yaw = (vw.yaw || 0) + O.yaw, s = Math.sin(yaw), c = Math.cos(yaw), tilt = Math.max(0.2, Math.min(1.35, 0.5 + O.up * 0.32)), d = Math.max(4.4, Math.min(17, (tall ? 10 : 7.7) / O.zoom)) * F.d, back = Math.cos(tilt) * d;
+      const x = p.x + F.x - s * 0.5, z = p.z + F.z - c * 0.5, y = Math.max(0, p.y || 0) * 0.35 + 0.95, over = Math.max(0, -0.5 - z - c * back) * 0.55; /* หันกลับหลังจากริมครัวด้านใน: ยกกล้องข้ามโคมไฟ ธง และห้องคนขับ */ return [new T.Vector3(x + s * back, y + Math.sin(tilt) * d + over, z + c * back), new T.Vector3(x, y, z)];
+    }
     camGame(w, dt) {
       const humans = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [];
       const vw = this.stage.view || { yaw: 0, up: 1.5 }, O = this.orb, ez = this.snap ? 1 : 1 - Math.exp(-14 * dt); for (const k in O) O[k] += (this.user[k] - O[k]) * ez;
+      const one = this.near && humans.length === 1 ? humans[0] : null; this.close = !!one;
       const yaw = this.yaw = (vw.yaw || 0) + O.yaw, moved = Math.abs(O.yaw) > 0.01 || Math.abs(O.zoom - 1) > 0.01 || Math.abs(O.up) > 0.01, sy = Math.sin(yaw), cy = Math.cos(yaw), pts = vw.pts ? [...vw.pts] : [[-0.7, -0.6], [-0.7, 10.5], [16.7, -0.6], [16.7, 10.5]]; // yaw = มุมเฉียงของกล้อง
       const dir = V.set(sy, vw.up + O.up, cy).normalize().clone(), right = new T.Vector3(cy, 0, -sy), up = dir.clone().cross(right), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
       const topPad = Math.min(0.3, 118 * this.u / this.h); // เว้นที่ให้แถบออร์เดอร์
@@ -147,13 +163,14 @@ globalThis.CP = globalThis.CP || {};
         const goal = d < from ? [mx, mz, Math.min(1, (from / d - 1) * 2)] : [8, 5, from < wide - 0.6 ? Math.min(1, (d - from) / (wide - from)) : 1], at = [cen.x + pad(from) * sy, cen.z + pad(from) * cy].map((v, i) => v + (goal[i] - v) * goal[2]);
         const put = () => { cen.x = at[0] - pad(d) * sy; cen.z = at[1] - pad(d) * cy; }; put(); if (d < from && hs.length > 1) while (d < from && !need(d)) { d += 0.5; put(); }
       }
-      const eye = cen.clone().add(dir.multiplyScalar(d)), f = !still.matches ? Math.max(0, this.fly || 0) : 0; // fly 1 → 0 ระหว่างนับถอยหลัง
+      const eye = cen.clone().add(dir.multiplyScalar(d)); if (one) { const q = this.camNear(one, dt, vw, O); eye.copy(q[0]); cen.copy(q[1]); }
+      const f = !still.matches ? Math.max(0, this.fly || 0) : 0; // fly 1 → 0 ระหว่างนับถอยหลัง
       if (f > 0 && !this.stage.fly) { // เปิดด่านด้วยภาพขอบฟ้า แล้วลงมาหามุมเล่น
         const q = Math.min(1, f / 0.6), k = q * q * (3 - 2 * q), tall = this.cam.aspect < 1.1, a = f * (tall ? 0.25 : 0.5), R = 23; eye.lerp(V.set(8 + Math.sin(a) * R, (tall ? 6 : 3.6) + (1 - f) * 7, 6 + Math.cos(a) * R), k); cen.lerp(V.set(8, tall ? 3 : 3.4, -4), k); if (!this.flying) this.snap = this.flying = true; this.moveCam(eye, cen, dt, 14);
       } else if (f > 0) { // บินจากหัวเรืออ้อมข้างลำ แล้วลงมาหามุมเล่น
         const q = Math.min(1, f / 0.55), k = q * q * (3 - 2 * q), tall = this.cam.aspect < 1.1, a = tall ? 0.2 + f * 0.45 : 0.45 + f * 2.1, R = tall ? 54 : 31; // จอแนวตั้งมองตามยาวของเรือ จะได้เห็นทั้งลำ
         eye.lerp(V.set(8 + Math.sin(a) * R, (tall ? 29 : 9) + (1 - f) * 7, -5 + Math.cos(a) * R), k); cen.lerp(V.set(8, 0.6, -5), k); if (!this.flying) this.snap = this.flying = true; this.moveCam(eye, cen, dt, 14);
-      } else { const busy = Math.abs(this.user.yaw - O.yaw) + Math.abs(this.user.zoom - O.zoom) + Math.abs(this.user.up - O.up); this.quick = busy > 0.004 ? 0.35 : Math.max(0, (this.quick || 0) - dt); this.moveCam(eye, cen, dt, this.quick > 0 ? 18 : 4); } // กำลังปรับมุม: ตามนิ้วให้ทัน
+      } else { const busy = Math.abs(this.user.yaw - O.yaw) + Math.abs(this.user.zoom - O.zoom) + Math.abs(this.user.up - O.up); this.quick = busy > 0.004 ? 0.35 : Math.max(0, (this.quick || 0) - dt); this.moveCam(eye, cen, dt, this.quick > 0 ? 18 : one ? 9 : 4); } // กำลังปรับมุม: ตามนิ้วให้ทัน
       this.flying = f > 0;
     }
     camLobby(spots, dt) { // spots = ช่องยืนบนจอ (px) {i, x, w, top, foot} ช่องใหญ่สุดกำหนดระยะกล้อง ช่องเล็กกว่าย่อตัวลง
@@ -167,7 +184,7 @@ globalThis.CP = globalThis.CP || {};
       const a = this.snap ? 1 : 1 - Math.exp(-k * dt); this.snap = false;
       this.eye.lerp(eye, a); this.look.lerp(look, a); this.shake *= Math.exp(-7 * dt);
       this.cam.position.copy(this.eye).add(V.set(Math.sin(this.t * 71) * this.shake, Math.sin(this.t * 83) * this.shake, 0));
-      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } const b = this.flying ? Math.min(1, this.fly / 0.35) : 0; this.cam.up.set(-Math.sin(r) * b + (b - 1) * Math.sin(this.yaw || 0), Math.cos(r) * b, (b - 1) * Math.cos(this.yaw || 0)); this.cam.lookAt(V); } // มุมเล่น: หัวเรือชี้ขึ้นจอเสมอ เห็นแค่ดาดฟ้าเอียงซ้ายขวา กล้องบิน (b = 1): ขอบฟ้าต้องอยู่ระดับ ไม่งั้นภาพตะแคง
+      const r = this.roll || 0; if (r) { for (const v of [this.cam.position, V.copy(this.look)]) { v.x -= 8; v.applyAxisAngle(AZ, r); v.x += 8; } const b = this.close ? 1 : this.flying ? Math.min(1, this.fly / 0.35) : 0; this.cam.up.set(-Math.sin(r) * b + (b - 1) * Math.sin(this.yaw || 0), Math.cos(r) * b, (b - 1) * Math.cos(this.yaw || 0)); this.cam.lookAt(V); } // มุมเล่น: หัวเรือชี้ขึ้นจอเสมอ เห็นแค่ดาดฟ้าเอียงซ้ายขวา กล้องบิน (b = 1): ขอบฟ้าต้องอยู่ระดับ ไม่งั้นภาพตะแคง
       else { this.cam.up.set(0, 1, 0); this.cam.lookAt(this.look); }
     }
 
@@ -298,7 +315,7 @@ globalThis.CP = globalThis.CP || {};
     }
     // สุกแล้วรอเครื่องปรุง: ป้ายขวดเต้นอยู่เหนือเตา
     wantSea(s) {
-      const k = 1 + Math.sin(this.t * 6) * 0.06, R = (this.w < 1000 ? 18 : 24) * k, [x, y] = this.project(s.x, 1.8, s.z), g = this.g, m = this.img('sea:' + s.dish.sea);
+      const k = 1 + Math.sin(this.t * 6) * 0.06, R = (this.w < 1000 ? 18 : 24) * k, [x, y] = this.call(s), g = this.g, m = this.img('sea:' + s.dish.sea);
       g.beginPath(); g.arc(x, y, R + 5, 0, 7); g.fillStyle = '#2b1a1e'; g.fill(); g.beginPath(); g.arc(x, y, R + 2.5, -1.571, -1.571 + 6.283 * (1 - s.burnP)); g.lineWidth = 5; g.lineCap = 'butt'; g.strokeStyle = s.burnP > 0.6 ? '#ff4a35' : '#ffb52e'; g.stroke();
       g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#fff3c9'; g.fill(); if (m.complete) g.drawImage(m, x - R * 0.92, y - R * 0.95, R * 1.84, R * 1.84); this.text(x, y + R + 14, CP.SEAS[s.dish.sea].name, '#ffffff', this.w < 1000 ? 13 : 16);
     }
@@ -312,8 +329,14 @@ globalThis.CP = globalThis.CP || {};
         const ox = q.x + 0.36 - Math.sin(a) * (dry ? 0.24 : 0.62), oy = q.m.position.y + Math.cos(a) * (dry ? 0.24 : 0.62); if (dry) this.fx.burst(2, { x: ox, y: oy, z: q.z, s: 0.035, c: [S.color, S.color, '#ffffff'], a: 1, life: 0.45, g: 7 }, 0.5, 0); else this.fx.add({ x: ox, y: oy, z: q.z, vx: -0.25, vy: -0.6, g: 8, s: 0.06, c: S.color, a: 0.95, life: 0.34 });
       }
     }
+    // เตาของทีมเราที่ต้องรีบไป ถ้าหันกล้องไปทางอื่นอยู่ ป้ายจะมารอที่ขอบจอพร้อมหัวลูกศร
+    call(s) {
+      if (!this.close || (s.side >= 0 && this.mine >= 0 && s.side !== this.mine)) return this.project(s.x, 1.8, s.z);
+      const [x, y, out, a] = this.edge(s.x, 1.8, s.z, 66), g = this.g; if (out) { const c = Math.cos(a), n = Math.sin(a), R = 40, P = (u, v) => [x + c * u - n * v, y + n * u + c * v]; g.beginPath(); g.moveTo(...P(R, 0)); g.lineTo(...P(R - 16, -13)); g.lineTo(...P(R - 16, 13)); g.closePath(); g.fillStyle = '#2b1a1e'; g.fill(); } return [x, y];
+    }
     // ลูกศรของครูสอนครัว ชี้สถานีเป้าหมาย ถ้าอยู่นอกจอชี้ที่ขอบ
     guide(c, top = 100) {
+      if (this.close) { const [ex, ey, out, a] = this.edge(c.x, 1.55, c.z, 46), g = this.g; if (out) { const r = 20, h = Math.sin(this.t * 8) * 5; g.save(); g.translate(ex + Math.cos(a) * h, ey + Math.sin(a) * h); g.rotate(a); g.beginPath(); [[-1, -0.4], [0, -0.4], [0, -1], [1.2, 0], [0, 1], [0, 0.4], [-1, 0.4]].forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](u * r, v * r)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#2b1a1e'; g.stroke(); g.fillStyle = '#ffcb2e'; g.fill(); g.restore(); return; } }
       const g = this.g, R = this.w < 1000 ? 15 : 20, hop = Math.abs(Math.sin(this.t * 5)) * 12, [x0, y0] = this.project(c.x, 1.55, c.z), x = Math.max(40, Math.min(this.w - 40, x0)), up = y0 - 62 < top, f = up ? -1 : 1, y = up ? Math.max(top + 34, this.project(c.x, 0.4, c.z)[1] + 34) + hop : Math.min(this.h - 60, y0) - hop - 34; // ชิดขอบบนหรือโดนตั๋วบัง ชี้ขึ้นจากข้างล่างแทน
       this.fx.put(c.x, 0.78, c.z, 1.25 + Math.sin(this.t * 5) * 0.08, '#ffe14a', 0.55, 1, 'ring');
       g.beginPath(); [[-0.45, -1.5], [0.45, -1.5], [0.45, -0.2], [1, -0.2], [0, 1.05], [-1, -0.2], [-0.45, -0.2]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + R * a, y + R * b * f)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#2b1a1e'; g.stroke(); g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke(); g.fillStyle = '#ffcb2e'; g.fill();
@@ -333,7 +356,7 @@ globalThis.CP = globalThis.CP || {};
       r.need.forEach((i, k) => { const m = this.img(`ing:${i}:${CP.prepOf(i, s.method) ? 'chop' : 'raw'}`), has = s.in.includes(i), l = x - W / 2 + 5 + k * z; g.globalAlpha = has ? 1 : 0.38 + Math.sin(this.t * 5) * 0.14; if (m.complete) g.drawImage(m, l, y - z / 2, z, z); g.globalAlpha = 1; if (has) { g.beginPath(); g.arc(l + z - 5, y + z / 2 - 4, 5, 0, 7); g.fillStyle = '#2f9e4f'; g.fill(); } });
     }
     ready(s) { // เสร็จแล้ว รอจานมาตัก วงแหวนคือเวลาก่อนไหม้
-      const bad = s.burnP > 0.55, k = bad ? 1 + Math.sin(this.t * (10 + s.burnP * 16)) * 0.09 : 1 + Math.sin(this.t * 4) * 0.03, R = (this.w < 1000 ? 17 : 22) * k, [x, y] = this.project(s.x, 1.8, s.z), g = this.g, m = this.img('plate:' + s.dish.id);
+      const bad = s.burnP > 0.55, k = bad ? 1 + Math.sin(this.t * (10 + s.burnP * 16)) * 0.09 : 1 + Math.sin(this.t * 4) * 0.03, R = (this.w < 1000 ? 17 : 22) * k, [x, y] = this.call(s), g = this.g, m = this.img('plate:' + s.dish.id);
       g.beginPath(); g.arc(x, y, R + 5, 0, 7); g.fillStyle = '#2b1a1e'; g.fill(); g.beginPath(); g.arc(x, y, R + 2.5, -1.571, -1.571 + 6.283 * (1 - s.burnP)); g.lineWidth = 5; g.lineCap = 'butt'; g.strokeStyle = bad ? '#ff4a35' : '#7fd76b'; g.stroke();
       g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = bad ? '#ffd9cf' : '#fffaf0'; g.fill(); if (m.complete) g.drawImage(m, x - R, y - R, R * 2, R * 2); if (bad) this.text(x + R, y - R + 2, '!', '#ff5a45', 22);
     }

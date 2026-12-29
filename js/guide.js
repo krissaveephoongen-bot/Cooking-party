@@ -35,7 +35,7 @@ CP.Guide = function ({ view, icon, keys }) { // keys() = [หยิบ, ทำ] 
     const [pic, label, k, hold] = say(step, p), near = w.target(p) === step.s, key = k < 0 ? '' : near ? keys()[k](hold) : full && moved < 1 ? 'เดินไปที่ลูกศร' : '';
     const t = pic + label + key; if (t !== text) { text = t; box.innerHTML = `${pic ? icon(pic) : ''}<b></b>${key ? '<span></span>' : ''}`; box.querySelector('b').textContent = label; if (key) box.querySelector('span').textContent = key; box.hidden = arrow.hidden = false; }
     mark(grab, near && k === 0); mark(act, near && k === 1); mark(knob, !near && moved < 1);
-    const [x, y] = view.project(step.s.x, 1.1, step.s.z), m = 26; arrow.style.transform = `translate(${Math.max(m, Math.min(view.w - m, x))}px,${Math.max(m * 2, Math.min(view.h - m, y))}px)`; arrow.classList.toggle('near', near);
+    const [x, y, out, turn] = view.edge(step.s.x, 1.1, step.s.z), m = 26; arrow.style.transform = `translate(${Math.max(m, Math.min(view.w - m, x))}px,${Math.max(m * 2, Math.min(view.h - m, y))}px)${out ? ` rotate(${(turn - Math.PI / 2).toFixed(2)}rad)` : ''}`; arrow.classList.toggle('near', near);
   }
   return { frame, hide, get order() { return !box.hidden && brain.order ? brain.order.id : 0; } }; // order = ใบสั่งที่กำลังสอนอยู่
 };
