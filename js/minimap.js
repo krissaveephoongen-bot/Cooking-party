@@ -1,7 +1,7 @@
 // แผนที่ย่อตอนเล่น (ปิดไว้ก่อน เปิดได้ในตั้งค่า): ผังครัวมองจากบน จุดคือผู้เล่น วงกะพริบคือเตาที่สุกแล้ว
 globalThis.CP = globalThis.CP || {};
 CP.Minimap = function (cv) {
-  const g = cv.getContext('2d'), KIND = { counter: '#b98a5c', board: '#e9d3a8', plates: '#ffffff', deliver: '#ffcb2e', trash: '#6b5a58', pan: '#4a4a55', seas: '#c79a5a' }; let next = 0;
+  const g = cv.getContext('2d'), KIND = { counter: '#b98a5c', board: '#e9d3a8', plates: '#ffffff', deliver: '#ffcb2e', trash: '#6b5a58', pan: '#4a4a55', ricer: '#f4efe6', seas: '#c79a5a' }; let next = 0;
   return function draw(w, yaw, now) {
     if (now < next) return; next = now + 80; const k = Math.min(devicePixelRatio || 1, 2.5), W = Math.round(cv.clientWidth * k), H = Math.round(cv.clientHeight * k); if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const G = w.map.grid, c = Math.min(W / (G[0].length + 0.6), H / (G.length + 0.6)), ox = (W - c * G[0].length) / 2 + c / 2, oy = (H - c * G.length) / 2 + c / 2, X = x => ox + x * c, Y = z => oy + z * c, dot = (x, z, r, f) => { g.beginPath(); g.arc(X(x), Y(z), r * c, 0, 7); g.fillStyle = f; g.fill(); };

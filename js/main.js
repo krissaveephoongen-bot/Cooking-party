@@ -115,14 +115,25 @@
 
   /* ---------- เลือกตัวละคร ---------- */
   let wi = 0, wc = 0, pa = 0; // ตัวที่กำลังแต่งหรือเปลี่ยน, ช่องแต่งตัวที่เลือกอยู่, ตัวละครที่กำลังดู
-  const BIO = { cat: 'วิ่งไว รอบตัว เล่นง่าย', shiba: 'สมดุลทุกด้าน เริ่มที่ตัวนี้ได้', panda: 'ตัวหนัก ชนแรง', rabbit: 'วิ่งเร็วที่สุดในก๊วน', duck: 'สับไว ทำอาหารคล่อง', croc: 'พุ่งชนได้เจ็บ', capy: 'มือมีดไวที่สุดในก๊วน', elephant: 'แรงเยอะที่สุดในก๊วน' };
+  const BIO = { cat: 'วิ่งไว รอบตัว เล่นง่าย', shiba: 'สมดุลทุกด้าน เริ่มที่ตัวนี้ได้', panda: 'ตัวหนัก ชนแรง ล้มยาก', rabbit: 'วิ่งเร็วที่สุด แต่โดนชนแล้วมึนง่าย', duck: 'คุมเตาไวที่สุดในก๊วน', croc: 'พุ่งชนได้เจ็บ', capy: 'มือมีดไวที่สุดในก๊วน', elephant: 'แรงเยอะและอึดที่สุดในก๊วน' };
   const taken = a => !solo() && cfg.slots.some((s, k) => k !== wi && s.animal === a && s.ctrl !== 'bot'); // คนอื่นใช้อยู่ ส่วนตัวของบอทสลับกันได้
   function take(i, a) { const j = cfg.slots.findIndex((s, k) => k !== i && s.animal === a); if (j >= 0) { if (!solo() && cfg.slots[j].ctrl !== 'bot') return false; cfg.slots[j].animal = cfg.slots[i].animal; } cfg.slots[i].animal = a; return true; }
   function openPick(i) { if (!canWear(i)) return; wi = i; pa = cfg.slots[i].animal; go('pick'); }
+  // กราฟห้าเหลี่ยมค่าประจำตัว เทียบกันในก๊วน: ริมในสุด = น้อยสุด ขอบนอก = มากสุด  เปลี่ยนตัวแล้วทรงค่อย ๆ เปลี่ยน
+  let shape = CP.STATS.map(() => 0), morph = 0;
+  function radar(A) {
+    const R = 58, at = (i, k) => { const a = (i * 72 - 90) * Math.PI / 180; return [105 + Math.cos(a) * R * k, 86 + Math.sin(a) * R * k]; }, ring = k => CP.STATS.map((_, i) => at(i, k).map(v => v.toFixed(1)).join()).join(' ');
+    const to = CP.STATS.map(([k]) => { const all = CP.ANIMALS.map(a => a[k]), lo = Math.min(...all); return 0.2 + 0.8 * (A[k] - lo) / (Math.max(...all) - lo); }), lv = to.map(v => Math.round(v * 5)), best = Math.max(...to), from = shape, t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('radar').setAttribute('aria-label', 'ค่าประจำตัวเต็ม 5: ' + CP.STATS.map(([, n], i) => `${n} ${lv[i]}`).join(' '));
+    $('radar').innerHTML = [1, 0.8, 0.6, 0.4, 0.2].map(k => `<polygon class="ring" points="${ring(k)}"/>`).join('') + CP.STATS.map((_, i) => { const [x, y] = at(i, 1); return `<path class="spoke" d="M105 86L${x} ${y}"/>`; }).join('') + '<polygon class="shape"/>' + CP.STATS.map(([, n], i) => { const [x, y] = at(i, 1), dx = [0, 7, 6, -6, -7][i], dy = [-8, 2, 16, 16, 2][i]; return `<circle r="3.4"/><text class="${to[i] === best ? 'top' : ''}" x="${x + dx}" y="${y + dy}" text-anchor="${['middle', 'start', 'start', 'end', 'end'][i]}">${n} <tspan>${lv[i]}</tspan></text>`; }).join('');
+    const poly = $('radar').querySelector('.shape'), dots = $('radar').querySelectorAll('circle'), id = ++morph;
+    (function go() { if (id !== morph) return; const t = still ? 1 : Math.min(1, (performance.now() - t0) / 260), e = 1 - (1 - t) ** 3; shape = to.map((v, i) => from[i] + (v - from[i]) * e); const P = shape.map((v, i) => at(i, v)); poly.setAttribute('points', P.map(q => q.join()).join(' ')); dots.forEach((d, i) => { d.setAttribute('cx', P[i][0]); d.setAttribute('cy', P[i][1]); }); if (t < 1) requestAnimationFrame(go); })();
+  }
   function drawPick() {
-    const A = CP.ANIMALS[pa], bar = (t, k) => { const max = Math.max(...CP.ANIMALS.map(a => a[k])); return `<dt>${t}</dt><dd><i style="width:${Math.round((A[k] - 0.6) / (max - 0.6) * 100)}%"></i></dd>`; };
+    const A = CP.ANIMALS[pa];
     $('pgrid').innerHTML = CP.ANIMALS.map((a, i) => `<button data-n="${i}" aria-pressed="${i === pa}" ${taken(i) ? 'disabled' : ''}>${bird(i, teamOf(wi))}<b>${a.name}</b></button>`).join('');
-    $('pinfo').innerHTML = `<h3>${A.name}</h3><p>${A.kind}</p><dl>${bar('วิ่ง', 'speed')}${bar('แรง', 'power')}${bar('มีด', 'chef')}</dl><p class="bio">${BIO[A.id] || ''}</p>`; $('pok').textContent = 'เลือก' + A.name;
+    if (!$('radar')) $('pinfo').innerHTML = '<h3></h3><svg id="radar" viewBox="0 0 210 164" role="img"></svg><p class="bio"></p>';
+    $('pinfo').querySelector('h3').innerHTML = `${A.name} <small>${A.kind}</small>`; $('pinfo').querySelector('.bio').textContent = BIO[A.id] || ''; radar(A); 
   }
   $('pgrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; pa = +b.dataset.n; actors(); drawPick(); view.hop(wi); $('pgrid').children[pa].focus({ preventScroll: true }); };
   function choose() { if (pa === cfg.slots[wi].animal) return true; if (guest()) { on.c = [on.c[0] + 1, pa]; pubGuest(); return true; } if (!take(wi, pa)) { toast('มีคนใช้ตัวนี้อยู่'); return false; } save(); return true; }
@@ -178,7 +189,7 @@
   /* ---------- วิธีเล่น ---------- */
   function drawHelp() {
     const card = (n, t, d, ...k) => `<li class="card"><em>${n}</em><div>${k.map(x => icon(x)).join('')}</div><h3>${t}</h3><p>${d}</p></li>`;
-    $('steps').innerHTML = card(1, 'หยิบ', 'ดูตั๋ว แล้วหยิบวัตถุดิบจากลัง', 'ing:shrimp:raw', 'ing:tomato:raw') + card(2, 'เตรียม', 'วางบนเขียง กดค้างเพื่อสับ นวดแป้ง หรือรีดเส้น', 'ing:tomato:chop', 'ing:dough:chop') + card(3, 'ทอดไข่', 'บางจานใช้ไข่ดาว ทอดในกระทะเล็กก่อน', 'ing:egg:raw', 'ing:egg:chop') + card(4, 'ทำ', 'ใส่เตาให้ครบ กดค้างช่วยให้สุกไว', 'stove:boil') + card(5, 'ปรุงรส', 'สุกแล้วใส่เครื่องปรุงที่ป้ายเหนือเตาบอก', 'sea:chilipaste', 'sea:fishsauce') + card(6, 'เสิร์ฟ', 'ใช้ภาชนะที่ถูกตักก่อนไหม้ แล้วส่งที่ช่องสีทีม', 'plate:tomyum');
+    $('steps').innerHTML = card(1, 'หยิบ', 'ดูตั๋ว แล้วหยิบวัตถุดิบจากลัง', 'ing:shrimp:raw', 'ing:tomato:raw') + card(2, 'เตรียม', 'วางบนเขียง กดค้างเพื่อสับ นวดแป้ง หรือรีดเส้น', 'ing:tomato:chop', 'ing:dough:chop') + card(3, 'หุงข้าว ทอดไข่', 'ข้าวต้องหุงในหม้อก่อน ไข่ดาวทอดในกระทะเล็ก สุกเอง', 'ing:rice:chop', 'ing:egg:chop') + card(4, 'ทำ', 'ใส่เตาให้ครบ กดค้างช่วยให้สุกไว', 'stove:boil') + card(5, 'ปรุงรส', 'สุกแล้วใส่เครื่องปรุงที่ป้ายเหนือเตาบอก', 'sea:chilipaste', 'sea:fishsauce') + card(6, 'เสิร์ฟ', 'ใช้ภาชนะที่ถูกตักก่อนไหม้ แล้วส่งที่ช่องสีทีม', 'plate:tomyum');
     const K = onPad() ? ['', '', ''] : ['คลิกซ้าย หรือ F', 'คลิกขวา หรือ G', 'คลิกขวาตอนมือว่าง'], P = onPad() ? ['', ''] : [`<span>W A S D เดิน</span>`, `<span>ผู้เล่น 2: ลูกศร , .</span>`];
     $('keys').innerHTML = [['grab', 'หยิบ วาง'], ['knife', 'สับ ทำ ขว้าง'], ['dash', 'พุ่งชนคู่แข่ง']].map(([n, t], i) => `<span class="k-${n}"><i>${svg(n)}</i><b>${t}${K[i] ? `<small>${K[i]}</small>` : ''}</b></span>`).join('') + `<span class="k-cam"><i>${svg('turn')}</i><b>หมุน ซูมฉาก<small>${onPad() ? 'ลาก / สองนิ้ว' : 'ล้อเมาส์ / Q E'}</small></b></span>` + (P[0] ? `<p>${P.join('')}</p>` : '');
   }
@@ -614,8 +625,8 @@
   acc.boot().then(() => { if (mode === 'lobby') drawLobby(); });
   CP.debug = { practice, acc, ui, shop, cook, view, cfg, start, enter, go, openWear, openPick, openSetup, openBook, finish, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, get at() { return here(); }, on, connect };
   // เตรียมโมเดลอาหารไว้ก่อน จะได้ไม่สะดุดตอนหยิบชิ้นแรก ภาพของครัวแรกทำระหว่างหน้าโหลด
-  const warm = [...CP.RECIPES.flatMap(r => [() => view.icon('plate:' + r.id, 320), () => view.img('plate:' + r.id)]), ...Object.keys(CP.INGS).flatMap(i => [...['raw', (CP.INGS[i].chop || CP.INGS[i].pan) && 'chop', 'burnt'].filter(Boolean).map(s => () => CP.foodGeo(`ing:${i}:${s}`)), () => CP.foodGeo('bit:' + i), () => view.img(`ing:${i}:raw`), () => view.img(need(i))])];
-  const first = [...CP.MAPS[cfg.map].menu.map(r => () => view.icon('plate:' + r.id)), ...seated().map(s => () => bird(s.animal, 0)), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i');
+  const warm = [...CP.RECIPES.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.icon('plate:' + r.id, 320), () => view.img('plate:' + r.id)]), ...Object.keys(CP.INGS).flatMap(i => [...['raw', (CP.INGS[i].chop || CP.selfAt(i)) && 'chop', 'burnt'].filter(Boolean).map(s => () => CP.foodGeo(`ing:${i}:${s}`)), () => CP.foodGeo('bit:' + i), () => view.img(`ing:${i}:raw`), () => view.img(need(i))])];
+  const first = [...CP.MAPS[cfg.map].menu.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.img('plate:' + r.id)]), ...seated().map(s => () => bird(s.animal, 0)), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i');
   (function boot() { const f = first.shift(); if (f) { f(); fill.style.animation = 'none'; fill.style.width = 40 + 60 * (1 - first.length / total) + '%'; setTimeout(boot, 0); return; }
     $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase());
     (function next() { const f = warm.pop(); if (!f) return; if (!w && mode !== 'book') f(); else warm.push(f); setTimeout(next, w ? 1500 : 40); })(); })();
