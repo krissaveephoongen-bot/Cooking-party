@@ -267,6 +267,7 @@ globalThis.CP = globalThis.CP || {};
     const out = []; for (const r of (Array.isArray(list) ? list.slice(0, 12) : []).map(i => CP.RECIPES[i])) if (r && !out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
     return out.length < CP.LIMIT.min ? CP.MAPS[0].menu.slice(0, CP.LIMIT.dishes) : out;
   };
+  CP.houseMenu = (menu, m) => menu.length === Math.min(CP.LIMIT.dishes, m.menu.length) && menu.every(r => m.menu.includes(r)); // เมนูประจำครัว ใช้นับอันดับทีม
   CP.rollMenu = (rnd = Math.random) => {
     const all = CP.RECIPES.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).map(a => a[1]), out = all.filter(r => r.pts <= 60).slice(0, 2); // จานง่ายอย่างน้อย 2 จานไว้เปิดเกม
     for (const r of all) if (!out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
@@ -286,9 +287,12 @@ globalThis.CP = globalThis.CP || {};
   // เลือกเมนูของรอบ: ต้องมีจานเปิดเกม เตาไม่เกิน 3 แบบ คะแนนเฉลี่ยใกล้กับทั้งครัว แล้วเลือกชุดที่ cost รวมน้อยสุด
   CP.roundMenu = (base, cost = () => 0, rnd = Math.random) => {
     const M = CP.MAPS[base].menu, n = Math.min(CP.ROUND, M.length), avg = L => L.reduce((a, r) => a + r.pts, 0) / L.length, all = [], go = (i, L) => { if (L.length === n) { all.push(L); return; } for (let k = i; k < M.length; k++) go(k + 1, [...L, M[k]]); }; go(0, []);
-    const val = L => L.reduce((a, r) => a + cost(r), 0) + Math.max(0, Math.abs(avg(L) / avg(M) - 1) - 0.12) * 40 + Math.max(0, uniq(L.flatMap(r => r.need)).length - 5) * 1.5 + rnd(), ok = all.filter(L => L.some(r => r.star < 3 && r.pts <= 60) && uniq(L.map(r => r.m)).length <= 3);
+    const val = L => L.reduce((a, r) => a + cost(r), 0) + Math.max(0, Math.abs(avg(L) / avg(M) - 1) - 0.12) * 40 + Math.max(0, uniq(L.flatMap(r => r.need)).length - 5) * 1.5 + rnd(), ok = all.filter(fair);
     return ok.map(L => [val(L), L]).sort((a, b) => a[0] - b[0])[0][1];
   };
+  // เมนูที่เล่นอิสระสุ่มออกมาได้จริง (จากครัวนั้น มีจานเปิดเกม เตาไม่เกิน 3 แบบ) เซิร์ฟเวอร์ใช้ตรวจก่อนนับอันดับ
+  const fair = L => L.some(r => r.star < 3 && r.pts <= 60) && uniq(L.map(r => r.m)).length <= 3;
+  CP.roundOk = (base, menu) => menu.length === Math.min(CP.ROUND, CP.MAPS[base].menu.length) && uniq(menu).length === menu.length && menu.every(r => CP.MAPS[base].menu.includes(r)) && fair(menu);
   CP.buildStage = (base, menu) => {
     const m = CP.MAPS[base], S = m.slots, H = m.grid.length, g = withPan(m.grid, []).map(r => [...r]), old = [], cook = [];
     for (let z = 0; z < H; z++) for (let x = 0; x <= 8; x++) {

@@ -1,0 +1,1 @@
+{"name":"cooking-party","private":true,"description":"Browser 3D cooking battle. Static page + api/ on Vercel","scripts":{"test":"node --test"},"dependencies":{"@neondatabase/serverless":"^1.2.2"},"devDependencies":{"@electric-sql/pglite":"^0.6.4"}}

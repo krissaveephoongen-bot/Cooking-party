@@ -1,5 +1,6 @@
 // กติกาและฟิสิกส์ของเกม ไม่ยุ่งกับการวาดภาพ จึงรันทดสอบใน Node ได้
 globalThis.CP = globalThis.CP || {};
+if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมาก่อนแล้ว บรรทัดนี้ใช้ตอนรันใน Node
 {
   const W = 17, H = 11, R = 0.36, GRAV = 20, TOP = 0.8;
   const BURN = 15, CHOP = 1.7, PAN = 3.5, RUSH = 30, HASTE = 1.3;
@@ -17,11 +18,11 @@ globalThis.CP = globalThis.CP || {};
   // จังหวะอุปสรรคของด่าน คิดจากเวลาในเกมล้วน ๆ ทุกเครื่องในห้องออนไลน์จึงตรงกันเอง
   // null = สงบ, warn 0-1 = กำลังเตือน, k 0-1 = แรงแค่ไหน, u = เกิดมาแล้วกี่วินาที, fx fz = แรงที่พัดคนและของ, n = รอบที่
   const hazard = w => {
-    const W = w.map.wave || w.map.hazard; if (!W) return null; const n = Math.floor(w.t / W.every), c = w.t % W.every - (W.every - W.warn - W.hold), dir = Math.sin(n * 2.4 + 1) > 0 ? 1 : -1, type = W.type || 'tilt'; if (c < 0) return null;
+    const W = w.map.wave || w.map.hazard; if (!W) return null; const n = Math.floor(w.t / W.every), c = w.t % W.every - (W.every - W.warn - W.hold), dir = CP.M.sin(n * 2.4 + 1) > 0 ? 1 : -1, type = W.type || 'tilt'; if (c < 0) return null;
     if (c < W.warn) return { type, n, dir, warn: c / W.warn, k: 0, left: W.warn - c, u: 0, fx: 0, fz: 0, front: 20 };
     const u = c - W.warn, q = Math.max(0, Math.min(1, u / 0.7, (W.hold - u) / 0.7)), a = u / W.hold, h = { type, n, dir, warn: 1, k: q * q * (3 - 2 * q), left: 0, u, fx: 0, fz: 0, front: 20 };
     if (type === 'tilt' || type === 'wind') h.fx = dir * h.k * W.push;
-    if (type === 'swash') { h.k = Math.sin(Math.PI * a); h.front = 11.6 - 8 * h.k; h.fz = -Math.sin(2 * Math.PI * a) * W.push * (a < 0.5 ? 1 : 0.8); } // ซัดขึ้นแล้วลากกลับลงทะเล
+    if (type === 'swash') { h.k = CP.M.sin(Math.PI * a); h.front = 11.6 - 8 * h.k; h.fz = -CP.M.sin(2 * Math.PI * a) * W.push * (a < 0.5 ? 1 : 0.8); } // ซัดขึ้นแล้วลากกลับลงทะเล
     return h;
   };
   const tilt = w => w.map.wave ? hazard(w) : null;
@@ -82,7 +83,7 @@ globalThis.CP = globalThis.CP || {};
     /* ---------- ออร์เดอร์ ---------- */
     spawnOrder() {
       const pool = this.map.menu.filter(r => r.id !== this.lastRecipe && this.orders.filter(o => o.r === r).length < 2 && !(this.t < 15 && r.pts > 60));
-      if (!pool.length) { const rest = this.map.menu.filter(r => r.id !== this.lastRecipe), low = Math.min(...rest.map(r => r.pts)); pool.push(...rest.filter(r => r.pts === low)); }
+      if (!pool.length) { const M = this.map.menu, rest = M.length > 1 ? M.filter(r => r.id !== this.lastRecipe) : M, low = Math.min(...rest.map(r => r.pts)); pool.push(...rest.filter(r => r.pts === low)); }
       const r = pool[Math.floor(this.rnd() * pool.length)];
       this.lastRecipe = r.id;
       const life = 85 + 12 * Math.max(0, r.need.filter(i => CP.prepOf(i, r.m)).length - 1); // เตรียมหลายอย่าง ลูกค้ารอนานขึ้น
@@ -124,7 +125,7 @@ globalThis.CP = globalThis.CP || {};
       return s.type === 'counter' || (s.type === 'board' && item.kind === 'ing') || (s.type === 'pan' && canFry(item));
     }
     addLoose(item, x, y, z, vx = 0, vy = 0, vz = 0, by = null) {
-      this.loose.push({ item, x, y, z, vx, vy, vz, by, age: 0, hot: Math.hypot(vx, vz) > 4 });
+      this.loose.push({ item, x, y, z, vx, vy, vz, by, age: 0, hot: CP.M.hypot(vx, vz) > 4 });
     }
     // หันหน้าเข้าเคาน์เตอร์ (มีกรอบไฮไลต์) = เกาะไว้ ไม่ไถลตอนเรือเอียง
     braced(p) { return p.stun <= 0 && !!this.target(p); }
@@ -134,17 +135,17 @@ globalThis.CP = globalThis.CP || {};
       let best = null, bd = 0.72;
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const s = this.station(p.x + dx, p.z + dz); if (!s) continue;
-        const d = Math.hypot(s.x - px, s.z - pz); if (d < bd) { bd = d; best = s; }
+        const d = CP.M.hypot(s.x - px, s.z - pz); if (d < bd) { bd = d; best = s; }
       }
       return best;
     }
     koNear(p) {
-      return this.players.find(q => q.team !== p.team && q.ko && q.stun > 0 && !q.heldBy && !q.gone && Math.hypot(q.x - p.x, q.z - p.z) < 1.05);
+      return this.players.find(q => q.team !== p.team && q.ko && q.stun > 0 && !q.heldBy && !q.gone && CP.M.hypot(q.x - p.x, q.z - p.z) < 1.05);
     }
     looseNear(p) {
       let best = null, bd = 0.95;
       for (const l of this.loose) {
-        const d = Math.hypot(l.x - p.x - p.fx * 0.3, l.z - p.z - p.fz * 0.3);
+        const d = CP.M.hypot(l.x - p.x - p.fx * 0.3, l.z - p.z - p.fz * 0.3);
         if (d < bd && l.y < 1 && l.age > 0.15) { bd = d; best = l; }
       }
       return best;
@@ -290,7 +291,7 @@ globalThis.CP = globalThis.CP || {};
         if (q.done) continue; const o = q.l || q.p; if (o) { q.x = o.x; q.z = o.z; }
         if (q.s ? !q.s.item : q.l ? !this.loose.includes(q.l) : !q.p.hold || q.p.gone) { q.done = 2; continue; }
         if (h.u < 0.5) continue;
-        const safe = q.p ? Math.hypot(q.p.vx, q.p.vz) > 2 : this.players.some(p => !p.gone && p.stun <= 0 && Math.hypot(p.x - q.x, p.z - q.z) < 1.3); q.done = safe ? 2 : 1;
+        const safe = q.p ? CP.M.hypot(q.p.vx, q.p.vz) > 2 : this.players.some(p => !p.gone && p.stun <= 0 && CP.M.hypot(p.x - q.x, p.z - q.z) < 1.3); q.done = safe ? 2 : 1;
         if (!safe) { if (q.s) q.s.item = null; else if (q.l) this.loose.splice(this.loose.indexOf(q.l), 1); else q.p.hold = null; }
         this.emit(safe ? 'shoo' : 'snatch', { x: q.x, z: q.z });
       }
@@ -319,8 +320,8 @@ globalThis.CP = globalThis.CP || {};
 
       const ok = p.stun <= 0 && p.y <= 0.02;
       let ix = ok ? inp.x || 0 : 0, iz = ok ? inp.z || 0 : 0;
-      const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
-      if (m > 0.15) { const a = Math.atan2(p.fx, p.fz), d = Math.atan2(ix, iz) - a, b = a + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 18); p.fx = Math.sin(b); p.fz = Math.cos(b); }
+      const m = CP.M.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
+      if (m > 0.15) { const a = CP.M.atan2(p.fx, p.fz), d = CP.M.atan2(ix, iz) - a, b = a + CP.M.atan2(CP.M.sin(d), CP.M.cos(d)) * Math.min(1, dt * 18); p.fx = CP.M.sin(b); p.fz = CP.M.cos(b); }
       if (ok) {
         if (inp.grab && !this.grab(p)) this.emit('deny', { p });
         if (inp.act) this.act(p);
@@ -345,22 +346,22 @@ globalThis.CP = globalThis.CP || {};
         p.dashT -= dt; p.vx = p.fx * 9.5; p.vz = p.fz * 9.5;
         for (const q of this.players) {
           if (q === p || q.gone || q.heldBy) continue;
-          const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1;
+          const dx = q.x - p.x, dz = q.z - p.z, d = CP.M.hypot(dx, dz) || 1;
           if (d < 0.95 && (dx * p.fx + dz * p.fz) / d > 0.3 && q.y < 0.8) {
             if (q.team === p.team) { q.vx += p.fx * 5; q.vz += p.fz * 5; p.dashT = 0; }
             else if (this.hit(q, p.fx, p.fz, p.a.power, p)) { p.dashT = 0; p.vx *= -0.25; p.vz *= -0.25; }
           }
         }
       } else if (p.y <= 0.02) {
-        const k = 1 - Math.exp(-(p.stun > 0 ? Math.min(4, grip) : grip) * dt);
+        const k = 1 - CP.M.exp(-(p.stun > 0 ? Math.min(4, grip) : grip) * dt);
         p.vx += (ix * max + sx - p.vx) * k; p.vz += (iz * max + sz - p.vz) * k;
       }
       // เดินเองจะไม่ตกน้ำ แต่ถ้าโดนชน โดนเหวี่ยง หรือพุ่งเอง ตกได้
-      const guard = !slide && p.stun <= 0 && p.dashT <= 0 && p.y <= 0.02 && Math.hypot(p.vx, p.vz) < 6 && !this.water(p.x, p.z);
+      const guard = !slide && p.stun <= 0 && p.dashT <= 0 && p.y <= 0.02 && CP.M.hypot(p.vx, p.vz) < 6 && !this.water(p.x, p.z);
       let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
       if (guard && this.water(nx, p.z)) { nx = p.x; p.vx = 0; }
       if (guard && this.water(nx, nz)) { nz = p.z; p.vz = 0; }
-      p.x = nx; p.z = nz; p.walk += Math.hypot(p.vx, p.vz) * dt;
+      p.x = nx; p.z = nz; p.walk += CP.M.hypot(p.vx, p.vz) * dt;
       this.collide(p, R, TOP);
       if (p.y > 0 || p.vy > 0) { p.vy -= GRAV * dt; p.y += p.vy * dt; if (p.y <= 0 && !this.water(p.x, p.z)) { p.y = 0; if (p.vy < -5) this.emit('land', { x: p.x, z: p.z }); p.vy = 0; } }
       if (p.y <= 0 && this.water(p.x, p.z)) {
@@ -376,7 +377,7 @@ globalThis.CP = globalThis.CP || {};
       for (let k = 0; k < 2; k++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const s = this.station(o.x + dx, o.z + dz); if (!s) continue;
         const cx = Math.max(s.x - 0.5, Math.min(s.x + 0.5, o.x)), cz = Math.max(s.z - 0.5, Math.min(s.z + 0.5, o.z));
-        let nx = o.x - cx, nz = o.z - cz, d = Math.hypot(nx, nz);
+        let nx = o.x - cx, nz = o.z - cz, d = CP.M.hypot(nx, nz);
         if (d >= r) continue;
         hit = true;
         if (d < 1e-6) { // จุดศูนย์กลางอยู่ในกล่อง: ดันออกไปทางช่องว่างที่ใกล้สุด
@@ -400,7 +401,7 @@ globalThis.CP = globalThis.CP || {};
       for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
         const a = P[i], b = P[j];
         if (a.gone || b.gone || a.heldBy || b.heldBy || Math.abs(a.y - b.y) > 0.8) continue;
-        const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, o = 2 * R - d;
+        const dx = b.x - a.x, dz = b.z - a.z, d = CP.M.hypot(dx, dz) || 0.01, o = 2 * R - d;
         if (o <= 0) continue;
         const push = (p, x, z) => { if (!this.water(p.x + x, p.z + z)) { p.x += x; p.z += z; } };
         push(a, -dx / d * o / 2, -dz / d * o / 2); push(b, dx / d * o / 2, dz / d * o / 2);
@@ -412,9 +413,9 @@ globalThis.CP = globalThis.CP || {};
         const kill = () => this.loose.splice(this.loose.indexOf(l), 1);
         l.age += dt; l.vy -= GRAV * 0.8 * dt; l.y += l.vy * dt; l.x += l.vx * dt; l.z += l.vz * dt;
         if (l.hot) {
-          const q = this.players.find(q => q !== l.by && !q.gone && !q.heldBy && Math.hypot(q.x - l.x, q.z - l.z) < 0.6 && l.y < 1.5);
+          const q = this.players.find(q => q !== l.by && !q.gone && !q.heldBy && CP.M.hypot(q.x - l.x, q.z - l.z) < 0.6 && l.y < 1.5);
           if (q && l.by && q.team === l.by.team && !q.hold && !q.carry && q.stun <= 0) { l.item.owner = q.i; q.hold = l.item; this.emit('catch', { p: q, x: q.x, z: q.z }); kill(); continue; }
-          if (q && l.by && q.team !== l.by.team && q.inv <= 0) { const s = Math.hypot(l.vx, l.vz); this.hit(q, l.vx / s, l.vz / s, 0.6, l.by); l.hot = false; l.vx *= -0.3; l.vz *= -0.3; l.vy = 3; }
+          if (q && l.by && q.team !== l.by.team && q.inv <= 0) { const s = CP.M.hypot(l.vx, l.vz); this.hit(q, l.vx / s, l.vz / s, 0.6, l.by); l.hot = false; l.vx *= -0.3; l.vz *= -0.3; l.vy = 3; }
         }
         const s = this.station(l.x, l.z);
         if (s && l.y < 1 && l.vy < 0) {
@@ -426,7 +427,7 @@ globalThis.CP = globalThis.CP || {};
         if (l.y <= 0.12) {
           if (this.water(l.x, l.z)) { this.emit('splash', { x: l.x, z: l.z }); kill(); continue; }
           l.y = 0.12; l.vy = l.vy < -3 ? -l.vy * 0.35 : 0; l.hot = false;
-          const k = Math.exp(-6 * dt); const b = hz && (hz.type !== 'swash' || l.z > hz.front) ? 6 * dt : 0; l.vx = l.vx * k + (b && hz.fx * b); l.vz = l.vz * k + (b && hz.fz * b);
+          const k = CP.M.exp(-6 * dt); const b = hz && (hz.type !== 'swash' || l.z > hz.front) ? 6 * dt : 0; l.vx = l.vx * k + (b && hz.fx * b); l.vz = l.vz * k + (b && hz.fz * b);
         }
         if (l.age > 25) { this.emit('poof', { x: l.x, z: l.z }); kill(); }
       }

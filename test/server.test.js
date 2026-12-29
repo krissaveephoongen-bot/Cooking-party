@@ -1,0 +1,80 @@
+// ทดสอบเซิร์ฟเวอร์จริงกับ Postgres ในหน่วยความจำ (PGlite) รวมการลองโกงแบบต่าง ๆ
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { PGlite } = require('@electric-sql/pglite'), core = require('../api/_core.js'), CP = globalThis.CP, DT = 1 / 120;
+const root = path.join(__dirname, '..');
+async function boot(google = '') {
+  const pg = new PGlite(); await pg.exec(fs.readFileSync(root + '/server/schema.sql', 'utf8'));
+  const db = { q: async (t, p) => (await pg.query(t, p)).rows, tx: L => pg.transaction(async t => { for (const [a, b] of L) await t.query(a, b); }) }, key = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const env = { google, certs: async () => [{ ...key.publicKey.export({ format: 'jwk' }), kid: 'k' }] }, handle = core(db, env);
+  const user = (ip = '1') => { const u = { token: '', async call(op, body) { const r = await handle({ op, body, token: u.token, ip }); if (r.token !== undefined) u.token = r.token; return r; } }; return u; };
+  const card = (sub, o = {}, k = key) => { const e = x => Buffer.from(JSON.stringify(x)).toString('base64url'), now = Date.now() / 1000 | 0, b = e({ alg: 'RS256', kid: 'k' }) + '.' + e({ iss: 'https://accounts.google.com', aud: google, sub, iat: now, exp: now + 600, ...o }); return b + '.' + crypto.sign('RSA-SHA256', Buffer.from(b), k.privateKey).toString('base64url'); };
+  const age = (id, sec) => db.q("update runs set started = now() - $2 * interval '1 second' where id = $1", [id, sec]);
+  return { db, user, card, age, pg };
+}
+// เล่นแทนคนด้วยสมองบอท แต่ส่งเป็นปุ่มเหมือนเครื่องผู้เล่น
+function play(r, o, humans) {
+  const w = new CP.World({ ...o, seed: r.seed, duration: r.duration }), logs = w.players.map((p, i) => humans.includes(i) ? [] : null), brain = w.players.map(p => p.bot || {}); let dice = 7; // สมองที่เล่นแทนคนใช้ลูกเต๋าของตัวเอง ไม่แตะเลขสุ่มของเกม
+  while (!w.over) w.step(DT, w.players.map((p, i) => { if (!logs[i]) return CP.botInput(w, p, DT); const keep = p.bot; p.bot = brain[i]; w.rnd = () => (dice = dice * 16807 % 2147483647) / 2147483647; const x = CP.tidy(CP.botInput(w, p, DT)); delete w.rnd; p.bot = keep; CP.logPut(logs[i], x); return x; }));
+  return { w, logs };
+}
+const me1 = [{ animal: 0, team: 0, ctrl: 'p1' }], SIM = CP.SIM;
+const MENU = CP.roundMenu(0, () => 0, () => 0), ids = MENU.map(r => CP.RECIPES.indexOf(r));
+const solo = async (S, u, map = 0) => { const r = (await u.call('start', { kind: 'solo', map, menu: ids, animal: 0, sim: SIM })).body; const g = play(r, { map: CP.focusStage(map, MENU), level: 0, players: me1 }, [0]); return { r, ...g }; };
+
+test('เลขรุ่นกติกาตรงกับไฟล์ (ถ้าไม่ผ่านให้รัน node tools/simver.js)', () => assert.equal(CP.SIM, require('../tools/simver.js')()));
+
+test('กติกาไม่พึ่งของที่แต่ละเบราว์เซอร์ให้ผลต่างกัน', () => {
+  for (const f of ['sim', 'bot']) { const s = fs.readFileSync(root + `/js/${f}.js`, 'utf8'); assert.doesNotMatch(s, /Math\.(random|sin|cos|tan|atan2?|exp|log|pow|hypot)\b|Date\.|performance\./, f); for (const m of s.matchAll(/\.sort\((.*?)\)\[|\.sort\((.*?)\);/g)) assert.doesNotMatch(m[0], /rnd|val\(/, 'ห้ามสุ่มในตัวเรียง ' + f); }
+});
+
+test('เล่นเดี่ยว: เซิร์ฟเวอร์คิดคะแนนเองได้ตรง และการโกงไม่ผ่าน', async () => {
+  const S = await boot(), a = S.user(); assert.equal((await a.call('start', { kind: 'solo', map: 0, menu: ids, sim: SIM })).status, 401);
+  assert.equal((await a.call('me', {})).body.player, null); const st = (await a.call('me', { create: 1 })).body; assert.match(st.player.name, /^ปุย\d{4}$/); assert.ok(a.token.length > 40);
+  const g = await solo(S, a), score = g.w.score[0]; assert.ok(score > 0);
+  assert.equal((await a.call('submit', { id: g.r.id, logs: g.logs, score })).body.error, 'fast', 'ส่งทันทีหลังเริ่ม = เร่งเวลา');
+  const h = await solo(S, a); await S.age(h.r.id, 185); const [x, y] = await Promise.all([a.call('submit', { id: h.r.id, logs: h.logs, score: 99999 }), a.call('submit', { id: h.r.id, logs: h.logs })]);
+  const ok = x.status === 200 ? x : y; assert.equal(ok.body.score, h.w.score[0], 'ไม่สนคะแนนที่อ้าง'); assert.equal(ok.body.rank, 1); assert.equal((await S.db.q('select * from scores')).length, 1, 'ส่งซ้ำได้แต้มครั้งเดียว');
+  assert.equal((await a.call('submit', { id: h.r.id, logs: h.logs })).body.score, h.w.score[0], 'เน็ตหลุดแล้วส่งซ้ำ ได้คำตอบเดิม');
+  const j = await solo(S, a); await S.age(j.r.id, 3000); assert.equal((await a.call('submit', { id: j.r.id, logs: j.logs })).body.error, 'late');
+  for (const [logs, why] of [[null, 'shape'], [[[1, 0, 0]], 'shape'], [[[1, 500, 0, 0]], 'shape'], [[[1e9, 0, 0, 0]], 'shape'], [[[60, 0, 0, 0]], 'short'], [[Array.from({ length: 21600 }, (_, i) => [1, 0, 0, i % 2 * 2]).flat()], 'macro'], [{ length: 1 }, 'shape']]) { const k = (await a.call('start', { kind: 'solo', map: 0, menu: ids, sim: SIM })).body; await S.age(k.id, 185); assert.equal((await a.call('submit', { id: k.id, logs })).body.error, why); }
+  const b = S.user(); await b.call('me', { create: 1 }); const k = await solo(S, a); await S.age(k.r.id, 185); assert.equal((await b.call('submit', { id: k.r.id, logs: k.logs })).body.error, 'run', 'ส่งแทนรอบของคนอื่นไม่ได้');
+  assert.equal((await a.call('start', { kind: 'solo', map: 0, menu: ids, sim: 'old' })).body.error, 'reload');
+  for (const menu of [undefined, ids.slice(1), [ids[0], ids[0], ids[1]], [...ids.slice(1), CP.RECIPES.findIndex(r => r.id === 'padthai')]]) assert.equal((await a.call('start', { kind: 'solo', map: 0, menu, sim: SIM })).body.error, 'bad', 'เมนูที่สุ่มไม่ได้จริงไม่นับอันดับ');
+  const bd = (await b.call('board', { kind: 'solo', map: 'island', week: 1 })).body.rows; assert.equal(bd.length, 1); assert.equal(bd[0].score, h.w.score[0]); assert.equal(bd[0].me, false); assert.ok(!JSON.stringify(bd).includes(st.player.id), 'ไม่เปิดเผยเลขบัญชี');
+});
+
+test('เนื้อเรื่อง: ชนะต้องเล่นจริง โควตาอยู่ที่เซิร์ฟเวอร์ และเซฟปลอมไม่ผ่าน', async t => { const open = CP.OPEN_ALL;
+  CP.OPEN_ALL = false; t.after(() => { CP.OPEN_ALL = open; });
+  const S = await boot(), a = S.user(); let st = (await a.call('me', { create: 1, save: { shops: { home: { n: 100, built: { clear: 0 } } }, day: { d: 1, used: 0, max: 10 } } })).body; const n0 = st.story.shops.home.n; assert.ok(n0 < 100, 'ยกเซฟเก่ามาได้ไม่เกินที่เล่นได้จริง ' + n0);
+  const b = S.user(); st = (await b.call('me', { create: 1 })).body; assert.equal(st.story.shops.home.n, 0);
+  await b.call('save', { save: { shops: { home: { n: 50, built: { clear: 0 }, seen: { b0: 1 } } }, day: { d: 1, used: 0, max: 99 } } }); st = (await b.call('me', {})).body; assert.equal(st.story.shops.home.n, 0); assert.deepEqual(st.story.shops.home.built, {}, 'ไม่มีดาวซ่อมไม่ได้'); assert.equal(st.story.shops.home.seen.b0, 1);
+  assert.equal((await b.call('start', { kind: 'story', n: 5, sim: SIM })).body.error, 'sync');
+  const m = CP.MISSIONS[0], go = async () => { const r = (await b.call('start', { kind: 'story', n: 1, animal: 0, sim: SIM })).body; return { r, ...play(r, { map: CP.questStage(m), level: 0, players: me1, quest: { ...m } }, [0]) }; };
+  const g = await go(); assert.ok(g.w.won); await S.age(g.r.id, g.w.t + 3); const idle = await b.call('submit', { id: g.r.id, logs: [[Math.ceil(g.r.duration * 120) + 1, 0, 0, 0]] }); assert.equal(idle.body.error, 'fast');
+  const h = await go(); await S.age(h.r.id, h.w.t + 3); const r = (await b.call('submit', { id: h.r.id, logs: h.logs })).body; assert.equal(r.counted, true); assert.equal(r.state.story.shops.home.n, 1); assert.equal(r.state.story.day.used, 1);
+  await S.db.q("update stories set save = jsonb_set(save, '{day,used}', '10')"); assert.equal((await b.call('start', { kind: 'story', n: 2, sim: SIM })).body.error, 'quota');
+});
+
+test('ทีม: ได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน', async () => {
+  const S = await boot(), P = [S.user(), S.user(), S.user()]; for (const p of P) await p.call('me', { create: 1 }); await P[0].call('name', { name: 'ก้าบ' }); await P[1].call('name', { name: 'โข่ง' });
+  const M = CP.MAPS[0], menu = M.menu.map(r => CP.RECIPES.indexOf(r)), slots = [0, 1, 2, 3].map(i => ({ animal: i, human: i < 3 })), spec = { kind: 'team', map: 0, menu, level: 0, slots, sim: SIM };
+  assert.equal((await P[0].call('start', { ...spec, menu: menu.slice(0, 3) })).body.error, 'bad', 'เมนูจัดเองไม่นับ');
+  const run = async lie => {
+    const r = (await P[0].call('start', spec)).body; assert.equal((await P[1].call('join', { id: r.id, seat: 3 })).body.error, 'run', 'นั่งแทนบอทไม่ได้'); assert.equal((await P[1].call('join', { id: r.id, seat: 0 })).body.error, 'seat');
+    for (const i of [1, 2]) assert.equal((await P[i].call('join', { id: r.id, seat: i })).status, 200);
+    const g = play(r, { map: CP.buildStage(0, CP.cleanMenu(menu)), level: 0, players: slots.map((s, i) => ({ animal: i, team: i >> 1, ctrl: s.human ? 'net' : 'bot' })) }, [0, 1, 2]); await S.age(r.id, 185);
+    await P[1].call('confirm', { id: r.id, scores: lie ? [9999, 0] : g.w.score }); const o = (await P[0].call('submit', { id: r.id, logs: g.logs })).body; assert.deepEqual(o.scores, g.w.score); await P[2].call('confirm', { id: r.id, scores: g.w.score }); return g.w.score[0];
+  };
+  await run(true); assert.equal((await S.db.q('select * from scores')).length, 0); const s = await run(false), rows = (await P[1].call('board', { kind: 'team', map: 'island' })).body.rows;
+  assert.equal(rows.length, 1, 'ทีมที่มีบอทไม่ขึ้น'); assert.equal(rows[0].score, s); assert.deepEqual([rows[0].name, rows[0].mate].sort(), ['ก้าบ', 'โข่ง'].sort()); assert.equal(rows[0].me, true);
+});
+
+test('Google: บัตรปลอมไม่ผ่าน ผูกแล้วเล่นต่อเครื่องอื่นได้ และกระดานขึ้นเฉพาะบัญชีที่ผูก', async () => {
+  const S = await boot('app'), a = S.user(), b = S.user(); await a.call('me', { create: 1 }); await b.call('me', { create: 1 }); const other = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  for (const c of [S.card('x', {}, other), S.card('x', { aud: 'z' }), S.card('x', { exp: 5 }), S.card('x', { iss: 'evil' }), 'a.b.c', '', null]) assert.equal((await a.call('google', { credential: c })).status, 401);
+  const h = await solo(S, b); await S.age(h.r.id, 185); await b.call('submit', { id: h.r.id, logs: h.logs }); const board = async () => (await a.call('board', { kind: 'solo', map: 'island' })).body.rows; assert.equal((await board()).length, 0);
+  assert.equal((await a.call('google', { credential: S.card('111') })).body.player.google, true); await a.call('name', { name: 'ฝ้าย' });
+  const r = (await b.call('google', { credential: S.card('111') })).body; assert.equal(r.player.name, 'ฝ้าย', 'เครื่องสองเข้าบัญชีเดิม'); assert.equal((await board())[0].name, 'ฝ้าย', 'คะแนนของบัญชีชั่วคราวย้ายมาด้วย'); assert.equal((await S.db.q('select * from players')).length, 1);
+  assert.equal((await b.call('google', { credential: S.card('222') })).body.error, 'other'); await b.call('logout', {}); assert.equal((await b.call('me', {})).body.player, null); await a.call('remove', {}); assert.equal((await S.db.q('select * from scores')).length, 0);
+  assert.equal((await a.call('constructor', {})).status, 404); const u = S.user(); await u.call('me', { create: 1 }); for (const n of ['', ' ', 'ก', null, {}]) assert.ok([400, 200].includes((await u.call('name', { name: n })).status)); assert.equal((await u.call('name', { name: '<b>x</b>\u202e ยาวเกินไปมาก ๆ' })).body.name.length <= 12, true);
+});

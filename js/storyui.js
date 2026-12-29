@@ -2,7 +2,7 @@
 globalThis.CP = globalThis.CP || {};
 CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: view, S(เสียง), icon, rate, chip, needs, haz, me(), wear(), cook(ภารกิจ), home(), toast
   const $ = id => document.getElementById(id), KEY = 'kuanpui-story', read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
-  const story = new CP.Story(read()), save = () => { try { localStorage.setItem(KEY, JSON.stringify(story.save())); } catch (e) { /* จำไม่ได้ก็เล่นต่อได้ */ } };
+  const story = new CP.Story(read()), save = () => { try { localStorage.setItem(KEY, JSON.stringify(story.save())); } catch (e) { /* จำไม่ได้ก็เล่นต่อได้ */ } if (c.saved) c.saved(); };
   let R = null, lastLeft = -1, talk = null, pick = null, pending = [], shown = -1, party = 0, sel = null; // sel = ภารกิจในการ์ดที่เปิดอยู่
   const task = id => CP.TASKS.find(k => k.id === id), img = (id, s = 0) => `<img src="${id === 'art' ? CP.artIcon(s) : c.view.icon(`part:${id}:${s}`, 160)}" alt="" draggable="false">`;
   const mins = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, wait = () => { const m = story.wait; return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60 ? m % 60 + ' นาที' : ''}`.trim() : `${m} นาที`; };
@@ -88,5 +88,5 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
     if (!busy()) { const done = [], top = 90 * u, low = h - document.querySelector('.qfoot').offsetHeight - 30 * u; for (const b of $('qpins').children) { let [x, y] = R.project(R.spot(task(b.dataset.job))); x = Math.max(34 * u, Math.min(w - 34 * u, x)); y = Math.max(top, Math.min(low, y)); for (let n = 0; n < 6; n++) for (const q of done) if (Math.abs(q[0] - x) < 58 * u && Math.abs(q[1] - y) < 62 * u) x = Math.min(w - 34 * u, q[0] + (x < q[0] ? -60 : 60) * u); done.push([x, y]); b.style.transform = `translate(${x}px,${y + Math.sin(R.t * 3 + done.length) * 3}px) translate(-50%,-50%)`; } }
   }
   function back() { if (board.on) board.close(); else if (talk) next(true); else if (pick) chosen(); else if (!$('qcard').hidden) { card(''); flow(); } else c.home(); }
-  return { story, enter, frame, back, win(m) { const ok = story.win(m); save(); return ok; }, lose(m) { story.lose(m); save(); }, wait, get resto() { return R; }, save };
+  return { story, enter, frame, back, win(m) { const ok = story.win(m); save(); return ok; }, lose(m) { story.lose(m); save(); }, wait, redraw() { if (R && !busy()) { R.sync(story); draw(); } }, get resto() { return R; }, save };
 };

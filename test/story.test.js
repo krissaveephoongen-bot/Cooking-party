@@ -72,3 +72,7 @@ test('เปิดทุกด่าน: เล่นข้อไหนก็ไ
     CP.OPEN_ALL = false; const f = new CP.Story(); assert.ok(f.can(M[0]) && !f.can(M[1])); assert.equal(f.left, 10);
   } finally { CP.OPEN_ALL = false; }
 });
+
+test('ครัวของทุกภารกิจสร้างได้โดยไม่มีคนเล่น (ฉากใช้ตอนวาด) รวมถึงภารกิจที่มีเมนูเดียว', () => {
+  for (const m of CP.MISSIONS) { const w = new CP.World({ map: CP.questStage(m), players: [] }); assert.equal(w.orders.length, 2, m.n + ''); }
+});

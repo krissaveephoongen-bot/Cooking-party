@@ -102,11 +102,13 @@ globalThis.CP = globalThis.CP || {};
   CP.DAILY = { first: 10, each: 5 };
   CP.OPEN_ALL = true; // เปิดทุกด่านชั่วคราว: เลือกภารกิจไหนก็ได้ ไม่มีโควตา ทุกครัวไม่ล็อก (ตั้ง false เพื่อกลับไปปลดล็อกตามเรื่อง)
   CP.clock = () => Date.now(); // เทสต์เปลี่ยนเวลาได้ตรงนี้
-  const today = () => { const t = CP.clock(); return Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5); }; // วันตามเวลาเครื่อง ขึ้นวันใหม่ตอนเที่ยงคืน
+  CP.zone = null; // นาทีที่เร็วกว่า UTC ถ้ามีบัญชีจะใช้เวลาไทยเหมือนเซิร์ฟเวอร์ (420)
+  const local = () => { const t = CP.clock(); return t + (CP.zone ?? -new Date(t).getTimezoneOffset()) * 6e4; }, today = () => Math.floor(local() / 864e5); // วันตามเวลาเครื่อง ขึ้นวันใหม่ตอนเที่ยงคืน
 
   class Story {
     // เซฟแยกตามร้าน { v, shops: { home: {…} }, day } ร้านใหม่ในอนาคตเพิ่มคีย์ใน shops ได้เลย คีย์ที่เวอร์ชันนี้ไม่รู้จักจะถูกเก็บไว้ครบ
-    constructor(save, shop = 'home') { // save จากเครื่องอาจเก่าหรือเสีย
+    constructor(save, shop = 'home') { this.load(save, shop); }
+    load(save, shop = this.shop) { // save จากเครื่องอาจเก่าหรือเสีย
       const ob = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), file = ob(save), s = ob(ob(file.shops)[shop]); this.shop = shop; this.file = file; const int = (v, a, b) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : a); this.built = {}; this.seen = {};
       this.n = int(s.n, 0, CP.MISSIONS.length); this.tries = int(s.tries, 0, 99); // n = ภารกิจที่ทำสำเร็จแล้ว, tries = แพ้ภารกิจปัจจุบันมากี่ครั้ง
       const d = ob(file.day); this.day = { d: int(d.d, 0, 1e6), used: int(d.used, 0, 99), max: d.max === CP.DAILY.first ? CP.DAILY.first : CP.DAILY.each }; if (!this.day.d) this.day = { d: today(), used: 0, max: this.n ? CP.DAILY.each : CP.DAILY.first };
@@ -115,7 +117,7 @@ globalThis.CP = globalThis.CP || {};
     }
     // โควตา: ขึ้นวันใหม่จึงเติม ย้อนนาฬิกากลับไม่ได้เพิ่ม
     get left() { if (CP.OPEN_ALL) return Infinity; if (today() > this.day.d) this.day = { d: today(), used: 0, max: CP.DAILY.each }; return Math.max(0, this.day.max - this.day.used); }
-    get wait() { const t = new Date(CP.clock()), n = new Date(t); n.setHours(24, 0, 0, 0); return Math.ceil((n - t) / 6e4) + Math.max(0, this.day.d - today()) * 1440; } // นาทีจนกว่าจะเติม
+    get wait() { return Math.ceil((864e5 - local() % 864e5) / 6e4) + Math.max(0, this.day.d - today()) * 1440; } // นาทีจนกว่าจะเติม
     list(c) { return CP.MISSIONS.filter(m => m.c === c); }
     has(c, r) { return CP.MISSIONS.some(m => m.c === c && m.kind === 'page' && m.r === r && m.n <= this.n); }
     count(c) { return this.list(c).filter(m => m.n <= this.n).length; }
