@@ -46,7 +46,7 @@ globalThis.CP = globalThis.CP || {};
       this.icons = this.icons || {}; const id = key + size; if (this.icons[id]) return this.icons[id];
       this.studio(size); if (this.pv) this.pv.g.visible = false; const far = key.startsWith('part:') ? 120 : 20; if (this.ic.far !== far) { this.ic.far = far; this.ic.updateProjectionMatrix(); }
       if (/^(animal|stove):/.test(key)) return this.icons[id] = this.figure(key);
-      const geo = CP.foodGeo(key), m = new T.Mesh(geo, CP.skinOf(key));
+      const geo = CP.foodGeo(key), m = CP.makeFood(key);
       geo.computeBoundingSphere(); const c = geo.boundingSphere.center, r = geo.boundingSphere.radius;
       if (key.startsWith('wear:')) { const z = key[5] === '3' ? -1 : 1; this.ic.position.set(c.x + r * 1.2, c.y + r * 1.3, c.z + z * r * 4.6); } else this.ic.position.set(c.x, c.y + r * 3.24, c.z + r * 3.87); this.ic.lookAt(c); this.is.add(m); const food = /^(plate|ware|ing)/.test(key); this.blob(food, c, geo); this.ir.render(this.is, this.ic); this.is.remove(m); this.blob(false);
       return this.icons[id] = this.ir.domElement.toDataURL();
