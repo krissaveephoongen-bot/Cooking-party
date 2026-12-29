@@ -115,10 +115,20 @@ test('ตัวสอนเล่นชี้ทางได้จนเสิ�
   };
   for (const m of [M[0], M[3], M[5]]) { const a = run(m), b = run(m, true); assert.deepEqual([b.w.t, b.w.won, b.w.seed, b.w.score, b.w.players[0].x], [a.w.t, a.w.won, a.w.seed, a.w.score, a.w.players[0].x]); assert.ok(b.w.won); for (const k of ['crate:grab', 'plates:grab', 'deliver:grab', ...(m.r && m.r.sea ? ['seas:grab'] : [])]) assert.ok(b.log.includes(k), m.title + ' ' + k + ' ' + [...new Set(b.log)]); }
 });
-test('สองภารกิจแรกไม่มีอุปสรรค ข้อที่สามมีตามปกติ', () => { for (const [i, calm] of [[0, true], [1, true], [2, false]]) { const w = new CP.World({ map: CP.questStage(M[i]), duration: 90, quest: M[i], players: [{ animal: 0, team: 0, ctrl: 'p1' }] }); let hit = false; while (w.t < 60) { w.t += 0.5; hit = hit || !!CP.hazard(w); } assert.equal(hit, !calm); } });
+test('ต้นบทแรกไม่มีอุปสรรค ข้อถัดมามีแต่ห่าง', () => { for (const [i, calm] of [[0, true], [3, true], [4, false]]) { const w = new CP.World({ map: CP.questStage(M[i]), duration: 90, quest: M[i], players: [{ animal: 0, team: 0, ctrl: 'p1' }] }); let hit = false; while (w.t < 60) { w.t += 0.5; hit = hit || !!CP.hazard(w); } assert.equal(hit, !calm); } });
 test('หัวห้องตั้งด่านได้จากสูตรที่เปิดแล้ว: สูตรตั้งต้นใช้ได้ทันทีและการสุ่มไม่หลุดไปจานที่ล็อก', () => {
   assert.equal(CP.STARTERS.length, 4); assert.equal(CP.menuOver(CP.STARTERS), '');
   for (let i = 0; i < 50; i++) { const m = CP.rollMenu(Math.random, CP.STARTERS); assert.ok(m.length >= CP.LIMIT.min && m.every(r => CP.STARTERS.includes(r))); }
   for (let b = 0; b < CP.MAPS.length; b++) assert.ok(CP.buildStage(b, CP.STARTERS).grid.length);
   for (const r of CP.RECIPES) assert.ok(CP.MISSIONS.some(m => m.dishes.includes(r)), r.id + ' ต้องมีภารกิจที่เปิดสูตรได้');
+});
+
+test('ความยากไล่ขึ้น: ต้นบทเป็นจานง่ายของครัวนั้น สามดาวไม่มาก่อนครึ่งบท และบทแรกผ่อนกว่าบทหลัง', () => {
+  const E = m => m.dishes.reduce((n, r) => n + CP.effort(r), 0), avg = L => L.reduce((n, m) => n + E(m), 0) / L.length, one = CP.CHAPTERS.slice(0, CP.PART_ONE).map((_, c) => M.filter(m => m.c === c));
+  one.forEach((L, c) => {
+    const k = Math.ceil(L.length / 3), a = avg(L.slice(0, k)), b = avg(L.slice(k, 2 * k)), d = avg(L.slice(2 * k)); assert.ok(a < b && b < d, `บท ${c}: ${a} ${b} ${d}`);
+    assert.ok(L[0].dishes.every(r => r.star < 3) && L[1].dishes.every(r => r.star < 3), 'ต้นบท ' + c); assert.equal(E(L.at(-1)) >= avg(L), true);
+  });
+  assert.ok(M.slice(0, 7).every(m => m.dishes.every(r => r.star < 3)), 'เจ็ดข้อแรกไม่มีจานสามดาว'); assert.ok(M.slice(0, 36).every(m => m.dishes.length < 4), 'สามบทแรกไม่เกินสามจาน');
+  for (let c = 1; c < one.length; c++) assert.ok(one[c][0].burn <= one[c - 1][0].burn && one[c][0].gap <= one[c - 1][0].gap);
 });

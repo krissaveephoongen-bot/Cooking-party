@@ -326,7 +326,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
     heat(s, dt) {
       const ph = phase(s);
       if (ph === 'cook') { s.cookP += dt / METHODS[s.method].time; if (s.cookP >= 1) { s.cookP = 1; s.burnP = 0; this.emit(phase(s) === 'season' ? 'season' : 'cooked', { x: s.x, z: s.z, r: s.dish }); } }
-      else if ((ph === 'done' || ph === 'season') && !METHODS[s.method].keep) { s.burnP += dt / (ph === 'done' ? BURN : BURN * WAIT); // รอเครื่องปรุงอยู่ ไหม้ช้ากว่าสามเท่า
+      else if ((ph === 'done' || ph === 'season') && !METHODS[s.method].keep) { s.burnP += dt / (ph === 'done' ? BURN : BURN * WAIT) / (this.quest && this.quest.burn || 1); // รอเครื่องปรุงอยู่ ไหม้ช้ากว่าสามเท่า
         if (s.burnP >= 1) { s.burnP = 1; this.emit('burnt', { x: s.x, z: s.z }); if (this.quest && this.quest.clean && !this.over) { this.over = true; this.fail = 'burnt'; this.emit('over'); } } }
     }
     stepPlayer(p, inp, dt) {

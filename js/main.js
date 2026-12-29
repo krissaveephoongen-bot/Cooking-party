@@ -212,7 +212,7 @@
   $('brcards').onclick = e => { const b = e.target.closest('button[data-tr]'); if (b) practice(b.dataset.tr); };
   // ตัวช่วยชี้ทาง: ครั้งแรกชี้ตลอด หลังจากนั้นช่วยเมื่อค้าง พอเล่นเป็นแล้วก็เงียบไป
   let bouts = 0; try { bouts = +localStorage.getItem('kuanpui-bouts') || 0; } catch (e) { /* นับใหม่ */ }
-  const tipLevel = () => { if (mode !== 'play' || coach || ctl.tip === 'off') return 0; if (ctl.tip === 'on') return 2; if (quest) return quest.n === 1 ? 2 : quest.n <= 12 ? 1 : 0; return solo() ? (medals() < 3 ? 1 : 0) : bouts < 1 ? 2 : bouts < 4 ? 1 : 0; };
+  const tipLevel = () => { if (mode !== 'play' || coach || ctl.tip === 'off') return 0; if (ctl.tip === 'on') return 2; if (quest) return quest.n === 1 ? 2 : quest.n <= 22 ? 1 : 0; return solo() ? (medals() < 3 ? 1 : 0) : bouts < 1 ? 2 : bouts < 4 ? 1 : 0; };
 
   /* ---------- เริ่ม/จบ ---------- */
   // มือถือ: ขอเต็มจอและล็อกแนวนอน ถ้าเบราว์เซอร์ไม่ยอมก็ชวนหมุนเครื่องเอง
