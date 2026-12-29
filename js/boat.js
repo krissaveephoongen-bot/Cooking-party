@@ -81,6 +81,56 @@ globalThis.CP = globalThis.CP || {};
     // ธงราวจากยอดเสาลงหัวเรือและลงมุมครัวสองข้าง
     b.as('cloth'); for (const [x1, y1, z1] of [[2.7, 2.5, -1.3], [13.3, 2.5, -1.3], [8, 2.2, BOW + 0.3]]) { const n = z1 < -5 ? 22 : 12; for (let i = 1; i < n; i++) { const q = i / n; b.add(new T.ConeGeometry(0.17, 0.32, 3), ['#e23b2e', '#ffffff', '#2f57b8', '#ffc93a'][i % 4], { p: [8 + (x1 - 8) * q, 6.6 + (y1 - 6.6) * q - Math.sin(q * PI) * 0.4, -6.2 + (z1 + 6.2) * q], r: [PI, z1 < -5 ? PI / 2 : 0, 0], s: [1, 1, 0.2] }); } }
   };
+  // ทะเลคลื่นลม: ผืนน้ำยกตัวจริงใน vertex shader แล้ว fragment shader คิดผิวเอียงจากคลื่นชุดเดียวกันแต่ละเอียดกว่า
+  // amp = ความแรง, m.R = ระยะจากลำเรือ, m.G = ใต้ท้องเรือ ท้องฟ้าใช้ฟังก์ชันเดียวกับเงาสะท้อนในน้ำ
+  const NOISE = `float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}
+    float fbm(vec2 p){float r=0.,a=.5;for(int i=0;i<5;i++){r+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return r;}`;
+  const SKY = `uniform vec3 s,sun;uniform float gloom;const vec3 L=vec3(-.349,.778,.523);
+    vec3 sky(vec3 d,float t){float y=max(d.y,0.);vec3 c=mix(s,mix(vec3(.16,.44,.78),vec3(.20,.33,.46),gloom),pow(y,.55));
+      vec2 u=d.xz/(y+.16)*1.1+vec2(t*.012,0.);float f=fbm(u+fbm(u*1.7)*.5),k=smoothstep(mix(.52,.36,gloom),mix(.80,.66,gloom),f)*smoothstep(.02,.22,y);
+      vec3 cl=mix(vec3(1.),mix(vec3(.74,.82,.90),vec3(.42,.50,.58),gloom),smoothstep(.45,.95,f)); c=mix(c,cl,k*.9);
+      float g=max(0.,dot(d,L));return c+sun*(pow(g,900.)*3.+pow(g,24.)*.18)*(1.-gloom*.6);}`;
+  CP.boatWater = function (tex, th, X, Z, cz) {
+    const n = 340, g = new T.PlaneGeometry(2, 2, n, n).rotateX(-PI / 2), P = g.attributes.position, far = v => Math.sign(v) * (Math.abs(v) * 0.35 + Math.abs(v) ** 2.2 * 0.65) * 95; // ตาข่ายถี่ใกล้เรือ ห่างที่ขอบฟ้า
+    for (let i = 0; i < P.count; i++) P.setXYZ(i, far(P.getX(i)), 0, far(P.getZ(i)));
+    const wave = `uniform float t,amp;uniform sampler2D m;
+      // คลื่นยอดแหลมซ้อนกันหลายชั้น ลูกเล็กถูกลูกใหญ่ลากไปตามลม คืน (ความสูง, ความชัน x, ความชัน z) fw = ขนาดพิกเซลบนผิวน้ำ ใช้ตัดลูกที่เล็กเกินเห็น
+      vec3 sea(vec2 p,int N,float fw){vec3 r=vec3(-.66,0.,0.);float f=.27,a=.46,v=.95;p+=vec2(sin(p.y*.09+t*.12),cos(p.x*.08-t*.10))*2.;
+        for(int i=0;i<18;i++){if(i>=N)break;float j=float(i),g=.28+sin(j*2.39+.6)*min(1.25,.35+j*.16);vec2 d=vec2(cos(g),sin(g));
+          float x=dot(d,p)*f+t*v+j*1.7,e=a*exp(1.6*(sin(x)-1.)),q=e*1.6*cos(x),w=1.-smoothstep(.7,2.4,f*fw); r.x+=e;r.yz+=q*f*d*w; p-=d*q*.55; f*=1.31;a*=.73;v*=1.145;}
+        return r;}
+      vec2 hull(vec2 p){vec2 u=(p-vec2(8.,${cz.toFixed(1)}))/vec2(${X.toFixed(1)},${Z.toFixed(1)})+.5;return (u.x<0.||u.y<0.||u.x>1.||u.y>1.)?vec2(3.,0.):texture2D(m,u).rg*vec2(3.,1.);}
+      float power(vec2 p,vec2 h){return amp*mix(.34,1.,smoothstep(.2,2.9,h.x))*(1.-h.y)*(1.-smoothstep(45.,90.,length(p-vec2(8.,-4.))));}`;
+    const U = { t: { value: 0 }, amp: { value: 1.2 }, gloom: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(th.sky) }, sun: { value: new T.Color(th.sun) }, rt: { value: null }, tm: { value: new T.Matrix4() }, on: { value: 0 } };
+    const mat = new T.ShaderMaterial({
+      uniforms: U,
+      vertexShader: `varying vec3 w;varying vec2 q;${wave}
+        void main(){q=position.xz+vec2(8.,5.);vec4 p=modelMatrix*vec4(position+vec3(0.,sea(q,9,0.).x*power(q,hull(q)),0.),1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+      fragmentShader: `varying vec3 w;varying vec2 q;uniform vec3 a,b;${wave}${NOISE}${SKY}
+        void main(){vec2 h=hull(q);float k=power(q,h),d=h.x,R=length(q-vec2(8.,-4.)),storm=gloom,fw=length(fwidth(q))*.7;vec3 e=sea(q,18,fw);
+        vec3 N=normalize(vec3(-e.y*k,1.,-e.z*k)),V=normalize(cameraPosition-w); if(dot(N,V)<.02)N=normalize(N+V*.35);
+        float nv=max(0.,dot(N,V)),cr=smoothstep(-.35,.75,e.x),fr=.02+.98*pow(1.-nv,5.); // cr = ใกล้ยอดคลื่นแค่ไหน
+        vec3 deep=mix(a*.42,vec3(.012,.085,.14),storm*.75),shal=mix(b,b*vec3(.55,.78,.80),storm);
+        vec3 body=mix(deep,a*mix(1.,.62,storm),cr*cr); body=mix(shal,body,smoothstep(0.,2.4,d)); body*=.60+.55*max(0.,dot(N,L)); // เนื้อน้ำ
+        float thru=pow(max(0.,dot(V,-normalize(vec3(L.x,-.25,L.z)))),2.)*.6+.35; body+=shal*thru*pow(cr,2.5)*(1.-nv*.6)*.75; // แสงลอดสันคลื่นบาง ๆ
+        vec3 r=reflect(-V,N); r.y=abs(r.y)+.02; vec3 c=mix(body,min(sky(normalize(r),t),vec3(1.6)),fr*.92);
+        float g=max(0.,dot(normalize(L+V),N)); c+=sun*(pow(g,700.)*1.5*smoothstep(.35,.7,fbm(q*7.+t*.6))+pow(g,60.)*.16)*(1.-storm*.55);
+        // ฟอง: ยอดคลื่นแตก คราบฟองลากตามลม และน้ำแตกข้างลำเรือ
+        vec2 fp=q*vec2(.9,1.5)+vec2(-t*.35,t*.10)-e.yz*.6; float tx=fbm(fp*1.6),web=1.-smoothstep(.0,.13,abs(fbm(fp*1.1+7.)-.5)),fine=fbm(fp*6.);
+        float top=smoothstep(mix(.92,.60,storm),mix(1.10,.92,storm),cr+(tx-.5)*.35),foam=top*smoothstep(.30,.62,fine+top*.25);
+        foam+=web*smoothstep(.35,.60,fine)*mix(.10,.62,storm)*smoothstep(.25,.8,cr);
+        float wd=mix(.22,.85,storm),ed=d+(tx-.5)*.5; foam+=(1.-smoothstep(wd*.4,wd,ed))*(.45+.55*smoothstep(.3,.55,fine))+web*(1.-smoothstep(.4,1.5+storm,d))*.55;
+        c=mix(c,vec3(.93,.97,1.)*mix(1.,.86,storm)*(.80+.25*max(0.,dot(N,L))),clamp(foam,0.,.97)*(1.-smoothstep(38.,85.,R)));
+        c=mix(c,s*mix(1.,.86,storm),smoothstep(38.,92.,R)); gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+        }`,
+    });
+    const o = new T.Mesh(g, mat); o.frustumCulled = false;
+    const dome = new T.Mesh(new T.SphereGeometry(10, 48, 32), new T.ShaderMaterial({ side: T.BackSide, depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*mat3(modelMatrix)*position,1.);gl_Position=p.xyww;}', fragmentShader: `varying vec3 d;uniform float t;${NOISE}${SKY}void main(){gl_FragColor=vec4(sky(normalize(d),t)*mix(1.,.86,gloom),1.);
+      #include <colorspace_fragment>
+      }` })); dome.frustumCulled = false; dome.renderOrder = -10; o.add(dome); return o;
+  };
   // ของที่อยู่กับทะเล ไม่เอียงไปกับเรือ
   CP.boatSea = function () {
     const b = new CP.Builder().as('sand');
@@ -90,7 +140,8 @@ globalThis.CP = globalThis.CP || {};
   // เรือเอียง: ตัวเรืออยู่กับที่ ทะเลกับกล้องหมุนรอบแทน ตำแหน่งในเกมและป้ายบนจอจึงใช้ค่าเดิมได้ คืนมุมที่กล้องต้องหมุน
   CP.boatRock = function (sea, w, t, on) {
     const l = on && w ? CP.tilt(w) : null, W = CP.MAPS.find(m => m.wave).wave, a = on ? (l ? l.dir * l.k * W.deg * PI / 180 : 0) + Math.sin(t * 0.8) * 0.012 : 0;
-    sea.rotation.z = a; sea.position.y = Math.min(-1, -0.45 - Math.tan(Math.abs(a)) * 8.4); return a * (1 - (calm.matches ? 0.7 : W.cam));
+    sea.rotation.z = a; sea.position.y = -1 - Math.tan(Math.abs(a)) * 8.4;
+    const storm = l ? (l.k > 0 ? 1 : l.warn >= 1 ? 0.75 : l.warn * 0.75) : 0, u = sea.material.uniforms.amp, want = (calm.matches ? 0.8 : 1.35) + storm * (calm.matches ? 0.5 : 1.75), G = sea.material.uniforms.gloom; u.value += (want - u.value) * 0.03; G.value += (storm - G.value) * 0.03; // ทะเลเริ่มแรงตั้งแต่ช่วงเตือน return a * (1 - (calm.matches ? 0.7 : W.cam));
   };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 }

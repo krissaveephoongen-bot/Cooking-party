@@ -564,9 +564,10 @@ globalThis.CP = globalThis.CP || {};
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const x = 8 + (i / (w - 1) - 0.5) * X, z = cz + (j / (h - 1) - 0.5) * Z; let d = 9;
       for (const [a, c] of land) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(x - a) - 0.5), Math.max(0, Math.abs(z - c) - 0.5)));
-      data[(j * w + i) * 4] = Math.min(255, d / 3 * 255); data[(j * w + i) * 4 + 3] = 255;
+      data[(j * w + i) * 4] = Math.min(255, d / 3 * 255); if (ship && Math.abs(x - 8) < CP.boatBeam(z) * 0.99) data[(j * w + i) * 4 + 1] = 255; data[(j * w + i) * 4 + 3] = 255; // G = ใต้ท้องเรือ คลื่นต้องราบ
     }
     const tex = new T.DataTexture(data, w, h); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
+    if (ship) { const m = CP.boatWater(tex, th, X, Z, cz); m.position.set(8, -1, 5); m.userData.water = true; return m; }
     const mat = new T.ShaderMaterial({
       uniforms: { t: { value: 0 }, m: { value: tex }, a: { value: new T.Color(th.sea[0]) }, b: { value: new T.Color(th.sea[1]) }, s: { value: new T.Color(th.sky) }, sun: { value: new T.Color(th.sun) }, rt: { value: null }, tm: { value: new T.Matrix4() }, on: { value: 0 } },
       vertexShader: 'varying vec3 w;varying vec4 q;uniform mat4 tm;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;q=tm*p;gl_Position=projectionMatrix*viewMatrix*p;}',

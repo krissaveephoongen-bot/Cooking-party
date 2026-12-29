@@ -183,7 +183,7 @@ globalThis.CP = globalThis.CP || {};
       });
       this.finish(dt);
     }
-    rock(w) { this.scare = w ? CP.tilt(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; }
+    rock(w) { this.scare = w ? CP.tilt(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; this.sun.intensity = 3.1 * (1 - 0.32 * (this.mid === 'yacht' ? this.water.material.uniforms.gloom.value : 0)); } // ฟ้าครึ้มตอนคลื่นมา
     feel(p, n, t = 1.6) { const a = p && this.actors[p.i]; if (a) a.mood = { n, t }; }
     hop(i) { if (this.actors[i]) { this.actors[i].hop = 0.45; this.actors[i].pop = 0.8; } }
 
