@@ -145,7 +145,7 @@ globalThis.CP = globalThis.CP || {};
     { id: 'penguin', name: 'เตาะแตะ', kind: 'เพนกวิน', set: 2, speed: 1.04, power: 1.05, chop: 1.3, stove: 1.2, tough: 1.05 },
     { id: 'pig', name: 'เบคอน', kind: 'หมู', set: 2, speed: 1, power: 1.25, chop: 1.05, stove: 1.3, tough: 1.25 },
     { id: 'cow', name: 'นมสด', kind: 'วัว', set: 2, speed: 0.97, power: 1.45, chop: 1.05, stove: 1.1, tough: 1.4 },
-    { id: 'monkey', name: 'ปังคุง', kind: 'ลิง', set: 2, speed: 1.14, power: 0.95, chop: 1.4, stove: 1.05, tough: 0.95 },
+    { id: 'monkey', name: 'กล้วยตาก', kind: 'ลิง', set: 2, speed: 1.14, power: 0.95, chop: 1.4, stove: 1.05, tough: 0.95 },
   ];
 
   // # เคาน์เตอร์  C เขียง  P จาน  K ชั้นเครื่องปรุง  E กระทะไข่  R หม้อหุงข้าว  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
