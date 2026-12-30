@@ -84,7 +84,7 @@
       $('tsolo').textContent = CP.MAPS.filter((_, i) => openMap(i)).length + ' ครัว';
       $('tduel').innerHTML = [cfg.duel ? 0 : 1, cfg.duel ? 1 : 2].map((i, t) => bird(s[i].animal, t, mineWear(s[i].animal))).join('');
       const nd = PAGES.filter(newDish).length, nf = club.fresh(), nm = club.unread(), dot = n => n ? `<i class="dot">${n > 99 ? '99+' : n}</i>` : ''; club.pill();
-      $('homenav').innerHTML = `<button data-pick="0">${face}ตัวละคร</button><button data-f="0">${icon('wear:0:5:0')}แต่งตัว</button><button data-go="shelf">${CP.ico('page', 'pic')}ชั้นหนังสือ${dot(nd + nf)}</button><button data-go="mail">${CP.ico('mail', 'pic')}จดหมาย${dot(nm)}</button>`;
+      $('homenav').innerHTML = `<button data-pick="0">${face}ตัวละคร</button><button data-f="0">${icon('wear:0:5:0')}แต่งตัว</button><button data-go="shelf">${CP.ico('page', 'pic')}ชั้นหนังสือ${dot(nd + nf)}</button><button data-go="mail">${CP.ico('mail', 'pic')}จดหมาย${dot(nm)}</button>${acc && acc.on ? `<button data-go="store" id="navshop">${CP.ico('shop', 'pic')}ร้านค้า</button>` : ''}`;
     },
     solo() {
       if (round && round.done) { round = null; view.setMap(stage()); } const M = stage(), st = stars[M.id] || 0, shut = !openMap(cfg.map); $('go').disabled = shut; $('go').textContent = shut ? 'ยังล็อกอยู่' : 'เข้าครัว'; $('kpic').src = pic(M.id); $('kname').textContent = M.name; $('kkind').textContent = M.kitchen; $('knote').textContent = shut ? `จบภารกิจที่${CP.MAPS[cfg.map - 1].name}ในเนื้อเรื่องก่อน` : M.note + (M.wave ? '' : haz(M));
