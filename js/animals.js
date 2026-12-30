@@ -113,7 +113,8 @@ globalThis.CP = globalThis.CP || {};
       },
       ears: { at: [0.29, 0.31, -0.02], tilt: 0.3, f: [S([0, -0.1, 0], [0, 0.155, 0], 0.185, 0.04), E(0, -0.05, 0, 0.185, 0.13, 0.07)], flat: 0.27, inner: ['#f0aea6', 0.125, 0.165], out: ['#e99a45', '#df8c38'] },
       body: { main: '#e99a45', low: '#dc7826', belly: '#f8dfbd' }, arm: { main: '#e99a45', band: '#cd6f2b', paw: '#f1c08a' }, leg: { main: '#e28f3b', paw: '#f8dfbd' },
-      tail(b) { return [[[0, 0.28, -0.3], [0.12, 0.2, -0.46], [0.3, 0.2, -0.5], [0.42, 0.3, -0.46]], 0.07, (t) => sin(t * 20) > 0.3 ? '#cd6f2b' : '#e99a45']; },
+      tail(b) { return [[[0, 0.44, -0.28], [0.01, 0.455, -0.47], [0.13, 0.46, -0.6], [0.28, 0.54, -0.61], [0.33, 0.67, -0.57]], 0.066, (t) => sin(t * 20) > 0.3 ? '#cd6f2b' : '#e99a45']; },
+      tailLow: [[0, 0.27, -0.3], [0.05, 0.15, -0.44], [0.14, 0.13, -0.54], [0.2, 0.22, -0.56]],
       face(f) { nose(f, PIN, 0, -0.045, 0.039, 0.028); whisk(f); },
     },
     shiba: {
@@ -124,7 +125,8 @@ globalThis.CP = globalThis.CP || {};
       },
       ears: { at: [0.3, 0.33, -0.02], tilt: 0.2, f: [S([0, -0.1, 0], [0, 0.17, 0], 0.16, 0.036), E(0, -0.05, 0, 0.16, 0.13, 0.07)], flat: 0.28, inner: ['#e3cbbb', 0.11, 0.175], out: ['#d79349', '#c17d3a'] },
       body: { main: '#d79349', low: '#cf7a2e', belly: '#fdf0dc' }, arm: { main: '#d79349', paw: '#fdf0dc' }, leg: { main: '#d08b42', paw: '#fdf0dc' },
-      tail() { return [[[0, 0.42, -0.34], [0, 0.62, -0.52], [0.05, 0.74, -0.42], [0.08, 0.66, -0.32]], 0.1, t => t > 0.6 ? '#fdf0dc' : '#d79349']; },
+      tail() { return [[[0, 0.45, -0.28], [0, 0.49, -0.47], [0.01, 0.64, -0.55], [0.04, 0.74, -0.45], [0.07, 0.69, -0.36]], 0.092, t => t > 0.6 ? '#fdf0dc' : '#d79349']; },
+      tailLow: [[0, 0.27, -0.34], [0.03, 0.2, -0.5], [0.1, 0.25, -0.6], [0.13, 0.36, -0.6]],
       face(f) { nose(f, '#1d1717', 0, -0.035, 0.066, 0.05, 1.05); },
     },
     panda: {
@@ -133,7 +135,8 @@ globalThis.CP = globalThis.CP || {};
       coat(x, y, z) { const w = pale(x, y, z) * 0.1, a = abs(x), c = cos(0.62), s = sin(0.62), X = a - 0.21, Y = y - 0.03, p = X * c + Y * s, q = Y * c - X * s, patch = z > 0 ? sm(1.12, 0.86, hypot(p / 0.09, q / 0.135) + w) : 0; return [mix(mix('#ffffff', '#f3ece4', n3(x * 5, y * 5, z * 5)), '#322e31', patch), bald(x, y, [[0.165, 0.07, 0.04, 0.035]]) * (z > 0.36 ? 0.5 : 1) * (1 - 0.35 * patch) * sm(0.03, 0.07, hypot(x, y + 0.035, max(0, 0.42 - z)))]; },
       ears: { at: [0.33, 0.31, -0.04], tilt: 0.5, f: [E(0, 0.03, 0, 0.125, 0.125, 0.1)], flat: 0.75, inner: ['#39343c', 0.06, 0.08], out: ['#322e31', '#1f1c22'] },
       body: { main: '#322e31', low: '#fbf6ef', belly: '#fbf6ef', panda: true }, arm: { main: '#322e31', paw: '#2d292c' }, leg: { main: '#322e31', paw: '#2d292c' },
-      tail() { return [[[0, 0.3, -0.36], [0, 0.32, -0.44], [0, 0.33, -0.46], [0, 0.34, -0.47]], 0.07, () => '#fbf6ef']; },
+      tail() { return [[[0, 0.44, -0.33], [0, 0.45, -0.42], [0, 0.455, -0.44], [0, 0.46, -0.45]], 0.075, () => '#fbf6ef']; },
+      tailLow: [[0, 0.3, -0.36], [0, 0.32, -0.44], [0, 0.33, -0.46], [0, 0.34, -0.47]],
       face(f) { nose(f, '#1d1a1e', 0, -0.03, 0.055, 0.036, 1.05); },
     },
     rabbit: {
@@ -142,7 +145,8 @@ globalThis.CP = globalThis.CP || {};
       coat(x, y, z) { return [mix(mix('#ffffff', '#f3ebe6', n3(x * 5, y * 5, z * 5)), '#f9d9d4', z > 0.2 ? gau(hypot(x, y + 0.06), 0.07) * 0.6 : 0), bald(x, y, [[0.2, 0.09, 0.045, 0.035]]) * (z > 0.36 ? 0.55 : 1) * sm(0.025, 0.06, hypot(x, y + 0.06, max(0, 0.4 - z)))]; },
       ears: { at: [0.235, 0.33, -0.03], tilt: 0.17, f: [E(0, 0.27, 0, 0.135, 0.36, 0.08)], flat: 0.7, inner: ['#efb4b0', 0.078, 0.42, 0.2], out: ['#fffdfb', '#f3ebe6'] },
       body: { main: '#fbf6f2', low: '#f2e9e2', belly: '#ffffff' }, arm: { main: '#fbf6f2', paw: '#ffffff' }, leg: { main: '#f6eee8', paw: '#ffffff' },
-      tail() { return [[[0, 0.3, -0.36], [0, 0.32, -0.46], [0, 0.34, -0.48], [0, 0.35, -0.5]], 0.1, () => '#ffffff']; },
+      tail() { return [[[0, 0.43, -0.33], [0, 0.445, -0.43], [0, 0.455, -0.46], [0, 0.46, -0.48]], 0.1, () => '#ffffff']; },
+      tailLow: [[0, 0.27, -0.36], [0, 0.28, -0.46], [0, 0.3, -0.48], [0, 0.31, -0.5]],
       face(f) { nose(f, '#eda49c', 0, -0.055, 0.038, 0.026, 1.02); for (const s of [-1, 1]) f.w.box('#fffdf6', s * 0.02, -0.183, at('rabbit', s * 0.02, -0.183) + 0.02, 0.038, 0.066, 0.022, 0.01); },
     },
     duck: {
@@ -150,18 +154,17 @@ globalThis.CP = globalThis.CP || {};
       head: [E(0, 0.01, -0.01, 0.46, 0.41, 0.42), E(0, -0.08, 0.01, 0.465, 0.31, 0.41)],
       coat(x, y, z) { return [mix(mix('#fbcb3a', '#fdd854', n3(x * 4, y * 4, z * 4)), '#f0a024', sm(-0.05, -0.38, y) * 0.75), bald(x, y, [[0.2, 0.04, 0.045, 0.035]]) * (z > 0 ? sm(0.75, 1.15, hypot(x / 0.24, (y + 0.12) / 0.1)) : 1)]; },
       body: { main: '#f9c93a', low: '#ef9a22', belly: '#ffe262' }, arm: { main: '#f9c93a', paw: '#f3bd28', wing: true }, leg: { bird: true },
-      tail() { return [[[0, 0.36, -0.32], [0, 0.42, -0.46], [0, 0.52, -0.54], [0, 0.6, -0.56]], 0.09, () => '#f9c93a', 0.02]; },
       face(f) { bill(f); },
     },
     croc: {
       fur: 0,  hide: true, hat: [0, 0.37, -0.12],
       head: [E(0, 0.03, -0.04, 0.44, 0.34, 0.36), E(0, -0.1, -0.02, 0.47, 0.27, 0.37), ...both([E, 0.175, 0.25, 0.1, 0.14, 0.165, 0.16], [E, 0.31, -0.13, 0.08, 0.165, 0.175, 0.24]), E(0, 0.02, 0.3, 0.24, 0.13, 0.24), E(0, -0.04, 0.4, 0.235, 0.105, 0.17), ...both([E, 0.09, 0.055, 0.52, 0.062, 0.055, 0.06]), E(0, -0.235, 0.18, 0.33, 0.12, 0.29)],
       coat(x, y, z) {
-        const a = abs(x), m = -0.142 + 0.62 * max(0, a - 0.17) ** 1.35, front = sm(-0.12, 0.05, z), jaw = sm(0.006, -0.012, y - m) * front + sm(-0.2, -0.28, y) * (1 - front), line = z > 0.02 ? gau(y - m, 0.0085) * sm(0.47, 0.42, a) : 0, hole = z > 0.4 ? gau(hypot(a - 0.085, (y - 0.07) * 1.15), 0.03) : 0, n = n3(x * 6, y * 6, z * 6), spot = sm(0.62, 0.72, n3(x * 9 + 3, y * 9, z * 9)) * sm(0.05, 0.25, y) * 0.4;
+        const a = abs(x), m = -0.142 + 0.62 * max(0, a - 0.17) ** 1.35, front = sm(-0.12, 0.05, z), jaw = sm(0.006, -0.012, y - m) * front + sm(-0.2, -0.28, y) * (1 - front), line = z > 0.02 ? gau(y - m, 0.0085) * sm(0.47, 0.42, a) : 0, hole = z > 0.4 ? gau(hypot(a - 0.085, (y - 0.07) * 1.15), 0.03) : 0, n = n3(x * 6, y * 6, z * 6), spot = sm(0.62, 0.72, n3(x * 9 + 3, y * 9, z * 9)) * sm(0.05, 0.25, y) * 0.4 * sm(-0.05, 0.12, z);
         return [mix(mix(mix(mix('#70ae4e', '#88c063', n), '#549440', spot + sm(0.1, -0.3, z) * 0.25), '#dfe58e', jaw), '#24381a', max(line * 0.95, min(1, hole * 1.4))), 0];
       },
       body: { main: '#70ae4e', low: '#64a146', belly: '#e3e893', rings: true }, arm: { main: '#70ae4e', paw: '#69a84a', claw: '#fbe9dc' }, leg: { main: '#69a84a', paw: '#70ae4e', claw: '#fdf3e6' },
-      tail() { return [[[0, 0.24, -0.24], [0.16, 0.12, -0.46], [0.34, 0.1, -0.5], [0.44, 0.2, -0.44]], 0.12, () => '#69a84a', 0.012]; },
+      tail() { return [[[0.01, 0.23, -0.3], [0.07, 0.155, -0.55], [0.24, 0.1, -0.74], [0.44, 0.12, -0.78], [0.57, 0.2, -0.7]], 0.185, () => '#69a84a', 0.012]; },
       face(f) { const h = x => -0.142 + 0.62 * max(0, abs(x) - 0.17) ** 1.35; for (const [x, up] of [[-0.2, 0.95], [0.13, 1.1], [0.235, 1], [0.31, 0.85], [-0.3, 0.8]]) { const y = h(x); f.w.add(new T.ConeGeometry(0.028 * up, 0.075 * up, 14), '#fff3ea', { p: [x, y - 0.022 * up, at('croc', x, y - 0.012) + 0.012], r: [PI + 0.08, 0, 0] }); } },
     },
     capy: {
@@ -178,7 +181,8 @@ globalThis.CP = globalThis.CP || {};
       coat(x, y, z) { const a = abs(x), blush = z > 0 ? gau(hypot(a - 0.3, y + 0.05), 0.075) * 0.5 : 0, fold = z > 0.3 ? sm(0.4, 0.9, sin(y * 85)) * sm(0.14, 0.05, a) * sm(0.1, 0.03, y) * 0.3 : 0; return [mix(mix(mix('#9cb0d0', '#adbedb', n3(x * 5, y * 5, z * 5)), '#e9a7ad', blush), '#8498b6', fold), bald(x, y, [[0.2, 0.075, 0.045, 0.035]])]; },
       ears: { at: [0.62, 0.07, -0.08], tilt: 0.0, turn: 0.2, f: [E(0.03, 0.09, 0, 0.28, 0.27, 0.075), E(-0.01, -0.13, 0, 0.19, 0.24, 0.07), E(-0.16, 0.02, 0, 0.16, 0.18, 0.06)], flat: 0.8, big: true, inner: ['#f0b6b8'], out: ['#9cb0d0', '#95a9c6'] },
       body: { main: '#9cb0d0', low: '#8ca3ca', belly: '#b4c4da' }, arm: { main: '#9cb0d0', paw: '#9cb0d0', claw: '#fffdf8' }, leg: { main: '#9db1cd', paw: '#9cb0d0', claw: '#fffdf8' },
-      tail() { return [[[0, 0.42, -0.36], [0, 0.36, -0.5], [0.02, 0.24, -0.54], [0.03, 0.14, -0.55]], 0.028, t => t > 0.8 ? '#6f83a3' : '#8ca3ca']; },
+      tail() { return [[[0, 0.46, -0.3], [0, 0.455, -0.43], [0.01, 0.36, -0.505], [0.02, 0.22, -0.52]], 0.03, t => t > 0.8 ? '#6f83a3' : '#8ca3ca']; },
+      tailLow: [[0, 0.34, -0.36], [0, 0.28, -0.47], [0.02, 0.2, -0.52], [0.03, 0.12, -0.53]],
       face(f) { for (const s of [-1, 1]) f.w.add(tubeGeo([[s * 0.15, -0.2, 0.32], [s * 0.185, -0.205, 0.43], [s * 0.225, -0.125, 0.475]], t => 0.05 * (1 - 0.45 * t) * sqrt(1 - max(0, (t - 0.8) / 0.2) ** 2)), '#fffaf0'); f.k = new CP.Builder().as('wet'); for (const s of [-1, 1]) f.k.ball('#7a3f3c', -0.02 + s * 0.024, -0.436, 0.722, 0.0135, 0.017, 0.012, [0.7, 0, 0]); },
       trunk: true,
     },
@@ -193,7 +197,7 @@ globalThis.CP = globalThis.CP || {};
   // ผิวหน้าตามทิศ (จากกลางหัว) และความลึก z ของผิวหน้าที่ตำแหน่ง x, y ใช้วางตา แว่น จมูก ฟัน
   CP.headHit = (who, d) => cast(headF(who), [0, 0, 0], d);
   const at = (who, x, y) => { const f = headF(who); let z = 1.1; for (let i = 0; i < 60; i++) { const e = f(x, y, z); if (e < 0.0006) break; z -= e * 0.8; if (z < -0.3) break; } return z; };
-  CP.headZ = at; CP.furAt = (who, x, y, z) => ANIMAL[who].fur * ANIMAL[who].coat(x, y, z, 0, 0, 1)[1]; // ขนตรงนั้นสูงเท่าไร
+  CP.headZ = at; CP.furAt = (who, x, y, z) => ANIMAL[who].fur * (z < 0 ? 1 : ANIMAL[who].coat(x, y, z, 0, 0, 1)[1]); // ขนตรงนั้นสูงเท่าไร
   function nose(f, c, x, y, w, h, out = 1) { // จมูกมันวาว สามเหลี่ยมมน
     const z = at(f.who, x, y), q = melt([E(0, h * 0.25, 0, w, h * 0.72, 0.032 * out), E(0, -h * 0.35, 0, w * 0.45, h * 0.6, 0.028 * out)], 0.02), m = hull(q, [0, 0, 0], [0, 0, 1], 28, 18, () => [0, -1, 0], 1), g = geoOf(m); g.deleteAttribute('uv'); g.deleteAttribute('aFur');
     f.as('wet').add(g, (X, Y) => { const k = gau(hypot((abs(X - x) - w * 0.42), Y - y + h * 0.05), w * 0.16); return '#' + mix(c, '#120a0a', k * 0.65).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }, { p: [x, y, z + 0.014], r: [-0.12, 0, 0] });
@@ -204,44 +208,61 @@ globalThis.CP = globalThis.CP || {};
     f.as('juicy').add(strip(hull(up, [0, -0.1, 0.44], [0, 0.1, 1], 64, 40, () => [0, -1, 0], 1)), (x, y, z) => hex(mix(mix('#ea8f28', '#f0a43f', sm(-0.12, 0, y)), '#8a3d08', max(gau(hypot((abs(x) - 0.037) * 1.4, y + 0.005), 0.0105) * (z > 0.45 ? 0.75 : 0), sm(-0.15, -0.168, y) * 0.5)))); f.j = new CP.Builder(); f.j.ball('#7c1f2b', 0, -0.158, 0.4, 0.15, 0.03, 0.135); f.j.ball('#ff8585', 0, -0.142, 0.43, 0.075, 0.022, 0.09); f.j.as('juicy').add(strip(hull(lo, [0, -0.185, 0.4], [0, -0.1, 1], 40, 24, () => [0, -1, 0], 1)), (x, y) => hex(mix('#e87f12', '#a94c08', sm(-0.17, -0.15, y))));
   }
 
+  // หูในพิกัดหัว (ทั้งสองข้าง) และปลายหู
+  const earM = L => { const e = L.ears; return new T.Matrix4().compose(new T.Vector3(...e.at), new T.Quaternion().setFromEuler(new T.Euler(-0.06, -(e.turn || 0) + (e.big ? 0 : 0.1), -e.tilt)), new T.Vector3(1, 1, 1)); };
+  const SHAPE = {}, tailPts = (L, low) => (low && L.tailLow) || L.tail()[0];
+  // รูปร่างจริงของตัวละคร ให้ชุดตัดเย็บตามผิว  head/ear อยู่ในพิกัดหัว torso ในพิกัดตัว arm/leg ในพิกัดข้อต่อ
+  CP.shape = who => {
+    if (SHAPE[who]) return SHAPE[who]; const L = ANIMAL[who], q = { who, head: headF(who), torso: torsoF(who), arm: armF(who), leg: legF(who), cast, norm, fur: { head: L.fur, body: L.fur * 0.37, arm: L.fur * 0.8, leg: L.fur * 0.8 }, bird: !!L.leg.bird, headY: HEAD };
+    if (L.ears) { const e = L.ears, g = melt(e.f, 0.06), M = earM(L), I = M.clone().invert(), v = new T.Vector3(); q.ear = (x, y, z) => { v.set(abs(x), y, z).applyMatrix4(I); return g(v.x, v.y, v.z / e.flat) * e.flat; }; const d = e.big ? [1, 0.3, 0] : [0, 1, 0], o = [0, 0.02, 0], t = cast((x, y, z) => g(x, y, z / e.flat) * e.flat, o, d.map(k => k / hypot(...d))); v.set(...o.map((k, i) => k + d[i] / hypot(...d) * t)).applyMatrix4(M); q.tip = [v.x, v.y, v.z]; }
+    if (L.tail) { const [, r, , tip = 0.05] = L.tail(); q.tail = low => ({ pts: tailPts(L, low), r, at: t => tip < 0.05 ? r * (1 - t) + tip * t : r }); } return SHAPE[who] = q;
+  };
+
   const down = () => [0, -1, 0], away = (x, y, z) => { const l = hypot(x, y + 0.05) || 1, k = z > 0 ? 1 : 0.35; return [x / l * k, (y + 0.05) / l * k * 0.6 - 0.45, -0.7]; };
   function headPart(who) {
-    const L = ANIMAL[who]; return part(who + ':head', L.fur, () => ({ m: [hull(headF(who), [0, 0, 0], [0, -0.12, 1], who === 'croc' ? 112 : 72, who === 'croc' ? 84 : 52, away, 1.15)], w: 512, h: 320, paint: (...a) => L.coat(...a), hide: L.hide }));
+    const L = ANIMAL[who]; return part(who + ':head', L.fur, () => ({ m: [hull(headF(who), [0, 0, 0], [0, -0.12, 1], who === 'croc' ? 112 : 72, who === 'croc' ? 84 : 52, away, 1.15)], w: 512, h: 320, paint: (...a) => { const q = L.coat(...a); return [q[0], a[2] < 0 && !L.hide ? 1 : q[1]]; }, hide: L.hide }));
   }
   function earPart(who) {
     const L = ANIMAL[who], e = L.ears; return part(who + ':ears', L.fur * (who === 'elephant' ? 0.8 : 0.6), () => {
       const g = melt(e.f, 0.06), f = (x, y, z) => g(x, y, z / e.flat) * e.flat, o = e.f.length > 2 ? [0, 0, 0] : [0, who === 'rabbit' ? 0.2 : 0, 0], m = hull(f, o, [0, 0, 1], e.big ? 56 : 40, e.big ? 36 : 28, (x, y) => [x * 2, y > 0 ? 1 : -0.4, -0.2], 1), [c, w, h, y0 = 0] = e.inner;
       const paint = (x, y, z, nx, ny, nz) => { const base = mix(e.out[0], e.out[1], n3(x * 9, y * 9, z * 9)); let q; if (e.big) q = sm(-0.045, -0.075, melt(e.f, 0.06)(x, y, 0)); else if (who === 'rabbit') q = sm(1.05, 0.8, hypot(x / w, (y - 0.25) / 0.27)); else if (who === 'panda' || who === 'capy') q = sm(1.1, 0.7, hypot(x / w, (y - 0.015) / h)); else q = sm(0.012, -0.018, abs(x) - w * sat((h - y) / (h + 0.1)) ** 0.85) * sm(-0.15, -0.09, y); q *= nz > 0.1 ? 1 : 0; const deep = e.big ? 0.25 * n3(x * 7, y * 7, 1) : sm(0.1, -0.08, y) * 0.45; return [mix(base, mix(c, '#b06a62', who === 'panda' || who === 'capy' ? 0 : deep), q), 1 - q * (e.big ? 0.94 : 0.97)]; };
-      const put = m => { const M = new T.Matrix4().compose(new T.Vector3(...e.at), new T.Quaternion().setFromEuler(new T.Euler(-0.06, -(e.turn || 0) + (e.big ? 0 : 0.1), -e.tilt)), new T.Vector3(1, 1, 1)), v = new T.Vector3(), o = { ...m, p: [...m.p], n: [...m.n], q: [...m.q] }; for (let i = 0; i < m.p.length / 3; i++) { v.set(m.p[i * 3], m.p[i * 3 + 1], m.p[i * 3 + 2]).applyMatrix4(M); o.p.splice(i * 3, 3, v.x, v.y, v.z); for (const [A, s] of [['n', 3], ['q', 4]]) { v.set(m[A][i * s], m[A][i * s + 1], m[A][i * s + 2]).transformDirection(M).multiplyScalar(hypot(m[A][i * s], m[A][i * s + 1], m[A][i * s + 2])); o[A][i * s] = v.x; o[A][i * s + 1] = v.y; o[A][i * s + 2] = v.z; } } return o; };
+      const put = m => { const M = earM(L), v = new T.Vector3(), o = { ...m, p: [...m.p], n: [...m.n], q: [...m.q] }; for (let i = 0; i < m.p.length / 3; i++) { v.set(m.p[i * 3], m.p[i * 3 + 1], m.p[i * 3 + 2]).applyMatrix4(M); o.p.splice(i * 3, 3, v.x, v.y, v.z); for (const [A, s] of [['n', 3], ['q', 4]]) { v.set(m[A][i * s], m[A][i * s + 1], m[A][i * s + 2]).transformDirection(M).multiplyScalar(hypot(m[A][i * s], m[A][i * s + 1], m[A][i * s + 2])); o[A][i * s] = v.x; o[A][i * s + 1] = v.y; o[A][i * s + 2] = v.z; } } return o; };
       const map = put(m); return { m: [map, flip(map)], src: m, w: 192, h: 128, paint }; // แผนที่หูคิดจากรูปหูก่อนเอียงไปติดหัว
     });
   }
-  const torso = who => { const L = ANIMAL[who]; return melt(who === 'duck' ? [E(0, 0.41, 0, 0.42, 0.34, 0.4), E(0, 0.7, 0, 0.33, 0.29, 0.29)] : [E(0, 0.44, 0.02, 0.405, 0.325, 0.375), E(0, 0.71, 0, 0.34, 0.29, 0.29)], 0.1); };
+  // ลำตัวลูกแพร์กับแก้มก้นสองลูก รอยต่อระหว่างแก้มแคบกว่ารอยต่อกับตัว ร่องกลางจึงยังเห็น
+  const BUM = [0.142, 0.325, -0.235, 0.19, 0.178, 0.19], bum = who => who === 'duck' ? melt([S([0, 0.37, -0.18], [0, 0.44, -0.36], 0.235, 0.13), S([0, 0.42, -0.32], [0, 0.515, -0.425], 0.12, 0.045)], 0.08) : who === 'croc' ? S([0, 0.33, -0.1], [0.02, 0.215, -0.36], 0.27, 0.165) : melt(both([E, ...BUM, 0.12]), 0.022); // เป็ดไม่มีหาง เป็นก้นฟูก้อนเดียวปลายงอนเชิด จระเข้มีแต่โคนหางใหญ่
+  const torso = who => { const base = trunk(who), seat = bum(who); return (x, y, z) => { const a = base(x, y, z), b = z < 0.1 ? seat(x, y, z) : 9, K = who === 'duck' || who === 'croc' ? 0.14 : 0.07, h = max(K - abs(a - b), 0) / K; return min(a, b) - h * h * K / 4; }; };
+  const trunk = who => { return melt(who === 'duck' ? [E(0, 0.41, 0, 0.42, 0.34, 0.4), E(0, 0.7, 0, 0.33, 0.29, 0.29)] : [E(0, 0.44, 0.02, 0.405, 0.325, 0.375), E(0, 0.71, 0, 0.34, 0.29, 0.29)], 0.1); };
   const TORSO = {}, torsoF = who => TORSO[who] || (TORSO[who] = torso(who));
   function bodyPart(who, dressed) {
     const L = ANIMAL[who], B = L.body; return part(who + ':body' + (dressed ? 1 : 0), L.fur * (dressed ? 0.35 : 1.05), () => ({
-      m: [hull(torsoF(who), [0, 0.5, 0], [0, -0.05, 1], 60, 42, down, 1.1)], w: 384, h: 224, hide: L.hide,
+      m: [hull(torsoF(who), [0, 0.5, 0], [0, -0.05, 1], 76, 60, down, 1.0)], w: 384, h: 256, hide: L.hide,
       paint(x, y, z) {
-        const w = pale(x, y, z, 24) * 0.16, base = mix(B.main, B.low, sm(0.62, 0.12, y) * (B.panda ? 0 : 1)); if (B.panda) return [mix('#322e31', '#fbf6ef', sm(0.03, -0.03, y - 0.69 + 0.7 * x * x + (z > 0 ? 0 : 0.1) + w * 0.4)), sm(0.9, 0.78, y)];
+        const w = pale(x, y, z, 24) * 0.16, cheek = z < -0.2 && who !== 'duck' && who !== 'croc' ? sm(0.17, 0.02, hypot(abs(x) - 0.16, y - 0.33)) * sm(-0.2, -0.32, z) * 0.34 : 0, cleft = z < -0.2 && who !== 'duck' && who !== 'croc' ? gau(x, 0.011) * sm(0.5, 0.42, y) * 0.3 : 0, base = mix(mix(mix(B.main, B.low, sm(0.62, 0.12, y) * (B.panda ? 0 : 1)), B.rings ? '#b6dc7e' : '#ffc2ab', cheek), '#8a4a3a', cleft); if (B.panda) return [mix('#322e31', '#fbf6ef', sm(0.03, -0.03, y - 0.69 + 0.7 * x * x + (z > 0 ? 0 : 0.1) + w * 0.4)).map((v, i) => v + ([255, 194, 171][i] - v) * cheek * 0.9), sm(0.9, 0.78, y)];
         const e = hypot(x / 0.3, (y - 0.47) / 0.36), t = z > 0 ? sm(1.06, 0.78, e + w) : 0; if (B.rings) { const T2 = z > 0 ? sm(1.0, 0.96, e) : 0, r = max(...[0.22, 0.36, 0.5, 0.64].map(h => gau(y - h + x * x * 0.3, 0.007))) * T2 * 0.3; return [mix(mix(mix(base, '#549440', sm(0.6, 0.72, n3(x * 8, y * 8, z * 8)) * 0.4), B.belly, T2), '#8f9c4a', r), 0]; }
         return [mix(base, B.belly, t * (who === 'capy' || who === 'elephant' || who === 'duck' ? 0.55 : 1)), sm(0.9, 0.78, y)];
       },
     }));
   }
   // แขน: จุดหมุนที่ไหล่ (0,0,0) ห้อยลง  ขา: จุดหมุนที่สะโพก
-  function armPart(who) {
-    const L = ANIMAL[who], A = L.arm; return part(who + ':arm', L.fur * 0.8, () => {
-      const f = melt(A.wing ? [S([0, -0.03, 0], [0.02, -0.28, 0.01], 0.11, 0.135), E(0.03, -0.37, 0.01, 0.095, 0.15, 0.11)] : [S([0, -0.02, 0], [0.025, -0.3, 0.01], 0.105, 0.143), E(0.01, -0.39, 0.02, 0.122, 0.112, 0.125), E(-0.085, -0.37, 0.085, 0.045, 0.07, 0.05, 0.3), ...(L.hide ? [] : [-0.045, 0.03].map(x => E(x, -0.43, 0.08, 0.05, 0.06, 0.06)))], 0.06);
+  const once = (M, f) => who => M[who] || (M[who] = f(who));
+  const armF = once({}, who => { const L = ANIMAL[who], A = L.arm; return melt(A.wing ? [S([0, -0.03, 0], [0.02, -0.28, 0.01], 0.11, 0.135), E(0.03, -0.37, 0.01, 0.095, 0.15, 0.11)] : [S([0, -0.02, 0], [0.025, -0.3, 0.01], 0.105, 0.143), E(0.01, -0.39, 0.02, 0.122, 0.112, 0.125), E(-0.085, -0.37, 0.085, 0.045, 0.07, 0.05, 0.3), ...(L.hide ? [] : [-0.045, 0.03].map(x => E(x, -0.43, 0.08, 0.05, 0.06, 0.06)))], 0.06); });
+  const legF = once({}, who => { if (ANIMAL[who].leg.bird) return melt([S([0, 0.05, -0.01], [0, -0.2, -0.01], 0.055, 0.052)], 0.02); const f = melt([S([0, 0.06, -0.01], [0, -0.12, 0], 0.17, 0.15), E(0, -0.175, 0.05, 0.156, 0.075, 0.165), ...[-0.075, 0, 0.075].map(x => E(x, -0.185, 0.19 - abs(x) * 0.35, 0.046, 0.055, 0.05))], 0.035); return (x, y, z) => max(f(x, y, z), -0.243 - y); }); // ฝ่าเท้าแบน
+  // sl = แขนเสื้อหรือขากางเกงคลุมถึงไหน ขนใต้ผ้าสั้นลงจะได้ไม่ทะลุ
+  function armPart(who, sl = 0) {
+    const L = ANIMAL[who], A = L.arm; return part(who + ':arm' + sl, L.fur * 0.8, () => {
+      const f = armF(who);
       return { m: [hull(f, [0.015, -0.22, 0.01], [0, -1, 0.15], 36, 32, down, 0.95)], w: 192, h: 160, hide: L.hide, paint(x, y, z) {
         const w = pale(x, y, z, 24) * 0.1, t = A.fade ? sm(-0.14, -0.38, y + w * 0.4) : sm(-0.27, -0.32, y + w * 0.3); let c = mix(A.main, A.paw, t); if (A.band) c = mix(c, A.band, max(...[-0.1, -0.19, -0.28].map(h => sm(0.026, 0.01, abs(y - h + z * 0.12 + w * 0.1)))) * sm(-0.09, 0.03, x) * 0.8);
-        if (L.hide) c = mix(c, '#549440', sm(0.6, 0.72, n3(x * 9, y * 9, z * 9)) * 0.45); const gap = y < -0.41 && z > 0.05 ? gau(x + 0.008, 0.007) * 0.35 : 0; return [mix(c, '#5a2f16', L.hide ? 0 : gap), (1 - 0.35 * t) * (0.25 + 0.75 * sm(0.04, -0.1, y))]; } };
+        if (L.hide) c = mix(c, '#549440', sm(0.6, 0.72, n3(x * 9, y * 9, z * 9)) * 0.45); const gap = y < -0.41 && z > 0.05 ? gau(x + 0.008, 0.007) * 0.35 : 0; return [mix(c, '#5a2f16', L.hide ? 0 : gap), (1 - 0.35 * t) * (0.25 + 0.75 * sm(0.04, -0.1, y)) * (sl ? sm(0.05 - sl, -sl - 0.01, y) : 1)]; } };
     });
   }
-  function legPart(who) {
-    const L = ANIMAL[who], A = L.leg; if (A.bird) return null; return part(who + ':leg', L.fur * 0.8, () => {
-      const X = [-0.075, -0.0, 0.075], f = melt([S([0, 0.06, -0.01], [0, -0.12, 0], 0.17, 0.15), E(0, -0.175, 0.05, 0.156, 0.075, 0.165), ...X.map(x => E(x, -0.185, 0.19 - abs(x) * 0.35, 0.046, 0.055, 0.05))], 0.035), g = (x, y, z) => max(f(x, y, z), -0.243 - y); // ฝ่าเท้าแบน
+  function legPart(who, sl = 0) {
+    const L = ANIMAL[who], A = L.leg; if (A.bird) return null; return part(who + ':leg' + sl, L.fur * 0.8, () => {
+      const g = legF(who);
       return { m: [hull(g, [0, -0.1, 0.03], [0, -0.35, 1], 44, 30, down, 1)], w: 192, h: 128, hide: L.hide, paint(x, y, z) {
-        const w = pale(x, y, z, 24) * 0.08, t = sm(-0.09, -0.13, y + w * 0.5 - z * 0.12), gap = z > 0.13 && y < -0.13 ? max(gau(x + 0.0375, 0.007), gau(x - 0.0375, 0.007)) * 0.45 : 0; return [mix(mix(A.main, A.paw, t), '#5a2f16', gap), (1 - 0.55 * t) * sm(-0.235, -0.2, y)]; } };
+        const w = pale(x, y, z, 24) * 0.08, t = sm(-0.09, -0.13, y + w * 0.5 - z * 0.12), gap = z > 0.13 && y < -0.13 ? max(gau(x + 0.0375, 0.007), gau(x - 0.0375, 0.007)) * 0.45 : 0; return [mix(mix(A.main, A.paw, t), '#5a2f16', gap), (1 - 0.55 * t) * sm(-0.235, -0.2, y) * (sl ? sm(0.05 - sl, -sl - 0.01, y) : 1)]; } };
     });
   }
   function claws(b, list, c, r = 0.02) { b.as('china'); for (const [x, y, z] of list) b.ball(c, x, y, z, r, r * 0.95, r * 1.25); }
@@ -252,13 +273,13 @@ globalThis.CP = globalThis.CP || {};
 
   /* ---------- ผ้าพันคอผืนสามเหลี่ยม หมวกเชฟ ---------- */
   const calm = c => '#' + mix(c, C(c)[2] > C(c)[0] ? '#24606e' : '#54363c', C(c)[2] > C(c)[0] ? 0.52 : 0.34).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); // สีผ้าหม่นลงให้เหมือนผ้าฝ้าย
-  function scarf(b, who, color) {
+  function scarf(b, who, color, lift = 0) {
     color = calm(color); const f = torsoF(who), dark = '#' + mix(color, '#2a1a20', 0.34).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
     b.as('cloth').skin(96, 26, (u, v) => {
       const a = (u - 0.5) * 2 * PI, k = max(0, cos(a * 0.5)) ** 3.2, top = 0.985 - 0.055 * k, bot = 0.865 - 0.26 * max(0, 1 - abs(a) / 1.45), y = top + (bot - top) * v, d = [sin(a), 0, cos(a)], w = 1 - v, r = cast((x, Y, z) => f(x, Y, z), [0, y, 0], d), neck = 0.345 - 0.012 * w;
-      const fold = 0.017 * sin(v * 9.5 + abs(a) * 3.2 + 0.4) * sm(1.0, 0.5, v) * sm(0, 0.12, v) + 0.005 * sin(abs(a) * 7 + v * 4) * v, q = sm(0.72, 0.9, y), R = (r + 0.05) * (1 - q) + max(r + 0.05, neck) * q + fold + 0.012 * sm(0.12, 0, v); return [d[0] * R, y - 0.01 * gau(v, 0.08), d[2] * R, mix2(color, dark, sm(0.003, -0.016, fold) * 0.75)];
+      const fold = 0.017 * sin(v * 9.5 + abs(a) * 3.2 + 0.4) * sm(1.0, 0.5, v) * sm(0, 0.12, v) + 0.005 * sin(abs(a) * 7 + v * 4) * v, q = sm(0.72, 0.9, y), R = lift + (r + 0.05) * (1 - q) + max(r + 0.05, neck) * q + fold + 0.012 * sm(0.12, 0, v); return [d[0] * R, y - 0.01 * gau(v, 0.08), d[2] * R, mix2(color, dark, sm(0.003, -0.016, fold) * 0.75)];
     }, { th: 0.016, c: [0, 0.8, 0] });
-    b.add(geoStrip(melt([E(0.0, 0.86, -0.4, 0.06, 0.05, 0.045)], 0.02), [0, 0.86, -0.4]), color); for (const s of [-1, 1]) b.skin(8, 10, (u, v) => { const x = (u - 0.5) * (0.05 + v * 0.07); return [s * (0.02 + v * 0.09) + x, 0.85 - v * 0.15, -0.42 - 0.03 * sin(v * 3) - 0.01 * cos(x * 60), color]; }, { th: 0.012 }); // ปมด้านหลัง
+    b.add(geoStrip(melt([E(0.0, 0.86, -0.4 - lift, 0.06, 0.05, 0.045)], 0.02), [0, 0.86, -0.4 - lift]), color); for (const s of [-1, 1]) b.skin(8, 10, (u, v) => { const x = (u - 0.5) * (0.05 + v * 0.07); return [s * (0.02 + v * 0.09) + x, 0.85 - v * 0.15, -0.42 - lift - 0.03 * sin(v * 3) - 0.01 * cos(x * 60), color]; }, { th: 0.012 }); // ปมด้านหลัง
   }
   const geoStrip = (f, o, pole = [0, 0, 1], nu = 28, nv = 18, g = 1) => { const q = geoOf(hull(f, o, pole, nu, nv, down, g)); q.deleteAttribute('uv'); q.deleteAttribute('aFur'); return q; };
   CP.ownHat = (idx, color) => {
@@ -283,6 +304,16 @@ globalThis.CP = globalThis.CP || {};
   const TOOTH = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#fff4ea', emissiveIntensity: 0.3 });
   const LINEN = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.75, emissive: '#fff', emissiveIntensity: 0.1 }), EYE = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.35 });
   const cloth = b => { const m = CP.solidMesh(b); m.material = CP.fabric; return m; };
+  // ผ้าคลุมปลิว: ดันผ้าออกจากตัวอย่างเดียว คลื่นไล่จากคอลงชายผ้า จึงไม่มีทางทะลุหลังกับหาง  wind.x = เวลา, wind.y = แรงลม 0-1.6
+  function capeMat() {
+    const m = CP.fabric.clone(), old = CP.fabric.onBeforeCompile, w = m.userData.wind = { value: new T.Vector2() }; m.customProgramCacheKey = () => 'cape';
+    m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.uniforms.uWind = w; s.vertexShader = 'uniform vec2 uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float q = clamp((.86 - position.y) / .72, 0., 1.) * smoothstep(.15, -.2, position.z), a = atan(position.x, -position.z), f = q * q * (.35 + .65 * q), t = uWind.x;
+        float v = .5 + .5 * sin(q * 6.5 - t * 1.9 + a * 1.3), v2 = .5 + .5 * sin(q * 11. - t * 3.1 - a * 3.5);
+        vec2 o = normalize(position.xz + vec2(0., -.001)); float d = f * (.02 + uWind.y * .3 * cos(a * .8) + (.045 + .13 * uWind.y) * v + (.015 + .05 * uWind.y) * v2);
+        transformed.xz += o * d; transformed.y += f * uWind.y * .16 + f * .02 * v2; transformed.x += f * (.02 + .06 * uWind.y) * sin(t * 1.3 + q * 4.); }`); };
+    return m;
+  }
   CP.makeAnimal = function (idx, team, wear) {
     const who = CP.ANIMALS[idx].id, L = ANIMAL[who], tc = CP.TEAMS[team], D = CP.dress(who, wear, tc.color), root = new T.Group(), body = new T.Group(), head = new T.Group(), inner = new T.Group();
     const fb = new CP.Builder().as('wet'); fb.who = who; fb.w = new CP.Builder(); L.face(fb); const fm = fb.p.length ? CP.solidMesh(fb) : new T.Group(); if (fb.p.length) { fm.material = CP.edible; fm.castShadow = false; }
@@ -291,19 +322,19 @@ globalThis.CP = globalThis.CP || {};
     if (fb.j) { jaw = new T.Group(); const m = CP.solidMesh(fb.j), P = [0, -0.15, 0.27]; m.material = CP.edible; m.castShadow = false; m.position.set(-P[0], -P[1], -P[2]); jaw.position.set(...P); jaw.add(m); head.add(jaw); }
     if (fb.w.p.length) { const m = CP.solidMesh(fb.w); m.material = TOOTH; m.castShadow = false; head.add(m); }
     head.add(headPart(who), fm, face, ...eyes); if (L.ears) head.add(earPart(who)); if (L.trunk) { trunk = new T.Group(); const m = trunkPart(); trunk.position.set(0, 0, 0.36); m.position.z -= 0.36; trunk.add(m); if (fb.k) { const n = CP.solidMesh(fb.k); n.material = CP.edible; n.castShadow = false; n.position.z = -0.36; trunk.add(n); } head.add(trunk); } if (hat && hat.p.length) { const m = cloth(hat); if (D.own && !L.own) m.material = LINEN; head.add(m); } if (D.face) head.add(cloth(D.face)); head.position.y = HEAD;
-    const tb = new CP.Builder(); scarf(tb, who, tc.color); body.add(bodyPart(who, !!D.body), cloth(tb), head);
-    if (D.body) { const m = cloth(D.body); m.scale.set(1.06, 1.06, 1.08); body.add(m); }
-    if (L.tail) { const [pts, r, c, tip = 0.05] = L.tail(); body.add(part(who + ':tail', L.fur * 0.8, () => { let k = 0; return { m: [pipe(pts, t => (r + (tip - r) * t * (tip < 0.05 ? 1 : 0.3)) * sqrt(max(0, 1 - max(0, (t - 0.86) / 0.14) ** 2)), 22, 36)], w: 32, h: 128, hide: L.hide, paint: () => [c(Math.floor(k++ / 32) / 128), 1] }; })); }
-    const back = D.back && cloth(D.back); if (back) { back.position.z = -0.03; body.add(back); }
+    const tb = new CP.Builder(); scarf(tb, who, tc.color, D.lift); body.add(bodyPart(who, !!D.body), cloth(tb), head);
+    if (D.body) body.add(cloth(D.body));
+    if (L.tail) { const [, r, c, tip = 0.05] = L.tail(), low = !!D.back && !!L.tailLow, pts = tailPts(L, low); body.add(part(who + ':tail' + low, L.fur * 0.8, () => { let k = 0; return { m: [pipe(pts, t => (r + (tip - r) * t * (tip < 0.05 ? 1 : 0.3)) * sqrt(max(0, 1 - max(0, (t - 0.86) / 0.14) ** 2)), 22, 36)], w: 32, h: 128, hide: L.hide, paint: () => [c(Math.floor(k++ / 32) / 128), 1] }; })); }
+    let back = D.back && cloth(D.back); if (back && D.sway === 'cape') { back.position.y = -0.88; const g = new T.Group(); g.position.y = 0.88; g.add(back); back.traverse(o => { if (o.material === CP.fabric) o.material = root.wind = capeMat(); }); back = g; } if (back) body.add(back); // ผ้าคลุมแกว่งจากคอ
     const arms = [], legs = [];
     for (const s of [-1, 1]) {
-      const a = new T.Group(), am = new T.Group(); am.add(armPart(who)); am.scale.x = s; const ab = new CP.Builder(); if (L.arm.claw) { claws(ab, L.hide ? [[-0.055, -0.462, 0.105], [0.015, -0.475, 0.115], [0.08, -0.455, 0.09]] : [[-0.05, -0.465, 0.13], [0.015, -0.472, 0.135], [0.08, -0.46, 0.12]], L.arm.claw, L.hide ? 0.017 : 0.025); const c = CP.solidMesh(ab); c.castShadow = false; am.add(c); }
-      a.add(am); if (D.arm) { const c = cloth(D.arm); c.scale.set(1.1, 1.15, 1.1); a.add(c); } a.position.set(s * 0.33, 0.8, 0.0); a.rotation.set(-0.08, 0, s * CP.ARM); body.add(a); arms.push(a);
-      const l = new T.Group(), lp = legPart(who); if (lp) l.add(lp); const lb = new CP.Builder(); if (L.leg.bird) webbed(lb); if (L.leg.claw || L.leg.toes) claws(lb, [[-0.082, -0.212, 0.2], [0, -0.212, 0.235], [0.082, -0.212, 0.2]], L.leg.claw || '#4a3128', L.leg.toes ? 0.03 : L.hide ? 0.022 : 0.03);
-      if (lb.p.length) { const c = CP.solidMesh(lb); l.add(c); } if (D.leg) { const c = cloth(D.leg); c.scale.set(1.12, 1.05, 1.12); l.add(c); } l.position.set(s * (L.leg.bird ? 0.2 : 0.215), 0.245, 0); l.rotation.y = s * 0.14; root.add(l); legs.push(l);
+      const a = new T.Group(), am = new T.Group(); am.add(armPart(who, D.sleeve)); am.scale.x = s; if (D.arm) am.add(cloth(D.arm)); const ab = new CP.Builder(); if (L.arm.claw) { claws(ab, L.hide ? [[-0.055, -0.462, 0.105], [0.015, -0.475, 0.115], [0.08, -0.455, 0.09]] : [[-0.05, -0.465, 0.13], [0.015, -0.472, 0.135], [0.08, -0.46, 0.12]], L.arm.claw, L.hide ? 0.017 : 0.025); const c = CP.solidMesh(ab); c.castShadow = false; am.add(c); }
+      a.add(am); a.position.set(s * 0.33, 0.8, 0.0); a.rotation.set(-0.08, 0, s * CP.ARM); body.add(a); arms.push(a);
+      const l = new T.Group(), lp = legPart(who, D.leg ? D.cuff : 0); if (lp) l.add(lp); const lb = new CP.Builder(); if (L.leg.bird) webbed(lb); if (L.leg.claw || L.leg.toes) claws(lb, [[-0.082, -0.212, 0.2], [0, -0.212, 0.235], [0.082, -0.212, 0.2]], L.leg.claw || '#4a3128', L.leg.toes ? 0.03 : L.hide ? 0.022 : 0.03);
+      if (lb.p.length) { const c = CP.solidMesh(lb); l.add(c); } if (D.leg) l.add(cloth(D.leg)); l.position.set(s * (L.leg.bird ? 0.2 : 0.215), 0.245, 0); l.rotation.y = s * 0.14; root.add(l); legs.push(l);
     }
     const st = CP.dizzyStars(); inner.add(body, ...legs); root.add(inner, st);
-    root.userData = { inner, body, head, face, arms, legs, stars: st, back, sway: D.sway }; return root;
+    root.userData = { inner, body, head, face, arms, legs, stars: st, back, sway: D.sway, wind: root.wind && root.wind.userData.wind }; return root;
   };
   CP.ARM = 0.3; // มุมแขนตอนยืนเฉย
   function webbed(b) { // ตีนเป็ด: ขาสั้นกับพังผืดสามนิ้ว

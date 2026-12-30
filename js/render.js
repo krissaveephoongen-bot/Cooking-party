@@ -211,9 +211,11 @@ globalThis.CP = globalThis.CP || {};
       const turn = Math.atan2(Math.sin(a.ry - (a.ryo ?? a.ry)), Math.cos(a.ry - (a.ryo ?? a.ry))); a.ryo = a.ry; const hd = a.hd || (a.hd = [0, 0, 0]);
       hd[1] = Math.max(-0.5, Math.min(0.5, hd[1] - turn * 0.6)); hd[0] = sp1('hx', hd[0], -lean * 0.6 + Math.sin(ph * 2) * 0.05 * mv, 150, 9); hd[1] = sp1('hy', hd[1], Math.sin(t * 0.9 + a.blink) * 0.12 * (1 - mv), 110, 9); hd[2] = sp1('hz', hd[2], -roll * 0.9 + Math.sin(t * 0.7 + a.blink * 2) * 0.05 * idle, 120, 8);
       u.head.rotation.set(hd[0], hd[1], hd[2]); const hs = 1 - (1 - a.pop) * 0.45; u.head.scale.set(1 / Math.sqrt(hs), hs, 1 / Math.sqrt(hs));
+      u.body.rotation.y = Math.sin(ph) * 0.13 * mv; // ก้นส่ายตามก้าว หัวหันสวนให้มองตรง
+      u.head.rotation.y -= u.body.rotation.y;
       u.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * 0.95 * mv + (p.y > 0.1 ? Math.sin(t * 22 + i * 3) * 0.7 : 0); });
       if (u.back) { // ผ้าคลุมปลิว ปีกกระพือ
-        if (u.sway === 'cape') u.back.rotation.x = 0.06 + mv * 0.3 + (p.dashT > 0 ? 0.4 : 0) + Math.sin(t * (3 + mv * 9) + a.blink) * (0.03 + mv * 0.05);
+        if (u.wind) { a.gust = lerp(a.gust || 0, mv * 0.75 + (p.dashT > 0 ? 0.85 : 0) + Math.min(0.5, Math.abs(turn) * 3) + (p.y > 0.1 ? 0.5 : 0), Math.min(1, dt * 5)); a.flap = (a.flap || 0) + dt * (1.6 + a.gust * 6); u.wind.value.set(a.flap + a.blink, a.gust); }
         else if (u.sway === 'angel' || u.sway === 'fly') u.back.scale.x = 1 + Math.sin(t * (3 + mv * 12 + (p.y > 0.1 ? 20 : 0))) * (0.08 + mv * 0.14);
       }
       const hold = p.hold || extra.hold, busy = p.carry;
