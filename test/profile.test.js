@@ -11,12 +11,12 @@ const setN = (S, u, n) => S.db.q("update stories set save = jsonb_set(save, '{sh
 
 test('ฉายา: รหัสไม่ซ้ำ ทุกอันไปถึงได้จริง และจำนวนในข้อความตรงกับเกณฑ์', () => {
   assert.equal(new Set(CP.TITLES.map(t => t[0])).size, CP.TITLES.length); assert.equal(new Set(CP.TITLES.map(t => t[1])).size, CP.TITLES.length);
-  const max = { n: CP.MISSIONS.length, dish: CP.RECIPES.length, wear: CP.wearList().length, medal: CP.MAPS.length * 3, games: 1e4, wins: 1e4, best: 999 };
+  const max = { n: CP.MISSIONS.length, dish: CP.BOOK.length, wear: CP.wearList().length, medal: CP.MAPS.length * 3, games: 1e4, wins: 1e4, best: 999 };
   for (const t of CP.TITLES) { assert.ok(t[3] <= max[t[2]], t[1]); if (t[3] && t[2] !== 'best') assert.ok(t[4].includes(String(t[3])), t[1]); }
   for (const id of ['sous', 'myth']) { const t = CP.TITLES.find(x => x[0] === id), n = CP.rankOf(t[3]).name; assert.ok(t[4].includes(n.split(' ')[0]), n); assert.notEqual(CP.rankOf(t[3] - 1).t, CP.rankOf(t[3]).t); }
   assert.deepEqual(CP.cardClean({ title: 'x', fav: ['sushi', 'sushi', '<b>', 5], pal: 'dragon', at: -1 }).title, 'new'); assert.equal(CP.cardClean(null).fav.length, 0);
   const id = CP.RECIPES[0].id; assert.deepEqual(CP.cardClean({ fav: [id, id, '<b>', 5] }).fav, [id]);
-  const f = CP.factsOf({}); assert.equal(f.dish, CP.STARTERS.length); assert.ok(f.wear > 0 && f.wear < max.wear);
+  const f = CP.factsOf({}); assert.equal(f.dish, CP.STARTERS.length); assert.ok(CP.TITLES.some(t => t[2] === 'dish' && t[3] === CP.BOOK.length), 'ฉายาสูตรครบต้องตรงกับสารานุกรม'); assert.ok(f.wear > 0 && f.wear < max.wear);
   const m = CP.cardMerge({ title: 'kid', at: 5, pal: CP.ANIMALS[1].id }, { title: 'chic', at: 9, pal: CP.ANIMALS[2].id }); assert.deepEqual([m.title, m.pal], ['chic', CP.ANIMALS[1].id]);
 });
 
