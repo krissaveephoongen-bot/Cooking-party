@@ -104,7 +104,7 @@ globalThis.CP = globalThis.CP || {};
     await loadPeer(); const id = 'kuanpui-' + code.toLowerCase(), opt = CP.peerOptions || {}, peer = host ? new Peer(id, opt) : new Peer(opt);
     let shut = false, n = 0, mine = null; const conns = new Map(), end = m => { if (!shut) { api.close(); cb.closed(m); } };
     const api = {
-      me: host ? 'host' : null, publish(o) { mine = o; for (const c of conns.values()) if (c.conn.open && c.conn.dataChannel.bufferedAmount < 64000) c.conn.send({ d: o }); },
+      me: host ? 'host' : null, peer, publish(o) { mine = o; for (const c of conns.values()) if (c.conn.open && c.conn.dataChannel.bufferedAmount < 64000) c.conn.send({ d: o }); },
       close() { if (shut) return; shut = true; clearInterval(beat); removeEventListener('pagehide', bye); for (const c of conns.values()) if (c.conn.open) c.conn.send({ bye: 1 }); setTimeout(() => peer.destroy(), 150); },
     };
     // สัญญาณชีพ: เงียบเกิน 8 วินาทีถือว่าหลุด (WebRTC เองกว่าจะรู้อาจนานครึ่งนาที)

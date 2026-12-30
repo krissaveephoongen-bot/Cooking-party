@@ -14,7 +14,7 @@
   let built = null, qs = null; const stage = () => { if (coach) return coach.map; if (tale()) { if (!quest) return CP.MAPS[ui.story.chapter % CP.MAPS.length]; if (!qs || qs.q !== quest) qs = { q: quest, s: CP.questStage(quest) }; return qs.s; } if (solo()) return rounds(); const k = cfg.bmap + ':' + cfg.menu; if (!built || built.k !== k) { built = CP.buildStage(cfg.bmap, CP.cleanMenu(cfg.menu)); built.k = k; } return built; };
   cfg.slots.forEach(s => { if (/^(pad|net)/.test(s.ctrl) || (touchy && s.ctrl === 'p2')) s.ctrl = 'bot'; }); if (!cfg.slots.some(s => s.ctrl !== 'bot')) cfg.slots[0].ctrl = 'p1';
   // การควบคุม: เก็บแยกจาก cfg เพราะเป็นของเครื่องนี้ ไม่เกี่ยวกับห้อง
-  const ctl = { by: 'auto', stick: 'float', size: 'm', side: 'r', full: 'on', tip: 'auto', cam: '', gfx: 'auto', view: 'near', map: 'off', music: 'm', sfx: 'l', amb: 'm' }; try { const s = JSON.parse(localStorage.getItem('kuanpui-ctl') || '{}'); for (const k in ctl) if (typeof s[k] === 'string') ctl[k] = s[k]; if (!s.view) ctl.cam = ''; } catch (e) { /* ใช้ค่าเริ่มต้น */ }
+  const ctl = { by: 'auto', stick: 'float', size: 'm', side: 'r', full: 'on', tip: 'auto', cam: '', gfx: 'auto', view: 'near', map: 'off', music: 'm', sfx: 'l', amb: 'm', voice: 'l', talk: 'all', emo: 'on' }; try { const s = JSON.parse(localStorage.getItem('kuanpui-ctl') || '{}'); for (const k in ctl) if (typeof s[k] === 'string') ctl[k] = s[k]; if (!s.view) ctl.cam = ''; } catch (e) { /* ใช้ค่าเริ่มต้น */ }
   document.documentElement.classList.toggle('touchy', touchy); addEventListener('keydown', () => document.documentElement.classList.remove('touchy'), { once: true });
   const onPad = () => ctl.by === 'touch' || (ctl.by !== 'keys' && touchy); // ใช้วงล้อกับปุ่มบนจอไหม
   // เต็มจอ: เข้าเองตั้งแต่กดครั้งแรก กด Esc ออกได้และจะไม่ดึงกลับจนกว่าจะกดปุ่ม  iPhone ไม่มีคำสั่งนี้ ต้องเพิ่มเกมไปที่หน้าจอโฮม
@@ -89,11 +89,11 @@
       const on = $('maps').children[cfg.map]; if (on.offsetLeft < $('maps').scrollLeft || on.offsetLeft + on.offsetWidth > $('maps').scrollLeft + $('maps').clientWidth) $('maps').scrollLeft = on.offsetLeft - 20;
     },
     room() {
-      const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('rsize').hidden = g; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === cfg.duel)); $('roomt').textContent = !on.role ? 'ห้องแข่ง' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
+      const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('rsize').hidden = g; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === cfg.duel)); $('roomt').textContent = !on.role ? 'ห้องแข่ง' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; $('roomemo').hidden = !on.role; chat.paint(); $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
       $('seats').innerHTML = cfg.slots.map((s, i) => {
         const a = CP.ANIMALS[s.animal], open = on.role && s.ctrl === 'bot', mine = canWear(i), boss = on.role && (g ? !s.peer && !open : s.ctrl === 'p1');
         const who = open ? (g ? 'แตะเพื่อนั่งตรงนี้' : 'บอทเล่นแทน') : (g ? (i === on.mine ? 'คุณ' : s.name) : s.ctrl === 'net' ? s.name : ctrlName(s.ctrl)) + (boss ? ' · หัวห้อง' : '');
-        return `<div class="seat t${teamOf(i)}">${open ? `<button class="sit" data-sit="${i}" aria-label="${g ? 'นั่งตรงนี้' : 'คัดลอกรหัสชวนเพื่อน'}">${svg('exit')}</button>` : `<i class="spot" data-i="${i}"></i>`}<div class="name">${mine ? `<button data-pick="${i}" aria-label="เปลี่ยนตัวละคร">${svg('swap')}</button>` : ''}<button class="who" data-c="${i}" ${(g && !open) || s.ctrl === 'net' ? 'disabled' : ''}><b>${open ? 'ที่ว่าง' : a.name}</b><small>${esc(who)}</small></button>${mine ? `<button data-f="${i}" aria-label="แต่งตัว ${a.name}">${svg('wear')}</button>` : ''}</div></div>`;
+        return `<div class="seat t${teamOf(i)}">${open ? `<button class="sit" data-sit="${i}" aria-label="${g ? 'นั่งตรงนี้' : 'คัดลอกรหัสชวนเพื่อน'}">${svg('exit')}</button>` : `<i class="spot" data-i="${i}"></i>`}<div class="name">${mine ? `<button data-pick="${i}" aria-label="เปลี่ยนตัวละคร">${svg('swap')}</button>` : ''}<button class="who" data-c="${i}" ${(g && !open) || s.ctrl === 'net' ? 'disabled' : ''}><b>${open ? 'ที่ว่าง' : a.name}</b><small>${s.ctrl !== 'bot' && (s.ctrl === 'net' ? s.mic : chat.on) ? CP.ico('mic') : ''}${esc(who)}</small></button>${mine ? `<button data-f="${i}" aria-label="แต่งตัว ${a.name}">${svg('wear')}</button>` : ''}</div></div>`;
       }).join('');
       $('rpic').src = pic(CP.MAPS[cfg.bmap].id); $('rmap').textContent = M.name + (acc.on ? ranked() ? ' · นับดาว' : ' · ไม่นับดาว' : ''); $('rset').textContent = `${cfg.time / 60} นาที · บอท${CP.LEVELS[cfg.level].name}${cfg.prank ? ' · แกล้งกันได้' : ''}`; $('rmenu').innerHTML = dishes(M.menu);
       $('setbtn').hidden = g; $('gob').disabled = g; $('gob').textContent = g ? (on.mine < 0 ? 'ที่นั่งเต็ม กำลังดู' : 'รอหัวห้องเริ่ม') : 'เริ่มแข่ง!';
@@ -179,14 +179,14 @@
   });
 
   /* ---------- ตั้งค่า ---------- */
-  const OPTS = [['gfx', 'ความละเอียด', [['auto', 'ออโต้'], ['0', 'สูงสุด'], ['1', 'สูง'], ['2', 'กลาง'], ['3', 'ต่ำ'], ['4', 'ต่ำสุด']]], ['mute', 'เสียงทั้งหมด', [['on', 'เปิด'], ['off', 'ปิด']]], ...[['music', 'เพลง'], ['sfx', 'เสียงเอฟเฟกต์'], ['amb', 'เสียงธรรมชาติ']].map(([k, t]) => [k, t, [['off', 'ปิด'], ['s', 'เบา'], ['m', 'กลาง'], ['l', 'ดัง']]]), ['view', 'มุมกล้อง', [['near', 'ตามตัวละคร'], ['wide', 'เห็นทั้งครัว']]], ['map', 'แผนที่ย่อ', [['off', 'ปิด'], ['on', 'เปิด']]], ['by', 'การควบคุม', [['auto', 'อัตโนมัติ'], ['touch', 'ปุ่มบนจอ'], ['keys', 'คีย์บอร์ด']]], ['stick', 'วงล้อเดิน', [['float', 'ตามนิ้ว'], ['fixed', 'อยู่กับที่']]], ['size', 'ขนาดปุ่ม', [['s', 'เล็ก'], ['m', 'กลาง'], ['l', 'ใหญ่']]], ['side', 'ปุ่มกดอยู่ฝั่ง', [['l', 'ซ้าย'], ['r', 'ขวา']]], ['tip', 'ตัวช่วยชี้ทาง', [['auto', 'อัตโนมัติ'], ['on', 'เปิดตลอด'], ['off', 'ปิด']]], ['full', 'เต็มจอ', [['on', 'เปิด'], ['off', 'ปิด']]]];
+  const OPTS = [['gfx', 'ความละเอียด', [['auto', 'ออโต้'], ['0', 'สูงสุด'], ['1', 'สูง'], ['2', 'กลาง'], ['3', 'ต่ำ'], ['4', 'ต่ำสุด']]], ['mute', 'เสียงทั้งหมด', [['on', 'เปิด'], ['off', 'ปิด']]], ...[['music', 'เพลง'], ['sfx', 'เสียงเอฟเฟกต์'], ['amb', 'เสียงธรรมชาติ']].map(([k, t]) => [k, t, [['off', 'ปิด'], ['s', 'เบา'], ['m', 'กลาง'], ['l', 'ดัง']]]), ['voice', 'เสียงพูดของเพื่อน', [['off', 'ปิด'], ['s', 'เบา'], ['m', 'กลาง'], ['l', 'ดัง']]], ['talk', 'เปิดไมค์แล้วใครได้ยิน', [['all', 'ทุกคน'], ['team', 'ทีมเดียวกัน']]], ['emo', 'อีโมจิของเพื่อน', [['on', 'แสดง'], ['off', 'ซ่อน']]], ['view', 'มุมกล้อง', [['near', 'ตามตัวละคร'], ['wide', 'เห็นทั้งครัว']]], ['map', 'แผนที่ย่อ', [['off', 'ปิด'], ['on', 'เปิด']]], ['by', 'การควบคุม', [['auto', 'อัตโนมัติ'], ['touch', 'ปุ่มบนจอ'], ['keys', 'คีย์บอร์ด']]], ['stick', 'วงล้อเดิน', [['float', 'ตามนิ้ว'], ['fixed', 'อยู่กับที่']]], ['size', 'ขนาดปุ่ม', [['s', 'เล็ก'], ['m', 'กลาง'], ['l', 'ใหญ่']]], ['side', 'ปุ่มกดอยู่ฝั่ง', [['l', 'ซ้าย'], ['r', 'ขวา']]], ['tip', 'ตัวช่วยชี้ทาง', [['auto', 'อัตโนมัติ'], ['on', 'เปิดตลอด'], ['off', 'ปิด']]], ['full', 'เต็มจอ', [['on', 'เปิด'], ['off', 'ปิด']]]];
   const optVal = k => k === 'mute' ? (cfg.mute ? 'off' : 'on') : ctl[k];
   function lens() { // กล้องตามตัวใช้ได้เมื่อมีคนเล่นบนจอนี้คนเดียว เล่นหลายคนบนจอเดียวใช้กล้องร่วมที่เห็นทั้งครัว
     const me = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [], b = $('viewbtn'), near = ctl.view === 'near'; view.near = near; view.mine = me.length === 1 ? me[0].team : -1; b.hidden = me.length !== 1; b.setAttribute('aria-pressed', near); b.setAttribute('aria-label', near ? 'เปลี่ยนเป็นมุมเห็นทั้งครัว' : 'เปลี่ยนเป็นมุมตามตัวละคร'); $('map').hidden = !(view.mapOn = !!w && ctl.map === 'on');
   }
   function setLens(v) { ctl.view = v; orbit.reset(); lens(); }
   function pads() { // วงล้อกับปุ่มสกิลตามที่ตั้งไว้
-    const t = $('touch'), use = onPad(); t.hidden = !(use && w && (guest() ? on.mine >= 0 : seated().some(s => s.ctrl === 'p1'))); t.className = `z-${ctl.size}${ctl.side === 'l' ? ' flip' : ''}`; $('hud').classList.toggle('pads', !t.hidden); I.mouse = !use; I.float = ctl.stick !== 'fixed'; lens();
+    $('playemo').hidden = !w || solo() || !!coach || !!quest; chat.paint(); const t = $('touch'), use = onPad(); t.hidden = !(use && w && (guest() ? on.mine >= 0 : seated().some(s => s.ctrl === 'p1'))); t.className = `z-${ctl.size}${ctl.side === 'l' ? ' flip' : ''}`; $('hud').classList.toggle('pads', !t.hidden); I.mouse = !use; I.float = ctl.stick !== 'fixed'; lens();
   }
   function drawOpts() { $('opthelp').hidden = !!w;
     $('optrows').innerHTML = OPTS.map(([k, t, vs]) => { const off = (['stick', 'size', 'side'].includes(k) && !onPad()) || (k === 'full' && !canFull); return `<div class="optrow${off ? ' off' : ''}"><b>${t}</b><div class="seg" role="group" aria-label="${t}">${vs.map(([v, n]) => `<button data-k="${k}" data-v="${v}" ${off ? 'disabled' : ''} aria-pressed="${v === optVal(k)}">${n}</button>`).join('')}</div></div>`; }).join('');
@@ -200,7 +200,7 @@
   addEventListener('click', e => { if (canFull && !app && !nope && ctl.full === 'on' && !isFull() && !(e.target.closest && e.target.closest('[data-full],input,a,[data-k=full]'))) grow(); }, true);
   if (!canFull && !app && touchy) { const t = $('fulltip'); t.hidden = false; }
   $('train').onclick = () => topic === 'cook' ? practice() : enter('room'); $('rklist').addEventListener('click', e => { if (e.target.closest('[data-gd]')) howTo('rank'); }); $('optbtn2').onclick = () => { show('opts'); drawOpts(); };
-  $('optrows').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { k, v } = b.dataset; if (k === 'mute') { cfg.mute = v === 'off'; S.mute(cfg.mute); save(); } else { ctl[k] = v; try { localStorage.setItem('kuanpui-ctl', JSON.stringify(ctl)); } catch (e) { /* ไม่จำก็ได้ */ } } if (k === 'full') { nope = false; if (v === 'on') grow(); else shrink(); } if (k === 'gfx') view.setLevel(v); if (['music', 'sfx', 'amb'].includes(k)) { sound(); if (k !== 'music') S.play(k === 'sfx' ? 'cooked' : 'bird', { gain: k === 'amb' ? 1.6 : 1 }); } if (k === 'view') setLens(v); pads(); drawOpts(); $('optrows').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus(); };
+  $('optrows').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { k, v } = b.dataset; if (k === 'mute') { cfg.mute = v === 'off'; S.mute(cfg.mute); save(); } else { ctl[k] = v; try { localStorage.setItem('kuanpui-ctl', JSON.stringify(ctl)); } catch (e) { /* ไม่จำก็ได้ */ } } if (k === 'full') { nope = false; if (v === 'on') grow(); else shrink(); } if (k === 'gfx') view.setLevel(v); if (['music', 'sfx', 'amb'].includes(k)) { sound(); if (k !== 'music') S.play(k === 'sfx' ? 'cooked' : 'bird', { gain: k === 'amb' ? 1.6 : 1 }); } if (k === 'view') setLens(v); if (['voice', 'mute'].includes(k)) chat.tune(); if (k === 'talk') chat.sync(); pads(); drawOpts(); $('optrows').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus(); };
 
   /* ---------- วิธีเล่น ---------- */
   const pics = (...k) => k.map(x => icon(x)).join(''), bigIco = (...n) => n.map(x => CP.ico(x)).join(''), rankPic = (...t) => t.map(t => badge({ t })).join('');
@@ -323,7 +323,7 @@
   function practice(id) { if (on.role) return; coach = { ...CP.practice(id), back: !!id }; quest = null; view.setMap(stage()); view.snap = true; start(); } // รอบฝึก ไม่นับคะแนนและไม่ส่งเซิร์ฟเวอร์
   function lobby(id) { acc.drop(); coach = null; if (mode === 'resto') view.snap = true; mode = 'lobby'; w = null; cheer = null; I.active = false; view.clearWorld(); enter(id || (on.role || cfg.mode === 'battle' ? 'room' : 'solo')); view.puff && (view.parts = []); }
   function pause() {
-    $('camtip').textContent = camTip(); $('quitwarn').hidden = !acc.risk; $('quitwarn').textContent = guest() ? 'ออกตอนนี้เสีย 1 ดาว' : 'ออกหรือเริ่มใหม่ตอนนี้ เสีย 1 ดาว';
+    $('camtip').textContent = camTip(); chat.folks(); $('quitwarn').hidden = !acc.risk; $('quitwarn').textContent = guest() ? 'ออกตอนนี้เสีย 1 ดาว' : 'ออกหรือเริ่มใหม่ตอนนี้ เสีย 1 ดาว';
     if (mode === 'resto') { ui.back(); return; }
     if (w && !$('opts').hidden) { back(); return; }
     if (LOB.includes(mode)) { if (here() !== 'home' && !(here() === 'room' && on.role)) back(); return; }
@@ -467,7 +467,7 @@
     view.camLobby(L, dt); return seat.map((s, i) => L.some(q => q.i === i) ? s : null);
   }
   function frame(now) {
-    requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); orbit.tick(dt); view.adapt(dt);
+    requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); orbit.tick(dt); view.adapt(dt); chat.frame(dt);
     if (on.role === 'host') pubHost(); hear(dt); if (guest() && w && ['count', 'play', 'over'].includes(mode)) { guestFrame(dt, now); return; }
     if (mode === 'resto') { ui.frame(dt); I.clear(); return; }
     if (mode === 'book') turnBook(dt);
@@ -486,6 +486,11 @@
     if (bigT > 0 && (bigT -= dt) <= 0) $('big').textContent = '';
     fx(); draw(dt);
   }
+  // อีโมจิด่วนกับไมค์
+  const myPid = () => on.link && on.link.peer ? CP.pid(on.link.peer.id) : '', chat = CP.Chat({ $, view, S, toast, ctl, mute: () => cfg.mute, peer: () => on.role && on.link && on.link.peer && !on.link.peer.destroyed ? on.link.peer : null,
+    seats: () => cfg.slots.map((s, i) => ({ animal: s.animal, name: s.name || 'เพื่อน', team: teamOf(i), pid: s.ctrl === 'bot' ? '' : s.ctrl === 'net' ? s.pid || '' : myPid() })),
+    mine: () => guest() ? on.mine : cfg.slots.findIndex(s => s.ctrl !== 'bot' && s.ctrl !== 'net'), show: () => w ? ['count', 'play', 'pause', 'over'].includes(mode) && !brief && !solo() && !quest && !coach : here() === 'room' && !!on.role,
+    sent: () => { if (!on.role) return; if (guest()) pubGuest(); else pubHost(true); if (here() === 'room') paint(); } });
   const guide = CP.Guide({ view, icon, keys: () => onPad() ? ['tgrab', 'tact'].map(id => hold => (hold ? 'กดค้างปุ่ม' : 'กดปุ่ม') + $(id).lastElementChild.textContent) : (HINTS[seated()[0].ctrl] || HINTS.p1).map(k => hold => /คลิก/.test(k) ? k + (hold ? 'ค้าง' : '') : (hold ? 'กดค้าง ' : 'กด ') + k) });
   function draw(dt) {
     waveBar(dt); plateCard(dt);
@@ -507,6 +512,7 @@
     for (const [id, r] of on.peers) {
       const nm = [...String(r.data.nm || 'เพื่อน')].slice(0, 12).join(''); let at = cfg.slots.findIndex(s => s.peer === id);
       if (at < 0) { const c = t => cfg.slots.filter((s, i) => teamOf(i) === t && s.ctrl !== 'bot').length, free = [...cfg.slots.keys()].filter(i => cfg.slots[i].ctrl === 'bot' && (!w || !acc.risk || acc.has(i))).sort((a, b) => c(teamOf(a)) - c(teamOf(b)))[0]; if (free === undefined) continue; at = free; r.c = r.c ?? 0; r.w = r.w ?? 0; r.grab = r.act = r.dash = undefined; set(at, { ctrl: 'net', peer: id, name: nm }); S.play('join'); toast(nm + ' เข้าห้องแล้ว'); }
+      const S1 = cfg.slots[at], pid = CP.pid(r.data.p), mic = r.data.t === 1; if (S1.pid !== pid || !!S1.mic !== mic) { S1.pid = pid; S1.mic = mic; dirty = true; } chat.hear(id, r.data.e, at);
       if (cfg.slots[at].name !== nm) { cfg.slots[at].name = nm; dirty = true; if (w) label(); }
       if (mode === 'play' || mode === 'count' || mode === 'pause' || mode === 'over') continue;
       const f = Array.isArray(r.data.f) && r.data.f[0] === cfg.slots[at].animal ? CP.wearCode(CP.wearParse(r.data.f[1])) : CP.PLAIN; if (cfg.slots[at].wear !== f) { cfg.slots[at].wear = f; dirty = true; }
@@ -522,14 +528,14 @@
   const phase = () => LOB.includes(mode) ? 'lobby' : mode;
   function pubHost(force) {
     if (!on.link) return; const now = performance.now(); if (!force && now - on.sent < 50) return; seats();
-    const o = { h: 1, m: phase(), id: on.gid, l: { s: cfg.slots.map((s, i) => [s.animal, s.ctrl === 'bot' ? 0 : 1, s.ctrl === 'net' ? s.name : s.ctrl === 'bot' ? '' : on.name, s.peer || '', wearOf(i)]), m: cfg.bmap, d: cfg.menu, v: cfg.level, t: cfg.time, g: cfg.prank ? 1 : 0 } };
+    const o = { h: 1, m: phase(), id: on.gid, l: { s: cfg.slots.map((s, i) => [s.animal, s.ctrl === 'bot' ? 0 : 1, s.ctrl === 'net' ? s.name : s.ctrl === 'bot' ? '' : on.name, s.peer || '', wearOf(i), s.ctrl === 'net' ? s.pid || '' : s.ctrl === 'bot' ? '' : myPid(), s.ctrl === 'net' ? (s.mic ? 1 : 0) : chat.on ? 1 : 0]), e: cfg.slots.map(s => s.ctrl === 'bot' ? 0 : s.ctrl === 'net' ? (on.peers.get(s.peer) || { data: {} }).data.e || 0 : chat.me), m: cfg.bmap, d: cfg.menu, v: cfg.level, t: cfg.time, g: cfg.prank ? 1 : 0 } };
     if (w) { if (acc.run) o.r = acc.run; if (mode === 'count') o.c = Math.round(count * 100); o.g = N.encode(w, on.ev, cfg.slots.map(s => { const r = on.peers.get(s.peer); return r && Array.isArray(r.data.i) ? N.num(r.data.i[5], 0, 1e12) : 0; })); }
     else { const k = JSON.stringify(o); if (k === on.key && !force) return; on.key = k; }
     if (w) on.key = ''; on.sent = now; on.link.publish(N.fit(o));
   }
 
   /* ---------- ออนไลน์: ฝั่งผู้เข้าห้อง ---------- */
-  function pubGuest() { const i = on.in || [0, 0, 0]; if (on.link) { on.sent = performance.now(); on.link.publish({ nm: on.name, f: on.mine >= 0 ? [cfg.slots[on.mine].animal, mineWear(cfg.slots[on.mine].animal)] : 0, c: on.c, w: on.w, i: [...(on.menu || mode !== 'play' || document.hidden ? [0, 0, 0] : i), on.g, on.a, Math.round(on.sent), on.k || 0, on.q || 0] }); } }
+  function pubGuest() { const i = on.in || [0, 0, 0]; if (on.link) { on.sent = performance.now(); on.link.publish({ nm: on.name, f: on.mine >= 0 ? [cfg.slots[on.mine].animal, mineWear(cfg.slots[on.mine].animal)] : 0, c: on.c, w: on.w, e: chat.me, p: myPid(), t: chat.on ? 1 : 0, i: [...(on.menu || mode !== 'play' || document.hidden ? [0, 0, 0] : i), on.g, on.a, Math.round(on.sent), on.k || 0, on.q || 0] }); } }
   function guestPeers(list) {
     const h = list.find(p => p.id === on.hostId) || (!on.hostId && list[0]);
     if (!h) { if (on.hostId && !on.lost) on.lost = setTimeout(() => leave('หัวห้องออกจากห้องแล้ว'), 5000); return; }
@@ -537,15 +543,15 @@
     try { fromHost(h.data); } catch (e) { console.warn('ข้อมูลจากโฮสต์ผิดรูป', e); }
   }
   function fromHost(o) {
-    const L = o.l; if (L && L.s && ![2, 4].includes(L.s.length)) return; const key = JSON.stringify([L, on.link && on.link.me]); let fresh = false;
+    const L = o.l; if (L && L.s && ![2, 4].includes(L.s.length)) return; const E = Array.isArray(L.e) ? L.e : []; delete L.e; const key = JSON.stringify([L, on.link && on.link.me]); let fresh = false;
     if (key !== on.lkey) {
       on.lkey = key; fresh = true; const old = cfg.slots.map(s => s.animal);
-      cfg.duel = L.s.length === 2; cfg.slots = L.s.slice(0, 4).map(([a, c, name, peer, f], i) => ({ animal: CP.ANIMALS[a] ? a : i, ctrl: c ? 'net' : 'bot', name: [...String(name)].slice(0, 12).join(''), peer: String(peer), wear: CP.wearCode(CP.wearParse(f)) }));
+      cfg.duel = L.s.length === 2; cfg.slots = L.s.slice(0, 4).map(([a, c, name, peer, f, pid, mic], i) => ({ animal: CP.ANIMALS[a] ? a : i, ctrl: c ? 'net' : 'bot', name: [...String(name)].slice(0, 12).join(''), peer: String(peer), wear: CP.wearCode(CP.wearParse(f)), pid: CP.pid(pid), mic: mic === 1 }));
       on.mine = on.link && on.link.me ? cfg.slots.findIndex(s => s.peer === on.link.me) : -1; if (on.mine >= 0) cfg.slots[on.mine].ctrl = 'p1'; const me = on.mine < 0 ? '' : on.mine + ':' + cfg.slots[on.mine].animal; if (me !== on.me) { on.me = me; pubGuest(); } // เปลี่ยนตัวแล้วบอกโฮสต์ว่าตัวนี้ใส่ชุดอะไร
       cfg.mode = 'battle'; cfg.bmap = CP.MAPS[L.m] ? L.m : 0; cfg.menu = ids(CP.cleanMenu(L.d)); cfg.level = CP.LEVELS[L.v] ? L.v : 0; cfg.time = N.num(L.t); cfg.prank = !!L.g;
       if (w) { w.players.forEach((p, i) => { if (cfg.slots[i]) p.ctrl = cfg.slots[i].ctrl; }); label(); pads(); } else { drawLobby(); cfg.slots.forEach((s, i) => { if (s.animal !== old[i]) view.hop(i); }); }
     }
-    const m = o.m;
+    cfg.slots.forEach((s, i) => { if (s.ctrl === 'net') chat.hear(s.peer || 'host', E[i], i); }); const m = o.m;
     if (m === 'lobby') { if (w) { if (acc.seat) { if (on.hm === 'over') acc.confirm([...w.score]); else fell(); } on.menu = false; lobby(); } return; }
     if (!o.g || !o.g.p || o.g.p.length !== cfg.slots.length) return;
     if (!w || on.gid !== o.id) { // เริ่มเกมใหม่ หรือเพิ่งเข้ามากลางเกม
@@ -610,7 +616,7 @@
   // หัวห้องหายไปกลางเกม: เซิร์ฟเวอร์ตัดสินว่าใครออก
   async function fell() { const q = await acc.lostHost(); toast(q && q.stars > q.was ? `หัวห้องออกกลางเกม ได้ ${q.stars - q.was} ดาว` : 'หัวห้องหลุดกลางเกม ถ้าได้ดาวจะขึ้นในหน้าแรงก์'); }
   function leave(msg) {
-    if (!on.role) return; const g = guest(); if (g && acc.seat) { if (msg) fell(); else acc.away(); } clearTimeout(on.lost); on.role = null; if (on.link) on.link.close(); on.link = null; on.menu = false; setHash('');
+    if (!on.role) return; const g = guest(); if (g && acc.seat) { if (msg) fell(); else acc.away(); } clearTimeout(on.lost); on.role = null; chat.stop(); if (on.link) on.link.close(); on.link = null; on.menu = false; setHash('');
     if (g) { const { mute, ...k } = JSON.parse(on.keep); Object.assign(cfg, k); } else cfg.slots.forEach((s, i) => { if (s.ctrl === 'net') { cfg.slots[i] = { animal: s.animal, ctrl: 'bot' }; if (w) { acc.swap(i, true); CP.handOver(w, i, true); } } });
     on.peers.clear(); if (g || !w) lobby('home'); if (msg) toast(msg);
   }
@@ -665,7 +671,7 @@
   const orbit = CP.Orbit({ view, on: () => !!w && ['count', 'play', 'over'].includes(mode) && !on.menu && !brief, changed: keepCam }); $('cambtn').hidden = !orbit.moved; $('cambtn').onclick = orbit.reset;
   const minimap = CP.Minimap($('map')), swap = () => { setLens(ctl.view === 'near' ? 'wide' : 'near'); toast(ctl.view === 'near' ? 'มุมตามตัวละคร' : 'มุมเห็นทั้งครัว'); }; $('viewbtn').onclick = swap;
   addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && w && !$('viewbtn').hidden && ['count', 'play'].includes(mode) && !on.menu && !brief) swap(); });
-  const camTip = () => onPad() ? 'ลากบนฉากเพื่อหมุน กางหรือหุบสองนิ้วเพื่อซูม' : 'ล้อเมาส์ซูม กดล้อค้างแล้วลากเพื่อหมุน หรือใช้ Q E Z X  กด V สลับมุมใกล้กับทั้งครัว'; $('camtip').textContent = camTip();
+  const camTip = () => onPad() ? 'ลากบนฉากเพื่อหมุน กางหรือหุบสองนิ้วเพื่อซูม' : 'ล้อเมาส์ซูม กดล้อค้างแล้วลากเพื่อหมุน หรือใช้ Q E Z X  กด V สลับมุมใกล้กับทั้งครัว' + (w && !solo() && !quest ? `  T หรือ 1 ถึง 8 ส่งอีโมจิ${on.role ? '  B เปิดปิดไมค์' : ''}` : ''); $('camtip').textContent = camTip();
   I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'), $('tgag'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
   /* ---------- บัญชีและอันดับ ---------- */
@@ -725,7 +731,7 @@
   setInterval(() => { const t = performance.now(), dt = Math.min(5, (t - updAt) / 1000); updAt = t; if (!document.hidden) upd.tick(dt); }, 500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) upd.check(); }); addEventListener('pageshow', e => { if (e.persisted) upd.check(); });
   acc.boot().then(() => { if (mode === 'lobby') drawLobby(); });
-  CP.debug = { practice, acc, ui, shop, cook, view, cfg, start, enter, go, openWear, openPick, openSetup, openBook, finish, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, get at() { return here(); }, on, connect };
+  CP.debug = { practice, acc, chat, ui, shop, cook, view, cfg, start, enter, go, openWear, openPick, openSetup, openBook, finish, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, get at() { return here(); }, on, connect };
   // เตรียมโมเดลอาหารไว้ก่อน จะได้ไม่สะดุดตอนหยิบชิ้นแรก ภาพของครัวแรกทำระหว่างหน้าโหลด
   const warm = [...CP.RECIPES.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.icon('plate:' + r.id, 320), () => view.img('plate:' + r.id)]), ...Object.keys(CP.INGS).flatMap(i => [...['raw', (CP.INGS[i].chop || CP.selfAt(i)) && 'chop', 'burnt'].filter(Boolean).map(s => () => CP.foodGeo(`ing:${i}:${s}`)), () => CP.foodGeo('bit:' + i), () => view.img(`ing:${i}:raw`), () => view.img(need(i))])];
   const first = [...CP.MAPS[cfg.map].menu.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.img('plate:' + r.id)]), ...seated().map(s => () => bird(s.animal, 0)), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i');

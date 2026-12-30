@@ -7,7 +7,7 @@ globalThis.CP = globalThis.CP || {};
   // ชื่อเหตุการณ์ในเกม -> เสียงที่เล่น [ชื่อ, ดัง, หน่วงเวลา]
   const ALIAS = {
     tilt: [['creak1', 1], ['creak2', 0.9, 0.7], ['swash', 0.55, 0.2]], hz_swash: [['swash', 1]], hz_rain: [], hz_gull: [['gull2', 1]], hz_wind: [],
-    prank: [['throw', 1]], ready: [['coin', 0.8]], dodge: [['dash', 1]], sneeze: [['poof', 0.9]], gag_peel: [['land', 1], ['bonk', 0.5, 0.25]], gag_flour: [['poof', 1]], gag_duck: [['vo_duck', 1]], gag_dance: [['gold', 0.6]], quack: [['vo_duck', 0.45]],
+    prank: [['throw', 1]], micon: [['coin', 0.6]], micoff: [['place', 0.8]], ready: [['coin', 0.8]], dodge: [['dash', 1]], sneeze: [['poof', 0.9]], gag_peel: [['land', 1], ['bonk', 0.5, 0.25]], gag_flour: [['poof', 1]], gag_duck: [['vo_duck', 1]], gag_dance: [['gold', 0.6]], quack: [['vo_duck', 0.45]],
     creak: [['creak1', 1], ['creak2', 1], ['creak3', 1]], far: [['far1', 1], ['far2', 1], ['far3', 1]], thunder: [['thunder1', 1], ['thunder2', 1]], bolt: [['bolt1', 1], ['bolt2', 1]], gull: [['gull1', 1], ['gull3', 0.9]], bird: [['bird1', 1], ['bird2', 1], ['bird3', 0.9]],
   }, ANY = new Set(['creak', 'far', 'thunder', 'bolt', 'gull', 'bird']); // กลุ่มที่สุ่มมาหนึ่งเสียง
   const TUNED = /^(ui|star|coin|join|leave|toast|served|gold|cooked|season|order|chopped|catch|beep|tick|hz_|horn|alarm)/; // เสียงมีระดับโน้ต ไม่สุ่มความสูงต่ำ
@@ -64,7 +64,7 @@ globalThis.CP = globalThis.CP || {};
   }
   function talk(n, rate = 1) { const id = ++talkId; for (let i = 0; i < Math.min(14, n); i++) setTimeout(() => { if (id === talkId) play('talk', { rate: rate * (0.94 + Math.random() * 0.14) }); }, i * 74); } // เสียงพูดงึมงำตามความยาวประโยค
   CP.audio = {
-    start, play, scene, talk, hush() { talkId++; }, soon(k) { if (ac) load('m_' + k); else fetchRaw('m_' + k); },
+    start, play, scene, talk, duck(k, d) { if (ac && !muted) duck(k, d); }, hush() { talkId++; }, soon(k) { if (ac) load('m_' + k); else fetchRaw('m_' + k); },
     mute(v) { muted = v; if (ac) slide(out.gain, v ? 0 : LOUD, 0.08); }, vol(k, v) { vol[k] = v; if (ac) slide(bus[k].gain, v, 0.1); },
     get state() { return { on: !!ac && ac.state, song: song && song.k, playing: !!(song && song.n), loops: Object.fromEntries([...loops].map(([k, l]) => [k, l.v])), voices: live.filter(v => v.end > ac.currentTime).length, lag, soft: !!scene.soft }; }, get ctx() { return ac; }, get bus() { return out; }, ALIAS, load,
   };
