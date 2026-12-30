@@ -13,6 +13,10 @@ test('ของในร้าน: ชุด 2 มี 8 ตัว ค่าส�
   assert.deepEqual([one.length, two.length], [8, 8]); assert.ok(avg(two) > avg(one) * 1.05); assert.equal(new Set(CP.SHOP.map(x => x.id)).size, CP.SHOP.length);
   const all = two.reduce((n, a) => n + CP.shopItem('a:' + a.id).price, 0), set = CP.shopItem('set2'); assert.equal(CP.priceOf(set, {}), Math.round(all * 0.075) * 10); assert.ok(CP.priceOf(set, { 'a:tiger': 1 }) < CP.priceOf(set, {})); assert.equal(CP.soldOut(set, CP.giveItem(set, {})), true);
 });
+test('แบทเทิล: พลังรวมเท่ากันทุกตัว ยังถนัดคนละด้าน ส่วนเล่นคนเดียวใช้ค่าเต็ม', () => {
+  const w = teams => new CP.World({ map: 0, players: CP.ANIMALS.map((_, animal) => ({ animal, team: teams ? animal % 2 : 0, ctrl: 'bot' })) }).players.map(p => p.a);
+  const duel = w(true), alone = w(false); duel.forEach((a, i) => { assert.ok(Math.abs(CP.weigh(a)) < 1e-9, a.id); assert.equal(a.chop, CP.ANIMALS[i].chop); assert.ok(a.speed > 0.92 && a.speed < 1.04, `${a.id} ${a.speed}`); }); assert.deepEqual(alone, CP.ANIMALS);
+});
 test('ซื้อ: เหรียญไม่พอ ราคาไม่ตรง ของซ้ำ และกดรัวพร้อมกันได้ชิ้นเดียว', async () => {
   const S = await boot(), a = await S.user(1000), p = await S.user(); assert.deepEqual(error(await p.call('buy', { id: 'a:fox', price: 800 })), [402, 'coins']); assert.deepEqual(error(await a.call('buy', { id: 'a:fox', price: 1 })), [409, 'price']); assert.deepEqual(error(await a.call('buy', { id: 'x', price: 0 })), [400, 'bad']);
   const R = await Promise.all([1, 2, 3].map(() => a.call('buy', { id: 'a:fox', price: 800 }))); assert.equal(R.filter(r => r.status === 200).length, 1); assert.deepEqual(await a.w(), { coins: 200, own: { 'a:fox': 1 }, consent: {} });

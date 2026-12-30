@@ -134,7 +134,7 @@
   /* ---------- เลือกตัวละคร ---------- */
   let wi = 0, wc = 0, pa = 0; // ตัวที่กำลังแต่งหรือเปลี่ยน, ช่องแต่งตัวที่เลือกอยู่, ตัวละครที่กำลังดู
   const BIO = { cat: 'วิ่งไว ทำได้ทุกอย่าง เล่นง่าย', shiba: 'เก่งเท่ากันทุกด้าน เหมาะกับมือใหม่', panda: 'ตัวหนัก ชนแรง ล้มยาก', rabbit: 'วิ่งเร็วที่สุด แต่โดนชนแล้วมึนง่าย', duck: 'ของบนเตาสุกไวกว่าใคร', croc: 'พุ่งชนได้เจ็บ', capy: 'หั่นไวที่สุดในก๊วน', elephant: 'แรงเยอะ อึด ล้มยากสุด',
-    fox: 'วิ่งเร็วกว่าใคร พุ่งไกล แต่ตัวเบา', redpanda: 'หั่นไว เดินไว งานเตรียมของไม่มีค้าง', koala: 'ไม่รีบ แต่หั่นกับเฝ้าเตาเก่งมาก', tiger: 'เก่งสูงทุกด้าน ชนก็แรง', penguin: 'ของบนเตาสุกไวที่สุด', pig: 'พุ่งชนเจ็บ ล้มยาก แถมทำอาหารไว', cow: 'หนักแน่นที่สุด ใครชนก็ไม่ค่อยสะเทือน', monkey: 'หั่นไวที่สุดในเกม มือเท้าคล่อง' };
+    fox: 'วิ่งเร็วกว่าใคร พุ่งไกล แต่ตัวเบา', redpanda: 'หั่นไว เดินไว งานเตรียมของไม่มีค้าง', koala: 'ไม่รีบ แต่หั่นกับเฝ้าเตาเก่งมาก', tiger: 'เก่งสูงทุกด้าน ชนก็แรง', penguin: 'ของบนเตาสุกไวที่สุด', pig: 'พุ่งชนเจ็บ ล้มยาก แถมทำอาหารไว', cow: 'ล้มยากที่สุดในก๊วน', monkey: 'หั่นไวที่สุดในเกม มือเท้าคล่อง' };
   const allOwn = () => CP.fullOwn(acc ? acc.wallet.own : {}, ui ? ui.story.n : 0), mineOK = a => CP.ownsAnimal(allOwn(), a), spare = () => CP.ANIMALS.findIndex((a, i) => !a.set && !cfg.slots.some(s => s.animal === i)); // ตัวชุด 2 ใช้ได้เฉพาะเจ้าของ บอทกับคนมาใหม่ได้ตัวชุดแรก
   function rightful() { if (!acc || !ui || !acc.on || guest()) return; const s = cfg.slots.find(s => s.ctrl === 'p1'); if (s && !mineOK(s.animal)) { s.animal = spare(); save(); } }
   const taken = a => !solo() && cfg.slots.some((s, k) => k !== wi && s.animal === a && s.ctrl !== 'bot'); // คนอื่นใช้อยู่ ส่วนตัวของบอทสลับกันได้
@@ -154,8 +154,8 @@
     const A = CP.ANIMALS[pa];
     const top = $('pgrid').scrollTop; $('pgrid').innerHTML = CP.ANIMALS.map((a, i) => `<button data-n="${i}" aria-pressed="${i === pa}" class="${mineOK(i) ? '' : 'off'}" ${taken(i) ? 'disabled' : ''}>${bird(i, teamOf(wi))}<b>${a.name}</b>${mineOK(i) ? '' : `<em>${CP.ico('paw')}${CP.shopItem('a:' + a.id).price}</em>`}</button>`).join(''); $('pgrid').scrollTop = top;
     $('pok').textContent = mineOK(pa) ? 'เลือก' : 'ดูในร้านค้า'; $('pwear').disabled = !mineOK(pa); { const e = $('pgrid').children[pa], g = $('pgrid'); if (e.offsetTop < g.scrollTop || e.offsetTop + e.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = e.offsetTop - 8; }
-    if (!$('radar')) $('pinfo').innerHTML = '<h3></h3><svg id="radar" viewBox="0 0 210 164" role="img"></svg><p class="bio"></p>';
-    $('pinfo').querySelector('h3').innerHTML = `${A.name} <small>${A.kind}</small>`; $('pinfo').querySelector('.bio').textContent = mineOK(pa) ? BIO[A.id] || '' : `ซื้อได้ หรือได้ฟรีเมื่อผ่านภารกิจที่ ${CP.shopItem('a:' + A.id).free}`; radar(A); 
+    if (!$('radar')) $('pinfo').innerHTML = '<h3></h3><svg id="radar" viewBox="0 0 210 164" role="img"></svg><p class="bio"></p><small class="even">แบทเทิลพลังรวมเท่ากันทุกตัว</small>';
+    $('pinfo').querySelector('h3').innerHTML = `${A.name} <small>${A.kind}</small>`; $('pinfo').querySelector('.bio').textContent = mineOK(pa) ? BIO[A.id] || '' : `ฟรีเมื่อผ่านภารกิจ ${CP.shopItem('a:' + A.id).free}`; radar(A); 
   }
   $('pgrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; pa = +b.dataset.n; scape.voice(pa); actors(); drawPick(); view.hop(wi); $('pgrid').children[pa].focus({ preventScroll: true }); };
   function choose() { if (!mineOK(pa)) return false; if (pa === cfg.slots[wi].animal) return true; if (guest()) { on.c = [on.c[0] + 1, pa]; pubGuest(); return true; } if (!take(wi, pa)) { toast('มีคนใช้ตัวนี้อยู่'); return false; } save(); return true; }

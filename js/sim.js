@@ -49,11 +49,11 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
         this.st.push(s); this.at[x + ',' + z] = s;
       }));
       const spawns = [[3, 4], [3, 7], [13, 4], [13, 7]];
-      const n = [0, 0];
+      const n = [0, 0], versus = players.some(q => q.team !== players[0].team);
       this.players = players.map((q, i) => {
         const [sx, sz] = spawns[q.team * 2 + (n[q.team]++ % 2)];
         const [hx, hz] = this.freeNear(sx, sz);
-        const a = CP.ANIMALS[q.animal];
+        const a = versus ? CP.even(CP.ANIMALS[q.animal]) : CP.ANIMALS[q.animal];
         return {
           i, animal: q.animal, team: q.team, ctrl: q.ctrl, a, home: [hx, hz],
           x: hx, z: hz, y: 0, vx: 0, vz: 0, vy: 0, fx: q.team ? -1 : 1, fz: 0,
