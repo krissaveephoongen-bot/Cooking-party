@@ -343,9 +343,10 @@
     S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; view.setMap(stage()); S.soon(stage().id); setTimeout(() => { if (w) S.soon(w.map.id + '_rush'); }, 9000);
     w = new CP.World({ map: stage(), level: cfg.level, duration: coach ? coach.duration : quest ? ui.story.time(quest) : solo() ? 180 : cfg.time, quest: coach ? coach.quest || null : quest, prank: coach ? !!coach.duel : !solo() && cfg.prank, seed: t ? t.seed : (Math.random() * 1e9) | 0, players: seated().map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); label();
     if (coach && coach.duel) coach.drill = new CP.Drill();
-    mode = 'count'; actors(); count = quest && quest.n === 1 && !ui.story.n ? 1.6 : 3.6; overT = 0; slow = 1; late = 0; show('hud'); pads(); $('hud').classList.toggle('alone', solo()); $('hud').querySelector('.s0 span').textContent = quest ? (quest.clean ? 'ห้ามไหม้' : 'ภารกิจ') : solo() ? 'คะแนน' : CP.TEAMS[0].name; $('hud').classList.toggle('quest', !!(quest || coach)); $('hud').classList.toggle('hurry', !!(quest && quest.due)); $('quit').lastChild.textContent = quest ? 'กลับร้าน' : 'ออกจากเกม'; $('hud').querySelector('.s1 span').textContent = CP.TEAMS[1].name; $('big').textContent = ''; $('hud').classList.remove('rush');
+    mode = 'count'; actors(); warmUp(); count = quest && quest.n === 1 && !ui.story.n ? 1.6 : 3.6; overT = 0; slow = 1; late = 0; show('hud'); pads(); $('hud').classList.toggle('alone', solo()); $('hud').querySelector('.s0 span').textContent = quest ? (quest.clean ? 'ห้ามไหม้' : 'ภารกิจ') : solo() ? 'คะแนน' : CP.TEAMS[0].name; $('hud').classList.toggle('quest', !!(quest || coach)); $('hud').classList.toggle('hurry', !!(quest && quest.due)); $('quit').lastChild.textContent = quest ? 'กลับร้าน' : 'ออกจากเกม'; $('hud').querySelector('.s1 span').textContent = CP.TEAMS[1].name; $('big').textContent = ''; $('hud').classList.remove('rush');
     ticketsKey = ''; intro(); hud(); document.activeElement && document.activeElement.blur(); if (on.role && briefKey() !== briefed) { count += BRIEF; liveBrief(); }
   }
+  let prep = []; const warmUp = () => { view.compile(); prep = view.prep(stage().menu); prepare(120); }, prepare = ms => { const t = performance.now(); while (prep.length && performance.now() - t < ms) prep.shift()(); };
   const meet = CP.Meet({ $, S, chip, pic, svg }); $('kmeet').onclick = () => meet.again(stage(), null);
   const side = d => { const a = Math.cos(view.yaw || 0) * d, b = Math.sin(view.yaw || 0) * d; return Math.abs(a) >= Math.abs(b) ? (a > 0 ? 'ขวา' : 'ซ้าย') : b > 0 ? 'ล่าง' : 'บน'; }; // ทิศในโลกเป็นทิศบนจอตามมุมกล้อง
   const label = () => w.players.forEach((p, i) => { p.label = cfg.slots[i].ctrl === 'net' ? cfg.slots[i].name : ''; });
@@ -515,6 +516,7 @@
     if (mode === 'book') tome.tick(dt);
     if (LOB.includes(mode) || mode === 'result') { const cast = lobbyCam(dt); view.lobby(cast, dt, mode === 'result' ? cheer : null); I.clear(); return; }
     if (mode === 'pause') { return; }
+    if (mode === 'count') prepare(7); // ปั้นอาหารของตานี้ให้เสร็จก่อนเริ่ม
     if (mode === 'count' && brief) { count -= dt; $('brgo').textContent = `เริ่มเลย (${Math.max(1, Math.ceil(count - 3.6))})`; if (count <= 3.6) endBrief(); }
     else if (mode === 'count') { const c = Math.ceil(count - 0.6); count -= dt; const n = Math.ceil(count - 0.6); if (n !== c || $('big').textContent === '') { if (n > 0) { big(n, 9); S.play('beep'); } else { big('ลุย!', 0.9); S.play('go'); mode = 'play'; I.clear(); } } }
     if (mode === 'play') {
@@ -602,7 +604,7 @@
     if (!w || on.gid !== o.id) { // เริ่มเกมใหม่ หรือเพิ่งเข้ามากลางเกม
       on.gid = o.id; fair = !!o.r && counted(); acc.join(o.r, on.mine); S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; on.menu = false; on.buf = []; on.hist = []; on.seen = m === 'count' ? 0 : Math.max(0, ...o.g.e.map(e => N.num(e[0]))); on.off = null; on.pred = null;
       w = new CP.World({ map: stage(), level: cfg.level, prank: cfg.prank, players: cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); w.players.forEach(p => { p.bot = null; }); label();
-      S.soon(stage().id); view.setMap(stage()); actors(); $('hud').classList.remove('alone'); [0, 1].forEach(i => { $('s' + i).previousElementSibling.textContent = CP.TEAMS[i].name; }); mode = m === 'count' ? 'count' : 'play'; count = N.num(o.c) / 100; overT = 0; on.hm = ''; show('hud'); pads(); $('big').textContent = ''; intro(); $('hud').classList.toggle('rush', m !== 'count' && N.num(o.g.f) <= CP.RUSH * 10); ticketsKey = ''; document.activeElement && document.activeElement.blur(); if (mode === 'play') brief = false; if (mode === 'count' && count > 4) liveBrief();
+      S.soon(stage().id); view.setMap(stage()); actors(); warmUp(); $('hud').classList.remove('alone'); [0, 1].forEach(i => { $('s' + i).previousElementSibling.textContent = CP.TEAMS[i].name; }); mode = m === 'count' ? 'count' : 'play'; count = N.num(o.c) / 100; overT = 0; on.hm = ''; show('hud'); pads(); $('big').textContent = ''; intro(); $('hud').classList.toggle('rush', m !== 'count' && N.num(o.g.f) <= CP.RUSH * 10); ticketsKey = ''; document.activeElement && document.activeElement.blur(); if (mode === 'play') brief = false; if (mode === 'count' && count > 4) liveBrief();
     }
     if (brief && m === 'count' && Math.abs(count - N.num(o.c) / 100) > 0.4) count = N.num(o.c) / 100; if (brief && m !== 'count') endBrief();
     const now = performance.now(), t = N.num(o.g.t), off = t - now; on.off = on.off === null || off > on.off ? off : on.off + (off - on.off) * 0.02; on.buf.push({ t, g: o.g, done: false }); if (on.buf.length > 20) on.buf.shift();
@@ -615,6 +617,7 @@
     }
   }
   function guestFrame(dt, now) {
+    if (mode === 'count') prepare(7);
     if (mode === 'count' && brief) { count = Math.max(0.61, count - dt); $('brgo').textContent = `เริ่มใน ${Math.max(1, Math.ceil(count - 3.6))}`; if (count <= 3.6) endBrief(); }
     else if (mode === 'count') { const c = Math.ceil(count - 0.6); count = Math.max(0.61, count - dt); const n = Math.ceil(count - 0.6); if (n > 0 && (n !== c || $('big').textContent === '')) { big(n, 9); S.play('beep'); } }
     const inp = mode === 'play' && !on.menu && on.mine >= 0 ? I.read(view.yaw) : {}; I.clear();

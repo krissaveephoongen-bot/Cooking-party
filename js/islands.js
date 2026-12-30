@@ -40,20 +40,20 @@ globalThis.CP = globalThis.CP || {};
     const p = [], n = [], c = [], u = new T.Color(); for (let [g, a, b] of parts) { if (g.index) g = g.toNonIndexed(); g.computeBoundingBox(); const { min, max } = g.boundingBox, P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); u.set(b).lerp(C(a), clamp((P.getY(i) - min.y) / (max.y - min.y + 1e-6))); c.push(u.r, u.g, u.b); } }
     const g = new T.BufferGeometry(); for (const [k, v] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new T.Float32BufferAttribute(v, 3)); return g;
   };
-  function crown(seed, fine) { // พุ่มไม้ใหญ่ ก้อนใบซ้อนกันผิวขรุขระ
+  function crown(seed, fine, tiny) { // พุ่มไม้ใหญ่ ก้อนใบซ้อนกันผิวขรุขระ
     const parts = []; for (let i = 0; i < 4; i++) {
-      const g = new T.IcosahedronGeometry(1, fine ? 2 : 1), P = g.attributes.position, a = i * 2.4 + seed, r = i ? 0.5 : 0, s = i ? 0.6 + hash(i, seed) * 0.2 : 0.78, v = new T.Vector3(); // ผิวแต่ละจุดขยับตามตำแหน่ง ขอบจึงไม่แยก
+      const g = new T.IcosahedronGeometry(1, tiny ? (i ? 0 : 1) : fine ? 2 : 1), P = g.attributes.position, a = i * 2.4 + seed, r = i ? 0.5 : 0, s = i ? 0.6 + hash(i, seed) * 0.2 : 0.78, v = new T.Vector3(); // ผิวแต่ละจุดขยับตามตำแหน่ง ขอบจึงไม่แยก
       for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k); const d = 0.74 + 0.42 * fbm(v.x * 3.2 + seed + i * 5, v.y * 3.2 + v.z * 2.7, 3) + 0.16 * vn(v.x * 11 + 40, v.z * 11 + v.y * 9 + 40); v.multiplyScalar(d * s); P.setXYZ(k, v.x + Math.cos(a) * r, v.y * 0.8 + 0.55 + (i ? hash(seed, i) * 0.35 - 0.1 : 0.2), v.z + Math.sin(a) * r); }
       g.computeVertexNormals(); const N = g.attributes.normal; for (let k = 0; k < P.count; k++) { v.set(P.getX(k), P.getY(k) - 0.35, P.getZ(k)).normalize(); v.x = mix(v.x, N.getX(k), 0.55); v.y = mix(v.y, N.getY(k), 0.55); v.z = mix(v.z, N.getZ(k), 0.55); v.normalize(); N.setXYZ(k, v.x, v.y, v.z); }
       parts.push([g, '#7fae48', '#1d3a1b']);
     } return merge(parts);
   }
-  function palm(fine) { // มะพร้าวลำต้นโค้ง ทางใบมีใบย่อยทีละใบ
+  function palm(fine, step = 1) { // step = ข้ามใบย่อยแล้วขยายใบที่เหลือ ใช้กับต้นที่อยู่ไกล // มะพร้าวลำต้นโค้ง ทางใบมีใบย่อยทีละใบ
     const curve = new T.CatmullRomCurve3([[0, -0.3, 0], [0.18, 0.8, 0], [0.5, 1.9, 0.05], [0.95, 2.9, 0.1]].map(v => new T.Vector3(...v))), top = new T.Vector3(0.95, 2.9, 0.1), parts = [[new T.TubeGeometry(curve, fine ? 16 : 7, 0.06, fine ? 8 : 5), '#a08864', '#6d573d']], up = new T.Vector3(0, 1, 0);
     if (fine) for (let i = 0; i < 9; i++) { const q = curve.getPoint(0.1 + i * 0.1), r = new T.TorusGeometry(0.06, 0.012, 4, 8); r.rotateX(Math.PI / 2); r.translate(q.x, q.y, q.z); parts.push([r, '#6a5439', '#6a5439']); }
     const pos = [], tip = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), side = new T.Vector3(); for (let i = 0; i < 17; i++) {
       const an = i * 2.4, lift = 0.75 - (i % 4) * 0.33, len = 1.35 + (i % 3) * 0.16, d = new T.Vector3(Math.cos(an), 0, Math.sin(an)), at = k => new T.Vector3(top.x + d.x * len * k, top.y + lift * k - 1.25 * k * k * (0.8 + (i % 4) * 0.12), top.z + d.z * len * k); side.crossVectors(d, up);
-      for (let j = 1; j < 26; j++) { const k = j / 26, l = 0.42 * Math.sin(Math.PI * Math.min(1, k * 0.86 + 0.12)); a.copy(at(k - 0.018)); b.copy(at(k + 0.018)); for (const s of [-1, 1]) { tip.copy(at(k)).addScaledVector(side, s * l).addScaledVector(d, l * 0.42); tip.y -= l * 0.42; pos.push(...a.toArray(), ...b.toArray(), ...tip.toArray()); } }
+      for (let j = 1; j < 26; j += step) { const k = j / 26, l = 0.42 * Math.sin(Math.PI * Math.min(1, k * 0.86 + 0.12)); a.copy(at(k - 0.018 * step)); b.copy(at(k + 0.018 * step)); for (const s of [-1, 1]) { tip.copy(at(k)).addScaledVector(side, s * l).addScaledVector(d, l * 0.42); tip.y -= l * 0.42; pos.push(...a.toArray(), ...b.toArray(), ...tip.toArray()); } }
     }
     const f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); f.setAttribute('normal', new T.Float32BufferAttribute(pos.map((v, i) => i % 3 === 1 ? 1 : (v - [0.95, 0, 0.1][i % 3]) * 0.25), 3)); parts.push([f, '#8fc04a', '#3c7030']);
     for (let i = 0; i < 5; i++) { const g = new T.SphereGeometry(0.1, fine ? 8 : 5, fine ? 6 : 4); g.translate(top.x + Math.cos(i * 1.26) * 0.13, top.y - 0.12, top.z + Math.sin(i * 1.26) * 0.13); parts.push([g, '#8fa24a', '#5b4a2a']); } return merge(parts);
@@ -97,10 +97,12 @@ globalThis.CP = globalThis.CP || {};
     const at = (x, z) => { const i = Math.round(((x - cx) / size + 0.5) * (n - 1)), j = Math.round(((z - cz) / size + 0.5) * (n - 1)); return i < 0 || j < 0 || i >= n || j >= n ? DEEP : H[j * n + i]; };
     // แต่ละเกาะแยกชิ้นกัน เกาะที่อยู่นอกจอจึงไม่ถูกวาด เกาะไกลใช้โมเดลเบา
     let seed = 1; const rnd = () => hash(seed++, 77), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), tone = new T.Color();
-    const kit = fine => [['palm', palm(fine), leaf], ['rock', boulder(fine), solid], ['c0', crown(1, fine), bush], ['c1', crown(4, fine), bush], ['c2', crown(9, fine), bush]], near = kit(true), away = kit(false);
+    // สามระดับ เลือกทีละต้นจากขนาดที่เห็นบนจอจริง (พิกเซลแนวตั้งบนจอสูง 1200) ต้นที่เห็นเล็กจึงไม่เปลืองสามเหลี่ยม
+    const kit = (fine, far) => [['palm', palm(fine, fine ? 1 : far ? 3 : 2), leaf], ['rock', boulder(fine), solid], ['c0', crown(1, fine, far), bush], ['c1', crown(4, fine, far), bush], ['c2', crown(9, fine, far), bush]], KIT = [kit(true), kit(false), kit(false, true)];
+    const tier = (k, [x, y, z, s]) => { const px = 1850 * s / Math.min(...EYES.map(e => Math.hypot(e[0] - x, e[1] - y, e[2] - z))); return k === 'palm' ? (px > 70 ? 0 : px > 30 ? 1 : 2) : px > 80 ? 0 : px > 38 ? 1 : 2; };
     for (const L of LAND) {
-      const seen = sight(L, at), put = {}, add = (k, x, z, v) => { if (seen(x, z)) { const q = k + (L.k === 'hill' ? (x > L.x ? 'e' : 'w') + (z > L.z ? 's' : 'n') : ''); (put[q] = put[q] || []).push(v); } };
-      o.add(new T.Mesh(terrain(L, seen), solid)); const tries = Math.round(L.r * L.r * (L.k === 'hill' ? 17 : L.k === 'karst' ? 34 : 5));
+      const seen = sight(L, at), put = {}, add = (k, x, z, v) => { if (seen(x, z)) { const q = k + (L.k === 'hill' ? (x > L.x ? 'e' : 'w') + (z > L.z ? 's' : 'n') : ''); const t = q + '|' + tier(k, v); (put[t] = put[t] || []).push(v); } };
+      for (const g of CP.split(terrain(L, seen), L.k === 'hill' ? 3 : 1)) o.add(new T.Mesh(g, solid)); const tries = Math.round(L.r * L.r * (L.k === 'hill' ? 17 : L.k === 'karst' ? 34 : 5));
       for (let i = 0; i < tries; i++) {
         const a = rnd() * 6.283, r = Math.sqrt(rnd()) * L.r * 1.25, x = L.x + Math.cos(a) * r, z = L.z + Math.sin(a) * r, h = rise(L, x, z), sl = Math.hypot(rise(L, x + 0.25, z) - h, rise(L, x, z + 0.25) - h) * 4, k = rnd();
         if (L.k !== 'karst' && h > 0.45 && h < 1.5 && sl < 0.9 && k < (L.k === 'cay' ? 0.22 : 0.17)) add('palm', x, z, [x, h, z, 0.62 + rnd() * 0.4, rnd() * 6.28]);
@@ -108,7 +110,7 @@ globalThis.CP = globalThis.CP || {};
         else if (h > -0.35 && h < 0.5 && k < (L.k === 'karst' ? 0.35 : 0.05)) add('rock', x, z, [x, h - 0.05, z, 0.22 + rnd() ** 3 * 0.95, k * 60]);
       }
       for (const [q, P] of Object.entries(put)) {
-        const [, geo, mat] = (Math.hypot(L.x - 8, L.z + 5) - L.r > 40 ? away : near).find(k => q.startsWith(k[0])), m = new T.InstancedMesh(geo, mat, P.length);
+        const [, geo, mat] = KIT[+q.split('|')[1]].find(k => q.startsWith(k[0])), m = new T.InstancedMesh(geo, mat, P.length);
         P.forEach(([x, y, z, s, a], i) => { M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set((hash(i, 3) - 0.5) * 0.2, a, (hash(i, 5) - 0.5) * 0.2)), new T.Vector3(s, s * (0.85 + hash(i, 7) * 0.4), s)); m.setMatrixAt(i, M); const v = 0.75 + hash(i, 11) * 0.5; m.setColorAt(i, tone.setRGB(v * (0.85 + hash(i, 13) * 0.4), v, v * 0.9)); }); m.computeBoundingSphere(); o.add(m);
       }
     }

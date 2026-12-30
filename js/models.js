@@ -99,6 +99,7 @@ globalThis.CP = globalThis.CP || {};
   const BALL = new T.SphereGeometry(1, 16, 12), TINY = new T.SphereGeometry(1, 8, 6), MIDI = new T.SphereGeometry(1, 14, 10), FINE = new T.SphereGeometry(1, 28, 20), LOBALL = new T.SphereGeometry(1, 8, 6);
   function rbox(w, h, d, r) {
     if (low) return new T.BoxGeometry(w, h, d);
+    const q = Math.min(r, w / 2, h / 2, d / 2); if (!food && q <= 0.06 && (q <= 0.012 || Math.max(w, h, d) < 0.95)) return bevel(w, h, d, r); // แผ่นพื้นกับหน้าเคาน์เตอร์ใช้แบบละเอียด รอยต่อจึงนุ่มเท่าเดิม
     const n = 3, g = new T.BoxGeometry(1, 1, 1, n, n, n), P = g.attributes.position, N = g.attributes.normal;
     r = Math.min(r, w / 2, h / 2, d / 2);
     const v = new T.Vector3(), half = 0.5 / n, b = [w / 2 - r, h / 2 - r, d / 2 - r];
@@ -108,6 +109,20 @@ globalThis.CP = globalThis.CP || {};
       P.setXYZ(i, b[0] * s[0] + v.x * r, b[1] * s[1] + v.y * r, b[2] * s[2] + v.z * r); N.setXYZ(i, v.x, v.y, v.z);
     }
     return g;
+  }
+  // กล่องลบมุมแบบเบา 44 สามเหลี่ยมแทน 108: หน้าเรียบ 6 ขอบเฉียง 12 มุม 8 ทิศผิวไล่ต่อกันจึงดูมนเหมือนเดิม ขอบต่างจากแบบละเอียดไม่ถึงหนึ่งพิกเซล
+  const BEV = (() => { // จุดที่ = มุม (0-7) x 3 + แกนของหน้าที่จุดนั้นอยู่
+    const S = [...Array(8)].map((_, c) => [c & 1 ? 1 : -1, c & 2 ? 1 : -1, c & 4 ? 1 : -1]), ix = [], P = (c, a) => S[c].map((s, k) => s * (k === a ? 1.3 : 1)), out = (...q) => { // หันสามเหลี่ยมออกนอกเสมอ
+      const [a, b, c] = q.map(v => P(v / 3 | 0, v % 3)), u = b.map((v, i) => v - a[i]), v = c.map((w, i) => w - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; ix.push(...n[0] * a[0] + n[1] * a[1] + n[2] * a[2] + n[0] * b[0] + n[1] * b[1] + n[2] * b[2] > 0 ? q : [q[0], q[2], q[1]]);
+    };
+    for (let a = 0; a < 3; a++) { const b = 1 << (a + 1) % 3, c = 1 << (a + 2) % 3; for (const s of [0, 1 << a]) { const v = [s, s | b, s | b | c, s | c].map(k => k * 3 + a); out(v[0], v[1], v[2]); out(v[0], v[2], v[3]); } } // หน้า
+    for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, c = (a + 2) % 3; for (const i of [0, 1 << a]) for (const j of [0, 1 << b]) { const p = i | j, q = p | 1 << c; out(p * 3 + a, q * 3 + a, q * 3 + b); out(p * 3 + a, q * 3 + b, p * 3 + b); } } // ขอบ
+    for (let c = 0; c < 8; c++) out(c * 3, c * 3 + 1, c * 3 + 2); return { S, ix };
+  })();
+  function bevel(w, h, d, r) {
+    r = Math.min(r, w / 2, h / 2, d / 2); const b = [w / 2 - r, h / 2 - r, d / 2 - r], P = [], N = [], g = new T.BufferGeometry();
+    for (const s of BEV.S) for (let a = 0; a < 3; a++) for (let k = 0; k < 3; k++) { P.push(s[k] * (b[k] + (k === a ? r : 0))); N.push(k === a ? s[k] : 0); }
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(BEV.ix); return g;
   }
   const VIVID = 'float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,1.22),0.);'; // ชดเชยสีที่ tone mapping ดึงให้ซีด
   const detail = CP.detail = { value: 1 }, sss = CP.sss = { value: new T.Color('#fff') };
@@ -205,6 +220,11 @@ globalThis.CP = globalThis.CP || {};
   const glass = CP.glass = new T.MeshPhysicalMaterial({ color: '#eaf8fc', roughness: 0.04, transparent: true, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.5 });
   glass.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float gf=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2); diffuseColor.a=clamp(.1+.5*gf+dot(totalSpecular,vec3(.5)),0.,.92);\n#include <opaque_fragment>'); };
   const pane = g => { const m = new T.Mesh(g, glass); m.renderOrder = 1; m.receiveShadow = false; return m; };
+  CP.split = function (g, k) { // แบ่งรูปร่างใหญ่เป็น k x k ผืนใช้จุดชุดเดียวกัน ผืนที่อยู่นอกจอจึงไม่ถูกวาด
+    if (k < 2) return [g]; const P = g.attributes.position, I = g.index.array, L = {}; g.computeBoundingBox(); const { min, max } = g.boundingBox, cell = (v, a) => Math.min(k - 1, (v - min[a]) / (max[a] - min[a]) * k | 0);
+    for (let i = 0; i < I.length; i += 3) { const q = cell(P.getX(I[i]), 'x') * k + cell(P.getZ(I[i]), 'z'); (L[q] = L[q] || []).push(I[i], I[i + 1], I[i + 2]); }
+    return Object.values(L).map(ix => { const o = new T.BufferGeometry(), b = new T.Box3(), v = new T.Vector3(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(ix); for (const i of ix) b.expandByPoint(v.fromBufferAttribute(P, i)); o.boundingBox = b; o.boundingSphere = b.getBoundingSphere(new T.Sphere()); return o; });
+  };
   const mesh = (b, shadow = true) => { const m = new T.Mesh(b.geo ? b.geo() : b, solid); m.castShadow = shadow; m.receiveShadow = true; if (m.geometry.userData.glass) m.add(pane(m.geometry.userData.glass)); return m; };
 
   const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // วาดแต่เงา
@@ -226,6 +246,7 @@ globalThis.CP = globalThis.CP || {};
   // ผิวโค้งจากสูตร f(u,v) => [x,y,z,สี] วาดลายละเอียดลงบนจุดโดยตรง
   // th = แผ่นบางสองหน้า, c = จุดข้างใน ใช้หันผิวออกด้านนอก, ของในลังและเงาใช้ตาข่ายหยาบลงเอง
   Builder.prototype.skin = function (nu, nv, f, { th = 0, c = null, p, r, s } = {}) {
+    if (far && th && nu * nv > 400) { nu >>= 1; nv >>= 1; } // ใบผักในลังเห็นเล็กและซ้อนกันหลายชั้น ลดความถี่ตาข่ายลง
     const k = low ? 0.3 : far ? 0.5 : 1, U = Math.max(3, Math.round(nu * k)), V = Math.max(1, Math.round(nv * k)), P = [], C = [], I = [], W = U + 1;
     for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const q = f(i / U, j / V); P.push(q[0], q[1], q[2]); C.push(q[3]); }
     for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * W + i; I.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
@@ -760,10 +781,11 @@ globalThis.CP = globalThis.CP || {};
       for (let i = n; i < b.p.length; i += 3) { const k = 0.52 + 0.48 * Math.min(1, Math.max(0, b.p[i + 1]) / 0.5); for (let j = 0; j < 3; j++) b.c[i + j] *= k; } // เงาซอกโคนเคาน์เตอร์
     });
     if (map.rail) railB(b, map); b.as('plain'); decor(b, map.look); if (map.id === 'yacht') CP.boatHull(b); };
-    const b = new Builder(); floor(b); props(b); const full = mesh(map.id === 'yacht' ? CP.boatShell(b.cull()) : b.cull(), false); if (b.glass && !full.children.length) full.add(pane(b.glass.geo())); g.add(full);
+    const b = new Builder(); floor(b); props(b); const whole = mesh(map.id === 'yacht' ? CP.boatShell(b.cull()) : b.cull(), false), full = new T.Group(); full.add(...whole.children, ...CP.split(whole.geometry, 3).map(q => { const o = new T.Mesh(q, whole.material); o.receiveShadow = true; return o; })); full.userData.glass = !!whole.geometry.userData.glass; if (b.glass && !full.userData.glass) full.add(pane(b.glass.geo())); g.add(full);
     // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
-    const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base); g.userData.block = tall(cast.geometry);
+    const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; // ตัวแทนวาดเฉพาะรอบเงากับภาพสะท้อน รอบสีไม่ต้องส่งสามเหลี่ยมไปเปล่า ๆ
+    cast.onBeforeShadow = () => cast.geometry.setDrawRange(0, Infinity); cast.onBeforeRender = () => cast.geometry.setDrawRange(0, cast.material === ghost ? 0 : Infinity); g.add(cast, base); g.userData.block = tall(cast.geometry);
     const view = CP.scenery(map.look, map.id); if (view) g.add(view);
     g.traverse(o => { if (o.isMesh && o.material === solid) o.userData.real = true; });
     g.userData.swap = on => { full.visible = !on; for (const r of g.children) if (r.userData.rack) r.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };

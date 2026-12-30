@@ -117,7 +117,15 @@ globalThis.CP = globalThis.CP || {};
       if (to === (this.qAt || 'game')) return; const S = this.qs = this.qs || {}; S[this.qAt || 'game'] = [this.q || 0, this.trial, this.lock]; this.qAt = to; const [q, t, l] = S[to] || [FIRST, null, false]; this.trial = t; this.lock = l; this.fts = []; if (q !== (this.q || 0)) this.quality(q);
     }
     // หน้าโหลด: ส่งตัวละครทุกที่นั่งขึ้นการ์ดจอไว้ก่อน เข้าห้องแข่งแล้วเห็นครบทันที
-    warm(list) { this.setActors(list); this.r.compile(this.scene, this.cam); }
+    warm(list) { this.setActors(list); this.compile(); }
+    compile() { // เตรียมโปรแกรมสีของทุกชิ้นในฉากรวมที่ยังซ่อนอยู่ (ป้ายอารมณ์ เอฟเฟกต์) ด้วยปลายทางเดียวกับตอนวาดจริง
+      const t = !this.plain && this.post.a || null; this.r.setRenderTarget(t); this.r.compile(this.scene, this.cam); this.r.setRenderTarget(null);
+    }
+    prep(menu) { // งานปั้นอาหารกับไอคอนของเมนูตานี้ เป็นรายการย่อยให้ทำทีละชิ้น จะได้ไม่สะดุดตอนหยิบครั้งแรก
+      const L = [], ing = new Set(); for (const r of menu) { for (const i of r.need) ing.add(i); if (r.sea) L.push(() => this.img('sea:' + r.sea)); L.push(() => CP.foodGeo('plate:' + r.id), () => this.img('plate:' + r.id)); }
+      for (const i of ing) if (CP.INGS[i]) for (const s of ['raw', (CP.INGS[i].chop || CP.selfAt(i)) && 'chop', 'burnt'].filter(Boolean)) { L.push(() => CP.foodGeo(`ing:${i}:${s}`)); if (s !== 'burnt') L.push(() => this.img(`ing:${i}:${s}`)); if (s === 'raw') L.push(() => CP.foodGeo('bit:' + i)); }
+      return L;
+    }
     clearWorld() { this.swapQ('game'); for (const m of this.items.values()) this.scene.remove(m.m); this.items.clear(); for (const v of this.pots.values()) v.dispose(); this.pots.clear(); for (const s of [...this.shows, ...(this.pours || [])]) this.scene.remove(s.m); this.shows = []; this.pours = []; this.fx.list = []; this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
 
     puff(x, y, z, n, color, o = {}) {
@@ -408,8 +416,12 @@ globalThis.CP = globalThis.CP || {};
         if (mid > this.trial.ft * 0.93 && q >= LAST) { this.quality(this.trial.q); this.lock = true; this.keep(); return; }
         if (mid <= this.trial.ft * 0.93) this.trial = null;
       }
-      if (this.lock || mid < 0.0205 || q >= LAST) return;
+      this.climb(mid, q); if (this.lock || mid < 0.0205 || q >= LAST) return; if (this.up0 === q) { this.cap = q; this.up0 = null; }
       this.trial = this.trial || { ft: mid, q }; this.quality(q + 1); this.keep();
+    }
+    climb(mid, q) { // เครื่องไหวสบายในหน้าล็อบบี้: ลองเพิ่มความคมทีละขั้น ขั้นไหนไม่ไหวจะถอยกลับและไม่ลองซ้ำ
+      if (mid > 0.0175 || q === 0 || this.cap === q - 1 || !this.map || !this.map.userData.stage.visible || this.inDen) { this.calm = 0; return; }
+      this.calm = (this.calm || 0) + 1; if (this.calm < 5) return; this.calm = 0; this.trial = null; this.up0 = q - 1; this.quality(q - 1); this.keep();
     }
     keep() { // จำระดับที่เครื่องนี้ไหว เปิดเกมครั้งหน้าจะลื่นตั้งแต่เฟรมแรก ครบ 7 วันลองภาพเต็มใหม่
       const S = this.qs = this.qs || {}, at = this.qAt || 'game'; S[at] = [this.q || 0, null, !!this.lock]; try { localStorage.setItem('kuanpui-q', JSON.stringify({ v: 1, t: Date.now(), game: S.game ? S.game[0] : FIRST, shop: S.shop ? S.shop[0] : FIRST })); } catch (e) { /* จำไม่ได้ก็วัดใหม่รอบหน้า */ }
