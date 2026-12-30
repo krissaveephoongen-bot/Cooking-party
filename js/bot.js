@@ -109,6 +109,7 @@ globalThis.CP = globalThis.CP || {};
     const b = p.bot, inp = { x: 0, z: 0, grab: false, act: false, held: false }, L = w.level;
     b.cd = (b.cd || 0) - dt; b.fcd = (b.fcd === undefined ? 5 : b.fcd) - dt; b.rt = (b.rt || 0) - dt;
     if (p.gone || p.stun > 0 || p.heldBy) { b.goal = null; b.fight = null; return inp; }
+    if (w.prankOk && p.juice >= 1) { if (b.gt === undefined) b.gt = (2 + w.rnd() * 8) / (0.5 + L.fight); if ((b.gt -= dt) <= 0) { b.gt = undefined; inp.prank = !!w.prankOn(p) && !CP.sweep(w); } }
     const move = (x, z) => { const dx = x - p.x, dz = z - p.z, d = CP.M.hypot(dx, dz) || 1, m = Math.min(1, d * 3); inp.x = dx / d * m; inp.z = dz / d * m; return d; };
 
     const follow = c => {

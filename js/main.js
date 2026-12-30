@@ -2,9 +2,9 @@
 {
   const $ = id => document.getElementById(id), S = CP.audio, I = CP.input, DT = 1 / 120;
   const touchy = matchMedia('(pointer: coarse)').matches;
-  const cfg = { slots: [{ animal: 0, ctrl: 'p1' }, { animal: 2, ctrl: 'bot' }, { animal: 5, ctrl: 'bot' }, { animal: 3, ctrl: 'bot' }], map: 0, level: 0, time: 180, mute: false, mode: 'solo', bmap: 0, menu: CP.MAPS[0].menu.map(r => CP.RECIPES.indexOf(r)) }; // map = ครัวของโหมดเล่นคนเดียว, bmap + menu = ด่านแบทเทิลที่หัวห้องตั้ง
+  const cfg = { slots: [{ animal: 0, ctrl: 'p1' }, { animal: 2, ctrl: 'bot' }, { animal: 5, ctrl: 'bot' }, { animal: 3, ctrl: 'bot' }], map: 0, level: 0, time: 180, mute: false, mode: 'solo', prank: true, bmap: 0, menu: CP.MAPS[0].menu.map(r => CP.RECIPES.indexOf(r)) }; // map = ครัวของโหมดเล่นคนเดียว, bmap + menu = ด่านแบทเทิลที่หัวห้องตั้ง
   try { const s = JSON.parse(localStorage.getItem('kuanpui') || '{}'); if (s.slots && s.slots.length === 4 && s.slots.every(a => CP.ANIMALS[a.animal]) && CP.MAPS[s.map] && CP.LEVELS[s.level]) Object.assign(cfg, s); } catch (e) { /* ใช้ค่าเริ่มต้น */ }
-  try { if (!['story', 'solo', 'battle'].includes(cfg.mode) || (cfg.mode === 'solo' && !localStorage.getItem('kuanpui-story'))) cfg.mode = 'story'; } catch (e) { cfg.mode = 'story'; } if (!CP.MAPS[cfg.bmap]) cfg.bmap = 0; const ids = menu => menu.map(r => CP.RECIPES.indexOf(r)); cfg.menu = ids(CP.cleanMenu(cfg.menu));
+  try { if (!['story', 'solo', 'battle'].includes(cfg.mode) || (cfg.mode === 'solo' && !localStorage.getItem('kuanpui-story'))) cfg.mode = 'story'; } catch (e) { cfg.mode = 'story'; } cfg.prank = cfg.prank !== false; if (!CP.MAPS[cfg.bmap]) cfg.bmap = 0; const ids = menu => menu.map(r => CP.RECIPES.indexOf(r)); cfg.menu = ids(CP.cleanMenu(cfg.menu));
   let stars = {}; try { stars = JSON.parse(localStorage.getItem('kuanpui-stars') || '{}') || {}; } catch (e) { /* ยังไม่มีดาว */ }
   let soloCtrl = 'p1'; let coach = null; const solo = () => !!coach || cfg.mode !== 'battle', tale = () => cfg.mode === 'story', // เนื้อเรื่องกับเล่นอิสระเป็นการเล่นคนเดียวทั้งคู่
      seated = () => solo() ? [{ animal: cfg.slots[0].animal, ctrl: soloCtrl }] : cfg.slots; // คนที่ลงเล่นตามโหมด
@@ -91,7 +91,7 @@
         const who = open ? (g ? 'แตะเพื่อนั่งตรงนี้' : 'บอทเล่นแทน') : (g ? (i === on.mine ? 'คุณ' : s.name) : s.ctrl === 'net' ? s.name : ctrlName(s.ctrl)) + (boss ? ' · หัวห้อง' : '');
         return `<div class="seat t${teamOf(i)}">${open ? `<button class="sit" data-sit="${i}" aria-label="${g ? 'นั่งตรงนี้' : 'คัดลอกรหัสชวนเพื่อน'}">${svg('exit')}</button>` : `<i class="spot" data-i="${i}"></i>`}<div class="name">${mine ? `<button data-pick="${i}" aria-label="เปลี่ยนตัวละคร">${svg('swap')}</button>` : ''}<button class="who" data-c="${i}" ${(g && !open) || s.ctrl === 'net' ? 'disabled' : ''}><b>${open ? 'ที่ว่าง' : a.name}</b><small>${esc(who)}</small></button>${mine ? `<button data-f="${i}" aria-label="แต่งตัว ${a.name}">${svg('wear')}</button>` : ''}</div></div>`;
       }).join('');
-      $('rpic').src = pic(CP.MAPS[cfg.bmap].id); $('rmap').textContent = M.name + (acc.on && on.role && ranked() ? ' · นับอันดับ' : ''); $('rset').textContent = `${cfg.time / 60} นาที · บอท${CP.LEVELS[cfg.level].name}`; $('rmenu').innerHTML = dishes(M.menu);
+      $('rpic').src = pic(CP.MAPS[cfg.bmap].id); $('rmap').textContent = M.name + (acc.on && on.role && ranked() ? ' · นับอันดับ' : ''); $('rset').textContent = `${cfg.time / 60} นาที · บอท${CP.LEVELS[cfg.level].name}${cfg.prank ? ' · แกล้งกันได้' : ''}`; $('rmenu').innerHTML = dishes(M.menu);
       $('setbtn').hidden = g; $('gob').disabled = g; $('gob').textContent = g ? (on.mine < 0 ? 'ที่นั่งเต็ม กำลังดู' : 'รอหัวห้องเริ่ม') : 'เริ่มแข่ง!';
     },
     rank: () => drawRank(), acc: () => drawAcc(), brief: () => drawBrief(), setup: () => drawSetup(), pick: () => drawPick(), wear: () => drawWear(), opts: () => drawOpts(), help: () => drawHelp(), menu: () => drawMenu(), online: () => drawCode(),
@@ -198,6 +198,17 @@
     $('keys').innerHTML = [['grab', 'หยิบ วาง'], ['knife', 'สับ ทำ ขว้าง'], ['dash', 'พุ่งชนคู่แข่ง']].map(([n, t], i) => `<span class="k-${n}"><i>${svg(n)}</i><b>${t}${K[i] ? `<small>${K[i]}</small>` : ''}</b></span>`).join('') + `<span class="k-cam"><i>${svg('turn')}</i><b>หมุน ซูมฉาก<small>${onPad() ? 'ลาก / สองนิ้ว' : 'ล้อเมาส์ / Q E'}</small></b></span>` + (P[0] ? `<p>${P.join('')}</p>` : '');
   }
   const SKILL = { board: 'i-knife', throw: 'i-throw' }; let dashing = false;
+  // เกจแกล้ง: บนจอสัมผัสเป็นปุ่มในวงนิ้วโป้ง เล่นด้วยปุ่มอื่นเป็นป้ายมุมจอ คนละป้าย
+  const mine = p => guest() ? p.i === on.mine : !!p.ctrl && !['bot', 'net'].includes(p.ctrl), GKEY = { p1: 'R', p2: 'M' };
+  function gagHud() {
+    const T1 = $('tgag'), box = $('gags'), ok = !!w.prankOk && ['count', 'play', 'over'].includes(mode), L = ok ? w.players.filter(mine) : [], pad = !$('touch').hidden, chips = L.filter(p => !(pad && p.ctrl === 'p1'));
+    if (T1.hidden !== !(ok && pad)) T1.hidden = !(ok && pad); if (box.hidden !== !chips.length) box.hidden = !chips.length;
+    const key = chips.map(p => p.i + p.ctrl).join(); if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = chips.map(p => `<div data-p="${p.i}" class="t${p.team}"><i></i>${svg('prank')}<img alt=""><p><b>แกล้ง</b><span></span></p><kbd>${GKEY[p.ctrl] || 'Y'}</kbd></div>`).join(''); }
+    for (const p of L) {
+      const e = pad && p.ctrl === 'p1' ? T1 : box.querySelector(`[data-p="${p.i}"]`); if (!e) continue; const full = p.juice >= 1 && p.trick >= 0, j = Math.round(p.juice * 50) / 50, k = full ? CP.PRANKS[p.trick] : null, s = e.querySelector('span');
+      if (e.jj !== j) { e.jj = j; e.style.setProperty('--j', j); } if (e.kk !== (k ? k.id : '')) { e.kk = k ? k.id : ''; e.classList.toggle('full', full); e.classList.toggle('idle', !full); if (k) e.querySelector('img').src = view.icon('gag:' + k.id); if (e === T1) e.setAttribute('aria-label', k ? 'แกล้งด้วย' + k.name : 'แกล้ง รอเกจเต็ม'); else put(s, k ? k.name : 'รอเกจเต็ม'); }
+    }
+  }
   function skills() { // ปุ่มสกิลเปลี่ยนรูปกับชื่อตามสิ่งที่ทำได้ตอนนี้
     if ($('touch').hidden) return; const p = w.players.find(p => p.ctrl === 'p1'); if (!p) return; const a = w.grab(p, false), b = w.actName(p), s = w.target(p), full = !!(p.hold || p.carry);
     const set = (e, t, idle, ic) => { put(e.lastElementChild, t); e.classList.toggle('idle', idle); const u = e.querySelector('use'); if (ic && u.getAttribute('href') !== '#' + ic) u.setAttribute('href', '#' + ic); };
@@ -214,7 +225,7 @@
   function drawBrief() {
     const M = stage(), live = !!on.role; $('brmap').textContent = `${M.name} · ${(solo() ? 180 : cfg.time) / 60} นาที`; $('brcards').className = 'n' + M.menu.length;
     $('brcards').innerHTML = M.menu.map(r => `<${live ? 'div' : 'button'} class="card dishcard" data-tr="${r.id}"><header>${icon('plate:' + r.id)}<p><b>${r.name}</b>${rate(r)}<span>${r.pts} คะแนน</span></p></header><ol class="flow">${flow(r)}</ol>${live ? '' : `<em>${svg('pan')}ฝึกทำจานนี้</em>`}</${live ? 'div' : 'button'}>`).join('');
-    $('brtips').innerHTML = (solo() ? [['page', 'ทำตามออร์เดอร์ด้านบน จานไหนก่อนก็ได้'], ['pan', 'สุกแล้วรีบตัก ก่อนไหม้']] : [['page', 'เสิร์ฟได้คะแนนมากกว่าคือชนะ'], ['dash', 'พุ่งชนคู่แข่งให้ของหล่น'], ['cup', `${CP.RUSH} วินาทีท้าย คะแนน x2`]]).map(([i, t]) => `<li>${svg(i)}${t}</li>`).join('');
+    $('brtips').innerHTML = (solo() ? [['page', 'ทำตามออร์เดอร์ด้านบน จานไหนก่อนก็ได้'], ['pan', 'สุกแล้วรีบตัก ก่อนไหม้']] : [['page', 'เสิร์ฟได้คะแนนมากกว่าคือชนะ'], cfg.prank ? ['prank', 'เกจเต็มเมื่อไร กดแกล้งคู่แข่งได้'] : ['dash', 'พุ่งชนคู่แข่งให้ของหล่น'], ['cup', `${CP.RUSH} วินาทีท้าย คะแนน x2`]]).map(([i, t]) => `<li>${svg(i)}${t}</li>`).join('');
     $('brgo').disabled = guest(); $('brgo').textContent = guest() ? 'รอหัวห้อง' : 'พร้อมแล้ว!'; $('brback').hidden = live;
   }
   function openBrief() { mode = 'lobby'; trail.length = 0; trail.push(['home', ''], [solo() ? 'solo' : 'room', '']); w = null; cheer = null; view.clearWorld(); enter('brief'); }
@@ -249,16 +260,16 @@
   async function begin() {
     if (guest() || asking) return; acc.drop(); if (coach) { cookoff(); return; } if (round && round.done) round = null; if (!quest && !on.role && briefKey() !== briefed) { openBrief(); return; } const team = !solo() && on.role === 'host' && ranked() && cfg.slots.some((s, i) => i % 2 && [s, cfg.slots[i - 1]].every(s => s.ctrl === 'net' || s.ctrl === 'p1')); if (!(acc.on || acc.lost) || (!solo() && !team) || (quest && quest !== ui.story.next)) { cookoff(); return; } // ภารกิจนอกลำดับไม่นับดาว จึงไม่ต้องขอรอบ
     asking = true; const q = quest, m0 = mode, slow = setTimeout(() => toast('กำลังเตรียมครัว…'), 700), one = cfg.slots[0].animal; let t = null, err = null;
-    try { t = await acc.ticket(q ? { kind: 'story', n: q.n, animal: one } : solo() ? { kind: 'solo', map: cfg.map, menu: ids(stage().menu), animal: one } : { kind: 'team', map: cfg.bmap, menu: cfg.menu, level: cfg.level, seat: cfg.slots.findIndex(s => s.ctrl === 'p1'), slots: cfg.slots.map(s => ({ animal: s.animal, human: s.ctrl !== 'bot' })) }, seated().map(s => s.ctrl === 'bot')); } catch (e) { err = e; }
+    try { t = await acc.ticket(q ? { kind: 'story', n: q.n, animal: one } : solo() ? { kind: 'solo', map: cfg.map, menu: ids(stage().menu), animal: one } : { kind: 'team', map: cfg.bmap, menu: cfg.menu, level: cfg.level, prank: cfg.prank, seat: cfg.slots.findIndex(s => s.ctrl === 'p1'), slots: cfg.slots.map(s => ({ animal: s.animal, human: s.ctrl !== 'bot' })) }, seated().map(s => s.ctrl === 'bot')); } catch (e) { err = e; }
     clearTimeout(slow); asking = false; if (quest !== q || mode !== m0 || guest()) { acc.drop(); return; }
     if (err && err.message === 'reload' && !on.role) { toast(acc.say(err)); w = null; upd.check(); if (q) shop(); else lobby(); return; } // กติกาเปลี่ยนแล้ว โหลดใหม่ก่อนเล่น
     if (err) { toast(acc.say(err) + (q || err.message === 'reload' ? '' : ' รอบนี้ไม่นับอันดับ')); if (['sync', 'quota'].includes(err.message)) acc.boot(); if (q) { w = null; shop(); return; } }
     cookoff(t);
   }
   function cookoff(t) {
-    if (guest()) return; on.gid++; on.ev = []; for (const p of on.peers.values()) p.grab = p.act = p.dash = undefined;
+    if (guest()) return; on.gid++; on.ev = []; for (const p of on.peers.values()) p.grab = p.act = p.dash = p.prank = undefined;
     S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; view.setMap(stage()); S.soon(stage().id); setTimeout(() => { if (w) S.soon(w.map.id + '_rush'); }, 9000);
-    w = new CP.World({ map: stage(), level: cfg.level, duration: coach ? coach.duration : quest ? ui.story.time(quest) : solo() ? 180 : cfg.time, quest: coach ? coach.quest : quest, seed: t ? t.seed : (Math.random() * 1e9) | 0, players: seated().map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); label();
+    w = new CP.World({ map: stage(), level: cfg.level, duration: coach ? coach.duration : quest ? ui.story.time(quest) : solo() ? 180 : cfg.time, quest: coach ? coach.quest : quest, prank: !solo() && cfg.prank, seed: t ? t.seed : (Math.random() * 1e9) | 0, players: seated().map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); label();
     mode = 'count'; actors(); count = quest && quest.n === 1 && !ui.story.n ? 1.6 : 3.6; overT = 0; slow = 1; late = 0; show('hud'); pads(); $('hud').classList.toggle('alone', solo()); $('hud').querySelector('.s0 span').textContent = quest ? (quest.clean ? 'ห้ามไหม้' : 'ภารกิจ') : solo() ? 'คะแนน' : CP.TEAMS[0].name; $('hud').classList.toggle('quest', !!(quest || coach)); $('hud').classList.toggle('hurry', !!(quest && quest.due)); $('quit').lastChild.textContent = quest ? 'กลับร้าน' : 'ออกจากเกม'; $('hud').querySelector('.s1 span').textContent = CP.TEAMS[1].name; $('big').textContent = ''; $('hud').classList.remove('rush');
     ticketsKey = ''; intro(); hud(); document.activeElement && document.activeElement.blur(); if (on.role && briefKey() !== briefed) { count += BRIEF; liveBrief(); }
   }
@@ -305,7 +316,7 @@
     } else {
       bouts++; keep('kuanpui-bouts', bouts); $('rtitle').textContent = win < 0 ? 'เสมอกันเป๊ะ' : CP.TEAMS[win].name + 'ชนะ'; $('rtitle').className = 'w' + win; $('rscore').innerHTML = `<b class="${win === 0 ? 'win' : ''}">${a}</b><i>:</i><b class="${win === 1 ? 'win' : ''}">${b}</b>`;
       const top = (k, f, unit) => { const p = [...P].sort((x, y) => f(y.stat) - f(x.stat))[0], v = f(p.stat); return v > 0 ? [k, p, unit.replace('#', v)] : null; };
-      $('awards').innerHTML = [top('เสิร์ฟเยอะสุด', s => s.served, '# จาน'), top('มือมีดไวสุด', s => s.chop, 'สับ #'), top('นักชนตัวยง', s => s.bonk, '# ครั้ง'), top('เจ้าแห่งหน้าเตา', s => Math.round(s.cook), '# วินาที'), top('ว่ายน้ำเก่งสุด', s => s.fell, '# รอบ')].filter(Boolean).slice(0, 3).map(([k, p, v]) => `<li class="t${p.team}">${bird(p.animal ?? cfg.slots[p.i].animal, p.team, wearOf(p.i))}<p>${k}<b>${p.a.name} ${v}</b></p></li>`).join('');
+      $('awards').innerHTML = [top('เสิร์ฟเยอะสุด', s => s.served, '# จาน'), top('จอมป่วนประจำครัว', s => s.prank, 'แกล้ง # ครั้ง'), top('มือมีดไวสุด', s => s.chop, 'สับ #'), top('นักชนตัวยง', s => s.bonk, '# ครั้ง'), top('เจ้าแห่งหน้าเตา', s => Math.round(s.cook), '# วินาที'), top('ว่ายน้ำเก่งสุด', s => s.fell, '# รอบ')].filter(Boolean).slice(0, 3).map(([k, p, v]) => `<li class="t${p.team}">${bird(p.animal ?? cfg.slots[p.i].animal, p.team, wearOf(p.i))}<p>${k}<b>${p.a.name} ${v}</b></p></li>`).join('');
       const order = win === 1 ? [2, 3, 0, 1] : [0, 1, 2, 3]; [...$('stand').children].forEach((e, i) => { e.dataset.i = order[i]; }); $('stand').className = win < 0 ? 'even' : '';
     }
     $('home2').lastElementChild.textContent = guest() ? 'ออกจากห้อง' : on.role ? 'กลับห้อง' : 'หน้าแรก'; $('change').hidden = alone || guest(); $('again').hidden = guest(); $('again').innerHTML = alone ? svg('redo') + 'เล่นซ้ำ' : 'แข่งอีกตา'; $('nextk').hidden = !alone || !got; $('again').classList.toggle('cta', !alone || !got);
@@ -358,6 +369,7 @@
     const v = view, near = (r, n, t) => w.players.forEach(p => { if (Math.hypot(p.x - e.x, p.z - e.z) < r) v.feel(p, n, t); });
     if (e.type === 'served') w.players.forEach(p => v.feel(p, p === e.p ? (e.o.gold ? 'Loved' : 'Excited') : p.team === e.team ? 'Laugh' : 'Angry', p === e.p ? 2.2 : 1.4));
     else if (e.type === 'ko' || e.type === 'bonk') v.feel(e.p.thrownBy, e.type === 'ko' ? 'EvilLaugh' : 'Cheeky', 1.5);
+    else if (e.type === 'gag') { v.feel(e.p, ['Shocked', 'Disgusted', 'Confused', 'Laugh'][e.k], CP.PRANKS[e.k].time); v.feel(e.by, 'EvilLaugh', 2); } else if (e.type === 'dodge') { v.feel(e.p, 'Cheeky', 1.6); v.feel(e.by, 'Shocked', 1.2); }
     else if (e.type === 'respawn') v.feel(e.p, 'Crying', 3); else if (e.type === 'catch') v.feel(e.p, 'Happy', 1.2); else if (e.type === 'deny') v.feel(e.p, 'Confused', 0.9);
     else if (e.type === 'cooked') near(1.5, 'Proud', 1.5); else if (e.type === 'burnt') near(3.5, 'Sad', 2);
   }
@@ -372,6 +384,11 @@
         case 'ko': v.impact(e.x, 0.9, e.z, true); v.puff(e.x, 0.9, e.z, 18, ['#ffffff', '#ffe14a', '#ff7a4a'], { v: 4, up: 3, s: 0.14 }); v.float(e.x, 1.7, e.z, 'สลบ!', '#ff8a4a', 32); v.shake = 0.2; if (a) a.pop = 0.5; break;
         case 'splash': v.puff(e.x, -0.8, e.z, e.big ? 26 : 9, ['#ffffff', '#bfeefa'], { v: e.big ? 2.6 : 1.4, up: e.big ? 6 : 3, g: 12, s: e.big ? 0.15 : 0.08, life: 0.8 }); if (e.big) { v.float(e.x, 0.8, e.z, 'ตูม!', '#9fe8ff', 30); v.shake = 0.14; } break;
         case 'dash': v.puff(e.p.x, 0.15, e.p.z, 6, '#ffffff', { v: 1.4, up: 0.8, g: 0, s: 0.12, life: 0.35 }); if (a) a.pop = 0.75; break;
+        case 'prank': { const o = w.tossed.find(o => o.by === e.p); if (a) a.pop = 0.7; if (o && mine(o.to)) v.float(o.to.x, 2.1, o.to.z, 'พุ่งหลบ!', '#ff8a4a', 28); break; }
+        case 'gag': v.float(e.x, 1.9, e.z, CP.PRANKS[e.k].hit, '#ffe14a', 28); v.puff(e.x, e.k === 1 ? 1.2 : 0.5, e.z, e.k === 1 ? 24 : 8, '#fffdf6', { v: e.k === 1 ? 2.2 : 1.5, up: 1.2, g: 1, s: e.k === 1 ? 0.2 : 0.1, life: 0.9 }); if (a) a.pop = 0.6; break;
+        case 'dodge': v.float(e.x, 1.9, e.z, 'หลบได้!', '#9dff8a', 26); break;
+        case 'sneeze': v.float(e.x, 1.8, e.z, 'ฮัดเช้ย!', '#ffffff', 22); v.puff(e.x + e.p.fx * 0.5, 1, e.z + e.p.fz * 0.5, 8, '#fffdf6', { v: 1.6, up: 0.6, g: 1, s: 0.12, life: 0.6 }); if (a) a.pop = 0.55; break;
+        case 'ready': if (mine(e.p)) { const b = onPad() && e.p.ctrl === 'p1' ? $('tgag') : $('gags').querySelector(`[data-p="${e.p.i}"]`); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } } break;
         case 'snatch': v.puff(e.x, 1, e.z, 8, '#ffffff', { v: 1.6, up: 1.2, g: 2, s: 0.1 }); v.float(e.x, 1.7, e.z, 'นกคาบไปแล้ว!', '#ff8a4a', 22); break;
         case 'shoo': v.float(e.x, 1.7, e.z, 'ไล่นกได้!', '#9dff8a', 22); break;
         case 'land': case 'poof': case 'respawn': v.puff(e.x ?? e.p.x, 0.15, e.z ?? e.p.z, 8, '#ffffff', { v: 1.8, up: 0.7, g: 0, s: 0.12, life: 0.4 }); break;
@@ -413,7 +430,7 @@
     if (mode === 'play') {
       late += dt * slow; const humans = seated().filter(s => s.ctrl !== 'bot'), locals = humans.filter(s => s.ctrl !== 'net'), only = locals.length === 1 && locals[0].ctrl === 'p1', left0 = w.left; let first = true;
       const read = w.players.map(p => p.bot || p.ctrl === 'net' ? null : I.read(p.ctrl, only, view.yaw));
-      while (late >= DT) { late -= DT; const inp = w.players.map((p, i) => p.bot ? CP.botInput(w, p, DT) : p.ctrl === 'net' ? N.remoteInput(on.peers.get(cfg.slots[i].peer) || {}) : first ? read[i] : { ...read[i], grab: false, act: false, dash: false }); inp.forEach((o, i) => { if (!w.players[i].bot) inp[i] = CP.tidy(o); }); acc.put(inp); w.step(DT, inp); if (first) { first = false; I.clear(); } if (w.over) break; }
+      while (late >= DT) { late -= DT; const inp = w.players.map((p, i) => p.bot ? CP.botInput(w, p, DT) : p.ctrl === 'net' ? N.remoteInput(on.peers.get(cfg.slots[i].peer) || {}) : first ? read[i] : { ...read[i], grab: false, act: false, dash: false, prank: false }); inp.forEach((o, i) => { if (!w.players[i].bot) inp[i] = CP.tidy(o); }); acc.put(inp); w.step(DT, inp); if (first) { first = false; I.clear(); } if (w.over) break; }
       if (left0 <= 10.5 && Math.ceil(left0) !== Math.ceil(w.left) && w.left > 0 && Math.ceil(w.left) <= 10) S.play(w.left <= 3 ? 'beep' : 'tick');
       if (w.over && !overT) { overT = 1.8; big(w.won ? 'เสิร์ฟครบ!' : w.fail === 'late' ? 'ช้าไปแล้ว!' : w.fail ? 'ไหม้แล้ว!' : 'หมดเวลา!', 3); fx(); mode = 'over'; } hud();
     }
@@ -426,7 +443,7 @@
     waveBar(dt); plateCard(dt);
     flyIn(); view.game(w, dt, { p1: 'คุณ', p2: 'ผู้เล่น 2', pad1: 'จอย 1', pad2: 'จอย 2', pad3: 'จอย 3', pad4: 'จอย 4', hints: onPad() ? { ...HINTS, p1: null } : HINTS });
     if (ctl.map === 'on') minimap(w, view.yaw || 0, performance.now());
-    skills(); teach(); guide.frame(w, tipLevel(), dt); for (const c of $('orders').children) c.classList.toggle('aim', !quest && guide.order === +c.dataset.id);
+    skills(); gagHud(); teach(); guide.frame(w, tipLevel(), dt); for (const c of $('orders').children) c.classList.toggle('aim', !quest && guide.order === +c.dataset.id);
   }
   // ครูสอนครัว: ลูกศรชี้สถานี กับแถบบอกขั้นตอน ใช้ในรอบฝึกเท่านั้น ภารกิจในเรื่องใช้ js/guide.js
   let said = ''; function teach() {
@@ -457,14 +474,14 @@
   const phase = () => LOB.includes(mode) ? 'lobby' : mode;
   function pubHost(force) {
     if (!on.link) return; const now = performance.now(); if (!force && now - on.sent < 50) return; seats();
-    const o = { h: 1, m: phase(), id: on.gid, l: { s: cfg.slots.map((s, i) => [s.animal, s.ctrl === 'bot' ? 0 : 1, s.ctrl === 'net' ? s.name : s.ctrl === 'bot' ? '' : on.name, s.peer || '', wearOf(i)]), m: cfg.bmap, d: cfg.menu, v: cfg.level, t: cfg.time } };
+    const o = { h: 1, m: phase(), id: on.gid, l: { s: cfg.slots.map((s, i) => [s.animal, s.ctrl === 'bot' ? 0 : 1, s.ctrl === 'net' ? s.name : s.ctrl === 'bot' ? '' : on.name, s.peer || '', wearOf(i)]), m: cfg.bmap, d: cfg.menu, v: cfg.level, t: cfg.time, g: cfg.prank ? 1 : 0 } };
     if (w) { if (acc.run) o.r = acc.run; if (mode === 'count') o.c = Math.round(count * 100); o.g = N.encode(w, on.ev, cfg.slots.map(s => { const r = on.peers.get(s.peer); return r && Array.isArray(r.data.i) ? N.num(r.data.i[5], 0, 1e12) : 0; })); }
     else { const k = JSON.stringify(o); if (k === on.key && !force) return; on.key = k; }
     if (w) on.key = ''; on.sent = now; on.link.publish(N.fit(o));
   }
 
   /* ---------- ออนไลน์: ฝั่งผู้เข้าห้อง ---------- */
-  function pubGuest() { const i = on.in || [0, 0, 0]; if (on.link) { on.sent = performance.now(); on.link.publish({ nm: on.name, f: on.mine >= 0 ? [cfg.slots[on.mine].animal, mineWear(cfg.slots[on.mine].animal)] : 0, c: on.c, w: on.w, i: [...(on.menu || mode !== 'play' || document.hidden ? [0, 0, 0] : i), on.g, on.a, Math.round(on.sent), on.k || 0] }); } }
+  function pubGuest() { const i = on.in || [0, 0, 0]; if (on.link) { on.sent = performance.now(); on.link.publish({ nm: on.name, f: on.mine >= 0 ? [cfg.slots[on.mine].animal, mineWear(cfg.slots[on.mine].animal)] : 0, c: on.c, w: on.w, i: [...(on.menu || mode !== 'play' || document.hidden ? [0, 0, 0] : i), on.g, on.a, Math.round(on.sent), on.k || 0, on.q || 0] }); } }
   function guestPeers(list) {
     const h = list.find(p => p.id === on.hostId) || (!on.hostId && list[0]);
     if (!h) { if (on.hostId && !on.lost) on.lost = setTimeout(() => leave('หัวห้องออกจากห้องแล้ว'), 5000); return; }
@@ -477,7 +494,7 @@
       on.lkey = key; fresh = true; const old = cfg.slots.map(s => s.animal);
       cfg.slots = L.s.slice(0, 4).map(([a, c, name, peer, f], i) => ({ animal: CP.ANIMALS[a] ? a : i, ctrl: c ? 'net' : 'bot', name: [...String(name)].slice(0, 12).join(''), peer: String(peer), wear: CP.wearCode(CP.wearParse(f)) }));
       on.mine = on.link && on.link.me ? cfg.slots.findIndex(s => s.peer === on.link.me) : -1; if (on.mine >= 0) cfg.slots[on.mine].ctrl = 'p1'; const me = on.mine < 0 ? '' : on.mine + ':' + cfg.slots[on.mine].animal; if (me !== on.me) { on.me = me; pubGuest(); } // เปลี่ยนตัวแล้วบอกโฮสต์ว่าตัวนี้ใส่ชุดอะไร
-      cfg.mode = 'battle'; cfg.bmap = CP.MAPS[L.m] ? L.m : 0; cfg.menu = ids(CP.cleanMenu(L.d)); cfg.level = CP.LEVELS[L.v] ? L.v : 0; cfg.time = N.num(L.t);
+      cfg.mode = 'battle'; cfg.bmap = CP.MAPS[L.m] ? L.m : 0; cfg.menu = ids(CP.cleanMenu(L.d)); cfg.level = CP.LEVELS[L.v] ? L.v : 0; cfg.time = N.num(L.t); cfg.prank = !!L.g;
       if (w) { w.players.forEach((p, i) => { p.ctrl = cfg.slots[i].ctrl; }); label(); pads(); } else { drawLobby(); cfg.slots.forEach((s, i) => { if (s.animal !== old[i]) view.hop(i); }); }
     }
     const m = o.m;
@@ -485,7 +502,7 @@
     if (!o.g || !o.g.p || o.g.p.length !== 4) return;
     if (!w || on.gid !== o.id) { // เริ่มเกมใหม่ หรือเพิ่งเข้ามากลางเกม
       on.gid = o.id; acc.join(o.r, on.mine); S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; on.menu = false; on.buf = []; on.hist = []; on.seen = m === 'count' ? 0 : Math.max(0, ...o.g.e.map(e => N.num(e[0]))); on.off = null; on.pred = null;
-      w = new CP.World({ map: stage(), level: cfg.level, players: cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); w.players.forEach(p => { p.bot = null; }); label();
+      w = new CP.World({ map: stage(), level: cfg.level, prank: cfg.prank, players: cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); w.players.forEach(p => { p.bot = null; }); label();
       S.soon(stage().id); view.setMap(stage()); actors(); $('hud').classList.remove('alone'); [0, 1].forEach(i => { $('s' + i).previousElementSibling.textContent = CP.TEAMS[i].name; }); mode = m === 'count' ? 'count' : 'play'; count = N.num(o.c) / 100; overT = 0; on.hm = ''; show('hud'); pads(); $('big').textContent = ''; intro(); $('hud').classList.toggle('rush', m !== 'count' && N.num(o.g.f) <= CP.RUSH * 10); ticketsKey = ''; document.activeElement && document.activeElement.blur(); if (mode === 'play') brief = false; if (mode === 'count' && count > 4) liveBrief();
     }
     if (brief && m === 'count' && Math.abs(count - N.num(o.c) / 100) > 0.4) count = N.num(o.c) / 100; if (brief && m !== 'count') endBrief();
@@ -502,7 +519,7 @@
     if (mode === 'count' && brief) { count = Math.max(0.61, count - dt); $('brgo').textContent = `เริ่มใน ${Math.max(1, Math.ceil(count - 3.6))}`; if (count <= 3.6) endBrief(); }
     else if (mode === 'count') { const c = Math.ceil(count - 0.6); count = Math.max(0.61, count - dt); const n = Math.ceil(count - 0.6); if (n > 0 && (n !== c || $('big').textContent === '')) { big(n, 9); S.play('beep'); } }
     const inp = mode === 'play' && !on.menu && on.mine >= 0 ? I.read('p1', true, view.yaw) : {}; I.clear();
-    if (inp.grab) on.g++; if (inp.act) on.a++; if (inp.dash) on.k = (on.k || 0) + 1; const i = [Math.round((inp.x || 0) * 100), Math.round((inp.z || 0) * 100), inp.held ? 1 : 0], edge = inp.grab || inp.act || inp.dash || (on.in && on.in[2] !== i[2]); on.in = i;
+    if (inp.grab) on.g++; if (inp.act) on.a++; if (inp.dash) on.k = (on.k || 0) + 1; if (inp.prank) on.q = (on.q || 0) + 1; const i = [Math.round((inp.x || 0) * 100), Math.round((inp.z || 0) * 100), inp.held ? 1 : 0], edge = inp.grab || inp.act || inp.dash || inp.prank || (on.in && on.in[2] !== i[2]); on.in = i;
     if (now - on.sent >= (edge ? 25 : 50)) { pubGuest(); if (on.pred) { on.hist.push([Math.round(on.sent), on.pred.x, on.pred.z]); if (on.hist.length > 40) on.hist.shift(); } }
     // แสดงอดีตเล็กน้อย (110 ms) เพื่อเกลี่ยการเคลื่อนไหวระหว่างสองก้อนล่าสุด
     if (mode === 'play' && on.hm === 'play') w.t += dt; // ให้เรือเอียงลื่นระหว่างรอก้อนถัดไป
@@ -557,10 +574,10 @@
   /* ---------- ตั้งด่านแบทเทิล: หัวห้องเลือกฉาก เมนู บอท เวลา ---------- */
   let draft = null; const chips = (id, cur, key) => { $(id).innerHTML = [['', 'ทั้งหมด'], ...Object.entries(CP.METHODS).map(([k, m]) => [k, m.name])].map(([k, n]) => `<button data-${key}="${k}" aria-pressed="${k === cur}">${k ? CP.ico(k) : ''}${n}</button>`).join(''); };
   const dishCard = (r, a) => `<button ${a}>${icon('plate:' + r.id)}<span>${r.name}</span>${rate(r)}${svg('check')}</button>`;
-  function openSetup() { legal(); draft = { map: cfg.bmap, menu: CP.cleanMenu(cfg.menu), level: cfg.level, time: cfg.time, msg: '', only: '' }; $('sgrid').innerHTML = [...PAGES].sort((a, b) => owned(b) - owned(a)).map(r => dishCard(r, `data-d="${r.id}"${owned(r) ? '' : ` class="shut" aria-label="${r.name} ยังไม่ได้เปิดสูตร"`}`)).join(''); for (const b of $('sgrid').querySelectorAll('.shut use')) b.setAttribute('href', '#i-lock'); go('setup'); $('sgrid').scrollTop = 0; }
+  function openSetup() { legal(); draft = { map: cfg.bmap, menu: CP.cleanMenu(cfg.menu), level: cfg.level, time: cfg.time, prank: cfg.prank, msg: '', only: '' }; $('sgrid').innerHTML = [...PAGES].sort((a, b) => owned(b) - owned(a)).map(r => dishCard(r, `data-d="${r.id}"${owned(r) ? '' : ` class="shut" aria-label="${r.name} ยังไม่ได้เปิดสูตร"`}`)).join(''); for (const b of $('sgrid').querySelectorAll('.shut use')) b.setAttribute('href', '#i-lock'); go('setup'); $('sgrid').scrollTop = 0; }
   function drawSetup() {
     const d = draft, M = CP.MAPS[d.map], n = d.menu.length, ok = n >= CP.LIMIT.min, N = CP.MAPS.length; $('spic').src = pic(M.id);
-    $('smap').innerHTML = `<button data-sm="${(d.map + N - 1) % N}" aria-label="ฉากก่อนหน้า">${svg('back')}</button><b aria-live="polite">${M.name}</b><button data-sm="${(d.map + 1) % N}" aria-label="ฉากถัดไป">${svg('next')}</button>`; seg('levels', CP.LEVELS.map((l, i) => [i, l.name]), d.level, 'l'); seg('times', [[120, '2 นาที'], [180, '3 นาที'], [300, '5 นาที']], d.time, 't');
+    $('smap').innerHTML = `<button data-sm="${(d.map + N - 1) % N}" aria-label="ฉากก่อนหน้า">${svg('back')}</button><b aria-live="polite">${M.name}</b><button data-sm="${(d.map + 1) % N}" aria-label="ฉากถัดไป">${svg('next')}</button>`; seg('levels', CP.LEVELS.map((l, i) => [i, l.name]), d.level, 'l'); seg('times', [[120, '2 นาที'], [180, '3 นาที'], [300, '5 นาที']], d.time, 't'); seg('pranks', [[1, 'แกล้งกันได้'], [0, 'ไม่แกล้ง']], d.prank ? 1 : 0, 'g');
     chips('sfilter', d.only, 'o'); $('sowned').textContent = `เปิดสูตรแล้ว ${PAGES.filter(owned).length}/${PAGES.length}`;
     for (const b of $('sgrid').children) { b.setAttribute('aria-pressed', d.menu.some(r => r.id === b.dataset.d)); b.hidden = !!d.only && !PAGES.some(r => r.id === b.dataset.d && r.m === d.only); }
     $('scount').textContent = `${n}/${CP.LIMIT.dishes} จาน`; $('schosen').hidden = !n; $('schosen').innerHTML = d.menu.map(r => `<button data-d="${r.id}" aria-label="เอา${r.name}ออก" title="${r.name}">${icon('plate:' + r.id)}</button>`).join(''); $('smsg').textContent = d.msg || (ok ? '' : `เลือกอย่างน้อย ${CP.LIMIT.min} จาน`); $('sok').disabled = !ok;
@@ -570,9 +587,9 @@
     const at = s => { const f = $('setup').querySelector(s); if (f) f.focus({ preventScroll: true }); };
     if (x.d) { const r = CP.RECIPES.find(r => r.id === x.d); if (!owned(r)) d.msg = `${r.name} ยังไม่ได้เปิดสูตร เล่นเนื้อเรื่องต่อแล้วจะเจอ`; else if (d.menu.includes(r)) d.menu = d.menu.filter(q => q !== r); else { d.msg = CP.menuOver([...d.menu, r]); if (!d.msg) d.menu = [...d.menu, r]; } drawSetup(); }
     else if (x.sm) { const i = [...$('smap').children].indexOf(b); d.map = +x.sm; drawSetup(); $('smap').children[i].focus(); }
-    else if (x.l) { d.level = +x.l; drawSetup(); at('#levels [aria-pressed=true]'); } else if (x.t) { d.time = +x.t; drawSetup(); at('#times [aria-pressed=true]'); } else if ('o' in x) { d.only = x.o; $('sgrid').scrollTop = 0; const l = $('sfilter').scrollLeft; drawSetup(); $('sfilter').scrollLeft = l; at('#sfilter [aria-pressed=true]'); }
+    else if (x.l) { d.level = +x.l; drawSetup(); at('#levels [aria-pressed=true]'); } else if (x.t) { d.time = +x.t; drawSetup(); at('#times [aria-pressed=true]'); } else if (x.g) { d.prank = x.g === '1'; drawSetup(); at('#pranks [aria-pressed=true]'); } else if ('o' in x) { d.only = x.o; $('sgrid').scrollTop = 0; const l = $('sfilter').scrollLeft; drawSetup(); $('sfilter').scrollLeft = l; at('#sfilter [aria-pressed=true]'); }
     else if (b.id === 'sroll') { d.menu = CP.rollMenu(Math.random, PAGES.filter(owned)); if (d.menu.length < CP.LIMIT.min) d.menu = [...CP.STARTERS]; d.only = ''; drawSetup(); const f = $('sgrid').querySelector('[aria-pressed=true]'); if (f) f.scrollIntoView({ block: 'nearest' }); } else if (b.id === 'sclear') { d.menu = []; drawSetup(); }
-    else if (b.id === 'sok') { Object.assign(cfg, { mode: 'battle', bmap: d.map, menu: ids(d.menu), level: d.level, time: d.time }); back(); }
+    else if (b.id === 'sok') { Object.assign(cfg, { mode: 'battle', bmap: d.map, menu: ids(d.menu), level: d.level, time: d.time, prank: d.prank }); back(); }
   });
 
   /* ---------- เมนูอาหาร และหน้ารายละเอียดทีละจาน ---------- */
@@ -598,7 +615,7 @@
   const minimap = CP.Minimap($('map')), swap = () => { setLens(ctl.view === 'near' ? 'wide' : 'near'); toast(ctl.view === 'near' ? 'มุมตามตัวละคร' : 'มุมเห็นทั้งครัว'); }; $('viewbtn').onclick = swap;
   addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && w && !$('viewbtn').hidden && ['count', 'play'].includes(mode) && !on.menu && !brief) swap(); });
   const camTip = () => onPad() ? 'ลากบนฉากเพื่อหมุน กางหรือหุบสองนิ้วเพื่อซูม' : 'ล้อเมาส์ซูม กดล้อค้างแล้วลากเพื่อหมุน หรือใช้ Q E Z X  กด V สลับมุมใกล้กับทั้งครัว'; $('camtip').textContent = camTip();
-  I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'));
+  I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'), $('tgag'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
   /* ---------- บัญชีและอันดับ ---------- */
   function applyState(s, same) { // ยึดความคืบหน้าของเซิร์ฟเวอร์ งานซ่อมกับบทที่เพิ่งดูในเครื่องนี้รวมเข้าไปด้วยถ้าเป็นบัญชีเดิม

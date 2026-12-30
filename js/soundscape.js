@@ -22,6 +22,7 @@ CP.Soundscape = function ({ S, view, flash }) {
   function event(e, w, me) { // เสียงของเหตุการณ์ในครัว
     const p = e.p, x = e.x ?? (p && p.x), z = e.z ?? (p && p.z), at = x === undefined || ['order', 'expire', 'rush', 'over'].includes(e.type) ? {} : ear(x, z, me), say = (k, q, g = 1) => { if (q && q.a) S.play(k + q.a.id, { ...at, gain: (at.gain || 1) * g }); };
     if (e.type === 'over') { if (!w.won) S.play('over'); return; }
+    if (e.type === 'ready' && e.p !== me) return; if (e.type === 'gag') { S.play('gag_' + CP.PRANKS[e.k].id, at); if (e.k !== 2) say('ow_', p, 0.5); return; } if (e.type === 'sneeze') say('ow_', p, 0.7);
     const k = e.type === 'chop' && CP.INGS[e.ing].verb ? 'knead' : e.type === 'stir' ? 'stir_' + e.m : e.type === 'start' ? 'start_' + e.r.m : e.type === 'taste' ? (['เหยาะ', 'ราด', 'บีบ', 'เท'].includes(CP.SEAS[e.sea].verb) ? 'taste_wet' : 'taste_dry') : e.type === 'served' && e.o.gold ? 'gold' : e.type === 'splash' && e.big ? 'splash_big' : e.type;
     S.play(k, e.type === 'served' && me && e.team !== me.team ? { ...at, gain: 0.4 } : at);
     if (e.type === 'served') say('vo_', p); else if (e.type === 'ko' || e.type === 'bonk') say('ow_', p, e.type === 'ko' ? 1 : 0.7); else if (e.type === 'splash' && e.big) say('ow_', p, 0.8); else if (e.type === 'respawn' || (e.type === 'catch' && Math.random() < 0.4)) say('vo_', p, 0.6);
@@ -44,7 +45,7 @@ CP.Soundscape = function ({ S, view, flash }) {
     let late = null; for (const s of w.st) { if (s.type !== 'cook' || !s.dish) continue; const ph = CP.phase(s), c = CP.COOKSOUND[s.method]; if (ph === 'cook' && c) { const g = ear(s.x, s.z, me).gain; amb[c] = Math.min(1, Math.hypot(amb[c] || 0, 0.6 * g)); } if (ph === 'done' && s.burnP > 0.6 && (!me || s.side === -1 || s.side === me.team) && (!late || s.burnP > late.burnP)) late = s; }
     burn -= dt; if (late && burn <= 0) { burn = late.burnP > 0.82 ? 0.45 : 0.9; S.play('alarm', { ...ear(late.x, late.z, null), gain: 0.55 + late.burnP * 0.4 }); }
     // ฝีเท้า
-    w.players.forEach((p, i) => { const f = feet[i] || (feet[i] = { x: p.x, z: p.z, d: 0 }), d = Math.hypot(p.x - f.x, p.z - f.z); f.x = p.x; f.z = p.z; if (d > 1 || p.y > 0.05 || p.gone > 0) { f.d = 0; return; } f.d += d; if (f.d > 0.72) { f.d = 0; const a = ear(p.x, p.z, me); S.play('step_' + D.floor, { pan: a.pan, gain: a.gain * (!me || p === me ? 1 : 0.4) }); } });
+    w.players.forEach((p, i) => { const f = feet[i] || (feet[i] = { x: p.x, z: p.z, d: 0 }), d = Math.hypot(p.x - f.x, p.z - f.z); f.x = p.x; f.z = p.z; if (d > 1 || p.y > 0.05 || p.gone > 0) { f.d = 0; return; } f.d += d; if (f.d > 0.72) { f.d = 0; const a = ear(p.x, p.z, me); if (p.gag && p.gag.k === 2) S.play('quack', { pan: a.pan, gain: a.gain * 0.7, rate: 1.35 }); S.play('step_' + D.floor, { pan: a.pan, gain: a.gain * (!me || p === me ? 1 : 0.4) }); } });
   }
   function idle(id, dt) { // เสียงที่โผล่มาเป็นระยะ
     const L = CP.AMBIENT[id].now; if (on !== id) { on = id; next = L.map(q => wait(q) * 0.5); } L.forEach((q, i) => { if ((next[i] -= dt) <= 0) { next[i] = wait(q); S.play(q[0], { gain: q[3], pan: Math.random() * 1.6 - 0.8, bus: 'amb' }); } });

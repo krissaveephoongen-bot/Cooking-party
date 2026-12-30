@@ -8,6 +8,7 @@ globalThis.CP = globalThis.CP || {};
     full: L('M5.500 12V5.500H12M20 5.500h6.500V12M26.500 20v6.500H20M12 26.500H5.500V20', CUR, 4), small: L('M12 5.500V12H5.500M26.500 12H20V5.500M20 26.500V20h6.500M5.500 20H12v6.500', CUR, 4),
     redo: L('M8.500 10.500A10 10 0 1 1 6 17', CUR, 4) + P('M5.500 4.500v8.500h8.500z', CUR, 2), turn: L('M7 19C1.500 14 7 8 16 8s14.500 5.500 10 10c-1.800 1.800-4.600 2.900-8 3.400', CUR, 3.4) + P('M18.500 16.500v9.500l-7-4.500z', CUR, 2),
     swap: L('M6 11.500h14M26 21.500H12', CUR, 4) + P('M20 6.500l6.500 5-6.500 5zM12 16.500l-6.500 5 6.500 5z', CUR, 2),
+    prank: '<circle cx="16" cy="16" r="12.500" fill="#ffd23c" stroke="#7a4a12" stroke-width="1.600"/>' + L('M8.500 12.500q3-3 6 0', '#4a2a1e', 2.4) + '<circle cx="21" cy="12.500" r="2.100" fill="#4a2a1e"/>' + P('M9 18q7 3.500 14 0q-1 7.500-7 7.500t-7-7.500z', '#8a2430', 1) + P('M13.500 22q3-1.500 5.500 0v4q-2.700 3-5.500 0z', '#ff8585', 1), // หน้าทะเล้นแลบลิ้น
   };
   CP.PICS = ['grab', 'put', 'knife', 'pan', 'dash', 'throw', 'cam', 'cup', 'me', 'page', 'lock', 'hammer', 'gear', 'dice', 'copy', 'exit', 'home', 'shop', 'wear', 'wave', 'help', 'star',
     'boil', 'stir', 'curry', 'fry', 'grill', 'dessert', 'set', 'steam', 'bake', 'blend', // วิธีทำอาหาร

@@ -34,7 +34,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
   };
 
   class World {
-    constructor({ map = 0, players, duration = 180, level = 1, seed = 1, quest = null }) { // quest = ภารกิจเนื้อเรื่อง { dishes: [สูตร], queue: ออร์เดอร์มาทีละใบ, clean: ห้ามไหม้ }
+    constructor({ map = 0, players, duration = 180, level = 1, seed = 1, quest = null, prank = false }) { // quest = ภารกิจเนื้อเรื่อง { dishes: [สูตร], queue: ออร์เดอร์มาทีละใบ, clean: ห้ามไหม้ }
       this.quest = quest; this.won = false; this.sent = 0; this.fail = '';
       this.map = typeof map === 'number' ? CP.MAPS[map] : map; this.wares = CP.waresIn(this.map.menu); this.seas = CP.seasIn(this.map.menu); this.level = CP.LEVELS[level];
       this.seed = seed >>> 0; this.t = 0; this.left = duration; this.over = false;
@@ -60,9 +60,10 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
           hold: null, carry: null, heldBy: null, stun: 0, ko: false, dizzy: 0, inv: 0,
           dashT: 0, dashCd: 0, gone: 0, chopping: false, stirring: false, walk: 0,
           bot: q.ctrl === 'bot' ? {} : null,
-          stat: { served: 0, pts: 0, chop: 0, cook: 0, bonk: 0, ko: 0, splash: 0, fell: 0 },
+          stat: { served: 0, pts: 0, chop: 0, cook: 0, bonk: 0, ko: 0, splash: 0, fell: 0, prank: 0 },
         };
       });
+      this.prankOk = prank && !quest; if (this.prankOk) this.prankInit(); // แกล้งกันได้เฉพาะแบทเทิล (js/prank.js)
       if (quest) quest.dishes.slice(0, quest.queue ? 1 : quest.open || 9).forEach((r, i) => this.ask(r, quest.due && quest.due[i])); else { this.spawnOrder(); this.spawnOrder(); }
     }
     ask(r, part) { const t = part ? this.left * part : this.left; this.orders.push({ id: this.nextId++, r, t, max: t, gold: false }); } // part = สัดส่วนเวลาของใบนี้ (ลูกค้าใจร้อน)
@@ -301,7 +302,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
         s.idle += dt; if (CP.SELF[s.type] && s.item && canFry(s.item) && (s.item.chopP += dt / CP.SELF[s.type].time) >= 1) { s.item.chopP = 1; s.item.chopped = true; s.idle = 0; this.emit('chopped', { x: s.x, z: s.z }); }
         if (s.dish) this.heat(s, dt);
       }
-      this.hz = hazard(this); if (this.map.hazard && this.map.hazard.type === 'gull') this.stepGull(this.hz);
+      this.hz = hazard(this); if (this.map.hazard && this.map.hazard.type === 'gull') this.stepGull(this.hz); if (this.prankOk) this.prankTick(dt);
       this.players.forEach((p, i) => this.stepPlayer(p, inputs[i] || {}, dt));
       this.bump(); this.stepLoose(dt);
     }
@@ -346,7 +347,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       }
       if (p.heldBy) { const q = p.heldBy; p.x = q.x; p.z = q.z; p.y = 1.15; p.vx = p.vz = p.vy = 0; return; }
 
-      const ok = p.stun <= 0 && p.y <= 0.02;
+      const gag = p.gag && CP.PRANKS[p.gag.k], ok = p.stun <= 0 && p.y <= 0.02 && !(gag && gag.stuck);
       let ix = ok ? inp.x || 0 : 0, iz = ok ? inp.z || 0 : 0;
       const m = CP.M.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
       if (m > 0.15) { const a = CP.M.atan2(p.fx, p.fz), d = CP.M.atan2(ix, iz) - a, b = a + CP.M.atan2(CP.M.sin(d), CP.M.cos(d)) * Math.min(1, dt * 18); p.fx = CP.M.sin(b); p.fz = CP.M.cos(b); }
@@ -354,6 +355,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
         if (inp.grab && !this.grab(p)) this.emit('deny', { p });
         if (inp.act) this.act(p);
         if (inp.dash && !p.hold && !p.carry && !p.chopping) this.dash(p); // ปุ่มพุ่งชนแยกบนจอ ใช้ได้แม้ยืนหน้าเตา
+        if (inp.prank && this.prankOk) this.prank(p);
         const s = this.target(p);
         if (inp.held && !p.hold && !p.carry && p.dashT <= 0 && s && s.type === 'board' && s.item && canChop(s.item)) {
           p.chopping = true; s.idle = 0; ix *= 0.1; iz *= 0.1;
@@ -367,7 +369,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
           if (b !== p.beat) { p.beat = b; this.emit('stir', { x: s.x, z: s.z, m: s.method }); } this.heat(s, dt * HASTE * p.a.stove);
         }
       }
-      const max = 4.6 * p.a.speed * (p.carry ? 0.7 : 1) * (p.woozy > 0 ? 0.6 : 1) * (p.bot ? this.level.speed * (this.hz && this.hz.type === 'dark' && this.hz.k > 0 ? 0.75 : 1) : 1);
+      const max = 4.6 * p.a.speed * (p.carry ? 0.7 : 1) * (p.woozy > 0 ? 0.6 : 1) * (gag && gag.slow || 1) * (p.bot ? this.level.speed * (this.hz && this.hz.type === 'dark' && this.hz.k > 0 ? 0.75 : 1) : 1);
       const hz = this.hz, blown = hz && (hz.fx || hz.fz) && p.z > hz.front - 20 * (hz.type !== 'swash') - 0.3 && !this.braced(p), sx = blown ? hz.fx : 0, sz = blown ? hz.fz : 0, slide = sx || sz;
       const grip = hz && hz.type === 'rain' ? this.map.grip + (this.map.hazard.grip - this.map.grip) * hz.k : this.map.grip;
       if (p.dashT > 0) {
@@ -383,6 +385,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       } else if (p.y <= 0.02) {
         const k = 1 - CP.M.exp(-(p.stun > 0 ? Math.min(4, grip) : grip) * dt);
         p.vx += (ix * max + sx - p.vx) * k; p.vz += (iz * max + sz - p.vz) * k;
+        if (gag && gag.id === 'peel' && !slide) { const v = 4.6 * p.gag.t / gag.time; p.vx = p.fx * v; p.vz = p.fz * v; } // ไถลไปข้างหน้า ช้าลงเรื่อย ๆ ขอบน้ำกันไว้ให้
       }
       // เดินเองจะไม่ตกน้ำ แต่ถ้าโดนชน โดนเหวี่ยง หรือพุ่งเอง ตกได้
       const guard = !slide && p.stun <= 0 && p.dashT <= 0 && p.y <= 0.02 && CP.M.hypot(p.vx, p.vz) < 6 && !this.water(p.x, p.z);
