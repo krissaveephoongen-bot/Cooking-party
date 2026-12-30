@@ -91,7 +91,7 @@ globalThis.CP = globalThis.CP || {};
   function thin(r, scene, cam, g, mat) { const px = near.call(this, r, scene, cam, g, mat); this.count = max(3, min(SHELLS, Math.round(px * 0.045 + 1.5))); if (mat.userData.n) { mat.userData.n.value = this.count; mat.uniformsNeedUpdate = true; } }
   const store = {}; // แต่ละส่วนของแต่ละตัว: เรขาคณิตกับวัสดุ ใช้ร่วมกันทุกที่
   function part(key, len, make) { // make() => { m: [แผ่น…], w, h, paint, hide }
-    const o = store[key] || (store[key] = (() => { const q = make(), map = chart(q.src || q.m[0], q.w || 256, q.h || 160, q.paint); return { g: geoOf(...q.m), a: furMat(map, len, false, q.hide), b: q.hide ? null : furMat(map, len, true) }; })());
+    const o = store[key] || (store[key] = (() => { const q = make(), map = chart(q.src || q.m[0], q.w || 256, q.h || 160, q.paint); const g = geoOf(...q.m); g.dispose = () => {}; /* ใช้ร่วมกันทุกฉาก ไม่ล้างทิ้ง */ return { g, a: furMat(map, len, false, q.hide), b: q.hide ? null : furMat(map, len, true) }; })());
     const m = new T.Mesh(o.g, o.a); m.castShadow = m.receiveShadow = true; m.onBeforeRender = near; m.onBeforeShadow = (r, o, cam, sc, g) => coarse(g, true);
     if (o.b) { const f = new T.InstancedMesh(o.g, o.b, SHELLS), I = new T.Matrix4(); for (let i = 0; i < SHELLS; i++) f.setMatrixAt(i, I); f.receiveShadow = true; f.castShadow = false; f.userData.fur = true; f.raycast = () => {}; f.onBeforeRender = thin; Object.defineProperty(f, 'castShadow', { get: () => false, set() {} }); m.add(f); } // ฉากอื่นสั่งเปิดเงาทั้งตัวได้ แต่ชั้นขนไม่ต้องทอดเงา
     return m;
@@ -425,6 +425,8 @@ globalThis.CP = globalThis.CP || {};
     const st = CP.dizzyStars(); inner.add(body, ...legs); root.add(inner, st);
     root.userData = { inner, body, head, face, arms, legs, stars: st, back, sway: D.sway, wind: root.wind && root.wind.userData.wind }; return root;
   };
+  // เตรียมรูปร่างกับลายขนล่วงหน้าทีละชิ้น จะได้ไม่สะดุดตอนตัวละครโผล่ครั้งแรก
+  CP.animalParts = idx => { const who = CP.ANIMALS[idx].id; return [() => headPart(who), () => ANIMAL[who].ears && earPart(who), () => bodyPart(who, false), () => armPart(who), () => legPart(who), () => CP.makeAnimal(idx, 0, CP.PLAIN)]; };
   CP.ARM = 0.3; // มุมแขนตอนยืนเฉย
   function webbed(b) { // เท้าเป็ด: แข้งเป็นปล้อง นิ้วหน้าสามนิ้วมีข้อกับเล็บ พังผืดบางเว้าระหว่างนิ้ว นิ้วหลังจิ๋วหนึ่งนิ้ว
     const TOE = [[-0.62, 0.3], [0, 0.345], [0.62, 0.3]], G = (v, w) => Math.exp(-((v / w) ** 2)), S = (a, c, t) => { t = max(0, min(1, (t - a) / (c - a))); return t * t * (3 - 2 * t); }, near = a => { let d = 9; for (const [t] of TOE) d = min(d, abs(a - t)); return d; };

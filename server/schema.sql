@@ -18,3 +18,5 @@ create index if not exists matches_player on matches (player, at);
 alter table players add column if not exists named boolean not null default false;
 create table if not exists wallets (player uuid primary key references players on delete cascade, coins int not null default 0 check (coins >= 0), own jsonb not null default '{}', consent jsonb);
 create table if not exists ledger (id bigint generated always as identity primary key, player uuid not null references players on delete cascade, delta int not null, why text not null, ref text not null, at timestamptz not null default now(), unique (player, why, ref));
+create table if not exists rooms (player uuid primary key references players on delete cascade, info jsonb not null, at timestamptz not null default now());
+create index if not exists rooms_at on rooms (at);

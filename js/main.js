@@ -41,14 +41,14 @@
   const collect = id => { if (made.has(id)) return false; const fresh = !cooked(id); made.add(id); try { localStorage.setItem('kuanpui-made', JSON.stringify([...made])); } catch (e) { /* จำไม่ได้ก็เล่นต่อได้ */ } return fresh; };
 
   /* ---------- เปลี่ยนหน้าจอ: enter = ไปเลย, go = ไปแล้วจำทางกลับ, back = ย้อนกลับ ---------- */
-  const SCR = ['home', 'solo', 'room', 'online', 'setup', 'pick', 'wear', 'menu', 'fash', 'shelf', 'event', 'mail', 'book', 'help', 'opts', 'rank', 'prof', 'acc', 'store', 'gate', 'brief', 'rotate', 'result', 'resto'], LOB = ['lobby', ...SCR.slice(3, -2)]; // LOB = โหมดที่อยู่นอกเกม
+  const SCR = ['home', 'solo', 'room', 'online', 'league', 'setup', 'pick', 'wear', 'menu', 'fash', 'shelf', 'event', 'mail', 'book', 'help', 'opts', 'rank', 'prof', 'acc', 'store', 'gate', 'brief', 'rotate', 'result', 'resto'], LOB = ['lobby', ...SCR.slice(3, -2)]; // LOB = โหมดที่อยู่นอกเกม
   const show = id => { for (const s of [...SCR, 'hud', 'pause']) $(s).hidden = !(s === id || (s === 'hud' && (id === 'pause' || (id === 'opts' && w)))); };
   let scr = 'home'; const trail = [], here = () => mode === 'lobby' ? scr : mode;
   const mark = e => { const k = e && Object.keys(e.dataset || {})[0]; return !e || e === document.body ? '' : e.id ? '#' + e.id : k ? `[data-${k}="${e.dataset[k]}"]` : ''; };
-  const trained = () => !!bag.got['d:duel'], barred = id => ['room', 'online'].includes(id) && !on.role && !trained(); // ยังไม่ผ่านบทฝึกแบทเทิล เข้าห้องแข่งไม่ได้
+  const trained = () => !!bag.got['d:duel'], barred = id => ['room', 'online', 'league'].includes(id) && !on.role && !trained(); // ยังไม่ผ่านบทฝึกแบทเทิล เข้าห้องแข่งไม่ได้
   function enter(id, at) {
     if (barred(id)) { drillFirst(() => enter(id)); return; }
-    if (id === 'resto') { shop(); return; } if (id === 'home' && gated()) id = 'gate';
+    if (id === 'resto') { shop(); return; } if (id === 'home' && gated()) id = 'gate'; if (!on.role && ['home', 'solo', 'online', 'league'].includes(id)) lad = false; if (id === 'online') plaza.load(); if (id === 'league' && !on.role) cfg.mode = 'story';
     if (id !== 'help') $('leaf').textContent = ''; // ออกจากวิธีเล่นแล้วเลิกเล่นคลิป
     if (mode === 'wear' || mode === 'pick') { const a = view.actors[wi]; if (a) a.turn = a.spin = 0; } view.closePreview();
     if (id === 'store') { view.den(true); view.keeperFeel('', true); store.greet(); }
@@ -62,7 +62,8 @@
 
   /* ---------- สูตรที่เปิดแล้ว: หัวห้องตั้งด่านได้เฉพาะจานที่ตัวเองเคยทำ กับสูตรตั้งต้นสี่จาน ---------- */
   const owned = r => CP.OPEN_ALL || CP.STARTERS.includes(r) || cooked(r.id);
-  function legal() { if (guest()) return; const now = CP.cleanMenu(cfg.menu), ok = now.filter(owned); if (ok.length === now.length) return; for (const r of [...CP.MAPS[cfg.bmap].menu, ...CP.STARTERS]) if (owned(r) && !ok.includes(r) && !CP.menuOver([...ok, r])) ok.push(r); cfg.menu = ids(ok.length < CP.LIMIT.min ? CP.STARTERS : ok); }
+  let lad = false; // ห้องลงแรงก์: ครัวกับเมนูสุ่มโดยเกม ไม่ใช่หัวห้องเลือก จึงไม่ต้องเปิดสูตรก่อน
+  function legal() { if (guest() || lad) return; const now = CP.cleanMenu(cfg.menu), ok = now.filter(owned); if (ok.length === now.length) return; for (const r of [...CP.MAPS[cfg.bmap].menu, ...CP.STARTERS]) if (owned(r) && !ok.includes(r) && !CP.menuOver([...ok, r])) ok.push(r); cfg.menu = ids(ok.length < CP.LIMIT.min ? CP.STARTERS : ok); }
 
   /* ---------- หน้าแรก เลือกครัว ห้องแข่ง ---------- */
   const guest = () => on.role === 'guest';
@@ -82,27 +83,28 @@
       for (const b of document.querySelectorAll('.ic.net')) b.hidden = !acc.on;
       const s = cfg.slots, a = s[0].animal, face = bird(a, 0); $('heroname').textContent = CP.ANIMALS[a].name; $('pfbtn').innerHTML = face; const Y = ui.story, m = Y.next, neu = fresh(),  k = m && CP.MAPS[m.map]; $('home').classList.toggle('fresh', neu); $('hasacc').hidden = !loginable(); $('hasacc').textContent = neu ? 'มีบัญชีแล้ว' : 'เข้าสู่ระบบ';
       $('gostory').innerHTML = neu ? '<span><b>เริ่มเล่น</b>ทำจานแรกของคุณ</span>' : m ? `<img src="${view.icon('plate:' + m.r.id, 200)}" alt=""><span><b>${Y.n ? 'เล่นต่อ' : 'เนื้อเรื่อง'}</b><small>ภารกิจ ${m.n} ${m.title}</small><i class="qbar" title="${k.name}"><i style="width:${Y.count(m.c) / Y.list(m.c).length * 100}%"></i></i></span>` : `<span><b>ร้านของเรา</b><small>ทำครบทุกภารกิจแล้ว</small></span>`; $('tnet').textContent = neu ? 'มีรหัสห้อง' : 'ออนไลน์'; $('tnets').textContent = neu ? '' : 'เล่นกับเพื่อน';
-      $('tsolo').textContent = CP.MAPS.filter((_, i) => openMap(i)).length + ' ครัว';
+      $('tsolo').textContent = prize() ? 'ลุ้นชุดใหม่' : 'ทำลายสถิติ'; $('gorank').hidden = neu || !acc.on; $('home').classList.toggle('lg', !$('gorank').hidden);
       const nd = PAGES.filter(newDish).length, nf = club.fresh(), nm = club.unread(), dot = n => n ? `<i class="dot">${n > 99 ? '99+' : n}</i>` : ''; club.pill();
       $('homenav').innerHTML = `<button data-pick="0">${face}ตัวละคร</button><button data-f="0">${icon('wear:0:5:0')}แต่งตัว</button><button data-go="shelf">${CP.ico('page', 'pic')}ชั้นหนังสือ${dot(nd + nf)}</button><button data-go="mail">${CP.ico('mail', 'pic')}จดหมาย${dot(nm)}</button>${acc && acc.on ? `<button data-go="store" id="navshop">${CP.ico('shop', 'pic')}ร้านค้า</button>` : ''}`;
     },
     solo() {
+      { const x = prize(); $('kprize').hidden = !x; if (x) $('kprize').innerHTML = `${icon(`wear:${x.k}:${x.i}:0`)}<span>อีก ${x.it.need - medals()} เหรียญ<b>ได้${x.it.name}</b></span>`; }
       if (round && round.done) { round = null; view.setMap(stage()); } const M = stage(), st = stars[M.id] || 0, shut = !openMap(cfg.map); $('go').disabled = shut; $('go').textContent = shut ? 'ยังล็อกอยู่' : 'เข้าครัว'; $('kpic').src = pic(M.id); $('kname').textContent = M.name; $('kkind').textContent = M.kitchen; $('knote').textContent = shut ? `จบภารกิจที่${CP.MAPS[cfg.map - 1].name}ในเนื้อเรื่องก่อน` : M.note + (M.wave ? '' : haz(M));
       $('kgoals').innerHTML = M.goals.map((g, i) => `<span><i class="coin big${i < st ? ' got' : ''}"></i><b>${g}</b></span>`).join('') + '<small>คะแนนใน 3 นาที</small>'; $('kmenu').innerHTML = dishes(M.menu) + `<p><b>เมนูรอบนี้</b>อีก ${CP.MAPS[cfg.map].menu.length - M.menu.length} เมนูสลับมารอบหน้า</p>`;
       $('maps').innerHTML = CP.MAPS.map((m, i) => `<button data-m="${i}" aria-pressed="${i === cfg.map}" aria-label="${m.name} ได้ ${stars[m.id] || 0} จาก 3 เหรียญรางวัล${openMap(i) ? '' : ' ยังไม่ปลดล็อก'}" class="${openMap(i) ? '' : 'shut'}"><img src="${pic(m.id)}" alt="" draggable="false">${openMap(i) ? `<span>${coins(stars[m.id] || 0)}</span>` : svg('lock')}</button>`).join('');
       const on = $('maps').children[cfg.map]; if (on.offsetLeft < $('maps').scrollLeft || on.offsetLeft + on.offsetWidth > $('maps').scrollLeft + $('maps').clientWidth) $('maps').scrollLeft = on.offsetLeft - 20;
     },
     room() {
-      const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('rsize').hidden = g; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === cfg.duel)); $('roomt').textContent = !on.role ? 'ห้องแข่ง' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; $('roomemo').hidden = !on.role; chat.paint(); $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
+      const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('rsize').hidden = g || lad; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === cfg.duel)); $('roomt').textContent = lad ? 'ห้องลงแรงก์' : !on.role ? 'ห้องแข่ง' : on.pub ? 'ห้องสาธารณะ' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; $('roomemo').hidden = !on.role; chat.paint(); $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
       $('seats').innerHTML = cfg.slots.map((s, i) => {
         const a = CP.ANIMALS[s.animal], open = on.role && s.ctrl === 'bot', mine = canWear(i), boss = on.role && (g ? !s.peer && !open : s.ctrl === 'p1');
         const who = open ? (g ? 'แตะเพื่อนั่งตรงนี้' : 'บอทเล่นแทน') : (g ? (i === on.mine ? 'คุณ' : s.name) : s.ctrl === 'net' ? s.name : ctrlName(s.ctrl)) + (boss ? ' · หัวห้อง' : '');
         return `<div class="seat t${teamOf(i)}">${open ? `<button class="sit" data-sit="${i}" aria-label="${g ? 'นั่งตรงนี้' : 'คัดลอกรหัสชวนเพื่อน'}">${svg('exit')}</button>` : `<i class="spot" data-i="${i}"></i>`}<div class="name">${mine ? `<button data-pick="${i}" aria-label="เปลี่ยนตัวละคร">${svg('swap')}</button>` : ''}<button class="who" ${s.ctrl === 'net' && s.card ? `data-card="${s.card}" aria-label="ดูโปรไฟล์ ${esc(s.name)}"` : `data-c="${i}" ${(g && !open) || s.ctrl === 'net' ? 'disabled' : ''}`}><b>${open ? 'ที่ว่าง' : a.name}</b><small>${s.ctrl !== 'bot' && (s.ctrl === 'net' ? s.mic : chat.on) ? CP.ico('mic') : ''}${esc(who)}</small></button>${mine ? `<button data-f="${i}" aria-label="แต่งตัว ${a.name}">${svg('wear')}</button>` : ''}</div></div>`;
       }).join('');
       $('rpic').src = pic(CP.MAPS[cfg.bmap].id); $('rmap').textContent = M.name + (acc.on ? ranked() ? ' · นับดาว' : ' · ไม่นับดาว' : ''); $('rset').textContent = `${cfg.time / 60} นาที · บอท${CP.LEVELS[cfg.level].name}${cfg.prank ? ' · แกล้งกันได้' : ''}`; $('rmenu').innerHTML = dishes(M.menu);
-      $('setbtn').hidden = g; $('gob').disabled = g; $('gob').textContent = g ? (on.mine < 0 ? 'ที่นั่งเต็ม กำลังดู' : 'รอหัวห้องเริ่ม') : 'เริ่มแข่ง!';
+      $('setbtn').hidden = g || lad; $('gob').disabled = g; $('gob').textContent = g ? (on.mine < 0 ? 'ที่นั่งเต็ม กำลังดู' : 'รอหัวห้องเริ่ม') : 'เริ่มแข่ง!';
     },
-    rank: () => drawRank(), prof: () => prof.draw(), acc: () => drawAcc(), store: () => store.draw(), gate: () => drawGate(), book: () => tome.draw(), shelf: () => tome.shelf(), brief: () => drawBrief(), setup: () => drawSetup(), pick: () => drawPick(), wear: () => drawWear(), opts: () => drawOpts(), help: () => drawHelp(), menu: () => drawMenu(), fash: () => club.fash(), event: () => club.event(), mail: () => club.mail(), online: () => drawCode(),
+    rank: () => drawRank(), prof: () => prof.draw(), acc: () => drawAcc(), store: () => store.draw(), gate: () => drawGate(), book: () => tome.draw(), shelf: () => tome.shelf(), brief: () => drawBrief(), setup: () => drawSetup(), pick: () => drawPick(), wear: () => drawWear(), opts: () => drawOpts(), help: () => drawHelp(), menu: () => drawMenu(), fash: () => club.fash(), event: () => club.event(), mail: () => club.mail(), online: () => { drawCode(); plaza.draw(); }, league: () => plaza.league(),
   };
   function paint() {
     if ((mode === 'wear' || mode === 'pick') && !canWear(wi)) { back(); return; }
@@ -644,28 +646,28 @@
   let toastT; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; S.play('toast'); clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 3500); }
   const setHash = h => { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) { try { location.hash = h; } catch (_) { /* ไม่มีผลกับการเล่น */ } } };
   let busy = false;
-  async function connect(role, code) {
-    if (busy || on.role) return; busy = true; S.start(); say('กำลังเชื่อมต่อ…'); $('mkroom').disabled = $('joinroom').disabled = true;
-    on.name = $('nick').value.trim() || 'เพื่อนปุย'; try { localStorage.setItem('kuanpui-nick', on.name); } catch (e) { /* ไม่จำชื่อก็ได้ */ }
+  async function connect(role, code, opt = {}) { // คืน true เมื่อเข้าห้องได้  opt = { pub: ห้องสาธารณะ, lad: ห้องลงแรงก์ }
+    if (busy || on.role) return false; busy = true; on.pub = !!opt.pub; lad = !!opt.lad; S.start(); say('กำลังเชื่อมต่อ…'); $('mkroom').disabled = $('joinroom').disabled = true;
+    on.name = $('nick').value.trim() || (acc.me && acc.me.name) || 'เพื่อนปุย'; try { localStorage.setItem('kuanpui-nick', on.name); } catch (e) { /* ไม่จำชื่อก็ได้ */ }
     Object.assign(on, { code, peers: new Map(), raw: null, lkey: '', key: '', hostId: null, lost: 0, c: [0, 0], w: [0, 0], g: 0, a: 0, in: null, menu: false, mine: -1, me: '', ev: [], buf: [], hm: '', keep: JSON.stringify(cfg) }); let early = null;
     acc.ensure().catch(() => {});
     try {
       const link = await N.open(role === 'host', code, { peers: l => { if (!on.link) { early = l; return; } role === 'host' ? hostPeers(l) : guestPeers(l); }, closed: m => leave(m) });
       on.link = link; on.role = role; cfg.mode = 'battle'; setHash('room-' + code.toLowerCase()); enter('room'); if (role === 'guest') { pubGuest(); if (early) guestPeers(early); } else { if (early) hostPeers(early); pubHost(true); } drawLobby(); say();
-    } catch (e) { say(e.message); }
-    busy = false; $('mkroom').disabled = false; drawCode();
+    } catch (e) { lad = on.pub = false; say(e.message); }
+    busy = false; $('mkroom').disabled = false; drawCode(); return !!on.role;
   }
   // หัวห้องหายกลางเกม: แจ้งเซิร์ฟเวอร์ว่าเรายังอยู่ ถ้าได้ชนะบายจะขึ้นบอก
   function hostGone() { if (acc.seat && w && mode !== 'result') acc.here().then(q => { if (q && q.stars > q.was) toast(`หัวห้องออกกลางเกม คุณชนะ ได้ ${q.stars - q.was} ดาว`); }); }
   function leave(msg) {
-    if (!on.role) return; const g = guest(); if (g && msg) hostGone(); clearTimeout(on.lost); on.role = null; chat.stop(); if (on.link) on.link.close(); on.link = null; on.menu = false; setHash('');
+    if (!on.role) return; const g = guest(); if (g && msg) hostGone(); clearTimeout(on.lost); on.role = null; on.pub = lad = false; chat.stop(); if (on.link) on.link.close(); on.link = null; on.menu = false; setHash('');
     if (g) { const { mute, ...k } = JSON.parse(on.keep); Object.assign(cfg, k); } else cfg.slots.forEach((s, i) => { if (s.ctrl === 'net') { cfg.slots[i] = { animal: s.animal, ctrl: 'bot' }; if (w) { acc.gone(i); CP.toBot(w.players[i]); } } });
     on.peers.clear(); if (g || !w) lobby('home'); if (msg) toast(msg);
   }
   const say = t => { $('onmsg').textContent = t || 'รหัสมี 5 ตัว ดูได้จากหน้าห้องของเพื่อน'; };
   function drawCode() { const c = $('code').value = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); [...$('boxes').children].forEach((b, i) => { b.textContent = c[i] || ''; b.className = i === c.length ? 'on' : ''; }); $('joinroom').disabled = busy || c.length < 5; }
   function askRoom(code) { if (barred('online')) { drillFirst(() => askRoom(code)); return; } go('online'); say(); if (code) { $('code').value = code; drawCode(); $('joinroom').focus(); } }
-  $('code').oninput = () => { say(); drawCode(); }; $('mkroom').onclick = () => connect('host', N.newCode()); $('joinform').onsubmit = e => { e.preventDefault(); if ($('code').value.length === 5) connect('guest', $('code').value); };
+  $('code').oninput = () => { say(); drawCode(); }; $('mkroom').onclick = () => connect('host', N.newCode(), { pub: plaza.open }); $('joinform').onsubmit = e => { e.preventDefault(); if ($('code').value.length === 5) connect('guest', $('code').value); };
   async function share() { const t = N.onClaude() || location.protocol === 'file:' ? on.code : location.href; try { await navigator.clipboard.writeText(t); toast(t === on.code ? 'คัดลอกรหัสแล้ว' : 'คัดลอกลิงก์แล้ว'); } catch (e) { toast('คัดลอกไม่ได้ บอกรหัส ' + on.code + ' ให้เพื่อนแทน'); } }
   $('copyroom').onclick = share;
   try { $('nick').value = localStorage.getItem('kuanpui-nick') || ''; } catch (e) { /* ว่างไว้ */ }
@@ -758,6 +760,16 @@
     const m = acc.me; l.hidden = !(acc.line || acc.site) || !!(m && m.line); l.lastChild.textContent = acc.site ? 'ไปเข้าสู่ระบบที่เว็บหลัก' : 'เข้าสู่ระบบด้วย LINE'; g.hidden = !!(m && m.google) || !acc.google; if (g.hidden || g.childElementCount) return;
     acc.button(g, e => { if (e) toast(acc.say(e)); else if (here() === 'gate') { toast('เข้าสู่ระบบแล้ว'); passGate(); } else { toast('ผูกบัญชีแล้ว'); drawAcc(); } }).catch(e => { g.textContent = acc.say(e); });
   }
+  // ชุดถัดไปที่ได้จากเหรียญรางวัลในโหมดท้าคะแนน
+  function prize() { const n = medals(); return CP.WEAR.flatMap((c, k) => c.items.map((it, i) => ({ it, k, i }))).filter(x => x.it.need > n).sort((a, b) => a.it.need - b.it.need)[0]; }
+  // ครัวของห้องลงแรงก์: สุ่มจากครัวที่ผู้เล่นเปิดแล้ว สี่จานประจำครัว เวลา 3 นาที ตรงเงื่อนไขนับดาวเสมอ
+  function rankRoom(solo) {
+    const L = CP.MAPS.map((m, i) => i).filter(openMap), pick = L.length > 1 ? L.filter(i => i !== cfg.bmap) : L, i = pick[Math.random() * pick.length | 0] || 0; let menu = []; for (let k = 0; k < 40 && !CP.houseMenu(menu, CP.MAPS[i]); k++) menu = CP.rollMenu(Math.random, CP.MAPS[i].menu);
+    Object.assign(cfg, { bmap: i, menu: ids(menu), time: 180, prank: true }); if (solo) { lad = true; enter('room'); lad = true; }
+  }
+  $('lghow').onclick = () => howTo('rank');
+  const plaza = CP.Plaza({ $, acc: () => acc, esc, pic, svg, badge, stars3, toast, say, here, connect, rankRoom, begin, duel: () => cfg.duel, setDuel,
+    host: () => on.role === 'host' && on.pub && !w && LOB.includes(mode) ? { code: on.code, map: cfg.bmap, duel: cfg.duel, free: cfg.slots.filter(s => s.ctrl === 'bot').length, rank: lad, star: ranked(), sim: CP.SIM, key: [...on.peers.keys()].join() } : null });
   const prof = CP.Profile({ $, icon, badge, stars3, esc, S, acc: () => acc, extra: () => ({ stars, bag: bag.save() }), n: () => ui.story.n, made, card: () => ({ ...card, pal: CP.ANIMALS[pal()].id }), keep: v => { card = v; keep('kuanpui-card', card); acc.saved(); }, dishes: () => PAGES.filter(r => CP.STARTERS.includes(r) || cooked(r.id)), animal: pal, wear: () => mineWear(pal()), name: () => acc.me ? acc.me.name : $('nick').value.trim() || 'เชฟปุย', big: (a, t) => view.icon(`animal:${a}:0:${t}`, 320) });
   const store = CP.Store({ $, S, toast, go, acc: () => acc, me: pal, own: allOwn, n: () => ui.story.n, big: a => view.icon(`animal:${a}:0:${CP.PLAIN}`, 256), bio: id => BIO[id], show: () => { actors(); store.cast().forEach((s, i) => { const a = s && view.actors[i]; if (a) { a.turn = a.spin = 0; view.hop(i); a.mood = { n: ['Excited', 'Proud', 'Laugh'][(s.animal + i) % 3], t: 1.9 }; } }); }, feel: n => view.keeperFeel(n), use: a => { if (guest()) { on.c = [on.c[0] + 1, a]; pubGuest(); back(); return; } const i = Math.max(0, cfg.slots.findIndex(s => s.ctrl === 'p1')); if (take(i, a)) { save(); enter(on.role ? 'room' : 'home'); toast(`ใช้${CP.ANIMALS[a].name}แล้ว`); } else toast('มีคนใช้ตัวนี้อยู่'); }, frame: () => card.frame || '', setFrame: id => { card = { ...CP.cardClean(card), frame: id, at: Date.now() }; keep('kuanpui-card', card); acc.saved(); toast(id ? 'ใส่กรอบแล้ว' : 'ถอดกรอบแล้ว'); } });
   /* ---------- หน้า login ----------
@@ -803,7 +815,8 @@
   CP.debug = { practice, acc, chat, ui, shop, cook, view, cfg, start, enter, go, openWear, openPick, openSetup, openBook, finish, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, get at() { return here(); }, on, connect };
   // เตรียมโมเดลอาหารไว้ก่อน จะได้ไม่สะดุดตอนหยิบชิ้นแรก ภาพของครัวแรกทำระหว่างหน้าโหลด
   const warm = [...CP.RECIPES.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.icon('plate:' + r.id, 320), () => view.img('plate:' + r.id)]), ...Object.keys(CP.INGS).flatMap(i => [...['raw', (CP.INGS[i].chop || CP.selfAt(i)) && 'chop', 'burnt'].filter(Boolean).map(s => () => CP.foodGeo(`ing:${i}:${s}`)), () => CP.foodGeo('bit:' + i), () => view.img(`ing:${i}:raw`), () => view.img(need(i))])];
-  const first = [...CP.MAPS[cfg.map].menu.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.img('plate:' + r.id)]), ...seated().map(s => () => bird(s.animal, 0)), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i'); let ready = false;
+  for (let i = CP.ANIMALS.length; i--;) if (!cfg.slots.some(s => s.animal === i)) warm.push(...CP.animalParts(i).reverse()); // ตัวที่เหลือเตรียมต่อทันทีหลังเข้าหน้าแรก (หยิบจากท้ายรายการก่อน)
+  const first = [...CP.MAPS[cfg.map].menu.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.img('plate:' + r.id)]), ...cfg.slots.flatMap(s => CP.animalParts(s.animal)), ...seated().map(s => () => bird(s.animal, 0)), () => view.warm(cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), wear: wearOf(i) }))), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i'); let ready = false;
   (function boot() { const f = first.shift(); if (f) { f(); fill.style.animation = 'none'; fill.style.width = 40 + 60 * (1 - first.length / total) + '%'; setTimeout(boot, 0); return; }
     if (!ready && !inside && (met1 || !fresh())) { ready = true; Promise.race([online, new Promise(ok => setTimeout(ok, 2500))]).then(boot); return; } // รอรู้ก่อนว่าต้องเจอหน้า login ไหม จะได้ไม่แวบหน้าแรก
     $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase()); if (tie) tied();

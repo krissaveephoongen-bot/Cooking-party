@@ -116,6 +116,8 @@ globalThis.CP = globalThis.CP || {};
     swapQ(to) { // ร้านกับสนามแข่งวาดหนักไม่เท่ากัน จึงจำระดับคุณภาพแยกกัน
       if (to === (this.qAt || 'game')) return; const S = this.qs = this.qs || {}; S[this.qAt || 'game'] = [this.q || 0, this.trial, this.lock]; this.qAt = to; const [q, t, l] = S[to] || [FIRST, null, false]; this.trial = t; this.lock = l; this.fts = []; if (q !== (this.q || 0)) this.quality(q);
     }
+    // หน้าโหลด: ส่งตัวละครทุกที่นั่งขึ้นการ์ดจอไว้ก่อน เข้าห้องแข่งแล้วเห็นครบทันที
+    warm(list) { this.setActors(list); this.r.compile(this.scene, this.cam); }
     clearWorld() { this.swapQ('game'); for (const m of this.items.values()) this.scene.remove(m.m); this.items.clear(); for (const v of this.pots.values()) v.dispose(); this.pots.clear(); for (const s of [...this.shows, ...(this.pours || [])]) this.scene.remove(s.m); this.shows = []; this.pours = []; this.fx.list = []; this.floats = []; this.marks.forEach(m => m.visible = false); this.g.clearRect(0, 0, this.w, this.h); }
 
     puff(x, y, z, n, color, o = {}) {
@@ -445,7 +447,11 @@ globalThis.CP = globalThis.CP || {};
     }
     pill(x, y, key, label, c) { const g = this.g; g.font = '600 13px Mitr, sans-serif'; const kw = Math.max(20, g.measureText(key).width + 12), w = kw + g.measureText(label).width + 16; this.rr(x - w / 2, y - 11, w, 22, 11, '#fffaf0'); this.rr(x - w / 2 + 2, y - 9, kw, 18, 9, c); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(key, x - w / 2 + 2 + kw / 2, y + 1); g.textAlign = 'left'; g.fillStyle = '#2b1a1e'; g.fillText(label, x - w / 2 + kw + 7, y + 1); }
   }
-  function film(r) { r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.8; } // โทนแบบฟิล์ม ส่วนสว่างไม่ไหม้
+  function film(r) { // โทนแบบฟิล์ม ส่วนสว่างไม่ไหม้
+    r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.8;
+    // three จำว่า "ส่งชิ้นนี้ขึ้นการ์ดจอแล้วในเฟรมนี้" แต่ขยับเลขเฟรมหลังไล่ดูฉาก ชิ้นที่ล้างทิ้งแล้วใช้ซ้ำในเฟรมที่ไม่วาดเงาจึงถูกข้ามและหายค้าง ขยับเลขก่อนวาดทุกครั้งกันไว้
+    const draw = r.render; r.render = (s, c) => { r.info.render.frame++; draw.call(r, s, c); };
+  }
   function markGeo() { const b = new CP.Builder(); for (const [i, k] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { b.box('#fff', i * 0.4, 0, k * 0.52, 0.28, 0.07, 0.07, 0.03); b.box('#fff', i * 0.52, 0, k * 0.4, 0.07, 0.07, 0.28, 0.03); } return b.geo(); }
   CP.View = View;
 }

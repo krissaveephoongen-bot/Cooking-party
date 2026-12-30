@@ -32,13 +32,14 @@
   <div class="tiles">
     <button class="tile battle" id="gobattle"><span><b>แบทเทิล</b>1-1 หรือ 2-2</span><i id="tduel" aria-hidden="true"></i></button>
     <button class="tile net" id="onbtn"><span><b id="tnet"></b><small id="tnets"></small></span></button>
-    <button class="tile free" id="gosolo"><span><b>เล่นอิสระ</b><small id="tsolo"></small></span></button>
+    <button class="tile lad" id="gorank" data-go="league" hidden><span><b>ลงแรงก์</b><small>แข่งเก็บดาว</small></span></button>
+    <button class="tile free" id="gosolo"><span><b>ท้าคะแนน</b><small id="tsolo"></small></span></button>
     <button class="tile story" id="gostory"></button>
   </div>
 </section>
 
 <section class="scr" id="solo" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เลือกครัว</h2><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p></header>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ท้าคะแนน</h2><p id="kprize" hidden></p><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p></header>
   <div class="card kitchen"><img id="kpic" alt=""><div class="kinfo"><p class="kname"><b id="kname" aria-live="polite"></b><span class="tag" id="kkind"></span><button id="kmeet">แนะนำด่าน</button></p><p id="knote"></p><div class="goals" id="kgoals"></div><div class="dishes" id="kmenu" role="group" aria-label="เมนูของครัวนี้"></div></div></div>
   <div class="bar"><div class="strip" id="maps" role="group" aria-label="ครัว"></div><button id="go" class="cta" data-start>เข้าครัว</button></div>
 </section>
@@ -53,9 +54,15 @@
 
 <section class="scr" id="online" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เล่นออนไลน์</h2></header>
-  <div class="duo"><div class="card pad"><h3>เปิดห้องใหม่</h3><p>ส่งรหัสให้เพื่อน ที่ว่างบอทเล่นแทน</p><button id="mkroom" class="cta">สร้างห้อง</button></div>
+  <div class="duo"><div class="card pad" id="plaza" hidden><h3>ห้องที่เปิดอยู่</h3><ul id="rooms" aria-live="polite"></ul><button id="quick" class="cta">เข้าร่วมด่วน</button></div>
+  <div class="card pad" id="mkcard"><h3>เปิดห้องใหม่</h3><div class="seg" id="opens" role="group" aria-label="ใครเข้าได้" hidden><button data-v="1">สาธารณะ</button><button data-v="0">เฉพาะเพื่อน</button></div><p id="mkp">ส่งรหัสให้เพื่อน ที่ว่างบอทเล่นแทน</p><button id="mkroom" class="cta">สร้างห้อง</button></div>
   <form class="card pad" id="joinform"><h3><label for="code">มีรหัสจากเพื่อน</label></h3><div class="code"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="onmsg"><div aria-hidden="true" id="boxes"><i></i><i></i><i></i><i></i><i></i></div></div><p id="onmsg" role="status"></p><button id="joinroom" class="blue">เข้าห้อง</button></form></div>
   <div class="bar"><label for="nick">ชื่อที่เพื่อนเห็น</label><input id="nick" maxlength="12" autocomplete="off" placeholder="เพื่อนปุย"></div>
+</section>
+
+<section class="scr" id="league" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ลงแรงก์</h2><button id="lghow"><svg><use href="#i-help"/></svg>วิธีไต่แรงก์</button><button data-go="rank"><svg><use href="#i-cup"/></svg>อันดับ</button></header>
+  <div class="card pad" id="lgme" aria-live="polite"></div><div class="stagebox" id="lgstage"><i class="spot" data-i="0"></i><div class="seg" id="lgsize" role="group" aria-label="จำนวนคนต่อทีม"><button data-v="1">1 ต่อ 1</button><button data-v="2">2 ต่อ 2</button></div></div><div class="card pad" id="lgplay"></div>
 </section>
 
 <section class="scr" id="setup" hidden>
@@ -255,7 +262,7 @@
 <script src="js/tome.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/shop.js"></script><script src="js/store.js"></script>
-<script src="js/chat.js"></script>
+<script src="js/chat.js"></script><script src="js/plaza.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

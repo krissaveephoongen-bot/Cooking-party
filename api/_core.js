@@ -197,6 +197,18 @@ module.exports = function (db, env) {
       const last = (await db.q("select win from matches where player = $1 and why <> 'pair' order by at desc limit 10", [r.id])).map(m => m.win).reverse(), had = await ladderOf(r.id, CP.seasonOf(Date.now()));
       return { name: r.name, since: new Date(r.created).getTime(), card: { title, fav, pal, frame }, wear: obj(x.wear)[pal] || '', facts, rank: { stars: had.stars, streak: had.streak }, last };
     },
+    /* ---------- ห้องสาธารณะ ----------
+       เก็บแค่ป้ายประกาศ หัวห้องคนละหนึ่งป้าย ต่ออายุเรื่อย ๆ ป้ายที่เงียบเกิน 25 วินาทีไม่แสดง */
+    async room(b, c) {
+      await limit('room:' + c.me, 40, MIN); if (b.off) { await board404(db.q('delete from rooms where player = $1', [c.me])); return { ok: 1 }; }
+      if (typeof b.code !== 'string' || !/^[A-Z0-9]{5}$/.test(b.code) || !CP.MAPS[b.map] || !Number.isInteger(b.free) || b.free < 1 || b.free > 3 || typeof b.sim !== 'string') no(400, 'bad');
+      const info = { code: b.code, map: b.map, duel: b.duel === true, free: b.duel === true ? 1 : b.free, rank: b.rank === true, star: b.star === true, sim: b.sim.slice(0, 16), at: (await ladderOf(c.me, CP.seasonOf(Date.now()))).stars };
+      await board404(db.q('insert into rooms (player, info, at) values ($1, $2, now()) on conflict (player) do update set info = excluded.info, at = now()', [c.me, JSON.stringify(info)])); await db.q("delete from rooms where at < now() - interval '10 minutes'", []); return { ok: 1 };
+    },
+    async rooms(b, c) {
+      await limit('rooms:' + c.ip, 60, MIN); const L = await board404(db.q("select p.name, r.info from rooms r join players p on p.id = r.player where r.at > now() - interval '25 seconds' and (r.info->>'rank')::boolean = $1 and r.info->>'sim' = $2 and r.player is distinct from $3::uuid order by (r.info->>'free')::int, r.at desc limit 30", [b.rank === true, String(b.sim), c.me]));
+      return { rooms: L.map(({ name, info }) => ({ name, code: info.code, map: info.map, duel: info.duel, free: info.free, star: info.star, at: info.at })) };
+    },
     async board(b, c) {
       if (b.kind === 'rank') { // จัดลำดับผู้เล่นตามดาวของซีซัน
         await limit('board:' + c.ip, 120, MIN); const now = CP.seasonOf(Date.now()), season = b.week === false ? now - 1 : now, rows = await league(season, c.me, 50), my = rows.find(r => r.player === c.me), had = c.me && await ladderOf(c.me, season);
@@ -206,6 +218,7 @@ module.exports = function (db, env) {
       const rows = await table(kind, M.id, !!b.week, c.me, 50); return { rows: rows.map(r => ({ n: Number(r.n), name: r.an, mate: r.bn, card: codeOf(r.a), mcard: r.b ? codeOf(r.b) : null, score: r.score, me: !!c.me && (r.a === c.me || r.b === c.me) })) };
     },
   };
+  const board404 = q => q.catch(e => { if (e.code === '42P01') no(503, 'closed'); throw e; }); // ยังไม่ได้สร้างตาราง rooms = ยังไม่เปิดห้องสาธารณะ
   const sum = s => Math.min(s[0], 19999) * 20000 + Math.min(s[1], 19999); // รวมผลสองทีมเป็นเลขเดียวไว้เทียบ
   async function settle(id) { // ทีมได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน
     const r = await one("select spec, result, extract(epoch from now() - ended) as ago from runs where id = $1 and status = 'done'", [id]); if (!r) return; const L = await db.q('select seat, player, score from seats where run = $1', [id]), want = sum(r.result.scores);
@@ -269,7 +282,7 @@ module.exports = function (db, env) {
     let out; const c = { me: null, host, ip: sha('ip:' + ip).slice(0, 24), hash: token ? sha(token) : '', set: t => { out = t; } };
     try {
       if (!Object.hasOwn(ops, op)) no(404, 'op'); if (token) { const s = await one('select player from sessions where hash = $1 and expires > now()', [c.hash]); if (s) c.me = s.player; else c.set(''); }
-      if (!c.me && !['me', 'board', 'card'].includes(op)) no(401, 'login'); return { status: 200, body: await ops[op](obj(body), c), token: out };
+      if (!c.me && !['me', 'board', 'card', 'rooms'].includes(op)) no(401, 'login'); return { status: 200, body: await ops[op](obj(body), c), token: out };
     } catch (e) { if (e instanceof Fail) return { status: e.status, body: { error: e.code }, token: out }; throw e; }
   };
 };
