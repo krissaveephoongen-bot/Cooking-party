@@ -9,7 +9,7 @@ CP.Plaza = function (c) { // c = { $, acc(), esc, pic(map), svg, ico, badge, sta
   }
 
   /* ---------- หน้าออนไลน์ ---------- */
-  const row = r => { const M = CP.MAPS[r.map] || CP.MAPS[0]; return `<li><img src="${c.pic(M.id)}" alt=""><p><b>${c.esc(r.name)}</b><small>${M.name} · ${r.duel ? '1 ต่อ 1' : '2 ต่อ 2'}${r.star ? ' · นับดาว' : ''}</small></p><em>ว่าง ${r.free}</em><button data-room="${r.code}" aria-label="เข้าห้องของ ${c.esc(r.name)}">เข้า</button></li>`; };
+  const row = r => { const M = CP.MAPS[r.map] || CP.MAPS[0]; return `<li><img src="${c.pic(M.id)}" alt=""><p><b>${c.esc(r.name)}</b><small>${M.name} · ${r.duel ? 'Solo' : 'Duo'}${r.star ? ' · นับดาว' : ''}</small></p><em>ว่าง ${r.free}</em><button data-room="${r.code}" aria-label="เข้าห้องของ ${c.esc(r.name)}">เข้า</button></li>`; };
   function draw() {
     $('online').classList.toggle('pub', live()); $('plaza').hidden = $('opens').hidden = !live(); if (!live()) { $('mkp').textContent = 'ส่งรหัสให้เพื่อน ที่ว่างบอทเล่นแทน'; return; }
     [...$('opens').children].forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === open)); $('mkp').textContent = open ? 'ใครก็เข้ามาเล่นได้' : 'เข้าได้เฉพาะคนที่มีรหัส';

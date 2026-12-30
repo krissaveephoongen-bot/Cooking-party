@@ -123,7 +123,7 @@
   // สลับ 1 ต่อ 1 กับ 2 ต่อ 2: ตัวที่ไม่ได้ลงเก็บไว้ใน cfg.rest คนที่นั่งอยู่แล้วไม่โดนเตะ
   function setDuel(yes) {
     if (guest() || yes === cfg.duel) return; const S0 = cfg.slots;
-    if (yes) { const P = S0.filter(s => s.ctrl !== 'bot'); if (P.length > 2) { toast('มีคนเล่นเกิน 2 คน เล่น 1 ต่อ 1 ไม่ได้'); return; } const a = P[0] || S0[0], b = P[1] || (S0[2] !== a ? S0[2] : S0[0]); cfg.rest = S0.filter(s => s !== a && s !== b).map(s => ({ animal: s.animal, ctrl: 'bot' })); cfg.slots = [a, b]; }
+    if (yes) { const P = S0.filter(s => s.ctrl !== 'bot'); if (P.length > 2) { toast('มีคนเล่นเกิน 2 คน เล่น Solo ไม่ได้'); return; } const a = P[0] || S0[0], b = P[1] || (S0[2] !== a ? S0[2] : S0[0]); cfg.rest = S0.filter(s => s !== a && s !== b).map(s => ({ animal: s.animal, ctrl: 'bot' })); cfg.slots = [a, b]; }
     else { const used = new Set(S0.map(s => s.animal)), R = cfg.rest.map(s => { const n = used.has(s.animal) ? CP.ANIMALS.findIndex((_, i) => !used.has(i)) : s.animal; used.add(n); return { animal: n, ctrl: 'bot' }; }); cfg.slots = [S0[0], R[0], S0[1], R[1]]; cfg.rest = []; }
     cfg.duel = yes; round = null; drawLobby(); $('rsize').children[yes ? 0 : 1].focus({ preventScroll: true });
   }
@@ -230,7 +230,7 @@
       ['ปรุงรส', 'เหนือเตาขึ้นขวดไหน ไปหยิบขวดนั้นจากชั้นมาใส่', clip('taste'), 'grab'],
       ['ตักแล้วเสิร์ฟ', 'รีบหยิบภาชนะมาตักก่อนไหม้ แล้วส่งที่ช่องสีทีมเรา', clip('serve'), 'grab']]],
     battle: ['แบทเทิล', () => [
-      ['จัดทีม', 'เลือก 1 ต่อ 1 หรือ 2 ต่อ 2 แล้วแตะที่นั่งที่อยากเล่น', still('team')],
+      ['จัดทีม', 'เลือก Solo (ฝั่งละคน) หรือ Duo (ฝั่งละสองคน) แล้วแตะที่นั่งที่อยากเล่น', still('team')],
       ['ทำแต้ม', 'ส่งอาหารที่ช่องสีทีมเรา หมดเวลาใครคะแนนเยอะกว่าชนะ', clip('score'), 'grab'],
       ['พุ่งชน', 'หันหาคู่แข่งแล้วกดพุ่ง ของในมือเขาจะหล่น', clip('bump'), 'dash'],
       ['แกล้ง', 'เกจเต็มแล้วกดได้เลย จะได้แกล้งแบบไหนต้องลุ้น', clip('prank'), 'prank'],
