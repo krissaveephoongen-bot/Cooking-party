@@ -75,7 +75,7 @@
   const fresh = () => !ui.story.n && !Object.keys(ui.story.seen).length && !medals() && !Object.keys(best).length; // ผู้เล่นใหม่: หน้าแรกมีปุ่มเล่นปุ่มเดียว แตะแล้วเข้าครัวแรกเลย เรื่องราวเล่าหลังเสิร์ฟจานแรก
   const PAINT = {
     home() {
-      for (const b of document.querySelectorAll('.ic.net')) b.hidden = !acc.on;
+      for (const b of document.querySelectorAll('.ic.net')) b.hidden = !acc.on; $('hasacc').hidden = !fresh() || !(acc.line || acc.google) || acc.tied; // เครื่องใหม่: คนที่ผูกบัญชีไว้แล้วเข้าได้เลย ไม่ต้องเล่นจานแรกก่อน
       const s = cfg.slots, a = s[0].animal, face = bird(a, 0); $('heroname').textContent = CP.ANIMALS[a].name; $('pfbtn').innerHTML = face; const Y = ui.story, m = Y.next, neu = fresh(), k = m && CP.MAPS[m.map]; $('home').classList.toggle('fresh', neu);
       $('gostory').innerHTML = neu ? '<span><b>เริ่มเล่น</b>ทำจานแรกของคุณ</span>' : m ? `<img src="${view.icon('plate:' + m.r.id, 200)}" alt=""><span><b>${Y.n ? 'เล่นต่อ' : 'เนื้อเรื่อง'}</b><small>ภารกิจ ${m.n} ${m.title}</small><i class="qbar" title="${k.name}"><i style="width:${Y.count(m.c) / Y.list(m.c).length * 100}%"></i></i></span>` : `<span><b>ร้านของเรา</b><small>ทำครบทุกภารกิจแล้ว</small></span>`; $('tnet').textContent = neu ? 'มีรหัสห้อง' : 'ออนไลน์'; $('tnets').textContent = neu ? '' : 'เล่นกับเพื่อน';
       $('tsolo').textContent = CP.MAPS.filter((_, i) => openMap(i)).length + ' ครัว';
