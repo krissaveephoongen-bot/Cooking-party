@@ -60,7 +60,7 @@
 
 <section class="scr" id="setup" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งด่านและเมนู</h2><span class="tag" id="sowned"></span><button id="sroll"><svg><use href="#i-dice"/></svg>สุ่มเมนู</button></header>
-  <div class="setcols"><div class="card stage"><img id="spic" alt=""><div class="step" id="smap"></div><div class="seg" id="levels" role="group" aria-label="ระดับบอท"></div><div class="seg" id="times" role="group" aria-label="เวลา"></div></div>
+  <div class="setcols"><div class="card stage"><img id="spic" alt=""><div class="step" id="smap"></div><div class="seg" id="levels" role="group" aria-label="ระดับบอท"></div><div class="seg" id="times" role="group" aria-label="เวลา"></div><div class="seg" id="pranks" role="group" aria-label="แกล้งกันระหว่างแข่ง"></div></div>
   <div class="card picks"><div class="chips" id="sfilter" role="group" aria-label="วิธีทำ"></div><div id="sgrid"></div></div></div>
   <div class="bar"><b id="scount" role="status"></b><div class="dishes dark" id="schosen"></div><p id="smsg" role="status"></p><button id="sclear">ล้าง</button><button id="sok" class="cta">ใช้ชุดนี้</button></div>
 </section>
@@ -148,8 +148,8 @@
   <canvas id="map" aria-hidden="true" hidden></canvas>
   <div id="garrow" aria-hidden="true" hidden><i></i></div>
   <div id="low"><div id="guide" role="status" hidden></div><div id="dish" hidden></div><div id="rushbar" hidden><b lang="en">x2</b>ทุกจานได้คะแนนสองเท่า</div><div id="wave" role="alert" hidden><svg><use href="#i-wave"/></svg><p><b></b><span></span></p><em></em></div></div>
-  <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tdash"><svg aria-hidden="true"><use href="#i-dash"/></svg><i></i><span>พุ่งชน</span></button><button id="tact"><svg aria-hidden="true"><use href="#i-knife"/></svg><span>ทำ</span></button><button id="tgrab"><svg aria-hidden="true"><use href="#i-grab"/></svg><span>หยิบ</span></button></div>
-  <div id="coach" role="status" hidden></div>
+  <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tdash"><svg aria-hidden="true"><use href="#i-dash"/></svg><i></i><span>พุ่งชน</span></button><button id="tgag" hidden><i></i><svg aria-hidden="true"><use href="#i-prank"/></svg><img alt=""><span>แกล้ง</span></button><button id="tact"><svg aria-hidden="true"><use href="#i-knife"/></svg><span>ทำ</span></button><button id="tgrab"><svg aria-hidden="true"><use href="#i-grab"/></svg><span>หยิบ</span></button></div>
+  <div id="gags" hidden></div><div id="coach" role="status" hidden></div>
   <div id="shade" hidden></div><div id="cards" hidden></div>
   <div id="big" aria-live="assertive"></div><p id="bigsub"></p>
 </div>
@@ -169,6 +169,7 @@
 <script src="js/simver.js"></script>
 <script src="js/data.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/prank.js"></script>
 <script src="js/bot.js"></script>
 <script src="js/replay.js"></script>
 <script src="js/rank.js"></script>
@@ -194,6 +195,7 @@
 <script src="js/annex.js"></script><script src="js/shop2.js"></script>
 <script src="js/resto.js"></script>
 <script src="js/render.js"></script>
+<script src="js/prankfx.js"></script>
 <script src="js/sounds.js"></script><script src="js/audio.js"></script><script src="js/soundscape.js"></script>
 <script src="js/input.js"></script>
 <script src="js/guide.js"></script>

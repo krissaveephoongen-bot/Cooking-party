@@ -558,7 +558,7 @@ globalThis.CP = globalThis.CP || {};
   }
   const cache = {};
   CP.itemKey = it => it.kind === 'sea' ? 'sea:' + it.sea : it.kind === 'plate' ? (it.dish ? 'plate:' + it.dish : 'ware:' + (it.ware || 'plate')) : `ing:${it.ing}:${it.burnt ? 'burnt' : it.chopped ? 'chop' : 'raw'}`;
-  CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('wear:') ? CP.wearB(key) : key.startsWith('part:') ? CP.partB(key) : key.startsWith('sea:') ? CP.seaB(key) : foodB(key)).geo();
+  CP.foodGeo = key => cache[key] = cache[key] || (key.startsWith('gag:') ? CP.gagB(key) : key.startsWith('wear:') ? CP.wearB(key) : key.startsWith('part:') ? CP.partB(key) : key.startsWith('sea:') ? CP.seaB(key) : foodB(key)).geo();
   CP.makeFood = key => { const m = mesh(CP.foodGeo(key)); m.material = skin(key); if (key.startsWith('sea:')) CP.seaLabels(key.slice(4)).forEach(l => m.add(l)); return m; };
   CP.makeSolid = makeSolid;
   CP.makePin = () => { const b = new Builder().as('wood', 1), q = [[0, -0.37], [0.022, -0.366], [0.034, -0.34], [0.034, -0.31], [0.024, -0.28], [0.022, -0.245], [0.03, -0.232], [0.062, -0.222], [0.07, -0.2]]; b.add(new T.LatheGeometry(V2([...q, ...q.map(([x, y]) => [x, -y]).reverse()]), 36), (x, y) => Math.abs(y) > 0.226 ? '#b9783c' : '#dba566', {}); b.turn(Math.PI / 2, 0, 0); return mesh(b); }; // ไม้นวดแป้ง กลึงแท่งเดียว

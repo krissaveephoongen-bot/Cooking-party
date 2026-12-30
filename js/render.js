@@ -257,7 +257,7 @@ globalThis.CP = globalThis.CP || {};
       this.t += dt; this.map.userData.stage.visible = false; this.rock(w); this.camGame(w, dt);
       const g = this.g; g.clearRect(0, 0, this.w, this.h); const dim = this.flying && this.fly > 0.12 ? 0 : 1; if (dim !== this.dim) { this.dim = dim; g.canvas.style.opacity = dim; } // กล้องบินอยู่ ซ่อนป้าย
       this.gloom = this.haz.update(w, dt, this);
-      w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.actors[i].m.scale.setScalar(S); const n = CP.moodNow(w, p, this.actors[i].still || 0, this.mid); this.pose(this.actors[i], p, dt, n ? { face: n, now: true } : undefined); });
+      w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.actors[i].m.scale.setScalar(S); const n = CP.moodNow(w, p, this.actors[i].still || 0, this.mid); this.pose(this.actors[i], p, dt, n ? { face: n, now: true } : undefined); }); if (w.prankOk) this.gags(w, dt);
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1, frying = false) => {
         const key = frying ? 'ing:egg:chop' : CP.itemKey(it); let e = this.items.get(it.id);
         if (!e || e.key !== key) { const old = e; if (e) this.scene.remove(e.m); e = { key, m: CP.makeFood(key), x: old ? old.x : x, y: old ? old.y : y, z: old ? old.z : z, pop: 0 }; this.items.set(it.id, e); this.scene.add(e.m); }

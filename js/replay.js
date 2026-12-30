@@ -1,7 +1,7 @@
 // บันทึกปุ่มที่กดระหว่างเล่น แล้วเดินเกมซ้ำจากบันทึกนั้น  เบราว์เซอร์ใช้บันทึก เซิร์ฟเวอร์ใช้เดินซ้ำเพื่อคิดคะแนนเอง
 globalThis.CP = globalThis.CP || {};
 {
-  const DT = 1 / 120, KEYS = ['held', 'grab', 'act', 'dash'];
+  const DT = 1 / 120, KEYS = ['held', 'grab', 'act', 'dash', 'prank'];
   // ปัดคันโยกเป็นจำนวนเต็มร้อยส่วนก่อนส่งเข้าเกม บันทึกกับของจริงจะได้เท่ากันพอดี
   CP.tidy = o => { const q = v => Math.max(-100, Math.min(100, Math.round((v || 0) * 100))) / 100, r = { x: q(o.x), z: q(o.z) }; for (const k of KEYS) r[k] = !!o[k]; return r; };
   // บันทึกของคนหนึ่งคน = [กี่ก้าว, x, z, ปุ่ม, กี่ก้าว, x, z, ปุ่ม, …] ค่าซ้ำติดกันรวมเป็นช่องเดียว
@@ -18,7 +18,7 @@ globalThis.CP = globalThis.CP || {};
     for (let i = 0; i < logs.length; i++) {
       const l = logs[i]; if (spec.players[i].ctrl === 'bot') { if (l) return { bad: 'shape' }; continue; }
       if (!Array.isArray(l) || !l.length || l.length % 4 || l.length > max * 4) return { bad: 'shape' };
-      let n = 0, was = 0, hits = 0; for (let k = 0; k < l.length; k += 4) { if (!int(l[k], 1, max) || !int(l[k + 1], -100, 100) || !int(l[k + 2], -100, 100) || !int(l[k + 3], 0, 15)) return { bad: 'shape' }; n += l[k]; const f = l[k + 3] & 14; if (f & ~was) hits++; was = f; }
+      let n = 0, was = 0, hits = 0; for (let k = 0; k < l.length; k += 4) { if (!int(l[k], 1, max) || !int(l[k + 1], -100, 100) || !int(l[k + 2], -100, 100) || !int(l[k + 3], 0, 31)) return { bad: 'shape' }; n += l[k]; const f = l[k + 3] & 30; if (f & ~was) hits++; was = f; }
       if (n > max) return { bad: 'long' }; press = Math.max(press, hits / Math.max(5, n * DT));
     }
     if (press > 14) return { bad: 'macro' }; // คนกดรัวเกิน 14 ครั้งต่อวินาทีตลอดเกมไม่ได้

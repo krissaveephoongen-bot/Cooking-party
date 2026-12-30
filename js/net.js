@@ -4,7 +4,7 @@
 globalThis.CP = globalThis.CP || {};
 {
   const LET = Object.fromEntries(Object.entries(CP.CRATES).map(([k, i]) => [i, k]));
-  const KEYS = Object.keys(CP.METHODS), EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'add', 'start', 'stir', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land', 'snatch', 'shoo', 'sizzle', 'season', 'taste'], SEA = Object.keys(CP.SEAS);
+  const KEYS = Object.keys(CP.METHODS), EV = ['pick', 'place', 'plate', 'chop', 'chopped', 'add', 'start', 'stir', 'cooked', 'burnt', 'served', 'order', 'expire', 'dash', 'throw', 'catch', 'lift', 'bonk', 'ko', 'splash', 'respawn', 'trash', 'deny', 'poof', 'rush', 'over', 'land', 'snatch', 'shoo', 'sizzle', 'season', 'taste', 'prank', 'gag', 'dodge', 'sneeze', 'ready'], SEA = Object.keys(CP.SEAS);
   const LIMIT = 3900; // ห้องของ claude.ai รับได้ 4 KiB
   const r = (v, k) => Math.round(v * k), num = (v, a = -1e6, b = 1e6) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; };
   const WARE = Object.keys(CP.WARES); // จานเปล่า = P ภาชนะเปล่าแบบอื่น = P-ลำดับ
@@ -27,9 +27,13 @@ globalThis.CP = globalThis.CP || {};
       v: w.st.flatMap((s, i) => s.type === 'cook' && s.in.length ? [[i, s.in.map(k => LET[k]).join(''), Math.floor(s.cookP * 100), Math.floor(s.burnP * 100), s.sea ? 1 : 0]] : []),
       l: w.loose.slice(-24).map(l => [l.item.id, code(l.item), r(l.x, 100), r(l.y, 100), r(l.z, 100), l.hot ? 1 : 0]),
       o: w.orders.map(o => [o.id, CP.RECIPES.indexOf(o.r), r(o.t, 10), o.gold ? 1 : 0]),
-      e: events.slice(-24).map(([n, e]) => [n, EV.indexOf(e.type), e.x === undefined ? 0 : r(e.x, 10), e.z === undefined ? 0 : r(e.z, 10), e.p ? e.p.i : -1, e.type === 'served' ? (e.pts * 2 + e.team) * 64 + CP.RECIPES.indexOf(e.o.r) : ['cooked', 'start', 'season'].includes(e.type) ? CP.RECIPES.indexOf(e.r) : e.type === 'taste' ? SEA.indexOf(e.sea) : e.type === 'stir' ? KEYS.indexOf(e.m) : e.type === 'chop' ? LET[e.ing] : e.big ? 1 : 0]),
+      e: events.slice(-24).map(([n, e]) => [n, EV.indexOf(e.type), e.x === undefined ? 0 : r(e.x, 10), e.z === undefined ? 0 : r(e.z, 10), e.p ? e.p.i : -1, e.type === 'served' ? (e.pts * 2 + e.team) * 64 + CP.RECIPES.indexOf(e.o.r) : ['cooked', 'start', 'season'].includes(e.type) ? CP.RECIPES.indexOf(e.r) : e.type === 'taste' ? SEA.indexOf(e.sea) : e.type === 'stir' ? KEYS.indexOf(e.m) : e.type === 'chop' ? LET[e.ing] : ['prank', 'gag'].includes(e.type) ? e.k : e.big ? 1 : 0]),
     };
     if (w.prey.length) g.h = w.prey.map(q => [r(q.x, 10), r(q.z, 10), q.done || 0]); // ของที่นกเล็ง
+    if (w.prankOk) { // เกจ ท่าที่ได้ ท่าที่โดน เวลาที่เหลือ และของที่ลอยหรือวางอยู่
+      g.q = w.players.map(p => [r(p.juice, 20), p.trick, p.gag ? p.gag.k : -1, p.gag ? r(p.gag.t, 10) : 0, p.calm > 0 ? 1 : 0]);
+      g.u = w.tossed.map(t => [t.k, t.by.i, t.to.i, r(t.t, 100), r(t.x, 10), r(t.z, 10)]); g.b = w.peels.map(b => [r(b.x, 10), r(b.z, 10), b.by.i]);
+    }
     if (w.over) g.k = w.players.map(p => Object.values(p.stat));
     return g;
   }
@@ -49,12 +53,17 @@ globalThis.CP = globalThis.CP || {};
     w.loose = g.l.slice(0, 40).flatMap(([id, c, x, y, z, hot]) => { const it = item(id, c); return it ? [{ item: it, x: num(x) / 100, y: num(y) / 100, z: num(z) / 100, hot: !!hot, age: 1 + w.t % 7, vx: 0, vy: 0, vz: 0 }] : []; });
     w.orders = g.o.slice(0, 6).filter(o => CP.RECIPES[o[1]]).map(([id, k, t, gold]) => ({ id: num(id), r: CP.RECIPES[k], t: num(t) / 10, max: 85, gold: !!gold }));
     w.prey = (Array.isArray(g.h) ? g.h : []).slice(0, 2).filter(Array.isArray).map(q => ({ x: num(q[0]) / 10, z: num(q[1]) / 10, done: num(q[2], 0, 2) }));
+    if (w.prankOk) {
+      const L = v => (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, 8), P = i => w.players[num(i, 0, 3)] || w.players[0], K = v => Math.round(num(v, 0, CP.PRANKS.length - 1));
+      L(g.q).forEach((a, i) => { const p = w.players[i]; if (!p) return; p.juice = num(a[0], 0, 20) / 20; p.trick = a[1] >= 0 ? K(a[1]) : -1; p.gag = a[2] >= 0 ? { k: K(a[2]), t: num(a[3], 0, 100) / 10 } : null; p.calm = a[4] ? 1 : 0; });
+      w.tossed = L(g.u).map(a => ({ k: K(a[0]), by: P(a[1]), to: P(a[2]), t: num(a[3], 0, 500) / 100, x: num(a[4]) / 10, z: num(a[5]) / 10 })); w.peels = L(g.b).map(a => ({ x: num(a[0]) / 10, z: num(a[1]) / 10, by: P(a[2]), t: 1 }));
+    }
     let top = seen;
     for (const [n, t, x, z, p, v] of g.e) {
       if (!(n > seen) || !EV[t]) continue; top = Math.max(top, n); const e = { type: EV[t], x: num(x) / 10, z: num(z) / 10 }; if (w.players[p]) e.p = w.players[p];
-      if (!e.p && ['dash', 'respawn'].includes(e.type)) continue;
+      if (!e.p && ['dash', 'respawn', 'prank', 'gag', 'dodge', 'sneeze', 'ready'].includes(e.type)) continue;
       if (e.type === 'served') { const q = num(v) >> 6; e.team = q & 1; e.pts = q >> 1; e.o = { r: CP.RECIPES[num(v) & 63] || CP.RECIPES[0] }; }
-      if (e.type === 'taste') e.sea = SEA[num(v)] || SEA[0]; if (['cooked', 'start', 'season'].includes(e.type)) e.r = CP.RECIPES[num(v)] || CP.RECIPES[0]; if (e.type === 'stir') e.m = KEYS[num(v)] || 'boil'; if (e.type === 'chop') e.ing = CP.CRATES[v] || 'lettuce'; if (e.type === 'splash') e.big = !!v; w.events.push(e);
+      if (e.type === 'taste') e.sea = SEA[num(v)] || SEA[0]; if (['cooked', 'start', 'season'].includes(e.type)) e.r = CP.RECIPES[num(v)] || CP.RECIPES[0]; if (e.type === 'stir') e.m = KEYS[num(v)] || 'boil'; if (e.type === 'chop') e.ing = CP.CRATES[v] || 'lettuce'; if (e.type === 'splash') e.big = !!v; if (e.type === 'prank' || e.type === 'gag') e.k = Math.round(num(v, 0, CP.PRANKS.length - 1)); w.events.push(e);
     }
     if (g.k) w.players.forEach((p, i) => Object.keys(p.stat).forEach((k, j) => { p.stat[k] = num(g.k[i] && g.k[i][j]); }));
     return top;
@@ -63,8 +72,8 @@ globalThis.CP = globalThis.CP || {};
   // ผู้เล่นออนไลน์ 1 คนในมุมมองโฮสต์: แปลงตัวนับปุ่มเป็นจังหวะกด
   function remoteInput(rec) {
     const i = rec.data && Array.isArray(rec.data.i) ? rec.data.i : null; if (!i) return {};
-    const out = { x: num(i[0], -100, 100) / 100, z: num(i[1], -100, 100) / 100, held: !!i[2], grab: false, act: false, dash: false };
-    for (const [k, j] of [['grab', 3], ['act', 4], ['dash', 6]]) { const n = num(i[j], 0, 1e9); if (rec[k] === undefined || n < rec[k] || n - rec[k] > 3) rec[k] = n; else if (n > rec[k]) { rec[k]++; out[k] = true; } }
+    const out = { x: num(i[0], -100, 100) / 100, z: num(i[1], -100, 100) / 100, held: !!i[2], grab: false, act: false, dash: false, prank: false };
+    for (const [k, j] of [['grab', 3], ['act', 4], ['dash', 6], ['prank', 7]]) { const n = num(i[j], 0, 1e9); if (rec[k] === undefined || n < rec[k] || n - rec[k] > 3) rec[k] = n; else if (n > rec[k]) { rec[k]++; out[k] = true; } }
     return out;
   }
 
