@@ -20,3 +20,7 @@ test('อารมณ์ตอนเล่นมาจากสถานกา�
   assert.equal(CP.mood(p, { still: 5 }, {}), 'Bored'); assert.equal(CP.mood(p, { still: 3 }, { base: 'Cold', now: true }), 'Cold'); assert.equal(CP.mood(P({ stun: 1 }), {}, {}), 'Ouch'); assert.equal(CP.mood(P({ team: 0, heldBy: { team: 0 } }), {}, {}), 'Pleading');
   const used = ['main', 'render', 'faces', 'resto', 'storyui', 'tale', 'tale2'].map(f => fs.readFileSync(`${__dirname}/../js/${f}.js`, 'utf8').replace(/^    [A-Z]\w+: \[k =>/gm, '')).join(''); for (const n of Object.keys(CP.FACES)) assert.ok(used.includes(`'${n}'`), 'ไม่มีที่ใช้ ' + n);
 });
+
+test('สัญลักษณ์อารมณ์ทุกแบบมีชิ้น 3 มิติ ไม่วาดทับหน้าในเกม', () => {
+  for (const [n, [eyes, mouth]] of Object.entries(CP.FACES)) if (/k\.deco|flat2d/.test(eyes + '' + mouth)) assert.ok(CP.SIGN[n], n); for (const n of Object.keys(CP.SIGN)) assert.ok(CP.FACES[n], n);
+});

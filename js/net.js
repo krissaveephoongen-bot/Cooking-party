@@ -118,11 +118,11 @@ globalThis.CP = globalThis.CP || {};
     };
     try {
       await wait(new Promise((ok, no) => {
-        peer.on('error', e => no(new Error({ 'peer-unavailable': 'ไม่พบห้องรหัส ' + code, 'unavailable-id': 'รหัสห้องซ้ำ ลองสร้างใหม่อีกครั้ง' }[e.type] || 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่')));
+        peer.on('error', e => no(new Error({ 'peer-unavailable': 'ไม่พบห้องรหัส ' + code, 'unavailable-id': 'รหัสห้องซ้ำ สร้างใหม่อีกครั้ง' }[e.type] || 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่')));
         peer.on('disconnected', () => { if (!shut && !peer.destroyed) setTimeout(() => { if (!shut && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 2000); });
         peer.on('open', () => { if (host) return ok(); if (conns.size) return; const c = peer.connect(id, { reliable: true, serialization: 'json' }); wire(c, 'host'); c.on('data', () => ok()); });
         if (host) peer.on('connection', c => { if (conns.size >= 12) c.close(); else wire(c, 'c' + ++n); });
-      }), 20000, 'เชื่อมต่อไม่สำเร็จ เครือข่ายของคุณอาจบล็อกการต่อตรงระหว่างเครื่อง');
+      }), 20000, 'เชื่อมต่อไม่สำเร็จ เครือข่ายนี้อาจบล็อกอยู่ ลองเปลี่ยนเน็ต');
     } catch (e) { api.close(); throw e; }
     return api;
   }

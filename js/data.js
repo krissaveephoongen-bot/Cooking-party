@@ -123,6 +123,11 @@ globalThis.CP = globalThis.CP || {};
 
   // ค่าห้าด้าน (1 = กลาง): วิ่งเร็ว ชนแรง หั่นไว คนเตาไว อึด (โดนชนแล้วลุกไว หายมึนไว)
   CP.STATS = [['speed', 'วิ่ง'], ['power', 'ชน'], ['tough', 'อึด'], ['stove', 'เตา'], ['chop', 'หั่น']];
+  // แบทเทิล: ทุกตัวพลังรวมเท่ากัน คงความถนัดหั่น เตา ชน อึดไว้ แล้วชดเชยด้วยความเร็ว ตัวที่ซื้อมาจึงไม่ได้เปรียบ
+  // น้ำหนัก = ค่านั้นเพิ่ม 1 มีผลต่อคะแนนเท่ากับความเร็วเพิ่มเท่าไร  หั่นกับเตาวัดจากบอทแข่งกัน ชนกับอึดบอทใช้ไม่เป็นจึงให้น้อย ๆ ไว้
+  CP.WEIGH = { speed: 1, chop: 0.12, stove: 0.07, power: 0.03, tough: 0.03 };
+  CP.weigh = a => CP.STATS.reduce((n, [k]) => n + (a[k] - 1) * CP.WEIGH[k], 0); // 0 = เท่าตัวกลาง
+  CP.even = a => ({ ...a, speed: 1 - CP.weigh({ ...a, speed: 1 }) });
   CP.ANIMALS = [
     { id: 'cat', name: 'ส้มจี๊ด', kind: 'แมวส้ม', speed: 1.06, power: 0.95, chop: 1.05, stove: 0.95, tough: 0.95 },
     { id: 'shiba', name: 'ชิบุ', kind: 'ชิบะ', speed: 1, power: 1, chop: 1, stove: 1, tough: 1 },
@@ -135,12 +140,12 @@ globalThis.CP = globalThis.CP || {};
     // ชุด 2: เก่งกว่าชุดแรกราวหนึ่งในสิบ ซื้อด้วยเหรียญ (js/shop.js)  ต่อท้ายเท่านั้น ลำดับใช้เป็นเลขในเซฟและห้องออนไลน์
     { id: 'fox', name: 'แดงฉ่ำ', kind: 'จิ้งจอก', set: 2, speed: 1.16, power: 1, chop: 1.2, stove: 1.1, tough: 0.95 },
     { id: 'redpanda', name: 'มะตูม', kind: 'แพนด้าแดง', set: 2, speed: 1.08, power: 1, chop: 1.25, stove: 1.2, tough: 1.05 },
-    { id: 'koala', name: 'งีบงีบ', kind: 'โคอาลา', set: 2, speed: 0.98, power: 1.05, chop: 1.15, stove: 1.45, tough: 1.15 },
+    { id: 'koala', name: 'ยูคาลิปตัส', kind: 'โคอาลา', set: 2, speed: 0.98, power: 1.05, chop: 1.15, stove: 1.45, tough: 1.15 },
     { id: 'tiger', name: 'เมฆหิมะ', kind: 'เสือขาว', set: 2, speed: 1.1, power: 1.4, chop: 1.05, stove: 1, tough: 1.15 },
     { id: 'penguin', name: 'เตาะแตะ', kind: 'เพนกวิน', set: 2, speed: 1.04, power: 1.05, chop: 1.3, stove: 1.2, tough: 1.05 },
-    { id: 'pig', name: 'อู๊ดดี้', kind: 'หมู', set: 2, speed: 1, power: 1.25, chop: 1.05, stove: 1.3, tough: 1.25 },
+    { id: 'pig', name: 'เบคอน', kind: 'หมู', set: 2, speed: 1, power: 1.25, chop: 1.05, stove: 1.3, tough: 1.25 },
     { id: 'cow', name: 'นมสด', kind: 'วัว', set: 2, speed: 0.97, power: 1.45, chop: 1.05, stove: 1.1, tough: 1.4 },
-    { id: 'monkey', name: 'จ๋อจี้', kind: 'ลิง', set: 2, speed: 1.14, power: 0.95, chop: 1.4, stove: 1.05, tough: 0.95 },
+    { id: 'monkey', name: 'ปังคุง', kind: 'ลิง', set: 2, speed: 1.14, power: 0.95, chop: 1.4, stove: 1.05, tough: 0.95 },
   ];
 
   // # เคาน์เตอร์  C เขียง  P จาน  K ชั้นเครื่องปรุง  E กระทะไข่  R หม้อหุงข้าว  D ช่องเสิร์ฟ  T ถังขยะ  . พื้น  ~ น้ำ
