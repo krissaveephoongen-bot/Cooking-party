@@ -12,7 +12,7 @@ globalThis.CP = globalThis.CP || {};
     { id: 'set2', kind: 'set', tab: 0, name: 'ยกชุด 8 ตัว', note: 'ถูกกว่าซื้อแยก 25%', off: 0.25 },
     ...CP.ANIMALS.flatMap((a, i) => a.set ? [{ id: 'a:' + a.id, kind: 'animal', tab: 0, animal: i, name: a.name, price: PRICE[a.id], max: 1, free: +Object.keys(CP.GIFTS).find(n => CP.GIFTS[n] === a.id) }] : []),
     { id: 'rename', kind: 'use', tab: 1, pic: 'rename', name: 'ใบเปลี่ยนชื่อ', note: 'เปลี่ยนชื่อได้หนึ่งครั้ง', price: 200, max: 9 },
-    { id: 'guard', kind: 'use', tab: 1, pic: 'guard', name: 'โล่กันดาว', note: 'แพ้แล้วไม่เสียดาว ใช้เองวันละใบ ไม่ช่วยถ้าออกกลางเกม', price: 120, max: 9 },
+    { id: 'guard', kind: 'use', tab: 1, pic: 'guard', name: 'โล่กันดาว', note: 'แพ้แล้วไม่เสียดาว ใช้ให้อัตโนมัติวันละใบ แต่ออกกลางเกมไม่ช่วยนะ', price: 120, max: 9 },
     { id: 'f:leaf', kind: 'frame', tab: 2, name: 'กรอบใบไม้', price: 250, max: 1 }, { id: 'f:sea', kind: 'frame', tab: 2, name: 'กรอบคลื่นทะเล', price: 250, max: 1 },
     { id: 'f:fire', kind: 'frame', tab: 2, name: 'กรอบไฟเตา', price: 400, max: 1 }, { id: 'f:gold', kind: 'frame', tab: 2, name: 'กรอบทองคำ', price: 600, max: 1 },
   ];
