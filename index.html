@@ -39,7 +39,7 @@
 
 <section class="scr" id="solo" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เลือกครัว</h2><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p></header>
-  <div class="card kitchen"><img id="kpic" alt=""><div class="kinfo"><p class="kname"><b id="kname" aria-live="polite"></b><span class="tag" id="kkind"></span></p><p id="knote"></p><div class="goals" id="kgoals"></div><div class="dishes" id="kmenu" role="group" aria-label="เมนูของครัวนี้"></div></div></div>
+  <div class="card kitchen"><img id="kpic" alt=""><div class="kinfo"><p class="kname"><b id="kname" aria-live="polite"></b><span class="tag" id="kkind"></span><button id="kmeet">แนะนำด่าน</button></p><p id="knote"></p><div class="goals" id="kgoals"></div><div class="dishes" id="kmenu" role="group" aria-label="เมนูของครัวนี้"></div></div></div>
   <div class="bar"><div class="strip" id="maps" role="group" aria-label="ครัว"></div><button id="go" class="cta" data-start>เข้าครัว</button></div>
 </section>
 
@@ -117,6 +117,8 @@
   <div id="deck"><button class="ic" data-turn="-1" aria-label="ใบก่อนหน้า"><svg><use href="#i-back"/></svg></button><div class="pile"><article class="card" id="leaf" aria-live="polite"></article></div><button class="ic" data-turn="1" aria-label="ใบถัดไป"><svg><use href="#i-next"/></svg></button></div>
   <div class="bar"><div id="leafs" role="group" aria-label="เลือกใบ"></div><button class="cta" id="train">ลองทำเลย</button></div>
 </section>
+
+<section class="modal" id="meet" role="dialog" aria-modal="true" aria-labelledby="meett" hidden><div class="card" id="meetin"></div></section>
 
 <section class="scr" id="result" hidden>
   <div id="rduel"><h2 id="rtitle"></h2><div id="rscore"></div><div id="rstar" class="league" hidden></div><ul id="awards"></ul><div id="stand"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div></div>
@@ -242,7 +244,7 @@
 <script src="js/prankfx.js"></script>
 <script src="js/sounds.js"></script><script src="js/audio.js"></script><script src="js/soundscape.js"></script>
 <script src="js/input.js"></script>
-<script src="js/guide.js"></script>
+<script src="js/meet.js"></script><script src="js/guide.js"></script>
 <script src="js/board.js"></script>
 <script src="js/storyui.js"></script>
 <script src="js/orbit.js"></script>

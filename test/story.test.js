@@ -115,7 +115,21 @@ test('ตัวสอนเล่นชี้ทางได้จนเสิ�
   };
   for (const m of [M[0], M[3], M[5]]) { const a = run(m), b = run(m, true); assert.deepEqual([b.w.t, b.w.won, b.w.seed, b.w.score, b.w.players[0].x], [a.w.t, a.w.won, a.w.seed, a.w.score, a.w.players[0].x]); assert.ok(b.w.won); for (const k of ['crate:grab', 'plates:grab', 'deliver:grab', ...(m.r && m.r.sea ? ['seas:grab'] : [])]) assert.ok(b.log.includes(k), m.title + ' ' + k + ' ' + [...new Set(b.log)]); }
 });
-test('ต้นบทแรกไม่มีอุปสรรค ข้อถัดมามีแต่ห่าง', () => { for (const [i, calm] of [[0, true], [3, true], [4, false]]) { const w = new CP.World({ map: CP.questStage(M[i]), duration: 90, quest: M[i], players: [{ animal: 0, team: 0, ctrl: 'p1' }] }); let hit = false; while (w.t < 60) { w.t += 0.5; hit = hit || !!CP.hazard(w); } assert.equal(hit, !calm); } });
+test('ภาคแรกทุกครัวไล่สามขั้น: มีรั้วไม่มีอุปสรรค มีรั้วกับอุปสรรค แล้วเอารั้วออก', () => {
+  for (let c = 0; c < CP.PART_ONE; c++) {
+    const L = M.filter(m => m.c === c), step = L.map(m => m.calm ? 0 : m.rail ? 1 : 2); assert.deepEqual(step, [...step].sort()); assert.ok(step.filter(s => s === 0).length >= 3 && step.filter(s => s === 1).length === 2 && step.includes(2)); assert.ok(L.every(m => !m.calm || m.rail));
+    const E = L.filter(m => m.learn); assert.equal(E.length, 1); assert.equal(step[L.indexOf(E[0])], 1); const w = world(E[0]); w.t = 9; assert.equal(CP.hazard(w), null); w.t = 11; assert.ok(CP.hazard(w).warn > 0, 'บทเรียนต้องเตือนเร็ว ' + E[0].n);
+  }
+  assert.ok(M.slice(100).every(m => !m.rail));
+});
+test('รั้วกั้นได้จริง: พุ่ง โดนพัด หรือขว้างของก็ไม่ลงน้ำ และเมื่อไม่มีรั้วตกได้', () => {
+  let fell = 0; for (let c = 0; c < CP.PART_ONE; c++) for (const rail of [true, false]) {
+    const m = M.find(m => m.c === c && m.learn), q = { ...m, rail }, w = new CP.World({ map: CP.questStage(q), quest: q, duration: 90, seed: c + 3, players: [{ animal: 0, team: 0, ctrl: 'p1' }] }), p = w.players[0]; let k = 5 + c, lost = 0; const r = () => (k = k * 16807 % 2147483647) / 2147483647; let x = 1, z = 0;
+    for (let i = 0; i < 7200 && !w.over; i++) { if (i % 50 === 0) { x = r() * 2 - 1; z = r() * 2 - 1; } if (i % 200 === 0 && !p.hold) p.hold = w.ing('tomato', p); w.step(1 / 120, [{ x, z, dash: i % 90 === 0, act: i % 200 === 60 }]); for (const e of w.events.splice(0)) if (e.type === 'splash') lost++; if (rail) assert.ok(!w.deep(p.x, p.z), `${m.n} ${p.x} ${p.z}`); }
+    if (rail && w.map.hazard && w.map.hazard.type === 'holes') continue; if (rail) assert.equal(lost, 0, m.n + ''); else fell += lost;
+  } assert.ok(fell > 5, 'ไม่มีรั้วต้องตกบ้าง ' + fell);
+});
+test('ต้นบทแรกไม่มีอุปสรรค ข้อถัดมามีแต่ห่าง', () => { for (const [i, calm] of [[0, true], [5, true], [6, false]]) { const w = new CP.World({ map: CP.questStage(M[i]), duration: 90, quest: M[i], players: [{ animal: 0, team: 0, ctrl: 'p1' }] }); let hit = false; while (w.t < 60) { w.t += 0.5; hit = hit || !!CP.hazard(w); } assert.equal(hit, !calm); } });
 test('หัวห้องตั้งด่านได้จากสูตรที่เปิดแล้ว: สูตรตั้งต้นใช้ได้ทันทีและการสุ่มไม่หลุดไปจานที่ล็อก', () => {
   assert.equal(CP.STARTERS.length, 4); assert.equal(CP.menuOver(CP.STARTERS), '');
   for (let i = 0; i < 50; i++) { const m = CP.rollMenu(Math.random, CP.STARTERS); assert.ok(m.length >= CP.LIMIT.min && m.every(r => CP.STARTERS.includes(r))); }
@@ -134,4 +148,13 @@ test('ความยากไล่ขึ้น: ต้นบทเป็นจ
   });
   assert.ok(M.slice(0, 7).every(m => m.dishes.every(r => r.star < 3)), 'เจ็ดข้อแรกไม่มีจานสามดาว'); assert.ok(M.slice(0, 36).every(m => m.dishes.length < 4), 'สามบทแรกไม่เกินสามจาน');
   for (let c = 1; c < one.length; c++) assert.ok(one[c][0].burn <= one[c - 1][0].burn && one[c][0].gap <= one[c - 1][0].gap);
+});
+test('การ์ดแนะนำด่าน: ครัวใหม่ก่อน แล้วอุปสรรค แล้วค่อยบอกว่าเอารั้วออก ใบละครั้ง ครบทุกครัว', () => {
+  require('../js/meet.js'); const seen = new Set(), fs = require('fs'), at = {};
+  for (const m of M) for (const c of CP.meetCards(CP.MAPS[m.map], m, seen)) { const id = CP.MAPS[m.map].id; seen.add(c + id); (at[id] = at[id] || []).push([c, m]); }
+  for (const s of CP.MAPS) {
+    const L = at[s.id]; assert.deepEqual(L.map(x => x[0]), ['s', 'h', 'r'], s.id); assert.ok(L[0][1].calm && L[0][1].rail && L[1][1].learn && L[1][1].rail && !L[2][1].rail);
+    assert.equal(CP.TOUR[s.id].length, 2); assert.equal(CP.LESSON[CP.hazType(s)].length, 4); for (const n of [1, 2, 3]) assert.ok(fs.existsSync(`${__dirname}/../art/ui/haz/${CP.hazType(s)}-${n}.webp`));
+    assert.deepEqual(CP.meetCards(s, null, new Set()), ['s', 'h']); // เล่นอิสระกับแบทเทิลเจอของจริงเลย จึงเห็นสองใบ
+  }
 });

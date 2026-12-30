@@ -379,6 +379,7 @@ globalThis.CP = globalThis.CP || {};
   };
   CP.questStage = q => { // เมนูของครัวเองใช้ผังเดิม เมนูแลกมาจากครัวอื่นจัดเตากับลังใหม่
     const M = CP.MAPS[q.map], menu = uniq(q.dishes), s = menu.every(r => M.menu.includes(r)) ? CP.focusStage(q.map, menu) : { ...CP.buildStage(q.map, menu), kitchen: M.kitchen };
+    if (q.rail) Object.assign(s, { rail: true, key: s.key + '|' });
     const k = M.wave ? 'wave' : 'hazard', h = s[k]; if (!q.storm) return q.gap > 1 ? { ...s, [k]: { ...h, every: Math.round(h.every * q.gap) }, key: s.key + '-' + q.gap } : s; return { ...s, [k]: { ...h, every: Math.max(h.warn + h.hold + 3, Math.round(h.every * 0.6)) }, key: s.key + '~' }; // พายุเข้า: มาถี่ขึ้น แรงเท่าเดิม
   };
   // เลือกเมนูของรอบ: ต้องมีจานเปิดเกม เตาไม่เกิน 3 แบบ คะแนนเฉลี่ยใกล้กับทั้งครัว แล้วเลือกชุดที่ cost รวมน้อยสุด

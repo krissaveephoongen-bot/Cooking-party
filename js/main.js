@@ -291,7 +291,7 @@
   function drawBrief() {
     const M = stage(), live = !!on.role; $('brmap').textContent = `${M.name} · ${(solo() ? 180 : cfg.time) / 60} นาที`; $('brcards').className = 'n' + M.menu.length;
     $('brcards').innerHTML = M.menu.map(r => `<${live ? 'div' : 'button'} class="card dishcard" data-tr="${r.id}"><header>${icon('plate:' + r.id)}<p><b>${r.name}</b>${rate(r)}<span>${r.pts} คะแนน</span></p></header><ol class="flow">${flow(r)}</ol>${live ? '' : `<em>${svg('pan')}ฝึกทำจานนี้</em>`}</${live ? 'div' : 'button'}>`).join('');
-    $('brtips').innerHTML = (solo() ? [['page', 'ทำตามออร์เดอร์ด้านบน จานไหนก่อนก็ได้'], ['pan', 'สุกแล้วรีบตัก ก่อนไหม้']] : [['page', 'เสิร์ฟได้คะแนนมากกว่าคือชนะ'], cfg.prank ? ['prank', 'เกจเต็มเมื่อไร กดแกล้งคู่แข่งได้'] : ['dash', 'พุ่งชนคู่แข่งให้ของหล่น'], ['cup', `${CP.RUSH} วินาทีท้าย คะแนน x2`]]).map(([i, t]) => `<li>${svg(i)}${t}</li>`).join('');
+    $('brtips').innerHTML = (solo() ? [['page', 'ทำตามออร์เดอร์ด้านบน จานไหนก่อนก็ได้'], ['wave', haz(M).trim()]] : [['page', 'เสิร์ฟได้คะแนนมากกว่าคือชนะ'], cfg.prank ? ['prank', 'เกจเต็มเมื่อไร กดแกล้งคู่แข่งได้'] : ['dash', 'พุ่งชนคู่แข่งให้ของหล่น'], ['cup', `${CP.RUSH} วินาทีท้าย คะแนน x2`]]).map(([i, t]) => `<li>${svg(i)}${t}</li>`).join('');
     $('brgo').disabled = guest(); $('brgo').textContent = guest() ? 'รอหัวห้อง' : 'พร้อมแล้ว!'; $('brback').hidden = live;
   }
   function openBrief() { mode = 'lobby'; trail.length = 0; trail.push(['home', ''], [solo() ? 'solo' : 'room', '']); w = null; cheer = null; view.clearWorld(); enter('brief'); }
@@ -324,7 +324,7 @@
   // มีบัญชี: ขอเลขสุ่มกับรหัสรอบจากเซิร์ฟเวอร์ก่อนเริ่ม  ไม่มีเซิร์ฟเวอร์: เริ่มเลยและเก็บผลในเครื่อง
   let asking = false; const ranked = () => cfg.slots.filter(s => s.ctrl !== 'bot' && s.ctrl !== 'net').length === 1 && cfg.time === 180 && CP.houseMenu(CP.cleanMenu(cfg.menu), CP.MAPS[cfg.bmap]);
   async function begin() {
-    if (guest() || asking) return; acc.drop(); if (coach) { cookoff(); return; } if (round && round.done) round = null; if (!quest && !on.role && briefKey() !== briefed) { openBrief(); return; } const team = !solo() && ranked(); if (!(acc.on || acc.lost) || (!solo() && !team) || (quest && quest !== ui.story.next)) { cookoff(); return; } // ภารกิจนอกลำดับไม่นับดาว จึงไม่ต้องขอรอบ
+    if (guest() || asking) return; acc.drop(); if (coach) { cookoff(); return; } if (round && round.done) round = null; if (!on.role && meet.before(stage(), quest, begin)) return; if (!quest && !on.role && briefKey() !== briefed) { openBrief(); return; } const team = !solo() && ranked(); if (!(acc.on || acc.lost) || (!solo() && !team) || (quest && quest !== ui.story.next)) { cookoff(); return; } // ภารกิจนอกลำดับไม่นับดาว จึงไม่ต้องขอรอบ
     rightful(); asking = true; const q = quest, m0 = mode, slow = setTimeout(() => toast('กำลังเตรียมครัว…'), 700), one = cfg.slots[0].animal; let t = null, err = null;
     try { t = await acc.ticket(q ? { kind: 'story', n: q.n, animal: one } : solo() ? { kind: 'solo', map: cfg.map, menu: ids(stage().menu), animal: one } : { kind: 'team', map: cfg.bmap, menu: cfg.menu, level: cfg.level, prank: cfg.prank, seat: cfg.slots.findIndex(s => s.ctrl !== 'bot' && s.ctrl !== 'net'), slots: cfg.slots.map(s => ({ animal: s.animal, human: s.ctrl !== 'bot' })) }, seated().map(s => s.ctrl === 'bot')); } catch (e) { err = e; }
     clearTimeout(slow); asking = false; if (quest !== q || mode !== m0 || guest()) { acc.drop(); return; }
@@ -339,6 +339,7 @@
     mode = 'count'; actors(); count = quest && quest.n === 1 && !ui.story.n ? 1.6 : 3.6; overT = 0; slow = 1; late = 0; show('hud'); pads(); $('hud').classList.toggle('alone', solo()); $('hud').querySelector('.s0 span').textContent = quest ? (quest.clean ? 'ห้ามไหม้' : 'ภารกิจ') : solo() ? 'คะแนน' : CP.TEAMS[0].name; $('hud').classList.toggle('quest', !!(quest || coach)); $('hud').classList.toggle('hurry', !!(quest && quest.due)); $('quit').lastChild.textContent = quest ? 'กลับร้าน' : 'ออกจากเกม'; $('hud').querySelector('.s1 span').textContent = CP.TEAMS[1].name; $('big').textContent = ''; $('hud').classList.remove('rush');
     ticketsKey = ''; intro(); hud(); document.activeElement && document.activeElement.blur(); if (on.role && briefKey() !== briefed) { count += BRIEF; liveBrief(); }
   }
+  const meet = CP.Meet({ $, S, chip, pic, svg }); $('kmeet').onclick = () => meet.again(stage(), null);
   const side = d => { const a = Math.cos(view.yaw || 0) * d, b = Math.sin(view.yaw || 0) * d; return Math.abs(a) >= Math.abs(b) ? (a > 0 ? 'ขวา' : 'ซ้าย') : b > 0 ? 'ล่าง' : 'บน'; }; // ทิศในโลกเป็นทิศบนจอตามมุมกล้อง
   const label = () => w.players.forEach((p, i) => { p.label = cfg.slots[i].ctrl === 'net' ? cfg.slots[i].name : ''; });
   const flyIn = () => { view.fly = mode === 'count' ? Math.max(0, Math.min(1, (count - 0.6) / 3)) : 0; };
@@ -774,7 +775,7 @@
   }; $('myname').oninput = () => { nsure = ''; drawName(); };
   $('lbtn').onclick = async () => { $('lbtn').disabled = true; tab.set('from', ''); await tryIt(acc.toLine); $('lbtn').disabled = false; };
   $('accout').onclick = () => { keep('kuanpui-gate', 1); tab.set('in', ''); tryIt(acc.logout); }; $('acclose').onclick = () => { if (!sure++) { $('acclose').textContent = 'กดอีกครั้งเพื่อลบถาวร'; return; } tryIt(acc.remove); };
-  ui = CP.StoryUI({ talk: scape.talk,  saved: () => acc.saved(), made: id => made.has(id), view, S, icon, rate, chip, haz, toast, cook, home: () => lobby('home'), free: () => lobby('solo'), me: () => cfg.slots[0].animal, wear: () => mineWear(cfg.slots[0].animal), flow });
+  ui = CP.StoryUI({ talk: scape.talk,  saved: () => acc.saved(), made: id => made.has(id), view, S, icon, rate, chip, haz, toast, cook, meet: (M, m) => meet.again(M, m), home: () => lobby('home'), free: () => lobby('solo'), me: () => cfg.slots[0].animal, wear: () => mineWear(cfg.slots[0].animal), flow });
   /* ---------- บังคับอัปเดต ---------- */
   // โหลดใหม่เฉพาะตอนอยู่นอกเกม ไม่ตัดจบรอบ หน้าสรุปผล บทพูด ห้องออนไลน์ หรือตอนพิมพ์อยู่
   const calm = () => !w && !on.role && !on.link && !asking && !$('load') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && (LOB.includes(mode) || (mode === 'resto' && !ui.talking));

@@ -103,15 +103,17 @@ globalThis.CP = globalThis.CP || {};
   const EASE = { swap: 1.4, batch: 1.1, hurry: 1.3, storm: 1.35, feast: 1.35, set: 1.15, queue: 1.2, clean: 1.25, fast: 1.2 };
   const PACE = { snow: 1.6 }, SLOW = { blend: 18 }, RICE = 6; // ครัวหิมะทำช้ากว่าครัวอื่นมาก ของปั่นต้องรอเครื่อง จานข้าวต้องรอหม้อหุง จึงให้เวลาเพิ่ม
   const LOOSE = [1.9, 1.8, 1.7, 1.6, 1.5, 1.4, 1.3, 1.2, 1.17, 1.14, 1.11, 1.08, 1.05, 1]; // เวลาตึงขึ้นทีละบท ภาคสองเป็นตัวคูณของ EASE
-  // บทแรก ๆ อาหารไหม้ช้าและอุปสรรคมาห่างกว่าปกติ แล้วค่อย ๆ กลับมาเต็มที่ในบทสี่ calm = จำนวนข้อต้นบทที่ยังไม่มีอุปสรรค
-  const SOFT = [{ burn: 1.8, gap: 1.6, calm: 4 }, { burn: 1.5, gap: 1.4, calm: 3 }, { burn: 1.25, gap: 1.2, calm: 2 }, { calm: 1 }, { calm: 1 }, { calm: 1 }, {}, ...Array(6).fill({ calm: 1 })];
+  // บทแรก ๆ อาหารไหม้ช้าและอุปสรรคมาห่างกว่าปกติ แล้วค่อย ๆ กลับมาเต็มที่ในบทสี่
+  // ภาคแรกทุกครัวไล่สามขั้น: calm ข้อแรกมีรั้วและไม่มีอุปสรรค → ถึงข้อที่ rail มีอุปสรรคแต่ยังมีรั้ว (ข้อแรกของช่วงนี้คือบทเรียน อุปสรรคมาเร็ว) → เอารั้วออก
+  const SOFT = [{ burn: 1.8, gap: 1.6, calm: 6, rail: 8 }, { burn: 1.5, gap: 1.4, calm: 4, rail: 6 }, { burn: 1.25, gap: 1.2, calm: 4, rail: 6 }, { calm: 3, rail: 5 }, { calm: 3, rail: 5 }, { calm: 3, rail: 5 }, { calm: 3, rail: 5 }, ...Array(6).fill({ calm: 1 })];
   CP.MISSIONS = [...PLAN, ...P2.plan].flatMap((list, c) => list.map((line, at) => {
     const [body, title, up = ''] = line.split('|'), [a, b] = body.split(':'), kind = b ? a : 'page', map = mapOf(c), dishes = (b || a).split('+').map(id => CP.RECIPES.find(r => r.id === id)); // up = ของต่อเติมที่ภารกิจนี้ปลดล็อก
     if (dishes.some(r => !r)) throw new Error('ภารกิจอ้างจานที่ไม่มีในครัว: ' + line);
     const job = r => (WORK[r.star] + (SLOW[r.m] || 0) + (r.need.includes('rice') ? RICE : 0)) * (PACE[CP.MAPS[map].id] || 1), work = dishes.reduce((n, r) => n + job(r), 0), loose = c < ONE ? LOOSE[c] : (EASE[kind] || 1.25) * (LOOSE[c] || 1), soft = SOFT[c] || {}; // ภาคสองคิดเวลาตามชนิดโจทย์
     const time = kind === 'page' ? CP.QUEST_TIME[dishes[0].star] : kind === 'fast' ? 25 + work * loose : 40 + work * loose;
     let sum = 0; const due = kind === 'hurry' ? dishes.map(r => (sum += job(r), (55 + sum * loose) / (55 + work * loose))) : null; // ใบแรกหมดเวลาก่อน ใบสุดท้ายหมดพร้อมภารกิจ
-    return { c, map, up, due, kind, calm: at < (soft.calm || 0), burn: soft.burn || 1, gap: soft.gap || 1, storm: kind === 'storm' || (kind === 'feast' && c % 2 === 1), open: kind === 'feast' ? 3 : 0, dishes, r: dishes[0], title: title || dishes[0].name, time: Math.round(time / 5) * 5, clean: kind === 'clean', queue: kind === 'queue' };
+    const learn = !!soft.rail && at === soft.calm, W = CP.MAPS[map].wave || CP.MAPS[map].hazard; // lead = เร่งนาฬิกาของอุปสรรค ให้คำเตือนแรกของบทเรียนมาที่วินาทีที่ 10
+    return { c, map, up, due, kind, calm: at < (soft.calm || 0), rail: at < (soft.rail || 0), learn, lead: learn ? Math.round(W.every * (soft.gap || 1)) - W.warn - W.hold - 10 : 0, burn: soft.burn || 1, gap: soft.gap || 1, storm: kind === 'storm' || (kind === 'feast' && c % 2 === 1), open: kind === 'feast' ? 3 : 0, dishes, r: dishes[0], title: title || dishes[0].name, time: Math.round(time / 5) * 5, clean: kind === 'clean', queue: kind === 'queue' };
   })).map((m, i) => ({ ...m, n: i + 1, ask: CP.SAY[i][0], thanks: CP.SAY[i][1] }));
   for (const m of CP.MISSIONS) if (m.up) CP.TASKS.find(k => k.id === m.up).from = m.n; // งานต่อเติมชิ้นนี้เปิดหลังผ่านภารกิจที่ from
 

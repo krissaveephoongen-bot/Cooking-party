@@ -759,7 +759,7 @@ globalThis.CP = globalThis.CP || {};
       const n = b.p.length; stationB(b, s, th);
       for (let i = n; i < b.p.length; i += 3) { const k = 0.52 + 0.48 * Math.min(1, Math.max(0, b.p[i + 1]) / 0.5); for (let j = 0; j < 3; j++) b.c[i + j] *= k; } // เงาซอกโคนเคาน์เตอร์
     });
-    b.as('plain'); decor(b, map.look); if (map.id === 'yacht') CP.boatHull(b); };
+    if (map.rail) railB(b, map); b.as('plain'); decor(b, map.look); if (map.id === 'yacht') CP.boatHull(b); };
     const b = new Builder(); floor(b); props(b); const full = mesh(map.id === 'yacht' ? CP.boatShell(b.cull()) : b.cull(), false); if (b.glass && !full.children.length) full.add(pane(b.glass.geo())); g.add(full);
     // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
@@ -773,6 +773,19 @@ globalThis.CP = globalThis.CP || {};
     g.userData.stage = mesh(s); g.userData.stage.userData.real = true; g.add(g.userData.stage);
     return g;
   };
+  // รั้วกันตกของด่านช่วงหัดเล่น: เสาที่มุม ราวสองชั้น เฉพาะขอบพื้นที่เดินได้กับน้ำ
+  function railB(b, map) {
+    const G = map.grid, sea = (x, z) => !G[z] || !G[z][x] || G[z][x] === '~', ice = map.look === 'ice', ship = map.id === 'yacht', posts = new Set(), Y = 0.62;
+    const wood = ice ? '#f4f8fb' : ship ? '#e9edf0' : '#b9804a', mark = ice ? '#e2483b' : ship ? '#2c4f86' : '#f4e6c8', mat = ice ? 'paint' : ship ? 'steel' : 'wood';
+    G.forEach((row, z) => [...row].forEach((c, x) => {
+      if (c !== '.') return;
+      for (const [a, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!sea(x + a, z + d)) continue; const px = x + a * 0.46, pz = z + d * 0.46, L = a ? [0.055, 1] : [1, 0.055];
+        b.as(mat); for (const [y, h] of [[Y, 0.075], [Y * 0.52, 0.055]]) b.box(wood, px, y, pz, L[0], h, L[1], 0.018);
+        for (const k of [-1, 1]) { const qx = a ? px : x + k * 0.5, qz = a ? z + k * 0.5 : pz, id = qx.toFixed(2) + ',' + qz.toFixed(2); if (posts.has(id)) continue; posts.add(id); b.as(mat).box(wood, qx, Y / 2 + 0.03, qz, 0.1, Y + 0.12, 0.1, 0.02); b.as('paint').box(mark, qx, Y + 0.02, qz, 0.112, 0.09, 0.112, 0.02); if (ice) b.as('ice').ball('#ffffff', qx, Y + 0.12, qz, 0.075, 0.05, 0.075); }
+      }
+    }));
+  }
   function stilt(b, x, z, c, v) { // เรือนไม้ริมน้ำบนเสา: ฝาไม้ตีซ้อนเกล็ด หลังคากระเบื้อง ระเบียงกับบันไดท่าน้ำ
     const W = ['#8a6547', '#9a7452', '#7d5a40', '#93704f'][v], K = '#4f3626', fz = z + 1.2; b.as('wood');
     if (low) { b.box(W, x, 0.75, z, 3.8, 2.6, 2.4, 0.05); for (const k of [-1, 1]) b.box(c, x, 2.62, z + k * 0.86, 4.6, 0.1, 2.2, 0.03, [k * 0.7, 0, 0]); return; }

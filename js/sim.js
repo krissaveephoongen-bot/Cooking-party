@@ -19,7 +19,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
   // จังหวะอุปสรรคของด่าน คิดจากเวลาในเกมล้วน ๆ ทุกเครื่องในห้องออนไลน์จึงตรงกันเอง
   // null = สงบ, warn 0-1 = กำลังเตือน, k 0-1 = แรงแค่ไหน, u = เกิดมาแล้วกี่วินาที, fx fz = แรงที่พัดคนและของ, n = รอบที่
   const hazard = w => {
-    const W = w.map.wave || w.map.hazard; if (!W || (w.quest && w.quest.calm)) return null; const n = Math.floor(w.t / W.every), c = w.t % W.every - (W.every - W.warn - W.hold), dir = CP.M.sin(n * 2.4 + 1) > 0 ? 1 : -1, type = W.type || 'tilt'; if (c < 0) return null;
+    const W = w.map.wave || w.map.hazard; if (!W || (w.quest && w.quest.calm)) return null; const at = w.t + (w.quest && w.quest.lead || 0), n = Math.floor(at / W.every), c = at % W.every - (W.every - W.warn - W.hold), dir = CP.M.sin(n * 2.4 + 1) > 0 ? 1 : -1, type = W.type || 'tilt'; if (c < 0) return null;
     if (c < W.warn) return { type, n, dir, warn: c / W.warn, k: 0, left: W.warn - c, u: 0, fx: 0, fz: 0, front: 20 };
     const u = c - W.warn, q = Math.max(0, Math.min(1, u / 0.7, (W.hold - u) / 0.7)), a = u / W.hold, h = { type, n, dir, warn: 1, k: q * q * (3 - 2 * q), left: 0, u, fx: 0, fz: 0, front: 20 };
     if (type === 'tilt' || type === 'wind') h.fx = dir * h.k * W.push;
@@ -76,6 +76,11 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
     tile(x, z) { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= W || z >= H ? '~' : this.cracked(x, z) ? '~' : this.map.grid[z][x]; }
     cracked(x, z) { const h = holes(this); return h.open && h.all.some(q => q[0] === x && q[1] === z); }
     water(x, z) { return this.tile(x, z) === '~'; }
+    deep(x, z) { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= W || z >= H || this.map.grid[z][x] === '~'; } // น้ำถาวร ไม่นับหลุมน้ำแข็ง
+    // ด่านช่วงหัดเล่นมีรั้วรอบขอบน้ำ (map.rail): คนกับของข้ามไม่ได้ไม่ว่าโดนอะไรพัด
+    fence(o, x, z, m = 0) {
+      if (this.deep(o.x + Math.sign(o.x - x) * m, z)) { o.x = x; o.vx = m ? 0 : -o.vx * 0.3; } if (this.deep(o.x, o.z + Math.sign(o.z - z) * m)) { o.z = z; o.vz = m ? 0 : -o.vz * 0.3; }
+    }
     station(x, z) { return this.at[Math.round(x) + ',' + Math.round(z)]; }
     freeNear(x, z) {
       for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]]) if (this.tile(x + a, z + b) === '.') return [x + a, z + b];
@@ -139,6 +144,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       return s.type === 'counter' || (s.type === 'board' && item.kind === 'ing') || (canFry(item) && s.type === CP.selfAt(item.ing));
     }
     addLoose(item, x, y, z, vx = 0, vy = 0, vz = 0, by = null) {
+      if (this.map.rail && by && this.deep(x, z)) { x = by.x; z = by.z; }
       this.loose.push({ item, x, y, z, vx, vy, vz, by, age: 0, hot: CP.M.hypot(vx, vz) > 4 });
     }
     // หันหน้าเข้าเคาน์เตอร์ (มีกรอบไฮไลต์) = เกาะไว้ ไม่ไถลตอนเรือเอียง
@@ -389,11 +395,11 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       }
       // เดินเองจะไม่ตกน้ำ แต่ถ้าโดนชน โดนเหวี่ยง หรือพุ่งเอง ตกได้
       const guard = !slide && p.stun <= 0 && p.dashT <= 0 && p.y <= 0.02 && CP.M.hypot(p.vx, p.vz) < 6 && !this.water(p.x, p.z);
-      let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
+      const ox = p.x, oz = p.z; let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
       if (guard && this.water(nx, p.z)) { nx = p.x; p.vx = 0; }
       if (guard && this.water(nx, nz)) { nz = p.z; p.vz = 0; }
       p.x = nx; p.z = nz; p.walk += CP.M.hypot(p.vx, p.vz) * dt;
-      this.collide(p, R, TOP);
+      this.collide(p, R, TOP); if (this.map.rail && !this.deep(ox, oz)) this.fence(p, ox, oz, 0.28);
       if (p.y > 0 || p.vy > 0) { p.vy -= GRAV * dt; p.y += p.vy * dt; if (p.y <= 0 && !this.water(p.x, p.z)) { p.y = 0; if (p.vy < -5) this.emit('land', { x: p.x, z: p.z }); p.vy = 0; } }
       if (p.y <= 0 && this.water(p.x, p.z)) {
         if (p.hold) p.hold = null; this.dropAll(p);
@@ -442,7 +448,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       const hz = this.hz;
       for (const l of [...this.loose]) {
         const kill = () => this.loose.splice(this.loose.indexOf(l), 1);
-        l.age += dt; l.vy -= GRAV * 0.8 * dt; l.y += l.vy * dt; l.x += l.vx * dt; l.z += l.vz * dt;
+        l.age += dt; l.vy -= GRAV * 0.8 * dt; const ox = l.x, oz = l.z; l.y += l.vy * dt; l.x += l.vx * dt; l.z += l.vz * dt; if (this.map.rail) { if (this.tile(ox, oz) === '.') { l.ox = ox; l.oz = oz; } if (!this.deep(ox, oz)) this.fence(l, ox, oz); }
         if (l.hot) {
           const q = this.players.find(q => q !== l.by && !q.gone && !q.heldBy && CP.M.hypot(q.x - l.x, q.z - l.z) < 0.6 && l.y < 1.5);
           if (q && l.by && q.team === l.by.team && !q.hold && !q.carry && q.stun <= 0) { l.item.owner = q.i; q.hold = l.item; this.emit('catch', { p: q, x: q.x, z: q.z }); kill(); continue; }
@@ -456,6 +462,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
           if (l.y > 0.5 && s.type === 'trash') { this.emit('trash', { x: s.x, z: s.z }); kill(); continue; }
           this.collide(l, 0.2, 1);
         } else this.collide(l, 0.2, TOP);
+        if (this.map.rail && l.ox !== undefined && this.deep(l.x, l.z)) { l.x = l.ox; l.z = l.oz; l.vx = l.vz = 0; } // เคาน์เตอร์ริมน้ำดันของออกนอกรั้ว เอากลับมาที่พื้นล่าสุด
         if (l.y <= 0.12) {
           if (this.water(l.x, l.z)) { this.emit('splash', { x: l.x, z: l.z }); kill(); continue; }
           l.y = 0.12; l.vy = l.vy < -3 ? -l.vy * 0.35 : 0; l.hot = false;
