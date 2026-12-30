@@ -30,8 +30,8 @@ CP.Drill = class {
     const [p, q] = w.players, step = this.at; if (w.over || step > 3) return null;
     if (step < 3 && step !== 1 && (p.hold || p.carry)) return { step, text: 'มือไม่ว่าง วางของลงก่อน', key: 'grab' };
     if (step === 0) return CP.M.hypot(q.x - p.x, q.z - p.z) > 2.4 ? { step, text: 'เดินไปหาคู่แข่ง', key: '', x: q.x, z: q.z } : { step, text: 'หันหาคู่แข่ง แล้วพุ่งชน', key: 'dash', now: true, x: q.x, z: q.z };
-    if (step === 1) return this.wait > 0 ? { step, text: 'ของในมือเขาหล่นแล้ว!', key: '' } : w.tossed.length ? { step, text: 'รอดูเลย…', key: '' } : { step, text: 'เกจเต็มแล้ว แกล้งเลย', key: 'prank', now: true };
-    if (step === 2) { const t = this.toss(w, p); return t ? t.t <= this.window ? { step, text: 'หลบเลย!', key: 'dash', now: true } : { step, text: 'ของลอยมาแล้ว รอก่อน…', key: '' } : { step, text: this.miss ? 'โดนจนได้! เดี๋ยวลองใหม่' : 'คราวนี้เขาจะแกล้งคืน เตรียมพุ่งหลบ', key: '' }; }
+    if (step === 1) return this.wait > 0 ? { step, text: 'ของเขาหล่นแล้ว!', key: '' } : w.tossed.length ? { step, text: 'รอดูเลย…', key: '' } : { step, text: 'เกจเต็มแล้ว แกล้งเลย', key: 'prank', now: true };
+    if (step === 2) { const t = this.toss(w, p); return t ? t.t <= this.window ? { step, text: 'หลบเลย!', key: 'dash', now: true } : { step, text: 'ของลอยมาแล้ว รอก่อน…', key: '' } : { step, text: this.miss ? 'โดนจนได้! เอาใหม่นะ' : 'เขาจะเอาคืนแล้ว เตรียมพุ่งหลบ', key: '' }; }
     const c = CP.coach(w, p); return c && { ...c, step, text: 'คะแนน x2! ' + c.text };
   }
 };

@@ -135,7 +135,7 @@
   /* ---------- เลือกตัวละคร ---------- */
   let wi = 0, wc = 0, pa = 0; // ตัวที่กำลังแต่งหรือเปลี่ยน, ช่องแต่งตัวที่เลือกอยู่, ตัวละครที่กำลังดู
   const BIO = { cat: 'วิ่งไว ทำได้ทุกอย่าง เล่นง่าย', shiba: 'เก่งเท่ากันทุกด้าน เหมาะกับมือใหม่', panda: 'ตัวหนัก ชนแรง ล้มยาก', rabbit: 'วิ่งเร็วที่สุด แต่โดนชนแล้วมึนง่าย', duck: 'ของบนเตาสุกไวกว่าใคร', croc: 'พุ่งชนได้เจ็บ', capy: 'หั่นไวที่สุดในก๊วน', elephant: 'แรงเยอะ อึด ล้มยากสุด',
-    fox: 'วิ่งเร็วกว่าใคร พุ่งไกล แต่ตัวเบา', redpanda: 'หั่นไว เดินไว งานเตรียมของไม่มีค้าง', koala: 'ไม่รีบ แต่หั่นกับเฝ้าเตาเก่งมาก', tiger: 'เก่งสูงทุกด้าน ชนก็แรง', penguin: 'ของบนเตาสุกไวที่สุด', pig: 'พุ่งชนเจ็บ ล้มยาก แถมทำอาหารไว', cow: 'ล้มยากที่สุดในก๊วน', monkey: 'หั่นไวที่สุดในเกม มือเท้าคล่อง' };
+    fox: 'วิ่งเร็วกว่าใคร พุ่งไกล แต่ตัวเบา', redpanda: 'หั่นไว เดินไว งานเตรียมของไม่มีค้าง', koala: 'ไม่รีบ แต่หั่นกับเฝ้าเตาเก่งมาก', tiger: 'เก่งแทบทุกด้าน ชนก็แรง', penguin: 'ของบนเตาสุกไวที่สุด', pig: 'พุ่งชนเจ็บ ล้มยาก แถมทำอาหารไว', cow: 'ล้มยากที่สุดในก๊วน', monkey: 'หั่นไวที่สุดในเกม มือเท้าคล่อง' };
   const allOwn = () => CP.fullOwn(acc ? acc.wallet.own : {}, ui ? ui.story.n : 0), mineOK = a => CP.ownsAnimal(allOwn(), a), spare = () => CP.ANIMALS.findIndex((a, i) => !a.set && !cfg.slots.some(s => s.animal === i)); // ตัวชุด 2 ใช้ได้เฉพาะเจ้าของ บอทกับคนมาใหม่ได้ตัวชุดแรก
   function rightful() { if (!acc || !ui || !acc.on || guest()) return; for (const s of cfg.slots) if ((s.ctrl === 'p1' || s.ctrl === 'bot') && !mineOK(s.animal)) { s.animal = spare(); save(); } } // คนที่ออกจากห้องทิ้งตัวไว้ให้บอท
   const taken = a => !solo() && cfg.slots.some((s, k) => k !== wi && s.animal === a && s.ctrl !== 'bot'); // คนอื่นใช้อยู่ ส่วนตัวของบอทสลับกันได้
@@ -155,7 +155,7 @@
     const A = CP.ANIMALS[pa];
     const top = $('pgrid').scrollTop; $('pgrid').innerHTML = CP.ANIMALS.map((a, i) => `<button data-n="${i}" aria-pressed="${i === pa}" class="${mineOK(i) ? '' : 'off'}" ${taken(i) ? 'disabled' : ''}>${bird(i, teamOf(wi))}<b>${a.name}</b>${mineOK(i) ? '' : `<em>${CP.ico('paw')}${CP.shopItem('a:' + a.id).price}</em>`}</button>`).join(''); $('pgrid').scrollTop = top;
     $('pok').textContent = mineOK(pa) ? 'เลือก' : 'ดูในร้านค้า'; $('pwear').disabled = !mineOK(pa); { const e = $('pgrid').children[pa], g = $('pgrid'); if (e.offsetTop < g.scrollTop || e.offsetTop + e.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = e.offsetTop - 8; }
-    if (!$('radar')) $('pinfo').innerHTML = '<h3></h3><svg id="radar" viewBox="0 0 210 164" role="img"></svg><p class="bio"></p><small class="even">แบทเทิลพลังรวมเท่ากันทุกตัว</small>';
+    if (!$('radar')) $('pinfo').innerHTML = '<h3></h3><svg id="radar" viewBox="0 0 210 164" role="img"></svg><p class="bio"></p><small class="even">ในแบทเทิล ทุกตัวพลังรวมเท่ากัน</small>';
     $('pinfo').querySelector('h3').innerHTML = `${A.name} <small>${A.kind}</small>`; $('pinfo').querySelector('.bio').textContent = mineOK(pa) ? BIO[A.id] || '' : `ฟรีเมื่อผ่านภารกิจ ${CP.shopItem('a:' + A.id).free}`; radar(A); 
   }
   $('pgrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; pa = +b.dataset.n; scape.voice(pa); actors(); drawPick(); view.hop(wi); $('pgrid').children[pa].focus({ preventScroll: true }); };
@@ -218,26 +218,26 @@
   };
   const GUIDE = { // คู่มือแยกเรื่อง ใบละหนึ่งขั้น: [ต้องทำอะไร, ทำยังไง, ภาพ, ปุ่มที่ใช้]
     cook: ['ทำอาหาร', () => [
-      ['ดูออร์เดอร์', 'ดูตั๋วด้านบน แล้วเดินไปที่ลังวัตถุดิบ', clip('walk'), 'walk'],
+      ['ดูออร์เดอร์', 'ด้านบนบอกว่าใช้อะไรบ้าง ดูแล้วเดินไปที่ลัง', clip('walk'), 'walk'],
       ['หมุนกล้องรอบตัว', 'กล้องหันทางไหน กดเดินหน้าก็ไปทางนั้น', clip('look'), 'cam'],
       ['หยิบของ', 'ยืนหน้าลังแล้วกดหยิบ ถือได้ทีละชิ้น', clip('grab'), 'grab'],
       ['เตรียมบนเขียง', 'วางของบนเขียง แล้วกดค้างจนเสร็จ นวดแป้งกับรีดเส้นก็ทำแบบนี้', clip('chop'), 'act'],
       ['หุงข้าว ทอดไข่', 'ใส่ข้าวในหม้อหุง ใส่ไข่ในกระทะเล็ก แล้วไปทำอย่างอื่นรอ', clip('rice'), 'grab'],
-      ['ขึ้นเตา', 'ใส่ของให้ครบสูตร กดค้างหน้าเตาจะสุกไวขึ้น', clip('stove'), 'act'],
-      ['ปรุงรส', 'หยิบขวดที่ขึ้นเหนือเตาจากชั้น แล้วกลับมาใส่', clip('taste'), 'grab'],
-      ['ตักแล้วเสิร์ฟ', 'หยิบภาชนะมาตักก่อนไหม้ แล้วส่งที่ช่องสีทีมเรา', clip('serve'), 'grab']]],
+      ['ขึ้นเตา', 'ใส่ของให้ครบ แล้วกดค้างหน้าเตา จะสุกไวขึ้น', clip('stove'), 'act'],
+      ['ปรุงรส', 'เหนือเตาขึ้นขวดไหน ไปหยิบขวดนั้นจากชั้นมาใส่', clip('taste'), 'grab'],
+      ['ตักแล้วเสิร์ฟ', 'รีบหยิบภาชนะมาตักก่อนไหม้ แล้วส่งที่ช่องสีทีมเรา', clip('serve'), 'grab']]],
     battle: ['แบทเทิล', () => [
       ['จัดทีม', 'เลือก 1 ต่อ 1 หรือ 2 ต่อ 2 แล้วแตะที่นั่งที่อยากเล่น', still('team')],
-      ['ทำแต้ม', 'ส่งอาหารที่ช่องสีทีมเรา หมดเวลาใครคะแนนมากกว่าชนะ', clip('score'), 'grab'],
-      ['พุ่งชน', 'หันหาคู่แข่งแล้วกดพุ่ง ให้ของในมือเขาหล่น', clip('bump'), 'dash'],
-      ['แกล้ง', 'รอเกจเต็มแล้วกดแกล้ง ของแกล้งสุ่มใหม่ทุกครั้ง', clip('prank'), 'prank'],
-      ['หลบ', 'รอให้ของเกือบถึงตัว แล้วกดพุ่ง', clip('dodge'), 'dash'],
-      ['เร่งท้ายเกม', `เตรียมจานไว้ แล้วส่งตอนเหลือ ${CP.RUSH} วินาที ได้คะแนน x2`, clip('rush'), 'grab']]],
+      ['ทำแต้ม', 'ส่งอาหารที่ช่องสีทีมเรา หมดเวลาใครคะแนนเยอะกว่าชนะ', clip('score'), 'grab'],
+      ['พุ่งชน', 'หันหาคู่แข่งแล้วกดพุ่ง ของในมือเขาจะหล่น', clip('bump'), 'dash'],
+      ['แกล้ง', 'เกจเต็มแล้วกดได้เลย จะได้แกล้งแบบไหนต้องลุ้น', clip('prank'), 'prank'],
+      ['หลบ', 'อย่าเพิ่งรีบ รอของเกือบถึงตัวค่อยกดพุ่ง', clip('dodge'), 'dash'],
+      ['เร่งท้ายเกม', `ทำจานรอไว้ เหลือ ${CP.RUSH} วินาทีค่อยส่ง ได้คะแนน x2`, clip('rush'), 'grab']]],
     rank: ['ไต่แรงก์', () => [
-      ['ตั้งห้องให้นับดาว', 'ใช้เมนูประจำครัว เวลา 3 นาที ใต้ห้องต้องขึ้นว่า นับดาว', still('ranked')],
+      ['ตั้งห้องให้นับดาว', 'เลือกเมนูประจำครัว เวลา 3 นาที แล้วดูใต้ห้องว่าขึ้น นับดาว', still('ranked')],
       ['เก็บดาว', 'ชนะได้ 1 ดาว แพ้หรือออกกลางเกมเสีย 1 ดาว ครบ 3 ดาวเลื่อนขั้น', still('star')],
-      ['เริ่มกับบอท', 'ซ้อมกับบอทเก็บดาวได้ถึงขั้นกุ๊ก ช่วงขั้นลูกมือแพ้ก็ไม่เสียดาว', still('bot')],
-      ['ชนะให้ติดกัน', 'ตั้งแต่ตาที่ 3 ได้เพิ่มอีกตาละ 1 ดาว ใช้ได้ถึงขั้นหัวหน้าเตา', still('streak')],
+      ['เริ่มกับบอท', 'แข่งกับบอทเก็บดาวได้ถึงขั้นกุ๊ก ตอนเป็นลูกมือแพ้ก็ไม่เสียดาว', still('bot')],
+      ['ชนะให้ติดกัน', 'ตาที่ 3 เป็นต้นไปได้เพิ่มตาละ 1 ดาว จนถึงขั้นหัวหน้าเตา', still('streak')],
       ['ไปแข่งกับคนจริง', 'เปิดห้องออนไลน์แล้วส่งรหัสให้เพื่อน คู่เดิมนับดาววันละ 3 ตา', still('online')],
       ['ไต่ก่อนสิ้นเดือน', 'ขึ้นเดือนใหม่ทุกคนลดหนึ่งขั้น', still('ladder')]]],
   };
@@ -293,7 +293,7 @@
   function drawBrief() { { const k = CP.hazType(stage()), h = CP.LESSON[k]; $('brhaz').hidden = !h; if (h) $('brhaz').innerHTML = `<img src="art/ui/haz/${k}-3.webp" alt=""><span><b>ระวัง${h[0]}</b>${h[3]}</span>`; }
     const M = stage(), live = !!on.role; $('brmap').textContent = `${M.name} · ${(solo() ? 180 : cfg.time) / 60} นาที`; $('brcards').className = 'n' + M.menu.length;
     $('brcards').innerHTML = M.menu.map(r => `<${live ? 'div' : 'button'} class="card dishcard" data-tr="${r.id}"><header>${icon('plate:' + r.id)}<p><b>${r.name}</b>${rate(r)}<span>${r.pts} คะแนน</span></p></header><ol class="flow">${flow(r)}</ol>${live ? '' : `<em>${svg('pan')}ฝึกทำจานนี้</em>`}</${live ? 'div' : 'button'}>`).join('');
-    $('brtips').innerHTML = (solo() ? [['page', 'ทำตามออร์เดอร์ด้านบน จานไหนก่อนก็ได้'], ['pan', 'สุกแล้วรีบตัก ก่อนไหม้']] : [['page', 'เสิร์ฟได้คะแนนมากกว่าคือชนะ'], cfg.prank ? ['prank', 'เกจเต็มเมื่อไร กดแกล้งคู่แข่งได้'] : ['dash', 'พุ่งชนคู่แข่งให้ของหล่น'], ['cup', `${CP.RUSH} วินาทีท้าย คะแนน x2`]]).map(([i, t]) => `<li>${svg(i)}${t}</li>`).join('');
+    $('brtips').innerHTML = (solo() ? [['page', 'ทำตามออร์เดอร์ด้านบน จานไหนก่อนก็ได้'], ['pan', 'สุกแล้วรีบตัก ก่อนไหม้']] : [['page', 'หมดเวลาใครคะแนนเยอะกว่าชนะ'], cfg.prank ? ['prank', 'เกจเต็มแล้วกดแกล้งคู่แข่งได้'] : ['dash', 'พุ่งชนคู่แข่งให้ของหล่น'], ['cup', `${CP.RUSH} วินาทีท้าย คะแนน x2`]]).map(([i, t]) => `<li>${svg(i)}${t}</li>`).join('');
     $('brgo').disabled = guest(); $('brgo').textContent = guest() ? 'รอหัวห้อง' : 'พร้อมแล้ว!'; $('brback').hidden = live;
   }
   function openBrief() { mode = 'lobby'; trail.length = 0; trail.push(['home', ''], [solo() ? 'solo' : 'room', '']); w = null; cheer = null; view.clearWorld(); enter('brief'); }
@@ -352,9 +352,9 @@
   function practice(id) { if (on.role) return; coach = { ...CP.practice(id), back: !!id }; quest = null; view.setMap(stage()); view.snap = true; start(); } // รอบฝึก ไม่นับคะแนนและไม่ส่งเซิร์ฟเวอร์
   let pend = null; // จะไปไหนต่อหลังผ่านบทฝึก
   function drill(f) { if (on.role) return; pend = f || null; coach = CP.Drill.stage(); quest = null; view.setMap(stage()); view.snap = true; start(); }
-  const drillFirst = f => meet.offer('ก่อนลงแข่ง', 'ฝึกแบทเทิลสั้น ๆ ก่อน', `<ol class="mthaz four">${[['bump', 'พุ่งชน', 'ให้ของในมือเขาหล่น'], ['prank', 'แกล้ง', 'เกจเต็มแล้วกด'], ['dodge', 'หลบ', 'พุ่งหนีของที่ลอยมา'], ['rush', 'คะแนน x2', 'เสิร์ฟช่วงท้าย']].map(([k, t, d]) => `<li>${still(k)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol><p class="mtnote">ฝึกครั้งเดียวราว 1 นาที ผ่านแล้วเข้าแข่งได้ตลอด</p>`, 'เริ่มฝึก', () => drill(f));
+  const drillFirst = f => meet.offer('ก่อนลงแข่ง', 'ซ้อมกันก่อนแป๊บเดียว', `<ol class="mthaz four">${[['bump', 'พุ่งชน', 'ให้ของในมือเขาหล่น'], ['prank', 'แกล้ง', 'เกจเต็มแล้วกด'], ['dodge', 'หลบ', 'พุ่งหนีของที่ลอยมา'], ['rush', 'คะแนน x2', 'เสิร์ฟช่วงท้าย']].map(([k, t, d]) => `<li>${still(k)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol><p class="mtnote">ราว 1 นาที ซ้อมครั้งเดียวพอ หลังจากนี้เข้าแข่งได้เลย</p>`, 'เริ่มซ้อม', () => drill(f));
   function drilled() { // จบบทฝึก
-    const f = pend || (() => enter('room')); pend = null; if (!trained()) { bag.got['d:duel'] = 1; keepBag(); } S.play('win'); lobby('home'); f(); toast('ผ่านบทฝึกแล้ว ลงแข่งได้เลย!');
+    const f = pend || (() => enter('room')); pend = null; if (!trained()) { bag.got['d:duel'] = 1; keepBag(); } S.play('win'); lobby('home'); f(); toast('ซ้อมผ่านแล้ว ลงแข่งได้เลย!');
   }
   function lobby(id) { coach = null; if (mode === 'resto') view.snap = true; mode = 'lobby'; w = null; cheer = null; I.active = false; view.clearWorld(); enter(id || (on.role || cfg.mode === 'battle' ? 'room' : 'solo')); view.puff && (view.parts = []); }
   function pause() {
@@ -379,7 +379,7 @@
   function questEnd() { // จบภารกิจในเนื้อเรื่อง: ได้ดาวกับหน้าสูตร หรือชวนลองใหม่
     const gift = w.won && quest === ui.story.next && CP.ANIMALS.find(a => a.id === CP.GIFTS[quest.n]), m = quest, ok = w.won, Y = ui.story, k = CP.MAPS[m.map], real = m === Y.next, up = ok && real && m.up && CP.TASKS.find(q => q.id === m.up); if (ok) ui.win(m); else ui.lose(m); const more = ok && (real ? Y.next && Y.next.c === m.c && Y.left > 0 && !Y.talk().length : m.n < Y.total && Y.can(CP.MISSIONS[m.n]) && (m.n < Y.n || !Y.talk().length)), L = Y.list(m.c).length;
     after = more ? CP.MISSIONS[m.n] : null; $('rduel').hidden = true; $('rsolo').hidden = false;
-    $('rcard').innerHTML = `<p class="rtop"><b>${ok ? (real && m.kind === 'page' ? 'เก็บสูตรได้แล้ว!' : 'ลูกค้าถูกใจ!') : w.fail === 'burnt' ? 'ไหม้ไปหนึ่ง!' : w.fail === 'late' ? 'ลูกค้าลุกไปแล้ว!' : 'หมดเวลาพอดี!'}</b><span class="tag">ภารกิจ ${m.n}</span></p><div class="rquest">${icon('plate:' + m.r.id)}<p><b>${m.title}</b>${ok ? `เสิร์ฟครบใน ${mmss(Math.ceil(w.t))} นาที` : m.dishes.length > 1 ? `เสิร์ฟไปแล้ว ${w.sent}/${m.dishes.length} จาน` : `ต้องใช้ ${m.r.need.map(i => CP.INGS[i].name).join(' ')}`}${ok && m.thanks ? `<q>${m.thanks}</q>` : ''}</p>${ok && real ? `<strong>${CP.ico('star')} +1</strong>` : ''}</div><div class="rbar"><i style="width:${Y.count(m.c) / L * 100}%"></i></div><p>${!real ? (m.n <= Y.n ? 'เล่นซ้ำ ไม่ได้ดาวเพิ่ม' : `เล่นนอกลำดับ ไม่นับดาว เนื้อเรื่องอยู่ที่ภารกิจ ${Math.min(Y.n + 1, Y.total)}`) : ok ? `${gift ? `<b>${gift.name}</b>มาอยู่ก๊วนแล้ว` : up ? `ได้แบบแปลน <b>${up.name}</b> ไปต่อเติมที่ร้านได้เลย` : k.name}${Y.left === Infinity ? '' : ` · ${Y.left ? `วันนี้เหลือ ${Y.left}` : 'ครบของวันนี้แล้ว'}`}` : `${Y.left === Infinity ? '' : 'ไม่หักจำนวนวันนี้ '}รอบหน้าได้เวลา ${mmss(Y.time(m))}`}</p>`;
+    $('rcard').innerHTML = `<p class="rtop"><b>${ok ? (real && m.kind === 'page' ? 'เก็บสูตรได้แล้ว!' : 'ลูกค้าถูกใจ!') : w.fail === 'burnt' ? 'ไหม้ไปหนึ่ง!' : w.fail === 'late' ? 'ลูกค้าลุกไปแล้ว!' : 'หมดเวลาพอดี!'}</b><span class="tag">ภารกิจ ${m.n}</span></p><div class="rquest">${icon('plate:' + m.r.id)}<p><b>${m.title}</b>${ok ? `เสิร์ฟครบใน ${mmss(Math.ceil(w.t))} นาที` : m.dishes.length > 1 ? `เสิร์ฟไปแล้ว ${w.sent}/${m.dishes.length} จาน` : `ต้องใช้ ${m.r.need.map(i => CP.INGS[i].name).join(' ')}`}${ok && m.thanks ? `<q>${m.thanks}</q>` : ''}</p>${ok && real ? `<strong>${CP.ico('star')} +1</strong>` : ''}</div><div class="rbar"><i style="width:${Y.count(m.c) / L * 100}%"></i></div><p>${!real ? (m.n <= Y.n ? 'เล่นซ้ำ ไม่ได้ดาวเพิ่ม' : `เล่นนอกลำดับ ไม่นับดาว เนื้อเรื่องอยู่ที่ภารกิจ ${Math.min(Y.n + 1, Y.total)}`) : ok ? `${gift ? `<b>${gift.name}</b>เข้าก๊วนแล้ว` : up ? `ได้แบบแปลน <b>${up.name}</b> ไปต่อเติมที่ร้านได้เลย` : k.name}${Y.left === Infinity ? '' : ` · ${Y.left ? `วันนี้เหลือ ${Y.left}` : 'ครบของวันนี้แล้ว'}`}` : `${Y.left === Infinity ? '' : 'ไม่หักจำนวนวันนี้ '}รอบหน้าได้เวลา ${mmss(Y.time(m))}`}</p>`;
     $('home2').lastElementChild.textContent = ok ? (real && m.n === 1 ? 'ไปร้านคุณยาย' : 'กลับร้าน') : 'กลับร้านก่อน'; $('home2').classList.toggle('cta', ok && !more); $('change').hidden = $('nextk').hidden = true; $('again').hidden = ok && !more; $('again').innerHTML = ok ? `ภารกิจ ${m.n + 1}` : svg('redo') + 'ลองอีกครั้ง'; $('again').classList.add('cta');
     cheer = [ok]; S.play(ok ? 'win' : 'lose'); if (ok && real) { setTimeout(() => S.play('star'), 2600); if (gift) toast(`ได้${gift.name}ตัวละครใหม่แล้ว`); if (m.kind === 'page') setTimeout(() => S.play('page_got'), 3300); } show('result'); (ok && !more ? $('home2') : $('again')).focus();
   }
@@ -580,7 +580,7 @@
     const h = list.find(p => p.id === on.hostId) || (!on.hostId && list[0]);
     if (!h) { if (on.hostId && !on.lost) on.lost = setTimeout(() => leave('หัวห้องออกจากห้องแล้ว'), 5000); return; }
     clearTimeout(on.lost); on.lost = 0; on.hostId = h.id; if (h.data === on.raw) return; on.raw = h.data;
-    try { fromHost(h.data); } catch (e) { console.warn('ข้อมูลจากโฮสต์ผิดรูป', e); }
+    try { fromHost(h.data); } catch (e) { console.warn('ข้อมูลจากหัวห้องมีปัญหา', e); }
   }
   function fromHost(o) {
     const L = o.l; if (L && L.s && ![2, 4].includes(L.s.length)) return; const E = Array.isArray(L.e) ? L.e : []; delete L.e; const key = JSON.stringify([L, on.link && on.link.me]); let fresh = false;

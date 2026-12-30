@@ -10,7 +10,7 @@ CP.Guide = function ({ view, icon, keys }) { // keys() = [หยิบ, ทำ] 
     const s = g.s, h = p.hold, n = i => CP.INGS[i].name, M = CP.METHODS[s.method];
     if (g.verb === 'chop') return [`ing:${s.item.ing}:chop`, `${CP.INGS[s.item.ing].verb || 'สับ'}${n(s.item.ing)}`, 1, true];
     if (g.verb === 'stir') return [`plate:${s.dish.id}`, `${M.verb}จนเสร็จ`, 1, true];
-    if (g.verb === 'wait') return [s.item && s.item.ing ? `ing:${s.item.ing}:raw` : '', 'รอสักครู่', -1];
+    if (g.verb === 'wait') return [s.item && s.item.ing ? `ing:${s.item.ing}:raw` : '', 'รอแป๊บ', -1];
     if (s.type === 'seas') { const k = brain.order.r.sea, S = CP.SEAS[k]; return [`sea:${k}`, h ? `เปลี่ยนเป็น${S.name}` : `หยิบ${S.name}`, 0]; }
     if (h && h.kind === 'sea') return [`sea:${h.sea}`, s.type === 'trash' ? 'ไม่ใช้แล้ว ทิ้งลงถัง' : CP.SEAS[h.sea].verb + CP.SEAS[h.sea].name + 'ลงไป', 0];
     if (s.type === 'crate') return [`ing:${s.ing}:raw`, `หยิบ${n(s.ing)}`, 0];
@@ -34,8 +34,8 @@ CP.Guide = function ({ view, icon, keys }) { // keys() = [หยิบ, ทำ] 
     }
     if (s.type === 'board') return ['เขียง', can(s.item) ? `กดค้าง${CP.prepOf(s.item.ing)}${CP.INGS[s.item.ing].name}` : can(ing) ? `วาง${CP.INGS[ing.ing].name}แล้ว${CP.prepOf(ing.ing)}` : 'วางของที่ต้องสับตรงนี้'];
     if (S) return [S.name, s.item ? 'รอให้สุก แล้วหยิบไปใช้' : `วางของแล้วเครื่อง${S.act}ให้เอง`];
-    if (s.type === 'crate') return [`ลัง${CP.INGS[s.ing].name}`, h ? 'วางของในมือก่อนจึงหยิบได้' : 'กดหยิบได้เลย'];
-    return { plates: ['ชั้นภาชนะ', 'หยิบไปตักอาหารที่เสร็จแล้ว'], seas: ['ชั้นเครื่องปรุง', 'กดซ้ำเพื่อเปลี่ยนขวด'], deliver: ['ช่องเสิร์ฟ', 'ถือจานที่เสร็จแล้วมาส่ง'], trash: ['ถังขยะ', 'ทิ้งของที่ไม่ใช้'] }[s.type] || null;
+    if (s.type === 'crate') return [`ลัง${CP.INGS[s.ing].name}`, h ? 'มือไม่ว่าง วางของก่อนนะ' : 'กดหยิบได้เลย'];
+    return { plates: ['ชั้นภาชนะ', 'อาหารเสร็จแล้วหยิบอันนี้ไปตัก'], seas: ['ชั้นเครื่องปรุง', 'กดซ้ำเพื่อเปลี่ยนขวด'], deliver: ['ช่องเสิร์ฟ', 'ถือจานที่เสร็จแล้วมาส่ง'], trash: ['ถังขยะ', 'ทิ้งของที่ไม่ใช้'] }[s.type] || null;
   };
   const mark = (b, on) => b.classList.toggle('hint', on);
   function hide() { if (!box.hidden) { box.hidden = arrow.hidden = true; text = ''; } mark(grab, false); mark(act, false); mark(knob, false); }
