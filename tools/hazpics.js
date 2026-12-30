@@ -22,9 +22,10 @@ const only = process.argv.slice(2).map(Number);
         if (n === 3 && grab) { x = s.x + (side ? 0.86 : 0); z = s.z + (side ? 0 : 0.86); fx = side ? -1 : 0; fz = side ? 0 : -1; }
         if (type === 'gull') { s.item = w.ing('shrimp', q); s.idle = 9; [x, z] = n === 3 ? [1, s.z] : [2.8, s.z + 1]; fx = -1; fz = 0; yaw = Y; }
         if (type === 'dark' && n === 3) { const c = w.st.find(s => s.type === 'cook' && w.tile(s.x + (s.x < 8 ? 1 : -1), s.z) === '.'); if (c) { const d = c.x < 8 ? 1 : -1; x = c.x + d; z = c.z; fx = -d; fz = 0; yaw = Y * d; } }
+        if (type === 'rain' && n === 2) { const e = C.find(([, x, z]) => w.tile(x + 1, z) === '~' || w.tile(x + 1, z - 1) === '~'); if (e) [, x, z] = e; x += 0.2; q.stun = 1; } // ลื่นล้มริมคลอง
         if (type === 'holes' && n > 1) { const c = h.sets[0][0]; [x, z] = n === 2 ? [c[0], c[1] - 1.5] : [c[0] - 1.7, c[1] + 0.4]; fz = 1; }
         const fix = () => Object.assign(q, { x, z, fx, fz, vx: 0, vz: 0, y: 0 });
-        for (let i = 0; i < 6; i++) { fix(); w.step(1 / 60, []); w.events.length = 0; } w.t = t; fix(); if (n === 2 && grab) q.stun = 1;
+        for (let i = 0; i < 6; i++) { fix(); w.step(1 / 60, []); w.events.length = 0; } w.t = t; fix(); if (n === 2 && (grab || type === 'rain')) q.stun = 1;
         const real = v.r.render; v.snap = true; Object.assign(v.user, { yaw, zoom: type === 'dark' ? 1 : 1.5, up: 0.25 }); for (let i = 0; i < 26; i++) { fix(); w.t = t; v.r.render = i < 25 ? () => {} : real; v.game(w, 0.05, { p1: ['', ''], hints: {} }); } v.r.render = real;
         const c = document.createElement('canvas'), a = v.r.domElement; c.width = a.width; c.height = a.height; const g = c.getContext('2d'); g.drawImage(a, 0, 0); if (type === 'dark') g.drawImage(v.g.canvas, 0, 0, c.width, c.height); window.OUT = c.toDataURL('image/png'); // ความมืดวาดอยู่บนชั้นป้าย
       }, [type, n]);

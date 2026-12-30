@@ -36,18 +36,19 @@ CP.Meet = function ({ $, S, chip, pic, svg }) {
     r: () => ['พร้อมแล้ว', 'เอารั้วออกแล้วนะ', `<img class="mtpic" src="${pic(M.id)}" alt=""><ul class="mtlist">${row('wave', 'จากนี้ตกน้ำได้', 'ตกแล้วของในมือหาย รอแป๊บเดียวก็กลับมา')}${row('check', CP.LESSON[CP.hazType(M)][0], CP.LESSON[CP.hazType(M)][3])}</ul>`],
   };
   function draw() {
-    const [tag, title, body] = PAGE[L[at]](), last = at === L.length - 1;
-    $('meetin').innerHTML = `<header><span class="tag">${tag}</span><h2 id="meett">${title}</h2></header>${body}<div class="mtgo">${L.length > 1 ? `<small>${at + 1}/${L.length}</small>` : ''}<button class="cta" data-ok>${!last ? 'ต่อไป' : then ? 'เข้าครัว' : 'เข้าใจแล้ว'}</button></div>`;
+    const free = Array.isArray(L[at]), [tag, title, body, label] = free ? L[at] : PAGE[L[at]](), last = at === L.length - 1;
+    $('meetin').innerHTML = `<header><span class="tag">${tag}</span><h2 id="meett">${title}</h2></header>${body}<div class="mtgo">${L.length > 1 ? `<small>${at + 1}/${L.length}</small>` : ''}${free ? '<button data-no>ไว้ก่อน</button>' : ''}<button class="cta" data-ok>${label ? label : !last ? 'ต่อไป' : then ? 'เข้าครัว' : 'เข้าใจแล้ว'}</button></div>`;
     $('meetin').querySelector('.cta').focus({ preventScroll: true });
   }
   function shut(go) { box.hidden = true; const f = then; then = null; if (go && f) f(); }
-  function next() { seen.add(L[at] + M.id); try { localStorage.setItem(KEY, JSON.stringify([...seen])); } catch (e) { /* ไม่จำก็ได้ */ } S.play('ui'); if (++at < L.length) draw(); else shut(true); }
+  function next() { if (!Array.isArray(L[at])) seen.add(L[at] + M.id); try { localStorage.setItem(KEY, JSON.stringify([...seen])); } catch (e) { /* ไม่จำก็ได้ */ } S.play('ui'); if (++at < L.length) draw(); else shut(true); }
   function show(cards, map, q, f) { L = cards; at = 0; M = map; m = q; then = f; box.hidden = false; draw(); }
-  box.onclick = e => { if (e.target.closest('[data-ok]')) next(); };
-  addEventListener('keydown', e => { if (box.hidden) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (then) next(); else shut(false); } else if (e.code !== 'Tab' && e.code !== 'Enter' && e.code !== 'Space') e.stopImmediatePropagation(); }, true);
+  box.onclick = e => { if (e.target.closest('[data-ok]')) next(); else if (e.target.closest('[data-no]')) shut(false); };
+  addEventListener('keydown', e => { if (box.hidden) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (then && !Array.isArray(L[at])) next(); else shut(false); } else if (e.code !== 'Tab' && e.code !== 'Enter' && e.code !== 'Space') e.stopImmediatePropagation(); }, true);
   return {
     get open() { return !box.hidden; },
     before(map, q, f) { const c = CP.meetCards(map, q, seen); if (!c.length) return false; show(c, map, q, f); return true; }, // true = ขึ้นการ์ดแล้ว จะเรียก f เมื่ออ่านจบ
+    offer(tag, title, body, label, f) { show([[tag, title, body, label]], null, null, f); }, // ใบถามก่อน กดไว้ก่อนได้
     again(map, q) { show(['s', ...(q && q.calm ? [] : ['h'])], map, q, null); },
   };
 };
