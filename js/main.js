@@ -41,7 +41,7 @@
   const collect = id => { if (made.has(id)) return false; const fresh = !cooked(id); made.add(id); try { localStorage.setItem('kuanpui-made', JSON.stringify([...made])); } catch (e) { /* จำไม่ได้ก็เล่นต่อได้ */ } return fresh; };
 
   /* ---------- เปลี่ยนหน้าจอ: enter = ไปเลย, go = ไปแล้วจำทางกลับ, back = ย้อนกลับ ---------- */
-  const SCR = ['home', 'solo', 'room', 'online', 'setup', 'pick', 'wear', 'menu', 'fash', 'event', 'mail', 'book', 'help', 'opts', 'rank', 'prof', 'acc', 'gate', 'brief', 'rotate', 'result', 'resto'], LOB = ['lobby', ...SCR.slice(3, -2)]; // LOB = โหมดที่อยู่นอกเกม
+  const SCR = ['home', 'solo', 'room', 'online', 'setup', 'pick', 'wear', 'menu', 'fash', 'shelf', 'event', 'mail', 'book', 'help', 'opts', 'rank', 'prof', 'acc', 'gate', 'brief', 'rotate', 'result', 'resto'], LOB = ['lobby', ...SCR.slice(3, -2)]; // LOB = โหมดที่อยู่นอกเกม
   const show = id => { for (const s of [...SCR, 'hud', 'pause']) $(s).hidden = !(s === id || (s === 'hud' && (id === 'pause' || (id === 'opts' && w)))); };
   let scr = 'home'; const trail = [], here = () => mode === 'lobby' ? scr : mode;
   const mark = e => { const k = e && Object.keys(e.dataset || {})[0]; return !e || e === document.body ? '' : e.id ? '#' + e.id : k ? `[data-${k}="${e.dataset[k]}"]` : ''; };
@@ -54,7 +54,7 @@
   }
   const go = id => { trail.push([here(), mark(document.activeElement)]); enter(id); };
   const back = () => { prof.open(''); if (w && mode !== 'opts' && !$('opts').hidden) { show('pause'); $('optbtn2').focus(); return; } if (here() === 'room' && on.role) { leave(); return; } const [id, at] = trail.pop() || ['home', '']; enter(id, at); };
-  $('ui').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('back' in d) back(); else if (d.card) { prof.open(d.card); go('prof'); } else if (d.go) { if (d.go === 'prof') prof.open(''); go(d.go); } else if (d.f) openWear(+d.f); else if (d.pick) openPick(+d.pick); else if (d.r) openBook(PAGES.findIndex(r => r.id === d.r)); });
+  $('ui').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('back' in d) back(); else if (d.card) { prof.open(d.card); go('prof'); } else if (d.go) { if (d.go === 'prof') prof.open(''); go(d.go); } else if (d.f) openWear(+d.f); else if (d.pick) openPick(+d.pick); else if (d.book) tome.open(d.book); else if (d.r) openBook(PAGES.findIndex(r => r.id === d.r)); });
   $('opts').querySelector('[data-back]').onclick = () => back();
 
   /* ---------- สูตรที่เปิดแล้ว: หัวห้องตั้งด่านได้เฉพาะจานที่ตัวเองเคยทำ กับสูตรตั้งต้นสี่จาน ---------- */
@@ -82,7 +82,7 @@
       $('tsolo').textContent = CP.MAPS.filter((_, i) => openMap(i)).length + ' ครัว';
       $('tduel').innerHTML = [cfg.duel ? 0 : 1, cfg.duel ? 1 : 2].map((i, t) => bird(s[i].animal, t, mineWear(s[i].animal))).join('');
       const nd = PAGES.filter(newDish).length, nf = club.fresh(), nm = club.unread(), dot = n => n ? `<i class="dot">${n > 99 ? '99+' : n}</i>` : ''; club.pill();
-      $('homenav').innerHTML = `<button data-pick="0">${face}ตัวละคร</button><button data-f="0">${icon('wear:0:5:0')}แต่งตัว</button><button data-go="${!nd && nf ? 'fash' : 'menu'}">${CP.ico('page', 'pic')}สารานุกรม${dot(nd + nf)}</button><button data-go="mail">${CP.ico('mail', 'pic')}จดหมาย${dot(nm)}</button>`;
+      $('homenav').innerHTML = `<button data-pick="0">${face}ตัวละคร</button><button data-f="0">${icon('wear:0:5:0')}แต่งตัว</button><button data-go="shelf">${CP.ico('page', 'pic')}ชั้นหนังสือ${dot(nd + nf)}</button><button data-go="mail">${CP.ico('mail', 'pic')}จดหมาย${dot(nm)}</button>`;
     },
     solo() {
       if (round && round.done) { round = null; view.setMap(stage()); } const M = stage(), st = stars[M.id] || 0, shut = !openMap(cfg.map); $('go').disabled = shut; $('go').textContent = shut ? 'ยังล็อกอยู่' : 'เข้าครัว'; $('kpic').src = pic(M.id); $('kname').textContent = M.name; $('kkind').textContent = M.kitchen; $('knote').textContent = shut ? `จบภารกิจที่${CP.MAPS[cfg.map - 1].name}ในเนื้อเรื่องก่อน ครัวนี้จะเปิดให้เล่น` : M.note + (M.wave ? '' : haz(M));
@@ -100,7 +100,7 @@
       $('rpic').src = pic(CP.MAPS[cfg.bmap].id); $('rmap').textContent = M.name + (acc.on ? ranked() ? ' · นับดาว' : ' · ไม่นับดาว' : ''); $('rset').textContent = `${cfg.time / 60} นาที · บอท${CP.LEVELS[cfg.level].name}${cfg.prank ? ' · แกล้งกันได้' : ''}`; $('rmenu').innerHTML = dishes(M.menu);
       $('setbtn').hidden = g; $('gob').disabled = g; $('gob').textContent = g ? (on.mine < 0 ? 'ที่นั่งเต็ม กำลังดู' : 'รอหัวห้องเริ่ม') : 'เริ่มแข่ง!';
     },
-    rank: () => drawRank(), prof: () => prof.draw(), acc: () => drawAcc(), gate: () => drawGate(), brief: () => drawBrief(), setup: () => drawSetup(), pick: () => drawPick(), wear: () => drawWear(), opts: () => drawOpts(), help: () => drawHelp(), menu: () => drawMenu(), fash: () => club.fash(), event: () => club.event(), mail: () => club.mail(), online: () => drawCode(),
+    rank: () => drawRank(), prof: () => prof.draw(), acc: () => drawAcc(), gate: () => drawGate(), book: () => tome.draw(), shelf: () => tome.shelf(), brief: () => drawBrief(), setup: () => drawSetup(), pick: () => drawPick(), wear: () => drawWear(), opts: () => drawOpts(), help: () => drawHelp(), menu: () => drawMenu(), fash: () => club.fash(), event: () => club.event(), mail: () => club.mail(), online: () => drawCode(),
   };
   function paint() {
     if ((mode === 'wear' || mode === 'pick') && !canWear(wi)) { back(); return; }
@@ -494,7 +494,7 @@
     requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); orbit.tick(dt); view.adapt(dt); chat.frame(dt);
     if (on.role === 'host') pubHost(); hear(dt); if (guest() && w && ['count', 'play', 'over'].includes(mode)) { guestFrame(dt, now); return; }
     I.walk = mode === 'resto' && ui.free; if (mode === 'resto') { ui.frame(dt); I.clear(); return; }
-    if (mode === 'book') turnBook(dt);
+    if (mode === 'book') tome.tick(dt);
     if (LOB.includes(mode) || mode === 'result') { const cast = lobbyCam(dt); view.lobby(cast, dt, mode === 'result' ? cheer : null); I.clear(); return; }
     if (mode === 'pause') { return; }
     if (mode === 'count' && brief) { count -= dt; $('brgo').textContent = `เริ่มเลย (${Math.max(1, Math.ceil(count - 3.6))})`; if (count <= 3.6) endBrief(); }
@@ -625,7 +625,7 @@
   }
 
   /* ---------- ออนไลน์: เข้า/ออกห้อง ---------- */
-  $('ui').addEventListener('click', e => { const b = e.target.closest('[data-dex]'); if (b && b.dataset.dex !== mode) enter(b.dataset.dex, `[data-dex="${b.dataset.dex}"]`); }); $('evplay').onclick = () => enter('home'); $('opthelp').onclick = () => { if (!w) go('help'); };
+  $('evplay').onclick = () => enter('home'); $('opthelp').onclick = () => { if (!w) go('help'); };
   let toastT; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; S.play('toast'); clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 3500); }
   const setHash = h => { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) { try { location.hash = h; } catch (_) { /* ไม่มีผลกับการเล่น */ } } };
   let busy = false;
@@ -677,20 +677,9 @@
   });
 
   /* ---------- เมนูอาหาร และหน้ารายละเอียดทีละจาน ---------- */
-  let page = 0, step3 = -1, only = '';
+  let only = '';
   function drawMenu() { chips('mfilter', only, 'o'); club.tally(); const L = PAGES.filter(r => !only || r.m === only), N = PAGES.filter(newDish); $('mcount').textContent = `ทำแล้ว ${L.filter(r => cooked(r.id)).length}/${L.length}`; if (N.length > 2) $('mfilter').insertAdjacentHTML('afterbegin', `<button id="mgot" class="sun">รับทั้งหมด ${N.length}</button>`); if (!$('mgrid').children.length) $('mgrid').innerHTML = PAGES.map(r => dishCard(r, `data-r="${r.id}"`)).join(''); [...$('mgrid').children].forEach((b, i) => { b.hidden = !!only && PAGES[i].m !== only; const ok = cooked(PAGES[i].id); b.classList.toggle('new', !ok); b.classList.toggle('hot', newDish(PAGES[i])); b.setAttribute('aria-label', PAGES[i].name + (ok ? '' : ' ยังไม่เคยทำ')); }); }
   $('mfilter').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'mgot') { club.gain(PAGES.filter(newDish).map(r => 'f:' + r.id)); drawMenu(); return; } only = b.dataset.o; const l = $('mfilter').scrollLeft; $('mgrid').scrollTop = 0; drawMenu(); $('mfilter').scrollLeft = l; $('mfilter').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
-  function openBook(i) {
-    page = (i + PAGES.length) % PAGES.length; step3 = -1; const r = PAGES[page], m = CP.METHODS[r.m]; if (mode !== 'book') go('book'); if (newDish(r)) club.gain(['f:' + r.id]);
-    $('bkname').textContent = r.name; $('bkm').innerHTML = chip(r.m); $('bkstar').innerHTML = rate(r); $('bkpts').textContent = r.pts + ' คะแนน';
-    $('bkstep').innerHTML = steps(r).map(([t, d, p]) => `<li><div>${p}</div><h3>${t}</h3><p>${d}</p></li>`).join('');
-    const q = !MENU.includes(r) && CP.MISSIONS.find(x => x.kind === 'page' && x.r === r), home = q ? [[CP.MAPS[q.map], `ภารกิจ ${q.n} ในเนื้อเรื่อง`]] : CP.MAPS.filter(m => m.menu.includes(r)).map(m => [m, m.name]);
-    $('bkin').innerHTML = home.map(([m, t]) => `<span><img class="thumb" src="${pic(m.id)}" alt="">${t}</span>`).join('');
-  }
-  function turnBook(dt) { let k = view.preview($('bkc'), PAGES[page], dt); if (!PAGES[page].sea && k > 2) k--; if (k !== step3) { step3 = k; [...$('bkstep').children].forEach((e, i) => e.classList.toggle('on', i === k)); } }
-  const flip = k => { const L = only && PAGES[page].m === only ? PAGES.filter(r => r.m === only) : PAGES, i = L.indexOf(PAGES[page]); openBook(PAGES.indexOf(L[(i + k + L.length) % L.length])); };
-  $('bkprev').onclick = () => flip(-1); $('bknext').onclick = () => flip(1); $('bkx').onclick = back;
-  addEventListener('keydown', e => { if (mode !== 'book') return; if (e.key === 'ArrowLeft') flip(-1); else if (e.key === 'ArrowRight') flip(1); });
 
   const hints = () => I.pad ? ['A', 'X'] : ['คลิกซ้าย', 'คลิกขวา'];
   // มุมกล้อง: จำไว้ในเครื่อง ปุ่มคืนมุมเดิมโผล่เฉพาะตอนที่ปรับไปแล้ว
@@ -714,7 +703,10 @@
   }
   acc = CP.Account({ toast, local: () => ({ save: ui.story.save(), extra: { wear: closet, stars, bag: bag.save(), card: { ...card, pal: CP.ANIMALS[pal()].id } } }), apply: applyState });
   const keepBag = () => { keep('kuanpui-bag', bag.save()); acc.saved(); };
-  club = CP.Club({ bag, icon, S, toast, medals, done: () => ui.story.next ? ui.story.next.c : CP.CHAPTERS.length, saved: keepBag, wear: (k, i) => { const v = CP.wearParse(mineWear(cfg.slots[wi].animal)); v[k] = i; closet[CP.ANIMALS[cfg.slots[wi].animal].id] = CP.wearCode(v); keep('kuanpui-wear', closet); openWear(canWear(wi) ? wi : 0, k); } });
+  club = CP.Club({ page: i => tome.open('fash', i), bag, icon, S, toast, medals, done: () => ui.story.next ? ui.story.next.c : CP.CHAPTERS.length, saved: keepBag, wear: (k, i) => { const v = CP.wearParse(mineWear(cfg.slots[wi].animal)); v[k] = i; closet[CP.ANIMALS[cfg.slots[wi].animal].id] = CP.wearCode(v); keep('kuanpui-wear', closet); openWear(canWear(wi) ? wi : 0, k); } });
+  const homes = r => { const q = !MENU.includes(r) && CP.MISSIONS.find(x => x.kind === 'page' && x.r === r); return q ? [[pic(CP.MAPS[q.map].id), `ภารกิจ ${q.n} ในเนื้อเรื่อง`]] : CP.MAPS.filter(m => m.menu.includes(r)).map(m => [pic(m.id), m.name]); };
+  const tome = CP.Tome({ $, icon: (k, n) => view.icon(k, n), view, club, dishes: PAGES, cooked: r => cooked(r.id), fresh: newDish, steps, chip, rate, homes, animal: () => cfg.slots[0].animal, on: () => mode === 'book', flip: () => S.play('page'), index: k => go(k), open: () => { if (mode === 'menu' || mode === 'fash') back(); else if (mode === 'book') tome.draw(); else go('book'); } });
+  const openBook = i => tome.open('menu', i);
   // จบเกมหนึ่งตา นับให้อีเวนต์
   function tallyEvent(won) { const p = w.players[guest() ? on.mine : 0], s = p.stat, L = bag.count({ game: 1, duel: quest || solo() ? 0 : 1, win: won ? 1 : 0, served: s.served, chop: s.chop, cook: s.cook, prank: s.prank }, CP.clock ? CP.clock() : Date.now()); keepBag(); if (L.length) toast(`${L[0].e.name}: ${L[0].e.goals[L[0].i][2]}ครบแล้ว รางวัลอยู่ในจดหมาย`); }
   const rk = { kind: 'rank', week: 1, map: 0, n: 0 };

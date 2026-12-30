@@ -12,8 +12,8 @@
 <meta name="theme-color" content="#2b1a1e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="art/ui/icon-180.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="art/font/mitr-thai-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="art/font/mitr-thai-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/story.css">
 </head>
@@ -21,11 +21,11 @@
 <canvas id="gl" aria-label="ฉากเกม"></canvas>
 <div id="bolt" aria-hidden="true"></div>
 <canvas id="ov" aria-hidden="true"></canvas>
-<div id="load" role="status"><h1 class="logo" lang="en">Cooking <em>Party</em></h1><div class="bar"><div class="prog"><i></i></div><p>กำลังใส่ผ้ากันเปื้อน…</p></div></div>
+<div id="load" role="status"><h1 class="logo"><img src="art/ui/logo.svg" width="938" height="578" alt="Cooking Party" draggable="false"></h1><div class="bar"><div class="prog"><i></i></div><p>กำลังใส่ผ้ากันเปื้อน…</p></div></div>
 
 <main id="ui">
 <section class="scr" id="home" hidden>
-  <h1 class="logo" lang="en">Cooking <em>Party</em></h1>
+  <h1 class="logo"><img src="art/ui/logo.svg" width="938" height="578" alt="Cooking Party" draggable="false"></h1>
   <div class="tr"><button id="evbtn" data-go="event" hidden></button><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button id="hasacc" hidden>มีบัญชีแล้ว</button><button class="ic" id="pfbtn" data-go="prof" aria-label="โปรไฟล์"></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
   <nav class="side" id="homenav" aria-label="ของฉัน"></nav>
   <div class="hero"><i class="spot" data-i="0"></i><button class="plate0" id="heroname" data-pick="0"></button></div>
@@ -80,13 +80,13 @@
 </section>
 
 <section class="scr" id="menu" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>สารานุกรม</h2><div class="seg dex" role="group" aria-label="สารานุกรม"><button data-dex="menu" aria-pressed="true">อาหาร</button><button data-dex="fash" aria-pressed="false">แฟชั่น</button></div><span class="tag" id="mcount"></span><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>สารบัญอาหาร</h2><span class="tag" id="mcount"></span><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
   <div class="card picks full"><div class="chips" id="mfilter" role="group" aria-label="วิธีทำ"></div><div id="mgrid"></div></div>
 </section>
 
 <section class="scr" id="fash" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>สารานุกรม</h2><div class="seg dex" role="group" aria-label="สารานุกรม"><button data-dex="menu" aria-pressed="false">อาหาร</button><button data-dex="fash" aria-pressed="true">แฟชั่น</button></div><span class="tag" id="fcount"></span><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
-  <div class="card picks" id="fbox"><div class="chips" id="ftabs" role="group" aria-label="ช่องแต่งตัว"></div><div id="fgrid"></div></div><div class="card pad" id="fcard" aria-live="polite"></div>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>สารบัญนิตยสาร</h2><span class="tag" id="fcount"></span><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
+  <div class="card picks full" id="fbox"><div class="chips" id="ftabs" role="group" aria-label="ช่องแต่งตัว"></div><div id="fgrid"></div></div>
 </section>
 
 <section class="scr" id="event" hidden>
@@ -101,11 +101,15 @@
   <div class="bar"><p id="mnote"></p><button id="mall" class="cta"></button></div>
 </section>
 
+<section class="scr" id="shelf" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ชั้นหนังสือ</h2><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header><div id="books"></div>
+</section>
+
 <section class="scr" id="book" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2 id="bkname" aria-live="polite"></h2><button id="bkprev" class="ic" aria-label="จานก่อนหน้า"><svg><use href="#i-back"/></svg></button><button id="bknext" class="ic" aria-label="จานถัดไป"><svg><use href="#i-next"/></svg></button></header>
-  <canvas id="bkc" width="420" height="420" role="img" aria-label="ภาพขั้นตอนการทำจานนี้"></canvas>
-  <div class="card pad bkinfo"><p><span id="bkm"></span><span id="bkstar"></span><b id="bkpts"></b></p><ol id="bkstep"></ol></div>
-  <div class="bar"><b>เจอจานนี้ใน</b><div id="bkin"></div><button id="bkx">ปิดเมนู</button></div>
+  <button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><p class="medals"><i class="stud"></i><b data-studs>0</b></p>
+  <button id="bkprev" class="ic" aria-label="หน้าก่อน"><svg><use href="#i-back"/></svg></button>
+  <div id="tome"><nav class="tabs" id="bktabs" aria-label="ไปที่หมวด"></nav><i class="edge l"></i><i class="edge r"></i><article id="pages" aria-live="polite"><div class="pg left" id="bkleft"></div><div class="pg right" id="bkright"></div></article><i class="ribbon"></i></div>
+  <button id="bknext" class="ic" aria-label="หน้าถัดไป"><svg><use href="#i-next"/></svg></button>
 </section>
 
 <section class="scr" id="help" hidden>
@@ -140,7 +144,7 @@
 </section>
 
 <section class="scr" id="gate" hidden>
-  <h1 class="logo" lang="en">Cooking <em>Party</em></h1><i class="spot" data-i="0"></i>
+  <h1 class="logo"><img src="art/ui/logo.svg" width="938" height="578" alt="Cooking Party" draggable="false"></h1><i class="spot" data-i="0"></i>
   <div class="card pad"><h2>เข้าสู่ระบบ</h2><p>เก็บร้าน ชุด และแรงก์ไว้กับบัญชี เปลี่ยนเครื่องก็เล่นต่อได้</p>
     <button id="gtline" class="line" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 4C8.800 4 3 8.700 3 14.500c0 5.200 4.700 9.500 11 10.300.900.200 1 .700.900 1.500l-.2 1.700c0 .700.500.900 1.200.500C21 25.700 29 20.900 29 14.500 29 8.700 23.200 4 16 4Z"/></svg>เข้าสู่ระบบด้วย LINE</button><div id="gtgoogle" hidden></div>
     <p class="or" aria-hidden="true">หรือ</p><button id="gtguest">เล่นแบบ Guest</button><small>แบบ Guest เกมจำไว้แค่ในเบราว์เซอร์นี้ ผูกบัญชีทีหลังได้</small></div>
@@ -240,6 +244,7 @@
 <script src="js/minimap.js"></script>
 <script src="js/bag.js"></script>
 <script src="js/club.js"></script>
+<script src="js/tome.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/chat.js"></script>
 <script src="js/main.js"></script>
