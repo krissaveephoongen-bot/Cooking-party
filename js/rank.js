@@ -1,16 +1,20 @@
-// แรงก์ผู้เล่นประจำซีซัน (หนึ่งเดือน เวลาไทย) คิดจากคะแนนที่เซิร์ฟเวอร์ตรวจแล้วเท่านั้น
-// แต้มต่อครัว = คะแนนดีที่สุดของซีซันเทียบเหรียญที่สามของครัวนั้น  เดี่ยวได้สูงสุด 200 ทีมได้สูงสุด 50  รวมทุกครัวเป็นแต้มแรงก์
+// แรงก์ระบบดาวประจำซีซัน (หนึ่งเดือน เวลาไทย)  ดาวเปลี่ยนเฉพาะผลแข่งที่เซิร์ฟเวอร์ตรวจแล้ว หน้าเว็บกับเซิร์ฟเวอร์ใช้กติกาในไฟล์นี้ร่วมกัน
+// เก็บเป็นจำนวนดาวรวมเลขเดียว: ขั้นย่อยละ 3 ดาว ขั้นใหญ่ละ 9 ดาว ตั้งแต่ 54 ดาวเป็นเชฟตำนาน สะสมต่อได้ไม่จำกัด
 globalThis.CP = globalThis.CP || {};
-CP.LEAGUE = [
-  { name: 'ลูกมือ', at: 0 }, { name: 'ผู้ช่วยกุ๊ก', at: 100 }, { name: 'กุ๊ก', at: 250 }, { name: 'หัวหน้าเตา', at: 450 },
-  { name: 'ซูเชฟ', at: 700 }, { name: 'เฮดเชฟ', at: 900 }, { name: 'เชฟตำนาน', at: 1100 },
-];
-CP.RANK_MAX = { solo: 200, team: 50 };
-CP.rankGain = (kind, map, score) => { const M = CP.MAPS.find(m => m.id === map), top = CP.RANK_MAX[kind]; return M && top && score > 0 ? Math.min(top, Math.floor((kind === 'team' ? 50 : 100) * score / M.goals[2])) : 0; };
-// แต้ม → { t: ขั้น 0-6, d: ขั้นย่อย 3-1 (0 = ขั้นสูงสุดไม่มีขั้นย่อย), name, next: แต้มที่ต้องถึงเพื่อเลื่อน, p: คืบหน้า 0-1 }
-CP.rankOf = pts => {
-  pts = Math.max(0, Math.floor(+pts || 0)); let t = 0; while (CP.LEAGUE[t + 1] && pts >= CP.LEAGUE[t + 1].at) t++; const R = CP.LEAGUE[t], N = CP.LEAGUE[t + 1];
-  if (!N) return { t, d: 0, name: R.name, next: null, p: 1, pts };
-  const w = N.at - R.at, cut = k => R.at + Math.ceil(w * k / 3), k = pts >= cut(2) ? 2 : pts >= cut(1) ? 1 : 0, a = k ? cut(k) : R.at, b = k === 2 ? N.at : cut(k + 1);
-  return { t, d: 3 - k, name: `${R.name} ${['I', 'II', 'III'][2 - k]}`, next: b, p: (pts - a) / (b - a), pts };
+CP.LEAGUE = ['ลูกมือ', 'ผู้ช่วยกุ๊ก', 'กุ๊ก', 'หัวหน้าเตา', 'ซูเชฟ', 'เฮดเชฟ', 'เชฟตำนาน'];
+CP.STAR = { step: 3, tier: 9, top: 54, bot: 26, streak: 3, bonus: 36, pair: 3 }; // bot = เล่นกับบอทได้ถึงดาวสุดท้ายของขั้นกุ๊ก, bonus = โบนัสชนะติดกันใช้ก่อนถึงขั้นซูเชฟ, pair = คู่เดิมนับกี่ตาต่อวัน
+// ดาวรวม → { t: ขั้น 0-6, d: ขั้นย่อย 3-1 (0 = ขั้นสูงสุดไม่มีขั้นย่อย), s: ดาวในขั้นย่อย, name, all }
+CP.rankOf = stars => {
+  const K = CP.STAR, all = Math.max(0, Math.floor(+stars || 0)); if (all >= K.top) return { t: 6, d: 0, s: all - K.top, name: CP.LEAGUE[6], all };
+  const t = Math.floor(all / K.tier), d = 3 - Math.floor(all % K.tier / K.step); return { t, d, s: all % K.step, name: `${CP.LEAGUE[t]} ${['I', 'II', 'III'][d - 1]}`, all };
 };
+// ผลหนึ่งตา: win 1 ชนะ 0 เสมอ -1 แพ้, bot = อีกฝั่งไม่มีคนจริง, top = คะแนนสูงสุดในเกม 2 ต่อ 2  → { stars, streak, why }
+CP.rankStep = ({ stars, streak }, { win, bot, top }) => {
+  const K = CP.STAR; if (bot && stars > K.bot) return { stars, streak, why: 'bot' };
+  if (win > 0) { const run = streak + 1, plus = run >= K.streak && stars < K.bonus ? 2 : 1, to = bot ? Math.min(K.bot, stars + plus) : stars + plus; return { stars: to, streak: run, why: to === stars ? 'cap' : plus > 1 && to - stars > 1 ? 'streak' : '' }; }
+  if (!win) return { stars, streak: 0, why: '' };
+  if (stars < K.tier) return { stars, streak: 0, why: 'safe' }; return top ? { stars, streak: 0, why: 'top' } : { stars: stars - 1, streak: 0, why: '' };
+};
+// ขึ้นซีซันใหม่ ลดหนึ่งขั้นใหญ่ต่อเดือน  เชฟตำนานเริ่มที่เฮดเชฟ III
+CP.rankFade = (stars, months) => { for (; months > 0 && stars > 0; months--) stars = stars >= CP.STAR.top ? CP.STAR.top - CP.STAR.tier : Math.max(0, stars - CP.STAR.tier); return stars; };
+CP.seasonOf = ms => { const d = new Date(ms + 7 * 36e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };

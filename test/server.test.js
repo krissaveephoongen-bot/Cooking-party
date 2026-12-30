@@ -66,7 +66,7 @@ test('ภาคสอง: ด่านใจร้อนกับงานให
 
 test('ทีม: ได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน', async () => {
   const S = await boot(), P = [S.user(), S.user(), S.user()]; for (const p of P) await p.call('me', { create: 1 }); await P[0].call('name', { name: 'ก้าบ' }); await P[1].call('name', { name: 'โข่ง' });
-  const M = CP.MAPS[0], menu = M.menu.map(r => CP.RECIPES.indexOf(r)), slots = [0, 1, 2, 3].map(i => ({ animal: i, human: i < 3 })), spec = { kind: 'team', map: 0, menu, level: 0, slots, sim: SIM };
+  const M = CP.MAPS[0], menu = M.menu.map(r => CP.RECIPES.indexOf(r)), slots = [0, 1, 2, 3].map(i => ({ animal: i, human: i < 3 })), spec = { kind: 'team', map: 0, menu, level: 0, seat: 0, slots, sim: SIM };
   assert.equal((await P[0].call('start', { ...spec, menu: menu.slice(0, 3) })).body.error, 'bad', 'เมนูจัดเองไม่นับ');
   const run = async lie => {
     const r = (await P[0].call('start', spec)).body; assert.equal((await P[1].call('join', { id: r.id, seat: 3 })).body.error, 'run', 'นั่งแทนบอทไม่ได้'); assert.equal((await P[1].call('join', { id: r.id, seat: 0 })).body.error, 'seat');
