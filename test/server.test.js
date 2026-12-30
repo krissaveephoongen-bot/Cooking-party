@@ -92,3 +92,25 @@ test('กระดุมกับชุดตามไปทุกเครื�
   const S = await boot(), a = S.user(), bag = { got: { 'm:hello': 1, 'x:bad': 1 }, buy: { 'hat.egg': 1 }, ev: { w2974: { served: 4 } } }; await a.call('me', { create: 1, extra: { bag } });
   await a.call('save', { extra: { bag: { got: { 'm:shop': 1 }, ev: { w2974: { served: 2 } } } } }); await a.call('save', { extra: {} }); const x = (await a.call('me', {})).body.extra.bag; assert.deepEqual(x, { got: { 'm:hello': 1, 'm:shop': 1 }, buy: { 'hat.egg': 1 }, ev: { w2974: { served: 4 } } });
 });
+
+/* LINE: เซิร์ฟเวอร์จำลองที่ตอบแบบ LINE  รหัส = 'sub' หรือ 'sub!bad' ให้บัตรผิด nonce */
+async function lineBoot() {
+  const pg = new PGlite(); await pg.exec(fs.readFileSync(root + '/server/schema.sql', 'utf8')); const db = { q: async (t, p) => (await pg.query(t, p)).rows, tx: L => pg.transaction(async t => { for (const [a, b] of L) await t.query(a, b); }) }, used = new Set(), sent = [];
+  const fetch = async (url, o) => { const q = Object.fromEntries(new URLSearchParams(o.body)), ok = j => ({ ok: true, json: async () => j }), bad = { ok: false, json: async () => ({}) }; sent.push([url, q]); if (url.endsWith('/token')) { if (q.client_secret !== 's3' || used.has(q.code) || q.redirect_uri !== 'https://game.test/api/line') return bad; used.add(q.code); return ok({ id_token: q.code }); } const [, sub, wrong] = q.id_token.split('!'); return ok({ iss: 'https://access.line.me', aud: q.client_id, nonce: wrong ? 'x' : q.nonce, exp: Date.now() / 1000 + 600, sub }); };
+  const h = core(db, { google: '', certs: async () => [], line: { id: '99', secret: 's3', host: 'game.test', fetch } }); let n = 0;
+  const user = () => { const u = { token: '', async call(op, body = {}, host = 'game.test') { const r = await h({ op, body, token: u.token, ip: '1', host }); if (r.token !== undefined) u.token = r.token; return r; }, async state() { return new URL((await u.call('line')).body.url).searchParams.get('state'); }, async tie(sub) { return u.call('lineback', { code: ++n + '!' + sub, state: await u.state() }); } }; return u; }; return { db, user, sent };
+}
+test('LINE: ลิงก์ถูก บัตรหรือ state ปลอมไม่ผ่าน และใช้ได้เฉพาะเว็บที่ลงทะเบียน', async () => {
+  const S = await lineBoot(), a = S.user(), b = S.user(); assert.equal((await a.call('line')).status, 401); const st = (await a.call('me', { create: 1 })).body; assert.equal(st.line, 'game.test'); assert.equal(st.player.line, false); await b.call('me', { create: 1 });
+  const q = new URL((await a.call('line')).body.url).searchParams; assert.deepEqual([q.get('client_id'), q.get('scope'), q.get('redirect_uri')], ['99', 'openid', 'https://game.test/api/line']); assert.equal((await a.call('line', {}, 'other.test')).status, 404);
+  const s = await a.state(), back = (u, o) => u.call('lineback', { code: 'z!U1', state: s, ...o }); for (const x of ['', 'a.b.c', s + 'x', s.slice(0, -2), s + '.x', 'zzzzzzzzz' + s.slice(s.indexOf('.')), null]) assert.equal((await back(a, { state: x })).status, 401, String(x));
+  assert.equal((await back(b)).body.error, 'line', 'ลิงก์ของคนอื่นใช้ไม่ได้'); assert.equal((await back(a, { error: 'access_denied' })).body.error, 'cancel'); assert.equal((await back(a, { code: '' })).status, 401); assert.equal(S.sent.length, 0, 'state ผิดต้องไม่ถึง LINE');
+  assert.equal((await back(a, { code: 'y!U1!bad' })).body.error, 'line'); assert.equal((await back(a)).body.player.line, true); assert.equal((await back(a)).status, 401, 'รหัสใช้ได้ครั้งเดียว'); assert.ok(!JSON.stringify((await a.call('me')).body).includes('U1'));
+});
+test('LINE: เครื่องที่สองเข้าบัญชีเดิม รวมดาวให้ และบัญชีที่ผูกแล้วไม่ถูกรวมหรือสลับ', async () => {
+  const S = await lineBoot(), a = S.user(), b = S.user(), d = S.user(); const ia = (await a.call('me', { create: 1, name: 'ฝ้าย' })).body.player.id, ib = (await b.call('me', { create: 1 })).body.player.id, id = (await d.call('me', { create: 1 })).body.player.id;
+  assert.equal((await a.tie('U1')).body.player.line, true); const season = CP.seasonOf(Date.now()); await S.db.q('insert into ranks (player, season, stars, games) values ($1, $3, 5, 2), ($2, $3, 12, 3)', [ia, ib, season]);
+  const r = (await b.tie('U1')).body; assert.deepEqual([r.player.id, r.player.name], [ia, 'ฝ้าย']); assert.deepEqual((await S.db.q('select stars, games from ranks')), [{ stars: 12, games: 5 }]); assert.equal((await S.db.q('select * from players')).length, 2);
+  assert.equal((await b.tie('U2')).body.error, 'line2'); await S.db.q("update players set google_sub = 'g' where id = $1", [id]); assert.equal((await d.tie('U1')).body.error, 'line2'); assert.equal((await d.call('me')).body.player.id, id); assert.deepEqual([(await d.tie('U3')).body.player].map(p => [p.google, p.line]), [[true, true]]);
+});
+test('LINE: ยังไม่ตั้งค่าแล้วปุ่มไม่ขึ้น', async () => { const S = await boot(), a = S.user(); assert.equal((await a.call('me', { create: 1 })).body.line, ''); assert.equal((await a.call('line')).status, 404); });

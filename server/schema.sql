@@ -1,4 +1,5 @@
 create table if not exists players (id uuid primary key, name text not null, google_sub text unique, created timestamptz not null default now());
+alter table players add column if not exists line_sub text unique;
 create table if not exists sessions (hash text primary key, player uuid not null references players on delete cascade, expires timestamptz not null);
 create index if not exists sessions_player on sessions (player);
 create table if not exists stories (player uuid primary key references players on delete cascade, save jsonb not null, extra jsonb not null default '{}', rev int not null default 0);

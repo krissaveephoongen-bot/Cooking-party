@@ -723,10 +723,10 @@
   async function drawLeague() { // แรงก์ของเรา ขั้นทั้งหมด และลำดับผู้เล่น
     const id = ++rk.n, box = $('rklist'); box.innerHTML = '<p class="none">กำลังโหลด…</p>';
     try {
-      const { rows, mine } = await acc.board({ kind: 'rank', week: !!rk.week }); if (id !== rk.n) return; const R = CP.rankOf(mine ? mine.stars : 0), link = acc.google && !(acc.me && acc.me.google), left = R.d ? 3 - R.s : 0;
+      const { rows, mine } = await acc.board({ kind: 'rank', week: !!rk.week }); if (id !== rk.n) return; const R = CP.rankOf(mine ? mine.stars : 0), link = acc.google && !acc.tied, left = R.d ? 3 - R.s : 0;
       box.innerHTML = `${rk.week || mine ? `<div class="mine">${badge(R, 'big')}<div><h3>${R.name}${stars3(R)}</h3><p>${rk.week ? left ? `อีก ${left} ดาวเลื่อนขั้น` : 'ขั้นสูงสุดแล้ว สะสมดาวต่อเพื่อไต่ลำดับ' : ''}${mine && mine.n ? `${rk.week ? ' · ' : ''}ลำดับที่ ${mine.n}` : ''}</p></div>${mine && mine.games ? `<p class="tally"><b>${mine.wins}</b> ชนะจาก ${mine.games} ตา${mine.streak > 1 && rk.week ? `<br>ชนะติดกัน ${mine.streak} ตา` : ''}</p>` : ''}</div>` : ''}${ladder(rk.week || mine ? R : null)}
         <button data-gd="rank">${CP.ico('help')}วิธีไต่แรงก์</button>
-        <h3>ลำดับผู้เล่น</h3>${rows.length ? `<ol>${rows.map(r => { const q = CP.rankOf(r.stars); return `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i>${badge(q)}<span>${who(r.name, r.card)} <small>${q.name}</small></span>${stars3(q)}</li>`; }).join('')}</ol>` : `<p class="none">${rk.week ? 'ยังไม่มีใครขึ้นลำดับในซีซันนี้ แข่งหนึ่งตาก็ขึ้นได้เลย' : 'ซีซันก่อนยังไม่มีผู้เล่น'}</p>`}${link ? '<button data-go="acc">ผูก Google เพื่อขึ้นลำดับ</button>' : ''}`;
+        <h3>ลำดับผู้เล่น</h3>${rows.length ? `<ol>${rows.map(r => { const q = CP.rankOf(r.stars); return `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i>${badge(q)}<span>${who(r.name, r.card)} <small>${q.name}</small></span>${stars3(q)}</li>`; }).join('')}</ol>` : `<p class="none">${rk.week ? 'ยังไม่มีใครขึ้นลำดับในซีซันนี้ แข่งหนึ่งตาก็ขึ้นได้เลย' : 'ซีซันก่อนยังไม่มีผู้เล่น'}</p>`}${link ? '<button data-go="acc">ผูกบัญชีเพื่อขึ้นลำดับ</button>' : ''}`;
     } catch (e) { if (id === rk.n) box.innerHTML = `<p class="none">${acc.say(e)}</p>`; }
   }
   async function drawRank() {
@@ -735,19 +735,20 @@
     const id = ++rk.n, M = CP.MAPS[rk.map], head = `<h3>${M.name}</h3>`, box = $('rklist'); box.innerHTML = head + '<p class="none">กำลังโหลด…</p>';
     try {
       const { rows } = await acc.board({ kind: rk.kind, week: !!rk.week, map: M.id }); if (id !== rk.n) return;
-      box.innerHTML = head + (rows.length ? `<ol>${rows.map(r => `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i><span>${who(r.name, r.card)}${r.mate ? ` <small>กับ</small> ${who(r.mate, r.mcard)}` : ''}</span><b>${r.score}</b></li>`).join('')}</ol>` : `<p class="none">${rk.kind === 'team' ? 'ยังไม่มีทีมขึ้นกระดาน เปิดห้องออนไลน์กับเพื่อน ใช้เมนูประจำครัว 3 นาที' : 'ยังไม่มีใครขึ้นกระดานครัวนี้'}</p>`) + (acc.google && !(acc.me && acc.me.google) ? '<button data-go="acc">ผูก Google เพื่อขึ้นกระดาน</button>' : '');
+      box.innerHTML = head + (rows.length ? `<ol>${rows.map(r => `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i><span>${who(r.name, r.card)}${r.mate ? ` <small>กับ</small> ${who(r.mate, r.mcard)}` : ''}</span><b>${r.score}</b></li>`).join('')}</ol>` : `<p class="none">${rk.kind === 'team' ? 'ยังไม่มีทีมขึ้นกระดาน เปิดห้องออนไลน์กับเพื่อน ใช้เมนูประจำครัว 3 นาที' : 'ยังไม่มีใครขึ้นกระดานครัวนี้'}</p>`) + (acc.google && !acc.tied ? '<button data-go="acc">ผูกบัญชีเพื่อขึ้นกระดาน</button>' : '');
     } catch (e) { if (id === rk.n) box.innerHTML = head + `<p class="none">${acc.say(e)}</p>`; }
   }
   $('rkkind').onclick = $('rkweek').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = b.parentNode.id, i = [...b.parentNode.children].indexOf(b); if (s === 'rkkind') rk.kind = b.dataset.v; else rk.week = +b.dataset.v; drawRank(); $(s).children[i].focus(); };
   $('rkmaps').onclick = e => { const b = e.target.closest('button'); if (!b) return; rk.map = +b.dataset.m; const l = $('rkmaps').scrollLeft; drawRank(); $('rkmaps').scrollLeft = l; $('rkmaps').children[rk.map].focus({ preventScroll: true }); };
   function drawAcc() {
-    const m = acc.me; if (document.activeElement !== $('myname')) $('myname').value = m ? m.name : $('nick').value; const G = m && m.google; $('acch').textContent = G ? 'ผูกกับ Google แล้ว' : 'ยังไม่ได้ผูกบัญชี';
-    $('accp').textContent = G ? 'เล่นต่อที่เครื่องอื่นได้ เข้าด้วย Google บัญชีเดียวกัน เราเก็บเฉพาะเลขบัญชี ไม่เก็บอีเมลหรือชื่อจริง' : 'ตอนนี้เกมจำไว้แค่ในเบราว์เซอร์นี้ ถ้าล้างข้อมูลก็หายหมด' + (acc.google ? ' ผูก Google แล้วจะเล่นต่อเครื่องอื่นและขึ้นกระดานได้' : ''); $('accout').hidden = !G; $('acclose').hidden = !m; $('acclose').textContent = 'ลบบัญชี'; sure = 0;
-    $('gbtn').hidden = !!G || !acc.google; if (!$('gbtn').hidden && !$('gbtn').childElementCount) acc.button($('gbtn'), e => { if (e) toast(acc.say(e)); else { toast('ผูกบัญชีแล้ว'); drawAcc(); } }).catch(e => { $('gbtn').textContent = acc.say(e); });
+    const m = acc.me; if (document.activeElement !== $('myname')) $('myname').value = m ? m.name : $('nick').value; const by = m ? [m.line && 'LINE', m.google && 'Google'].filter(Boolean).join(' และ ') : '', can = [acc.line && 'LINE', acc.google && 'Google'].filter(Boolean).join(' หรือ '), G = !!by; $('acch').textContent = G ? `ผูกกับ ${by} แล้ว` : 'ยังไม่ได้ผูกบัญชี';
+    $('accp').textContent = G ? 'เล่นต่อที่เครื่องอื่นได้ เข้าด้วยบัญชีเดียวกัน เราเก็บเฉพาะเลขบัญชี ไม่เก็บอีเมลหรือชื่อจริง' : 'ตอนนี้เกมจำไว้แค่ในเบราว์เซอร์นี้ ถ้าล้างข้อมูลก็หายหมด' + (can ? ` ผูก ${can} แล้วจะเล่นต่อเครื่องอื่นได้` : ''); $('accout').hidden = !G; $('acclose').hidden = !m; $('acclose').textContent = 'ลบบัญชี'; sure = 0;
+    $('lbtn').hidden = !acc.line || !!(m && m.line); $('gbtn').hidden = !!(m && m.google) || !acc.google; if (!$('gbtn').hidden && !$('gbtn').childElementCount) acc.button($('gbtn'), e => { if (e) toast(acc.say(e)); else { toast('ผูกบัญชีแล้ว'); drawAcc(); } }).catch(e => { $('gbtn').textContent = acc.say(e); });
   }
   const prof = CP.Profile({ $, icon, badge, stars3, esc, S, acc: () => acc, extra: () => ({ stars, bag: bag.save() }), n: () => ui.story.n, made, card: () => ({ ...card, pal: CP.ANIMALS[pal()].id }), keep: v => { card = v; keep('kuanpui-card', card); acc.saved(); }, dishes: () => PAGES.filter(r => CP.STARTERS.includes(r) || cooked(r.id)), animal: pal, wear: () => mineWear(pal()), name: () => acc.me ? acc.me.name : $('nick').value.trim() || 'เชฟปุย', big: (a, t) => view.icon(`animal:${a}:0:${t}`, 320) });
   let sure = 0; const tryIt = async f => { try { await f(); } catch (e) { toast(acc.say(e)); } };
   $('nameform').onsubmit = async e => { e.preventDefault(); try { $('myname').value = await acc.name($('myname').value); $('namemsg').textContent = 'บันทึกแล้ว'; drawAcc(); } catch (x) { $('namemsg').textContent = acc.say(x); } }; $('myname').oninput = () => { $('namemsg').textContent = ''; };
+  $('lbtn').onclick = async () => { $('lbtn').disabled = true; await tryIt(acc.toLine); $('lbtn').disabled = false; };
   $('accout').onclick = () => tryIt(acc.logout); $('acclose').onclick = () => { if (!sure++) { $('acclose').textContent = 'กดอีกครั้งเพื่อลบถาวร'; return; } tryIt(acc.remove); };
   ui = CP.StoryUI({ talk: scape.talk,  saved: () => acc.saved(), made: id => made.has(id), view, S, icon, rate, chip, haz, toast, cook, home: () => lobby('home'), free: () => lobby('solo'), me: () => cfg.slots[0].animal, wear: () => mineWear(cfg.slots[0].animal), flow });
   /* ---------- บังคับอัปเดต ---------- */
@@ -761,12 +762,14 @@
   $('updnow').onclick = () => upd.now(); upd.check(); let updAt = performance.now();
   setInterval(() => { const t = performance.now(), dt = Math.min(5, (t - updAt) / 1000); updAt = t; if (!document.hidden) upd.tick(dt); }, 500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) upd.check(); }); addEventListener('pageshow', e => { if (e.persisted) upd.check(); });
-  acc.boot().then(() => { if (mode === 'lobby') drawLobby(); });
+  const tie = /^#line-([a-z0-9]{2,8})$/.exec(location.hash); if (tie) setHash(''); // เพิ่งกลับจากหน้าล็อกอินของ LINE
+  const online = acc.boot().then(() => { if (mode === 'lobby') drawLobby(); });
+  const tied = () => online.then(() => { if (mode !== 'lobby') return; enter('acc'); toast(tie[1] !== 'ok' ? acc.say(new Error(tie[1])) : acc.me ? 'ผูก LINE แล้ว' : acc.say(new Error('net'))); });
   CP.debug = { practice, acc, chat, ui, shop, cook, view, cfg, start, enter, go, openWear, openPick, openSetup, openBook, finish, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, get at() { return here(); }, on, connect };
   // เตรียมโมเดลอาหารไว้ก่อน จะได้ไม่สะดุดตอนหยิบชิ้นแรก ภาพของครัวแรกทำระหว่างหน้าโหลด
   const warm = [...CP.RECIPES.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.icon('plate:' + r.id, 320), () => view.img('plate:' + r.id)]), ...Object.keys(CP.INGS).flatMap(i => [...['raw', (CP.INGS[i].chop || CP.selfAt(i)) && 'chop', 'burnt'].filter(Boolean).map(s => () => CP.foodGeo(`ing:${i}:${s}`)), () => CP.foodGeo('bit:' + i), () => view.img(`ing:${i}:raw`), () => view.img(need(i))])];
   const first = [...CP.MAPS[cfg.map].menu.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.img('plate:' + r.id)]), ...seated().map(s => () => bird(s.animal, 0)), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i');
   (function boot() { const f = first.shift(); if (f) { f(); fill.style.animation = 'none'; fill.style.width = 40 + 60 * (1 - first.length / total) + '%'; setTimeout(boot, 0); return; }
-    $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase());
+    $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase()); if (tie) tied();
     (function next() { const f = warm.pop(); if (!f) return; if (!w && mode !== 'book') f(); else warm.push(f); setTimeout(next, w ? 1500 : 40); })(); })();
 }

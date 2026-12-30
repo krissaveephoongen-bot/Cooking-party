@@ -3,14 +3,14 @@
 globalThis.CP = globalThis.CP || {};
 CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเครื่อง { save, extra }, apply(สถานะจากเซิร์ฟเวอร์, เป็นบัญชีเดิมของเครื่องนี้ไหม) }
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* จำไม่ได้ก็เล่นต่อได้ */ } } };
-  const SAY = { quota: 'วันนี้ทำภารกิจครบแล้ว พรุ่งนี้มาต่อ', sync: 'ดึงเกมล่าสุดจากอีกเครื่องมาแล้ว', reload: 'เกมมีเวอร์ชันใหม่ กำลังอัปเดตให้', slow: 'กดถี่ไปหน่อย รอสักครู่แล้วลองใหม่', name: 'ชื่อต้องยาว 2 ถึง 12 ตัว', other: 'เครื่องนี้ผูกกับ Google อีกบัญชีอยู่ ออกจากระบบก่อน', google: 'Google ยืนยันบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง', late: 'พักเกมนานเกิน 10 นาที รอบนี้ไม่นับอันดับ', net: 'ต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
-  const A = { on: false, me: null, google: '', run: null, say: e => SAY[e.message] || 'เซิร์ฟเวอร์ไม่นับรอบนี้' }, site = !globalThis.claude && /^https?:$/.test(location.protocol);
+  const SAY = { quota: 'วันนี้ทำภารกิจครบแล้ว พรุ่งนี้มาต่อ', sync: 'ดึงเกมล่าสุดจากอีกเครื่องมาแล้ว', reload: 'เกมมีเวอร์ชันใหม่ กำลังอัปเดตให้', slow: 'กดถี่ไปหน่อย รอสักครู่แล้วลองใหม่', name: 'ชื่อต้องยาว 2 ถึง 12 ตัว', other: 'Google นี้ผูกกับผู้เล่นคนอื่นแล้ว ออกจากระบบก่อนถ้าจะเข้าบัญชีนั้น', line: 'LINE ยืนยันบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง', line2: 'LINE นี้ผูกกับผู้เล่นคนอื่นแล้ว ออกจากระบบก่อนถ้าจะเข้าบัญชีนั้น', cancel: 'ยกเลิกการผูก LINE แล้ว', login: 'ผูกไม่สำเร็จ เปิดเกมในเบราว์เซอร์เดิมแล้วลองใหม่', google: 'Google ยืนยันบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง', late: 'พักเกมนานเกิน 10 นาที รอบนี้ไม่นับอันดับ', net: 'ต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
+  const A = { on: false, me: null, google: '', line: false, run: null, say: e => SAY[e.message] || 'เซิร์ฟเวอร์ไม่นับรอบนี้' }, site = !globalThis.claude && /^https?:$/.test(location.protocol);
   async function api(op, body = {}, ms = 9000, alive = false) {
     let r, j; try { r = await fetch('/api/' + op, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', keepalive: alive, signal: AbortSignal.timeout(ms) }); j = await r.json(); } catch (e) { throw new Error('net'); }
     if (!r.ok) { const e = new Error(r.status >= 500 ? 'net' : j.error || 'net'); e.status = r.status; throw e; } return j;
   }
   function take(s) { // รับสถานะล่าสุดจากเซิร์ฟเวอร์
-    A.on = true; A.me = s.player; A.google = s.google || ''; A.fresh = s.sim === CP.SIM; const skew = s.now - Date.now(); CP.clock = () => Date.now() + skew; CP.zone = 420;
+    A.on = true; A.me = s.player; A.google = s.google || ''; A.line = !!s.line && s.line === location.host; A.fresh = s.sim === CP.SIM; const skew = s.now - Date.now(); CP.clock = () => Date.now() + skew; CP.zone = 420;
     if (s.player) { const same = [null, s.player.id].includes(LS.get('kuanpui-acc')); LS.set('kuanpui-acc', s.player.id); c.apply(s, same); } return s;
   }
   A.boot = async () => { if (!site) return; try { take(await api('me', LS.get('kuanpui-acc') ? c.local() : {})); if (!A.me && LS.get('kuanpui-acc')) LS.set('kuanpui-acc', null); resend(); } catch (e) { A.lost = !!LS.get('kuanpui-acc'); } };
@@ -49,6 +49,8 @@ CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเ
   A.name = async name => { await A.ensure(); const r = await api('name', { name }); A.me.name = r.name; return r.name; };
   const leave = async op => { flush(); await api(op); for (const k of ['kuanpui-acc', 'kuanpui-send', 'kuanpui-story', 'kuanpui-stars', 'kuanpui-best', 'kuanpui-wear', 'kuanpui-card']) LS.set(k, null); location.reload(); };
   A.logout = () => leave('logout'); A.remove = () => leave('remove');
+  Object.defineProperty(A, 'tied', { get: () => !!A.me && (A.me.google || A.me.line) }); // ผูกบัญชีภายนอกแล้ว
+  A.toLine = async () => { flush(); await A.ensure(); location.href = (await api('line')).url; };
   // ปุ่มของ Google โหลดเฉพาะตอนเปิดหน้าบัญชี
   let lib = null; A.button = async (el, done) => {
     lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = () => { lib = null; no(new Error('net')); }; document.head.append(s); }); await lib;
