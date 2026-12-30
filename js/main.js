@@ -196,13 +196,41 @@
   for (const n of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(n, () => { if (!isFull()) nope = true; fullIcon(); view.resize(); }); fullIcon();
   addEventListener('click', e => { if (canFull && !app && !nope && ctl.full === 'on' && !isFull() && !(e.target.closest && e.target.closest('[data-full],input,a,[data-k=full]'))) grow(); }, true);
   if (!canFull && !app && touchy) { const t = $('fulltip'); t.hidden = false; }
-  $('train').onclick = practice; $('optbtn2').onclick = () => { show('opts'); drawOpts(); };
+  $('train').onclick = () => topic === 'cook' ? practice() : enter('room'); $('rklist').addEventListener('click', e => { if (e.target.closest('[data-gd]')) howTo('rank'); }); $('optbtn2').onclick = () => { show('opts'); drawOpts(); };
   $('optrows').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { k, v } = b.dataset; if (k === 'mute') { cfg.mute = v === 'off'; S.mute(cfg.mute); save(); } else { ctl[k] = v; try { localStorage.setItem('kuanpui-ctl', JSON.stringify(ctl)); } catch (e) { /* ไม่จำก็ได้ */ } } if (k === 'full') { nope = false; if (v === 'on') grow(); else shrink(); } if (k === 'gfx') view.setLevel(v); if (['music', 'sfx', 'amb'].includes(k)) { sound(); if (k !== 'music') S.play(k === 'sfx' ? 'cooked' : 'bird', { gain: k === 'amb' ? 1.6 : 1 }); } if (k === 'view') setLens(v); pads(); drawOpts(); $('optrows').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus(); };
 
   /* ---------- วิธีเล่น ---------- */
+  const pics = (...k) => k.map(x => icon(x)).join(''), bigIco = (...n) => n.map(x => CP.ico(x)).join(''), rankPic = (...t) => t.map(t => badge({ t })).join('');
+  const GUIDE = { // คู่มือแยกเรื่อง: หัวข้อคือสิ่งที่ต้องทำ ประโยคใต้หัวข้อบอกวิธีทำ
+    cook: ['ทำอาหาร', () => [
+      ['หยิบ', 'ดูว่าลูกค้าสั่งอะไร แล้วหยิบของจากลัง', pics('ing:shrimp:raw', 'ing:tomato:raw')],
+      ['เตรียม', 'วางบนเขียง แล้ว<span class="nw">กดค้าง</span>เพื่อสับ นวด หรือรีดเส้น', pics('ing:tomato:chop', 'ing:dough:chop')],
+      ['หุงข้าว ทอดไข่', 'ใส่ข้าวในหม้อ ใส่ไข่ในกระทะเล็ก แล้วรอสุก', pics('ing:rice:chop', 'ing:egg:chop')],
+      ['ขึ้นเตา', 'ใส่ของให้ครบ แล้ว<span class="nw">กดค้าง</span>ให้สุกไวขึ้น', pics('stove:boil')],
+      ['ปรุงรส', 'ดูป้ายเหนือเตา แล้วหยิบ<span class="nw">ขวดนั้น</span>มาใส่', pics('sea:chilipaste', 'sea:fishsauce')],
+      ['เสิร์ฟ', 'หยิบภาชนะมาตักก่อนไหม้ แล้วส่งที่ช่องสีทีม', pics('plate:tomyum')]]],
+    battle: ['แบทเทิล', () => [
+      ['จัดทีม', 'เลือก <span class="nw">1 ต่อ 1</span> หรือ <span class="nw">2 ต่อ 2</span> แล้วแตะที่นั่ง', bigIco('me')],
+      ['ทำแต้ม', 'ทำตาม<span class="nw">ออร์เดอร์</span> แล้วส่งที่ช่องสีทีม', pics('plate:pizza')],
+      ['พุ่งชน', 'หันหาคู่แข่งแล้ว<span class="nw">กดพุ่ง</span> ให้ของหล่น', bigIco('dash')],
+      ['แกล้ง', 'รอเกจเต็ม แล้วกดปุ่มแกล้ง', bigIco('prank')],
+      ['หลบ', 'เห็นของลอยมา <span class="nw">กดพุ่ง</span>ตอนถึงตัว', pics('gag:duck')],
+      ['เร่งท้าย', `เก็บจานไว้ส่งตอน ${CP.RUSH} วินาทีท้าย คะแนน x2`, bigIco('hurry')]]],
+    rank: ['ไต่แรงก์', () => [
+      ['ตั้งห้อง', 'ใช้<span class="nw">เมนูประจำครัว</span> เวลา 3 นาที ให้ขึ้นว่า<span class="nw">นับดาว</span>', bigIco('page')],
+      ['เก็บดาว', '<span class="nw">ชนะ +1</span> <span class="nw">แพ้ −1</span> ครบ <span class="nw">3 ดาว</span> <span class="nw">เลื่อนขั้น</span>', bigIco('star')],
+      ['เริ่มกับบอท', 'ชนะบอทได้ดาวถึง<span class="nw">ขั้นกุ๊ก</span> <span class="nw">ลูกมือ</span>แพ้ไม่เสียดาว', rankPic(0, 1, 2)],
+      ['ชนะรวด', 'ติดกัน 3 ตาขึ้นไป ได้เพิ่มอีกดาว <span class="nw">ถึงหัวหน้าเตา</span>', rankPic(3)],
+      ['แข่งคนจริง', 'ส่งรหัสห้องให้เพื่อน คู่เดิมนับ<span class="nw">วันละ 3 ตา</span>', rankPic(4, 5)],
+      ['รีบไต่', 'ขึ้นเดือนใหม่ทุกคนลดหนึ่งขั้น <span class="nw">ไต่ให้สูง</span>ไว้ก่อน', rankPic(6)]]],
+  };
+  let topic = 'cook';
+  $('gdtabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; topic = b.dataset.gd; drawHelp(); $('gdtabs').querySelector(`[data-gd="${topic}"]`).focus(); };
+  const howTo = t => { topic = t; go('help'); };
   function drawHelp() {
-    const card = (n, t, d, ...k) => `<li class="card"><em>${n}</em><div>${k.map(x => icon(x)).join('')}</div><h3>${t}</h3><p>${d}</p></li>`;
-    $('steps').innerHTML = card(1, 'หยิบ', 'ดูว่าลูกค้าสั่งอะไร แล้วหยิบของจากลัง', 'ing:shrimp:raw', 'ing:tomato:raw') + card(2, 'เตรียม', 'วางบนเขียง <span class="nw">กดค้าง</span>เพื่อสับ นวดแป้ง หรือรีดเส้น', 'ing:tomato:chop', 'ing:dough:chop') + card(3, 'หุงข้าว ทอดไข่', 'หุงข้าวในหม้อ ทอดไข่ดาวในกระทะเล็ก สุกเองทั้งคู่', 'ing:rice:chop', 'ing:egg:chop') + card(4, 'ทำ', 'ใส่เตาให้ครบ <span class="nw">กดค้าง</span>ช่วยให้สุกไว', 'stove:boil') + card(5, 'ปรุงรส', 'สุกแล้วใส่<span class="nw">เครื่องปรุง</span>ที่ป้ายเหนือเตาบอก', 'sea:chilipaste', 'sea:fishsauce') + card(6, 'เสิร์ฟ', 'ใช้ภาชนะที่ถูกตักก่อนไหม้ แล้วส่งที่ช่องสีทีม', 'plate:tomyum');
+    $('gdtabs').innerHTML = Object.entries(GUIDE).map(([k, [n]]) => `<button data-gd="${k}" aria-pressed="${k === topic}">${n}</button>`).join('');
+    $('steps').innerHTML = GUIDE[topic][1]().map(([t, d, p], i) => `<li class="card"><em>${i + 1}</em><div>${p}</div><h3>${t}</h3><p>${d}</p></li>`).join('');
+    $('train').textContent = topic === 'cook' ? 'ลองทำเลย' : 'ไปห้องแข่ง'; $('keys').hidden = topic === 'rank';
     const K = onPad() ? ['', '', ''] : ['คลิกซ้าย หรือ F', 'คลิกขวา หรือ G', 'คลิกขวาตอนมือว่าง'], P = onPad() ? ['', ''] : [`<span>W A S D เดิน</span>`, `<span>ผู้เล่น 2: ลูกศร , .</span>`];
     $('keys').innerHTML = [['grab', 'หยิบ วาง'], ['knife', 'สับ ทำ ขว้าง'], ['dash', 'พุ่งชนคู่แข่ง']].map(([n, t], i) => `<span class="k-${n}"><i>${svg(n)}</i><b>${t}${K[i] ? `<small>${K[i]}</small>` : ''}</b></span>`).join('') + `<span class="k-cam"><i>${svg('turn')}</i><b>หมุน ซูมฉาก<small>${onPad() ? 'ลาก / สองนิ้ว' : 'ล้อเมาส์ / Q E'}</small></b></span>` + (P[0] ? `<p>${P.join('')}</p>` : '');
   }
@@ -332,7 +360,7 @@
     { const L = guest() ? [P[on.mine]] : P.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net'); S.play(alone ? got ? 'win' : 'draw' : win < 0 ? 'draw' : L.some(p => p && p.team === win) || !L.length ? 'win' : 'lose'); for (let i = 0; i < got; i++) setTimeout(() => S.play('coin'), 1700 + i * 260); }
     $('rstar').hidden = true; cheer = P.map(p => alone ? got > 0 : win < 0 || p.team === win); show('result'); if (!guest()) $(alone && got ? 'nextk' : 'again').focus(); acc.saved(); proof();
   }
-  const WHY = { streak: 'ชนะติดกัน รับดาวโบนัส', safe: 'ขั้นลูกมือแพ้ไม่เสียดาว', top: 'ทำคะแนนสูงสุดในเกม ไม่เสียดาว', cap: 'แข่งกับบอทได้ดาวถึงขั้นกุ๊ก ไปต่อด้วยการแข่งกับคนจริง', bot: 'ขั้นนี้นับดาวเฉพาะแข่งกับคนจริง', pair: 'วันนี้แข่งกับคู่นี้ครบ 3 ตาแล้ว ไม่นับดาว' };
+  const WHY = { streak: 'ชนะติดกัน รับดาวโบนัส', safe: 'ขั้นลูกมือแพ้ไม่เสียดาว', top: 'ทำคะแนนสูงสุดในเกม ไม่เสียดาว', cap: 'ถึงขั้นกุ๊กแล้ว ชวนคนจริงมาแข่งเพื่อไปต่อ', bot: 'ขั้นนี้ต้องแข่งกับคนจริงถึงได้ดาว', pair: 'แข่งคู่นี้ครบ 3 ตาแล้ว เปลี่ยนคู่เพื่อเก็บดาวต่อ' };
   function showLeague(q) { // ดาวที่ได้หรือเสียจากตานี้
     if (mode !== 'result') return; const A = CP.rankOf(q.was), R = CP.rankOf(q.stars), d = q.stars - q.was, up = R.t > A.t || (R.t === A.t && R.d < A.d), e = $('rstar');
     e.className = 'league' + (up ? ' up' : ''); e.innerHTML = `${badge(R)}<p><b>${up ? 'เลื่อนขั้น! ' : ''}${R.name}${stars3(R)}</b>${WHY[q.why] || (d ? '' : 'เสมอ ดาวเท่าเดิม')}</p><strong${d < 0 ? ' class="down"' : ''}>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} ดาว</strong>`; e.hidden = false; if (up) S.play('star');
@@ -650,7 +678,7 @@
     try {
       const { rows, mine } = await acc.board({ kind: 'rank', week: !!rk.week }); if (id !== rk.n) return; const R = CP.rankOf(mine ? mine.stars : 0), link = acc.google && !(acc.me && acc.me.google), left = R.d ? 3 - R.s : 0;
       box.innerHTML = `${rk.week || mine ? `<div class="mine">${badge(R, 'big')}<div><h3>${R.name}${stars3(R)}</h3><p>${rk.week ? left ? `อีก ${left} ดาวเลื่อนขั้น` : 'ขั้นสูงสุดแล้ว สะสมดาวต่อเพื่อไต่ลำดับ' : ''}${mine && mine.n ? `${rk.week ? ' · ' : ''}ลำดับที่ ${mine.n}` : ''}</p></div>${mine && mine.games ? `<p class="tally"><b>${mine.wins}</b> ชนะจาก ${mine.games} ตา${mine.streak > 1 && rk.week ? `<br>ชนะติดกัน ${mine.streak} ตา` : ''}</p>` : ''}</div>` : ''}${ladder(rk.week || mine ? R : null)}
-        <p class="note">ชนะได้ 1 ดาว แพ้เสีย 1 ดาว ครบ 3 ดาวเลื่อนขั้น · ชนะติดกัน 3 ตาขึ้นไปได้เพิ่มอีก 1 ดาว (ถึงขั้นหัวหน้าเตา) · นับเฉพาะเมนูประจำครัว 3 นาที · แข่งกับบอทได้ดาวถึงขั้นกุ๊ก · ขึ้นเดือนใหม่ลดหนึ่งขั้น</p>
+        <button data-gd="rank">${CP.ico('help')}วิธีไต่แรงก์</button>
         <h3>ลำดับผู้เล่น</h3>${rows.length ? `<ol>${rows.map(r => { const q = CP.rankOf(r.stars); return `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i>${badge(q)}<span>${esc(r.name)} <small>${q.name}</small></span>${stars3(q)}</li>`; }).join('')}</ol>` : `<p class="none">${rk.week ? 'ยังไม่มีใครขึ้นลำดับในซีซันนี้ แข่งหนึ่งตาก็ขึ้นได้เลย' : 'ซีซันก่อนยังไม่มีผู้เล่น'}</p>`}${link ? '<button data-go="acc">ผูก Google เพื่อขึ้นลำดับ</button>' : ''}`;
     } catch (e) { if (id === rk.n) box.innerHTML = `<p class="none">${acc.say(e)}</p>`; }
   }

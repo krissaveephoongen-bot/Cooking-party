@@ -214,6 +214,9 @@ html{font-size:clamp(8.4px,min(2.45vw,1.3vh),17px)}:root{--px:1.6rem}
 #rsize{position:absolute;left:50%;top:calc(6rem + var(--st));translate:-50%;z-index:2;width:18rem}#rsize[hidden]{display:none}#room.duel #seats{grid-template-columns:1fr 1.2fr 8.8rem 1.2fr 1fr}#room.duel .seat:first-child{grid-column:2}#room.duel .seat:nth-child(2){grid-column:4}
 @media(max-aspect-ratio:1/1){#rsize{width:14rem}#room.duel #seats{grid-template-columns:1fr 1fr}#room.duel .seat:nth-child(n){grid-column:auto}}
 #stand.duel{grid-template-columns:1.25fr 1fr}#stand.duel.even{grid-template-columns:1fr 1fr}#stand.duel .spot:nth-child(2){margin-top:4.6rem}#stand .spot[hidden]{display:none}
+/* คู่มือ */
+#gdtabs{margin-left:auto}#gdtabs button{padding-inline:1.4rem;min-height:4rem}#steps div svg{flex:0 1 8rem;min-width:0;width:8rem;height:100%;max-height:8rem}#steps .badge{width:auto;max-width:9.4rem}#keys[hidden]{display:none}#help .cta{margin-left:auto}#rklist>[data-gd]{margin:.6rem auto .2rem}
+@media(max-aspect-ratio:1/1){#gdtabs button{padding-inline:.7rem;font-size:1.3rem}#help>header{gap:.7rem}#help>header h2{font-size:2.2rem}}
 /* แรงก์ */
 .badge{width:3.8rem;height:3.8rem;object-fit:contain;flex:none}.badge.big{width:9.6rem;height:9.6rem}#rank .bar[hidden]{display:none}
 .mine{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.4rem;align-items:center}.mine h3{display:flex;align-items:center;gap:1rem;font-size:2.2rem!important}.mine p{font-size:1.5rem}.mine .rbar{margin:.5rem 0}.mine ul{display:grid;grid-template-columns:repeat(4,5.4rem);gap:.5rem;margin:0;padding:0;list-style:none}#rklist .mine li{display:grid;padding:0;gap:0;background:none;justify-items:center}#rklist .mine li img{width:5.4rem;height:3rem;object-fit:cover;border-radius:.6rem}#rklist .mine li b{font-size:1.4rem;line-height:1.3}

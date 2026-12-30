@@ -53,7 +53,7 @@
 
 <section class="scr" id="online" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เล่นออนไลน์</h2></header>
-  <div class="duo"><div class="card pad"><h3>เปิดห้องใหม่</h3><p>คุณเป็นหัวห้อง เลือกฉากและเมนูได้ แล้วส่งรหัสให้เพื่อน ที่ว่างจะเป็นบอท</p><button id="mkroom" class="cta">สร้างห้อง</button></div>
+  <div class="duo"><div class="card pad"><h3>เปิดห้องใหม่</h3><p>กดสร้างห้อง เลือกฉากกับเมนู แล้วส่งรหัสให้เพื่อน ที่นั่งว่างบอทเล่นแทน</p><button id="mkroom" class="cta">สร้างห้อง</button></div>
   <form class="card pad" id="joinform"><h3><label for="code">มีรหัสจากเพื่อน</label></h3><div class="code"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="onmsg"><div aria-hidden="true" id="boxes"><i></i><i></i><i></i><i></i><i></i></div></div><p id="onmsg" role="status"></p><button id="joinroom" class="blue">เข้าห้อง</button></form></div>
   <div class="bar"><label for="nick">ชื่อที่เพื่อนเห็น</label><input id="nick" maxlength="12" autocomplete="off" placeholder="เพื่อนปุย"></div>
 </section>
@@ -92,7 +92,7 @@
 </section>
 
 <section class="scr" id="help" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>วิธีเล่น</h2></header>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>วิธีเล่น</h2><div class="seg" id="gdtabs" role="group" aria-label="เลือกคู่มือ"></div></header>
   <ol id="steps"></ol>
   <div class="bar"><div id="keys"></div><button class="cta" id="train">ลองทำเลย</button></div>
 </section>
