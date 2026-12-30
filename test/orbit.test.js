@@ -24,3 +24,7 @@ test('มุมบุคคลที่สาม: เดินแล้วกล
   p.vx = 0; view.user.yaw = view.orb.yaw = 2; o.reset(); assert.ok(Math.abs(off()) < 1e-6); p.chopping = true; p.vx = 4; view.user.yaw = 0; for (let i = 0; i < 200; i++) o.tick(1 / 60); near(view.user.yaw, 0);
 });
 test('ก้านขวาของจอยหมุนรอบตัวได้ครบ 360 องศา', () => { const { view, o } = make(); view.who = { fx: 0, fz: -1, vx: 0, vz: 0 }; CP.input.look = [1, 0, false]; let sum = 0; for (let i = 0; i < 240; i++) { const a = view.user.yaw; o.tick(1 / 60); let d = view.user.yaw - a; d = Math.atan2(Math.sin(d), Math.cos(d)); assert.ok(d < 0); sum += d; } assert.ok(sum < -Math.PI * 2); CP.input.look = [0, 0, false]; });
+test('มุมล็อกทิศ: ลาก บิด หรือก้านขวาไม่ทำให้กล้องหัน แต่ยังซูมได้', () => {
+  const { view, o } = make(); view.fix = true; T('pointerdown', 1, 0, 0); T('pointermove', 1, 60, 0); T('pointermove', 1, 260, 90); T('pointerup', 1); CP.input.look = [1, 0, false]; for (let i = 0; i < 60; i++) o.tick(1 / 60); CP.input.look = [0, 0, false];
+  T('pointerdown', 1, 100, 100); T('pointerdown', 2, 200, 100); T('pointermove', 2, 100, 300); near(view.user.yaw, 0); near(view.user.up, 0); near(view.user.zoom, 2);
+});
