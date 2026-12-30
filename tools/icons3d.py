@@ -428,6 +428,28 @@ def scene():
     for at, size, power, col in (((-3.2, -4, 4.6), 2.6, 250, (1, .95, .88)), ((4.5, -2.5, 1.5), 2.2, 80, (.85, .92, 1)), ((1.5, 4, 4), 3, 210, (1, 1, 1)), ((-1.5, -7, .5), 4, 95, (1, .98, .95)), ((0, -5, -2.5), 3, 25, (1, .85, .7))):
         l = bpy.data.lights.new('l', 'AREA'); l.size, l.energy, l.color = size, power, col; o = bpy.data.objects.new('l', l); s.collection.objects.link(o); o.location = at; o.rotation_euler = (-Vector(at)).to_track_quat('-Z', 'Y').to_euler()
 
+# ---------- ตราแรงก์ 7 ขั้น (python tools/icons3d.py out=art/ui/rank rank0 ... rank6) ----------
+def hat_(m, at, s=1): # หมวกเชฟนูนจากโล่
+    L = [cyl(.36, .30, m, at=(0, 0, -.16), bev=.05), torus(.365, .035, m, at=(0, 0, -.28))] + [ball(r, m, at=(x, y, z)) for x, y, z, r in ((-.30, 0, .16, .25), (.30, 0, .16, .25), (0, -.10, .30, .30), (0, .10, .22, .28), (-.16, -.16, .16, .22), (.16, -.16, .16, .22))]
+    for q in (-.2, -.07, .07, .2): L.append(box(.02, .02, .20, m, at=(q, -math.sqrt(.36 ** 2 - q * q) - .004, -.13), bev=.008))
+    return grp(L, at=at, scale=s)
+def badge(t):
+    rim, face = [(mat('#8a5a34', .5, 0, .3, 24, (1, 1, 1), '#b98350', 3, coat=.3, wood=True), '#d8b888'), (mat('#c8743a', .24, 1, .1, 12), '#7a3f22'), (mat('#d5dae0', .16, 1, .06, 12), '#4f6d8c'), (gold(.18), '#b3261c'), (gold(.14), '#1d7a4c'), (gold(.12), '#4a2a9c'), (gold(.08), '#14161f')][t]
+    S = lambda k: [(x * k, z * k) for x, z in ([(0, 1.02), (.40, .86), (.86, .84), (.90, .20), (.70, -.42), (0, -1.02), (-.70, -.42), (-.90, .20), (-.86, .84), (-.40, .86)])]
+    cut([S(1)], .30, rim, .09, True); cut([S(.80)], .10, mat(face, .2, .15, .04, 10, coat=1), .03, True, at=(0, -.16, 0)); hat_(mat('#fffaf0', .5, 0, .06, 20, coat=.3, sss=.15), (0, -.30, .10), .92)
+    g = rim if t < 3 else gold(.12)
+    if t >= 1: cut([starP(.15)], .10, g, .025, at=(0, -.26, -.60))
+    if t >= 2: [cut([starP(.11)], .10, g, .02, at=(q * .30, -.25, -.44)) for q in (-1, 1)]
+    if t >= 3: # ช่อใบไม้โอบโล่
+        for q in (-1, 1):
+            tube([(q * .10, .05, -1.22), (q * .74, .05, -.92), (q * 1.12, .05, -.30), (q * 1.16, .05, .34)], .03, g)
+            for i in range(8): a = rad(-78 + i * 13.5); x, z = math.cos(a) * 1.16, -.06 + math.sin(a) * 1.16; ball(.17, g, at=(q * (x + (.07 if i % 2 else -.02)), -.03, z), rot=(0, q * (-(math.degrees(a)) + (-28 if i % 2 else 22)), 0), scale=(.42, .28, 1))
+    if t >= 5: # มงกุฎ
+        cut([[(-.46, 0), (-.56, .46), (-.26, .22), (0, .58), (.26, .22), (.56, .46), (.46, 0)]], .16, g, .035, at=(0, -.02, .84)); [ball(.075, mat(c, .05, .1, coat=1, glow=.15), at=(x, -.06, z)) for x, z, c in ((-.56, 1.32, '#e8362a'), (0, 1.46, '#2f8cff'), (.56, 1.32, '#e8362a'))]
+    if t >= 6: # แสงทองด้านหลัง
+        cut([starP(1.62, .80, 16)], .06, mat('#ffcf4a', .25, .8, coat=.5, glow=.25), .015, at=(0, .30, .02)); [ball(.06, mat('#ff4d3a', .05, .1, coat=1, glow=.3), at=(q * .70, -.17, .66)) for q in (-1, 1)]
+for _t in range(7): ICON[f'rank{_t}'] = ((lambda t: lambda: badge(t))(_t), 5, 14, 85)
+
 def shoot(name):
     from PIL import Image, ImageEnhance, ImageFilter
     random.seed(7); scene(); f, pitch, yaw, lens = ICON[name]; f(); s = bpy.context.scene; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); co = []
@@ -450,6 +472,6 @@ if __name__ == '__main__':
         elif a.startswith('spp='): SPP = int(a[4:])
         else: names.append(a)
     os.makedirs(OUT, exist_ok=True); sys.stdout.flush(); fd = os.dup(1); os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
-    for n in names or ICON:
+    for n in names or [k for k in ICON if not k.startswith('rank')]:
         try: shoot(n); os.write(fd, (n + '\n').encode())
         except Exception as e: import traceback; traceback.print_exc()

@@ -1,7 +1,7 @@
 // กติกาฝั่งเซิร์ฟเวอร์: บัญชี เซฟ โควตา ตรวจคะแนน อันดับ
 // หลักเดียวที่ใช้ทั้งไฟล์: ไม่เชื่อคะแนนที่เครื่องผู้เล่นบอก เซิร์ฟเวอร์เดินเกมซ้ำจากปุ่มที่กดแล้วคิดเอง
 const crypto = require('node:crypto');
-require('../js/fmath.js'); require('../js/data.js'); require('../js/sim.js'); require('../js/bot.js'); require('../js/tale.js'); require('../js/tale2.js'); require('../js/story.js'); require('../js/replay.js'); require('../js/simver.js');
+require('../js/fmath.js'); require('../js/data.js'); require('../js/sim.js'); require('../js/bot.js'); require('../js/tale.js'); require('../js/tale2.js'); require('../js/story.js'); require('../js/replay.js'); require('../js/rank.js'); require('../js/simver.js');
 const CP = globalThis.CP; CP.zone = 420; // วันใหม่ตอนเที่ยงคืนเวลาไทย
 
 const DAY = 864e5, dayOf = t => Math.floor((t + 7 * 36e5) / DAY), STORY_DAY = dayOf(Date.parse('2026-12-29T00:00:00+07:00')), IMPORT_END = Date.parse('2027-02-01T00:00:00+07:00');
@@ -110,16 +110,20 @@ module.exports = function (db, env) {
       const w = res.w, took = Number(r.ms); if (took < w.t * 1000 - 500) await bad('fast'); if (took > w.t * 1000 + PAUSE + (m ? DAY : MIN)) await bad('late'); // จบเร็วกว่าเวลาจริง = เร่งเวลา, ช้าไปมาก = พักไว้วางแผน
       const out = { kind: r.kind, score: w.score[0], scores: w.score, won: w.won, claim: Number.isFinite(b.score) ? Math.round(b.score) : null };
       if (m) { let ok = false; await change(c.me, q => { const s = story(q.save); if (s.next !== CP.MISSIONS[S.mission - 1]) return null; if (w.won) { if (!s.win(s.next)) return null; ok = true; } else s.lose(s.next); return { save: s.save() }; }); out.counted = ok; }
-      if (r.kind === 'solo' && w.score[0] > 0) await db.q("insert into scores (run, key, kind, map, score, a) values ($1, $2, 'solo', $3, $4, $5) on conflict do nothing", [b.id, c.me, CP.MAPS[S.map].id, w.score[0], c.me]);
+      const was = r.kind === 'solo' ? (await standing(c.me)).pts : 0; if (r.kind === 'solo' && w.score[0] > 0) await db.q("insert into scores (run, key, kind, map, score, a) values ($1, $2, 'solo', $3, $4, $5) on conflict do nothing", [b.id, c.me, CP.MAPS[S.map].id, w.score[0], c.me]);
       await db.q("update runs set status = 'done', result = $2 where id = $1", [b.id, JSON.stringify(out)]);
       if (r.kind === 'team') { await db.q('update seats set score = $3 where run = $1 and player = $2', [b.id, c.me, sum(w.score)]); await settle(b.id); }
-      if (r.kind === 'solo') out.rank = await rank(CP.MAPS[S.map].id, c.me); return { ...out, state: await state(c.me) };
+      if (r.kind === 'solo') { out.rank = await rank(CP.MAPS[S.map].id, c.me); out.league = { was, pts: (await standing(c.me)).pts }; } return { ...out, state: await state(c.me) };
     },
     async confirm(b, c) { // เครื่องเพื่อนบอกผลที่ตัวเองเห็น ต้องตรงกับที่เซิร์ฟเวอร์คิดได้
       if (!uuid(b.id) || !Array.isArray(b.scores) || b.scores.length !== 2 || !b.scores.every(v => Number.isInteger(v) && v >= 0 && v < 20000)) no(400, 'bad');
       if (!(await db.q('update seats set score = $3 where run = $1 and player = $2 and score is null returning seat', [b.id, c.me, sum(b.scores)])).length) no(404, 'run'); await settle(b.id); return { ok: 1 };
     },
     async board(b, c) {
+      if (b.kind === 'rank') { // จัดลำดับผู้เล่นรวมทุกครัวตามแต้มแรงก์ของซีซัน
+        await limit('board:' + c.ip, 120, MIN); const prev = b.week === false, rows = await league(prev, c.me, 50), me = c.me ? await standing(c.me, prev) : null, mine = rows.find(r => r.pl === c.me);
+        return { rows: rows.map(r => ({ n: Number(r.n), name: r.name, score: Number(r.pts), me: !!c.me && r.pl === c.me })), mine: me && { ...me, n: mine ? Number(mine.n) : null } };
+      }
       const M = CP.MAPS.find(m => m.id === b.map), kind = b.kind === 'team' ? 'team' : 'solo'; if (!M) no(400, 'bad'); await limit('board:' + c.ip, 120, MIN);
       const rows = await table(kind, M.id, !!b.week, c.me, 50); return { rows: rows.map(r => ({ n: Number(r.n), name: r.an, mate: r.bn, score: r.score, me: !!c.me && (r.a === c.me || r.b === c.me) })) };
     },
@@ -134,6 +138,13 @@ module.exports = function (db, env) {
       where s.kind = $1 and s.map = $2 and (not $3::boolean or s.at >= date_trunc('week', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok') and (not $4::boolean or (p.google_sub is not null and (s.b is null or q.google_sub is not null)))
       order by s.key, s.score desc, s.at), list as (select *, row_number() over (order by score desc, at) n from best) select * from list where n <= $6 or a = $5::uuid or b = $5::uuid order by n limit 60`, [kind, map, week, !!env.google, me || null, top]);
   const rank = async (map, me) => { const r = (await table('solo', map, true, me, 0)).find(r => r.a === me); return r ? Number(r.n) : null; };
+
+  // แต้มแรงก์: คะแนนดีที่สุดต่อครัวในซีซัน แปลงเป็นแต้มด้วยสูตรเดียวกับ CP.rankGain  แต้มเท่ากันใครถึงก่อนอยู่บน
+  const goals = JSON.stringify(Object.fromEntries(CP.MAPS.map(m => [m.id, m.goals[2]]))), LEAGUE = `with season as (select date_trunc('month', now() at time zone 'Asia/Bangkok') - case when $1::boolean then interval '1 month' else interval '0' end m),
+      best as (select distinct on (x.pl, s.kind, s.map) x.pl, s.kind, s.map, s.score, s.at from season, scores s cross join lateral (values (s.a), (s.b)) x(pl) where x.pl is not null and ($3::uuid is null or x.pl = $3::uuid) and s.at >= season.m at time zone 'Asia/Bangkok' and s.at < (season.m + interval '1 month') at time zone 'Asia/Bangkok' order by x.pl, s.kind, s.map, s.score desc, s.at),
+      gain as (select *, case kind when 'solo' then least(${CP.RANK_MAX.solo}, 100 * score / ($2::jsonb->>map)::int) else least(${CP.RANK_MAX.team}, 50 * score / ($2::jsonb->>map)::int) end g from best where $2::jsonb ? map)`;
+  const league = (prev, me, top) => db.q(LEAGUE + `, tot as (select pl, sum(g) pts, max(at) at from gain group by pl having sum(g) > 0), list as (select t.pl, p.name, t.pts, row_number() over (order by t.pts desc, t.at, t.pl) n from tot t join players p on p.id = t.pl where not $4::boolean or p.google_sub is not null) select * from list where n <= $6 or pl = $5::uuid order by n`, [prev, goals, null, !!env.google, me || null, top]);
+  async function standing(me, prev = false) { const L = await db.q(LEAGUE + ' select kind, map, g from gain', [prev, goals, me]), maps = {}; let pts = 0; for (const r of L) { pts += Number(r.g); maps[r.map] = (maps[r.map] || 0) + Number(r.g); } return { pts, maps }; }
 
   // req = { op, body, token, ip } → { status, body, token: ค่าใหม่ของคุกกี้ (undefined = ไม่เปลี่ยน) }
   return async function handle({ op, body, token, ip }) {
