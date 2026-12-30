@@ -26,7 +26,7 @@
 <main id="ui">
 <section class="scr" id="home" hidden>
   <h1 class="logo" lang="en">Cooking <em>Party</em></h1>
-  <div class="tr"><button id="evbtn" data-go="event" hidden></button><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button class="ic net" data-go="acc" aria-label="บัญชี" hidden><svg><use href="#i-me"/></svg></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
+  <div class="tr"><button id="evbtn" data-go="event" hidden></button><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button class="ic" id="pfbtn" data-go="prof" aria-label="โปรไฟล์"></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
   <nav class="side" id="homenav" aria-label="ของฉัน"></nav>
   <div class="hero"><i class="spot" data-i="0"></i><button class="plate0" id="heroname" data-pick="0"></button></div>
   <div class="tiles">
@@ -124,6 +124,12 @@
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>อันดับ</h2><div class="seg" id="rkkind"></div><div class="seg" id="rkweek"></div></header>
   <div class="card" id="rklist" role="region" aria-live="polite" aria-label="ตารางอันดับ" tabindex="0"></div>
   <div class="bar"><div class="strip" id="rkmaps" role="group" aria-label="ครัว"></div></div>
+</section>
+
+<section class="scr" id="prof" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2 id="pft">โปรไฟล์</h2></header>
+  <div class="card" id="pfcard"></div><div class="card" id="pfmain" aria-live="polite"></div>
+  <div class="bar" id="pfbar"><button data-pick="0">เปลี่ยนตัวละคร</button><button data-f="0">แต่งตัว</button><button id="pfrk" data-go="rank">อันดับ</button><button id="pfacc" data-go="acc">บัญชี</button></div>
 </section>
 
 <section class="scr" id="acc" hidden>
@@ -225,6 +231,7 @@
 <script src="js/minimap.js"></script>
 <script src="js/bag.js"></script>
 <script src="js/club.js"></script>
+<script src="js/profile.js"></script>
 <script src="js/chat.js"></script>
 <script src="js/main.js"></script>
 </body>

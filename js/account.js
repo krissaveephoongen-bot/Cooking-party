@@ -45,9 +45,9 @@ CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเ
   let timer = 0; const flush = () => { if (!timer) return; clearTimeout(timer); timer = 0; api('save', c.local(), 9000, true).catch(() => {}); };
   A.saved = () => { if (!A.me) return; clearTimeout(timer); timer = setTimeout(flush, 1500); }; addEventListener('pagehide', flush);
   A.ver = () => (site ? api('ver') : Promise.resolve(null)); A.flush = () => flush();
-  A.board = b => api('board', b);
+  A.board = b => api('board', b); A.card = code => api('card', code ? { code } : {});
   A.name = async name => { await A.ensure(); const r = await api('name', { name }); A.me.name = r.name; return r.name; };
-  const leave = async op => { flush(); await api(op); for (const k of ['kuanpui-acc', 'kuanpui-send', 'kuanpui-story', 'kuanpui-stars', 'kuanpui-best', 'kuanpui-wear']) LS.set(k, null); location.reload(); };
+  const leave = async op => { flush(); await api(op); for (const k of ['kuanpui-acc', 'kuanpui-send', 'kuanpui-story', 'kuanpui-stars', 'kuanpui-best', 'kuanpui-wear', 'kuanpui-card']) LS.set(k, null); location.reload(); };
   A.logout = () => leave('logout'); A.remove = () => leave('remove');
   // ปุ่มของ Google โหลดเฉพาะตอนเปิดหน้าบัญชี
   let lib = null; A.button = async (el, done) => {

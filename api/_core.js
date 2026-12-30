@@ -1,7 +1,7 @@
 // กติกาฝั่งเซิร์ฟเวอร์: บัญชี เซฟ โควตา ตรวจคะแนน อันดับ
 // หลักเดียวที่ใช้ทั้งไฟล์: ไม่เชื่อคะแนนที่เครื่องผู้เล่นบอก เซิร์ฟเวอร์เดินเกมซ้ำจากปุ่มที่กดแล้วคิดเอง
 const crypto = require('node:crypto');
-require('../js/fmath.js'); require('../js/data.js'); require('../js/sim.js'); require('../js/prank.js'); require('../js/bot.js'); require('../js/tale.js'); require('../js/tale2.js'); require('../js/story.js'); require('../js/replay.js'); require('../js/rank.js'); require('../js/fashion.js'); require('../js/bag.js'); require('../js/simver.js');
+require('../js/fmath.js'); require('../js/data.js'); require('../js/sim.js'); require('../js/prank.js'); require('../js/bot.js'); require('../js/tale.js'); require('../js/tale2.js'); require('../js/story.js'); require('../js/replay.js'); require('../js/rank.js'); require('../js/fashion.js'); require('../js/bag.js'); require('../js/profile.js'); require('../js/simver.js');
 const CP = globalThis.CP; CP.zone = 420; // วันใหม่ตอนเที่ยงคืนเวลาไทย
 
 const DAY = 864e5, dayOf = t => Math.floor((t + 7 * 36e5) / DAY), STORY_DAY = dayOf(Date.parse('2026-12-29T00:00:00+07:00')), IMPORT_END = Date.parse('2027-02-01T00:00:00+07:00');
@@ -28,10 +28,11 @@ module.exports = function (db, env) {
   const one = async (t, p) => (await db.q(t, p))[0];
   async function limit(k, max, ms) { const win = Math.floor(Date.now() / ms), r = await one('insert into hits (k, win, n) values ($1, $2, 1) on conflict (k, win) do update set n = hits.n + 1 returning n', [k, win]); if (r.n > max) no(429, 'slow'); }
   const story = save => new CP.Story(save), clean = (save, n, day, tries) => { const s = story({ v: 1, day, shops: { home: { ...obj(obj(obj(save).shops).home), n, tries } } }); s.left; return s; };
-  const cleanExtra = e => { e = obj(e); const wear = {}, stars = {}; for (const a of CP.ANIMALS) { const v = obj(e.wear)[a.id]; if (typeof v === 'string' && /^[0-9a-z]{1,24}$/i.test(v)) wear[a.id] = v; } for (const m of CP.MAPS) { const v = obj(e.stars)[m.id]; if (Number.isInteger(v) && v > 0 && v < 4) stars[m.id] = v; } return { wear, stars, bag: CP.Bag.clean(e.bag) }; };
+  const cleanExtra = e => { e = obj(e); const wear = {}, stars = {}; for (const a of CP.ANIMALS) { const v = obj(e.wear)[a.id]; if (typeof v === 'string' && /^[0-9a-z]{1,24}$/i.test(v)) wear[a.id] = v; } for (const m of CP.MAPS) { const v = obj(e.stars)[m.id]; if (Number.isInteger(v) && v > 0 && v < 4) stars[m.id] = v; } return { wear, stars, bag: CP.Bag.clean(e.bag), ...(e.card ? { card: CP.cardClean(e.card) } : {}) }; };
+  const codeOf = id => crypto.createHash('md5').update('card:' + id).digest('hex'); // รหัสโปรไฟล์ที่เปิดเผยได้ ย้อนกลับเป็นเลขบัญชีไม่ได้
   async function state(id) {
     const r = await one('select p.name, p.google_sub is not null as google, s.save, s.extra from players p join stories s on s.player = p.id where p.id = $1', [id]); if (!r) return { player: null, google: env.google, now: Date.now(), sim: CP.SIM };
-    return { player: { id, name: r.name, google: r.google }, story: r.save, extra: r.extra, google: env.google, now: Date.now(), sim: CP.SIM };
+    return { player: { id, name: r.name, google: r.google, card: codeOf(id) }, story: r.save, extra: r.extra, google: env.google, now: Date.now(), sim: CP.SIM };
   }
   async function session(id) { const t = crypto.randomBytes(32).toString('base64url'); await db.q("insert into sessions (hash, player, expires) values ($1, $2, now() + interval '180 days')", [sha(t), id]); return t; }
   // แก้เซฟแบบกันชนกัน: อ่าน คิด แล้วเขียนเมื่อยังไม่มีใครเขียนแทรก
@@ -59,7 +60,7 @@ module.exports = function (db, env) {
     // งานซ่อม บทที่อ่านแล้ว ชุด เหรียญ: รับจากเครื่อง แต่จำนวนภารกิจกับโควตายึดของเซิร์ฟเวอร์ และงานซ่อมต้องมีดาวพอ
     async save(b, c) {
       await limit('save:' + c.me, 60, MIN); await change(c.me, r => {
-        const s = story(r.save), mine = obj(obj(obj(r.save).shops).home), h = obj(obj(obj(b.save).shops).home), x = cleanExtra(b.extra), y = obj(r.extra), out = { extra: { wear: { ...y.wear, ...x.wear }, stars: { ...y.stars }, bag: CP.Bag.merge(y.bag, x.bag) } };
+        const s = story(r.save), mine = obj(obj(obj(r.save).shops).home), h = obj(obj(obj(b.save).shops).home), x = cleanExtra(b.extra), y = obj(r.extra), out = { extra: { wear: { ...y.wear, ...x.wear }, stars: { ...y.stars }, bag: CP.Bag.merge(y.bag, x.bag) } }; if (x.card || y.card) out.extra.card = x.card ? CP.cardMerge(x.card, y.card) : y.card;
         for (const k in x.stars) out.extra.stars[k] = Math.max(x.stars[k], out.extra.stars[k] || 0);
         const m = clean({ shops: { home: { built: { ...mine.built, ...obj(h.built) }, seen: { ...mine.seen, ...Object.fromEntries(Object.keys(obj(h.seen)).filter(k => /^[a-z0-9]{1,4}$/.test(k)).slice(0, 120).map(k => [k, 1])) } } } }, s.n, s.day, s.tries); return { ...out, save: m.save() };
       }); return { ok: 1 };
@@ -71,7 +72,7 @@ module.exports = function (db, env) {
       if (had.id === c.me) return state(c.me);
       if (!me.google_sub) { // เคยผูกจากเครื่องอื่น: รวมคะแนนของบัญชีชั่วคราวเข้าบัญชีหลัก เนื้อเรื่องใช้อันที่ไปไกลกว่า
         const g = await one('select save, extra from stories where player = $1', [c.me]), s = story(g.save);
-        await change(had.id, r => { const t = story(r.save), x = obj(r.extra), y = obj(g.extra), bag = CP.Bag.merge(x.bag, y.bag), stars = { ...x.stars }; for (const k in obj(y.stars)) stars[k] = Math.max(y.stars[k], stars[k] || 0); if (t.n < s.n) { s.day.used = Math.max(s.day.used, s.day.d === t.day.d ? t.day.used : 0); return { save: s.save(), extra: { wear: { ...y.wear, ...x.wear }, stars, bag } }; } return { extra: { wear: { ...y.wear, ...x.wear }, stars, bag } }; });
+        await change(had.id, r => { const t = story(r.save), x = obj(r.extra), y = obj(g.extra), bag = CP.Bag.merge(x.bag, y.bag), stars = { ...x.stars }, card = x.card || y.card ? { card: x.card || y.card } : {}; for (const k in obj(y.stars)) stars[k] = Math.max(y.stars[k], stars[k] || 0); if (t.n < s.n) { s.day.used = Math.max(s.day.used, s.day.d === t.day.d ? t.day.used : 0); return { save: s.save(), extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; } return { extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; });
         await db.tx([['delete from scores where (a = $1 and b = $2) or (a = $2 and b = $1)', [c.me, had.id]], ['update scores set a = $2 where a = $1', [c.me, had.id]], ['update scores set b = $2 where b = $1', [c.me, had.id]],
           ["update scores set key = case when b is null then a::text else least(a::text, b::text) || '+' || greatest(a::text, b::text) end where a = $1 or b = $1", [had.id]], ['insert into ranks (player, season, stars, streak, games, wins, at) select $2, season, stars, streak, games, wins, at from ranks where player = $1 on conflict (player, season) do update set stars = greatest(ranks.stars, excluded.stars), games = ranks.games + excluded.games, wins = ranks.wins + excluded.wins, at = case when excluded.stars > ranks.stars then excluded.at else ranks.at end', [c.me, had.id]],
           ['delete from matches m where player = $1 and exists (select 1 from matches x where x.run = m.run and x.player = $2)', [c.me, had.id]], ['update matches set player = $2 where player = $1', [c.me, had.id]], ['delete from players where id = $1 and google_sub is null', [c.me]]]);
@@ -128,13 +129,21 @@ module.exports = function (db, env) {
       if (!uuid(b.id)) no(400, 'bad'); await limit('match:' + c.me, 60, MIN); await db.q('update seats set score = -1 where run = $1 and player = $2 and score is null', [b.id, c.me]); return { star: await starOf(b.id, c.me) };
     },
     async match(b, c) { if (!uuid(b.id)) no(400, 'bad'); await limit('match:' + c.me, 60, MIN); if (!await starOf(b.id, c.me) && await one('select seat from seats where run = $1 and player = $2', [b.id, c.me])) await settle(b.id); return { star: await starOf(b.id, c.me) }; }, // ดาวที่ได้จากตานี้ null = ยังรอผลจากเครื่องอื่น
+    // โปรไฟล์: ไม่ส่งรหัส = ของตัวเอง ของคนอื่นเห็นเฉพาะชื่อ ตัวละคร และสถิติในเกม
+    async card(b, c) {
+      await limit('card:' + c.ip, 60, MIN); const code = b.code; if (code ? !(typeof code === 'string' && /^[0-9a-f]{32}$/.test(code)) : !c.me) no(400, 'bad');
+      const r = await one(`select p.id, p.name, p.created, s.save, s.extra from players p join stories s on s.player = p.id where ${code ? "md5('card:' || p.id::text) = $1" : 'p.id = $1'}`, [code || c.me]); if (!r) no(404, 'none');
+      const x = obj(r.extra), all = await one('select coalesce(max(stars), 0)::int best, coalesce(sum(games), 0)::int games, coalesce(sum(wins), 0)::int wins from ranks where player = $1', [r.id]), facts = CP.factsOf({ n: story(r.save).n, extra: x, rank: all }), card = CP.cardClean(x.card); card.title = CP.titleOf(card.title, facts)[0]; const { title, fav, pal } = card;
+      const last = (await db.q("select win from matches where player = $1 and why <> 'pair' order by at desc limit 10", [r.id])).map(m => m.win).reverse(), had = await ladderOf(r.id, CP.seasonOf(Date.now()));
+      return { name: r.name, since: new Date(r.created).getTime(), card: { title, fav, pal }, wear: obj(x.wear)[pal] || '', facts, rank: { stars: had.stars, streak: had.streak }, last };
+    },
     async board(b, c) {
       if (b.kind === 'rank') { // จัดลำดับผู้เล่นตามดาวของซีซัน
         await limit('board:' + c.ip, 120, MIN); const now = CP.seasonOf(Date.now()), season = b.week === false ? now - 1 : now, rows = await league(season, c.me, 50), my = rows.find(r => r.player === c.me), had = c.me && await ladderOf(c.me, season);
-        return { rows: rows.filter(r => r.n <= 50).map(r => ({ n: Number(r.n), name: r.name, stars: r.stars, me: !!c.me && r.player === c.me })), mine: had && (season === now || had.games) ? { ...had, n: my ? Number(my.n) : null } : null };
+        return { rows: rows.filter(r => r.n <= 50).map(r => ({ n: Number(r.n), name: r.name, card: codeOf(r.player), stars: r.stars, me: !!c.me && r.player === c.me })), mine: had && (season === now || had.games) ? { ...had, n: my ? Number(my.n) : null } : null };
       }
       const M = CP.MAPS.find(m => m.id === b.map), kind = b.kind === 'team' ? 'team' : 'solo'; if (!M) no(400, 'bad'); await limit('board:' + c.ip, 120, MIN);
-      const rows = await table(kind, M.id, !!b.week, c.me, 50); return { rows: rows.map(r => ({ n: Number(r.n), name: r.an, mate: r.bn, score: r.score, me: !!c.me && (r.a === c.me || r.b === c.me) })) };
+      const rows = await table(kind, M.id, !!b.week, c.me, 50); return { rows: rows.map(r => ({ n: Number(r.n), name: r.an, mate: r.bn, card: codeOf(r.a), mcard: r.b ? codeOf(r.b) : null, score: r.score, me: !!c.me && (r.a === c.me || r.b === c.me) })) };
     },
   };
   const sum = s => Math.min(s[0], 19999) * 20000 + Math.min(s[1], 19999); // รวมผลสองทีมเป็นเลขเดียวไว้เทียบ
@@ -198,7 +207,7 @@ module.exports = function (db, env) {
     let out; const c = { me: null, ip: sha('ip:' + ip).slice(0, 24), hash: token ? sha(token) : '', set: t => { out = t; } };
     try {
       if (!Object.hasOwn(ops, op)) no(404, 'op'); if (token) { const s = await one('select player from sessions where hash = $1 and expires > now()', [c.hash]); if (s) c.me = s.player; else c.set(''); }
-      if (!c.me && !['me', 'board'].includes(op)) no(401, 'login'); return { status: 200, body: await ops[op](obj(body), c), token: out };
+      if (!c.me && !['me', 'board', 'card'].includes(op)) no(401, 'login'); return { status: 200, body: await ops[op](obj(body), c), token: out };
     } catch (e) { if (e instanceof Fail) return { status: e.status, body: { error: e.code }, token: out }; throw e; }
   };
 };
