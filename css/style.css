@@ -280,7 +280,7 @@ html{font-size:clamp(8.4px,min(2.45vw,1.3vh),17px)}:root{--px:1.6rem}
 @media (orientation:landscape) and (max-height:520px){#pause .card{width:54rem;grid-template-columns:1fr 1fr;gap:1rem;padding:1.2rem 1.6rem 1.4rem}#pause .card>:is(h2,#resume,#folks,p){grid-column:1/-1}#pause .card>p{margin:0}}
 @media (orientation:portrait){#chatbtns{top:calc(28.2rem + var(--st))}#emo{right:var(--rx,1.4rem);top:calc(33.4rem + var(--st));grid-template-columns:repeat(2,4rem)}#room:not([hidden])~#emo{top:calc(8rem + var(--st));grid-template-columns:repeat(4,4rem)}}
 /* โปรไฟล์ */
-#pfbtn{border-radius:50%;overflow:hidden;background:#ffe07a}#pfbtn img{width:4rem;height:4rem;transform:scale(1.15) translateY(.2rem)}.fresh #pfbtn{display:none}
+#pfbtn{border-radius:50%;overflow:hidden;background:#ffe07a}#pfbtn img{width:4rem;height:4rem;transform:scale(1.15) translateY(.2rem)}
 #prof{grid-template-columns:25rem minmax(0,1fr);column-gap:1.4rem}#prof>header,#prof .bar{grid-column:1/3}#prof.other{grid-template-rows:calc(6.6rem + var(--st)) minmax(0,1fr) calc(1.4rem + var(--sb))}
 #pfcard,#pfmain{margin-bottom:1.2rem;min-height:0;overflow:auto;touch-action:pan-y;scrollbar-width:thin}#pfcard{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;justify-items:center;text-align:center;padding:.6rem 1.2rem 1rem;gap:.3rem;background:linear-gradient(#ffd9a0,var(--paper) 62%)}
 #pfcard>img{height:100%;min-height:9rem;max-width:100%}#pfcard h3{font-size:2.2rem;font-weight:700;line-height:1.3;display:flex;align-items:center;gap:.6rem;max-width:100%}.mini{min-height:3.2rem;padding:0 1rem;font-size:1.3rem;border-radius:1rem}
@@ -371,3 +371,6 @@ body:has(#book:not([hidden])) #toast{top:auto;bottom:calc(.6rem + var(--sb))}
 @media(max-aspect-ratio:1/1){.mthaz.four{grid-template-columns:1fr}#brief>header{flex-wrap:wrap}#brhaz{flex:1 1 100%;max-width:none;margin:0}#brief:has(#brhaz:not([hidden])) #brcards{margin-top:5.6rem}}
 /* ปุ่มร้านค้าบนหน้าแรก: ห้าปุ่มต้องไม่ชนโลโก้ในแนวนอน */
 @media(min-aspect-ratio:1/1){.side:has(#navshop){gap:.4rem;bottom:calc(.9rem + var(--sb))}.side:has(#navshop) button{height:5rem;font-size:1.25rem;padding:.1rem 0 .2rem}.side:has(#navshop) img{height:3.2rem}.side:has(#navshop) .em.pic{width:3.2rem;height:3.2rem}}
+/* ปุ่มเข้าสู่ระบบบนหน้าแรก เห็นคู่กับโปรไฟล์จนกว่าจะผูกบัญชี: แนวนอนย่อป้ายกิจกรรม แนวตั้งลงไปอยู่ข้างป้ายกิจกรรม */
+#home>.tr:has(#hasacc:not([hidden])) #evbtn span{display:none}
+@media(max-aspect-ratio:1/1){#home:not(.fresh) #hasacc{position:absolute;right:8.9rem;top:calc(100% + 6rem);white-space:nowrap}}
