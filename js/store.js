@@ -16,10 +16,10 @@ CP.Store = function (c) { // c = { $, S, toast, acc(), go(id), big(animal), bio(
     $('store').classList.toggle('top', tab === 3); if (tab === 3) { topup(); return; }
     const top = $('stgrid').scrollTop, x = cur(), out = CP.soldOut(x, own), price = CP.priceOf(x, own), lack = price - W().coins, n = own[x.id] || 0;
     $('stgrid').innerHTML = L().map(y => { const o = CP.soldOut(y, own), k = own[y.id] || 0; return `<button data-i="${y.id}" class="${y.kind}" aria-pressed="${y === x}">${pic(y)}<b>${y.name}</b>${o ? '<em class="have">มีแล้ว</em>' : `<em class="pay">${paw}${num(CP.priceOf(y, own))}</em>`}${y.kind === 'use' && k ? `<i class="dot">${k}</i>` : ''}</button>`; }).join(''); $('stgrid').scrollTop = top;
-    const A = x.kind === 'animal' && CP.ANIMALS[x.animal], note = A ? `${A.kind} ${c.bio(A.id)}` : x.note || 'ใส่รอบโปรไฟล์ เพื่อนเห็นด้วย', wearing = x.kind === 'frame' && c.frame() === x.id.slice(2);
+    const A = x.kind === 'animal' && CP.ANIMALS[x.animal], note = A ? `${A.kind} ${c.bio(A.id)}` : x.note || 'เพื่อนเห็นในโปรไฟล์', wearing = x.kind === 'frame' && c.frame() === x.id.slice(2);
     const act = !out ? `<button id="stbuy" class="cta" ${lack > 0 || busy ? 'disabled' : ''}>${sure === x.id ? `ยืนยันซื้อ ${paw}${num(price)}` : `ซื้อ ${paw}${num(price)}`}</button>` : A ? '<button id="stuse" class="cta">ใช้ตัวนี้</button>' : x.kind === 'frame' ? `<button id="stuse" class="${wearing ? '' : 'cta'}">${wearing ? 'ถอดกรอบ' : 'ใช้กรอบนี้'}</button>` : '';
     $('stcard').innerHTML = `<div class="stpic">${pic(x, true)}</div><h3>${x.name}</h3><p>${note}</p>${x.kind === 'use' ? `<p class="sthave">มีอยู่ ${n} ใบ</p>` : ''}${A && !out ? `<p class="stfree">ได้ฟรีเมื่อผ่านภารกิจที่ ${x.free} <small>(ตอนนี้ ${c.n()})</small></p>` : ''}${!out && lack > 0 ? `<p class="stlack">ขาดอีก ${num(lack)} เหรียญ</p>` : ''}${act}`;
-    $('stnote').textContent = `ได้เหรียญจากภารกิจใหม่ ${CP.EARN.quest} และจบเกมวันละ ${CP.EARN.plays} ตา ตาละ ${CP.EARN.play}`;
+    $('stnote').textContent = `ภารกิจใหม่ได้ ${CP.EARN.quest} เหรียญ จบเกมได้ตาละ ${CP.EARN.play} (วันละ ${CP.EARN.plays} ตา)`;
   }
   // เติมเหรียญ: ซ้ายเป็นแพ็ก ขวาเป็นการยืนยันอายุกับเงื่อนไข
   function topup() {
@@ -27,8 +27,8 @@ CP.Store = function (c) { // c = { $, S, toast, acc(), go(id), big(animal), bio(
     $('stgrid').innerHTML = CP.PACKS.map(p => `<button class="pack" disabled>${CP.ico('pouch', 'mid')}<b>${num(p.coins)} เหรียญ</b><em class="have">฿${p.baht}</em></button>`).join('');
     $('stcard').innerHTML = ok ? `<h3>ยืนยันแล้ว</h3><p>${W().consent.age === 'teen' ? 'ผู้ปกครองยินยอมให้เติมเหรียญแล้ว' : 'อายุถึงเกณฑ์ และยอมรับเงื่อนไขแล้ว'}</p><p>เมื่อเปิดให้เติมเหรียญ จะซื้อได้จากหน้านี้</p><button id="stoff" type="button">ถอนความยินยอม</button>`
       : `<form id="stform"><h3>ก่อนเติมเหรียญ</h3><label class="yr">ปีเกิด <select id="stborn"><option value="">เลือกปี</option>${Array.from({ length: 90 }, (_, i) => y - 4 - i).map(v => `<option value="${v}" ${+form.born === v ? 'selected' : ''}>${v + 543}</option>`).join('')}</select></label>
-        ${band === 'child' ? `<p class="stlack">ต้องอายุ ${C.min} ปีขึ้นไปจึงจะเติมเหรียญได้ เล่นเกมและเก็บเหรียญจากการเล่นได้ตามปกติ</p>` : `<ul>${C.terms.map(t => `<li>${t}</li>`).join('')}</ul><label class="ck"><input type="checkbox" id="stterms" ${form.terms ? 'checked' : ''}>อ่านแล้วและยอมรับเงื่อนไข</label>${band === 'teen' ? `<label class="ck"><input type="checkbox" id="stparent" ${form.parent ? 'checked' : ''}>ผู้ปกครองรับทราบและยินยอมให้เติมเหรียญ</label>` : ''}<button class="cta" ${band && form.terms && (band !== 'teen' || form.parent) && !busy ? '' : 'disabled'}>ยืนยัน</button>`}</form>`;
-    $('stnote').textContent = 'ยังไม่เปิดให้เติมเหรียญ ราคาที่เห็นเป็นราคาทดลอง ยังไม่มีการเก็บเงิน';
+        ${band === 'child' ? `<p class="stlack">ต้องอายุ ${C.min} ปีขึ้นไปจึงเติมเหรียญได้ ยังเก็บเหรียญจากการเล่นได้</p>` : `<ul>${C.terms.map(t => `<li>${t}</li>`).join('')}</ul><label class="ck"><input type="checkbox" id="stterms" ${form.terms ? 'checked' : ''}>อ่านแล้วและยอมรับเงื่อนไข</label>${band === 'teen' ? `<label class="ck"><input type="checkbox" id="stparent" ${form.parent ? 'checked' : ''}>ผู้ปกครองรับทราบและยินยอมให้เติมเหรียญ</label>` : ''}<button class="cta" ${band && form.terms && (band !== 'teen' || form.parent) && !busy ? '' : 'disabled'}>ยืนยัน</button>`}</form>`;
+    $('stnote').textContent = 'ยังไม่เปิดให้เติม ราคานี้เป็นราคาทดลอง';
   }
   const run = async (f, done) => { if (busy) return; busy = true; paint(); try { await f(); busy = false; done(); } catch (e) { busy = false; c.toast(c.acc().say(e)); if (['price', 'owned', 'coins'].includes(e.message)) asked = -1e9; P.draw(); } paint(); };
   $('store').addEventListener('click', e => {

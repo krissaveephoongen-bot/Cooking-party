@@ -24,16 +24,16 @@ globalThis.CP = globalThis.CP || {};
     cow: { eye: [0.18, 0.09, 0.044, 0.062], mouth: [-0.185, 0.56, 0] },
     monkey: { eye: [0.16, 0.075, 0.046, 0.06], mouth: [-0.155, 0.6, 0] },
   };
-  const kit = (c, o0) => {
+  const kit = (c, o0, flat) => { // flat = ภาพส่งออก วาดสัญลักษณ์ลงภาพด้วย ในเกมเป็นชิ้น 3 มิติ (SIGN)
     const L = 91, R = 289, ez = Math.max(0.56, o0.eye[3] * 10.5), E = o0.ink || INK;
     const line = (w = 7, col = E) => { c.lineWidth = w; c.strokeStyle = col; c.lineCap = c.lineJoin = 'round'; c.stroke(); };
     const path = (d, fill, w = 7, col = INK) => { const p = new Path2D(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (w) { c.lineWidth = w; c.strokeStyle = col; c.lineCap = c.lineJoin = 'round'; c.stroke(p); } return p; };
     const oval = (x, y, rx, ry, col, r = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, r, 0, PI * 2); if (col) { c.fillStyle = col; c.fill(); } };
     const side = (X, s, f) => { c.save(); c.translate(px(s * o0.eye[0]), py(o0.eye[1])); c.scale(ez, ez); c.translate(-X, -EY); f(X, s); c.restore(); }, both = f => { side(L, -1, f); side(R, 1, f); }; // s = -1 ซ้าย, 1 ขวา วาดรอบตาข้างนั้น
-    const k = { c, L, R, ink: E, line, path, oval, both,
+    const k = { c, L, R, ink: E, flat2d: flat, line, path, oval, both,
       left(f) { side(L, -1, f); }, right(f) { side(R, 1, f); },
-      decoL(f) { c.save(); c.translate(o0.deco ? -o0.deco[0] * 1.35 : 0, 0); k.deco(f); c.restore(); }, // ชิ้นที่อยู่ฝั่งซ้าย
-      deco(f) { c.save(); c.translate(190 + (o0.deco ? o0.deco[0] : 0), 150 + (o0.deco ? o0.deco[1] : 0)); c.scale(0.72, 0.72); c.translate(-190, -150); f(); c.restore(); }, // ของประกอบรอบหน้าผาก
+      decoL(f) { if (!flat) return; c.save(); c.translate(o0.deco ? -o0.deco[0] * 1.35 : 0, 0); k.deco(f); c.restore(); }, // ชิ้นที่อยู่ฝั่งซ้าย
+      deco(f) { if (!flat) return; c.save(); c.translate(190 + (o0.deco ? o0.deco[0] : 0), 150 + (o0.deco ? o0.deco[1] : 0)); c.scale(0.72, 0.72); c.translate(-190, -150); f(); c.restore(); }, // ของประกอบรอบหน้าผาก
       // ลูกปัดตาแบบแบน ใช้เฉพาะภาพส่งออก ในเกมเป็นลูกตา 3 มิติ
       bead(open = [1, 1, 1]) { for (const [s, k] of [[-1, open[0]], [1, open[1]]]) if (k) { const [x, y, w, h] = o0.eye, X = px(s * x), Y = py(y), W = w * PX * open[2], H = h * PX * open[2] * k, g = c.createLinearGradient(0, Y - H, 0, Y + H); g.addColorStop(0.5, '#0c0706'); g.addColorStop(1, '#5b2d14'); oval(X, Y, W, H, g); oval(X - W * 0.12, Y - H * 0.5, W * 0.2, W * 0.22, '#ffffff'); } },
       star(x, y, r, col = '#ffd95a', w = 4) { let d = ''; for (let i = 0; i < 4; i++) { const a = i * PI / 2 - PI / 2, b = a + PI / 4, e = a + PI / 2; d += `${i ? '' : `M${x + Math.cos(a) * r} ${y + Math.sin(a) * r * 1.25}`}Q${x + Math.cos(b) * r * 0.2} ${y + Math.sin(b) * r * 0.2} ${x + Math.cos(e) * r} ${y + Math.sin(e) * r * 1.25}`; } path(d + 'Z', col, w, '#a86d1e'); },
@@ -95,7 +95,7 @@ globalThis.CP = globalThis.CP || {};
     Drool: [k => { k.blush(); k.both((x, s) => { k.star(x + 6, EY - 18, 20, '#ffffff', 0); k.brow(x, s, 0, 74); }); }, k => { k.open(56); k.drop(250, 296, 1.35); }],
     Shy: [k => { k.flush('#ff6f7f', 210, 140); k.blush(); k.both((x, s) => { k.brow(x, s, 10, 92); for (let i = -1; i < 2; i++) k.path(`M${x + s * 26 + i * 15 + 5} ${EY + 60}l-9 22`, 0, 5, '#d8485c'); }); }, k => k.wavy(40)],
     Worried: [k => { k.both((x, s) => k.brow(x, s, 13, 84)); k.deco(() => k.drop(326, 100, 1.25)); }, k => k.wavy()],
-    Relieved: [k => { k.blush(); k.both((x, s) => { k.shut(x); k.brow(x, s, 8, 92); }); }, k => { k.ooh(16); k.puff(262, 282, 0.9); }],
+    Relieved: [k => { k.blush(); k.both((x, s) => { k.shut(x); k.brow(x, s, 8, 92); }); }, k => { k.ooh(16); if (k.flat2d) k.puff(262, 282, 0.9); }],
     Determined: [k => { k.both((x, s) => k.brow(x, s, -13, 100)); k.deco(() => k.flame(318, 66, 1.15)); }, k => { k.stem(); k.path('M142 258Q190 276 240 246', 0, 9); if (k.fang) k.fang(214, 259); }],
     Thinking: [k => { k.left((x, s) => k.brow(x, s, -8, 100)); k.right((x, s) => k.brow(x, s, 0, 68)); k.deco(() => { for (const [x, y, r] of [[272, 84, 7], [292, 60, 11], [324, 30, 24]]) { k.oval(x, y, r, r * 0.85, '#ffffff'); k.line(5, '#6b7280'); } }); }, k => { k.stem(); k.path('M184 268Q206 254 232 262', 0, 9); }],
     Ouch: [k => { k.both((x, s) => { k.squeeze(x, s); k.brow(x, s, 12, 100); k.drop(x + s * 50, 206, 0.95); }); k.deco(() => { k.c.save(); k.c.translate(304, 66); k.c.rotate(-0.6); k.path('M-34 -13H34Q46 0 34 13H-34Q-46 0 -34 -13Z', '#f7c79a', 5, '#a9744a'); k.path('M-12 -13V13M12 -13V13', 0, 3, '#a9744a'); k.c.restore(); }); }, k => k.wail(true, 46, 56)],
@@ -114,7 +114,7 @@ globalThis.CP = globalThis.CP || {};
   CP.JAW = { Laugh: 1, Happy: 0.65, Excited: 1, Shocked: 0.9, Angry: 0.6, EvilLaugh: 1, Crying: 0.95, Panicked: 0.9, Disgusted: 0.45, Tired: 0.3, Sleepy: 0.5, Hot: 0.6, Drool: 0.75, Ouch: 0.65, Singing: 0.75, Furious: 0.8, Touched: 0.6, Relieved: 0.25, Scared: 0.3, Cold: 0.2, Sad: 0.15 };
   // eyes = วาดลูกตาแบนด้วย (ภาพส่งออก)
   CP.drawFace = (who, name, size = 512, eyes = true) => {
-    const v = document.createElement('canvas'), c = v.getContext('2d'), o = LOOKS[who]; v.width = v.height = size; c.scale(size / N, size / N); const k = kit(c, o), [up, mouth] = FACES[name], open = name in CP.EYE_OPEN ? CP.EYE_OPEN[name] : [1, 1, 1];
+    const v = document.createElement('canvas'), c = v.getContext('2d'), o = LOOKS[who]; v.width = v.height = size; c.scale(size / N, size / N); const k = kit(c, o, eyes), [up, mouth] = FACES[name], open = name in CP.EYE_OPEN ? CP.EYE_OPEN[name] : [1, 1, 1];
     if (eyes && open) k.bead(open); up(k); if (o.mouth) { c.save(); c.translate(190, py(o.mouth[0])); c.scale(o.mouth[1], o.mouth[1]); c.translate(-190, -246); mouth(k); c.restore(); } return v;
   };
   CP.FACE_PNG = CP.FACE_PNG || {};
@@ -142,6 +142,55 @@ globalThis.CP = globalThis.CP || {};
     const Who = who[0].toUpperCase() + who.slice(1), m = new T.Mesh(CP.faceGeo(who), new T.MeshLambertMaterial({ name: `Mat_${Who}Face`, map: CP.faceTex(who, IDLE), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     m.name = Who + 'Face'; m.receiveShadow = true; m.renderOrder = 2; m.dispose = () => m.material.dispose();
     m.userData.set = name => { if (m.userData.now !== name) { m.userData.now = name; m.material.map = CP.faceTex(who, name); } }; return m;
+  };
+  /* ---------- สัญลักษณ์อารมณ์ 3 มิติ ---------- ลอยข้างหัวและหันหากล้องเสมอ จึงเห็นแม้มองจากข้างหลัง  พิกัดวัดจากกลางหัว (หัวกว้างราว 0.5) */
+  const V = a => new T.Vector3(a[0], a[1], a[2] || 0), tint = (lo, hi, y0, y1) => { const a = new T.Color(lo), b = new T.Color(hi), c = new T.Color(); return (x, y) => '#' + c.copy(a).lerp(b, Math.max(0, Math.min(1, (y - y0) / (y1 - y0)))).getHexString(); }; // ไล่สีล่างขึ้นบน
+  const wire = (b, pts, r, col, bend) => { // เส้นอ้วนปลายมน bend = โค้งผ่านทุกจุด ไม่งั้นเป็นท่อนตรงมุมมน
+    const P = pts.map(V), n = P.length; let L = P;
+    if (!bend && n > 2) { L = [P[0]]; for (let i = 1; i < n - 1; i++) { const a = P[i].clone().sub(P[i - 1]), c = P[i + 1].clone().sub(P[i]), k = Math.min(r * 1.5, a.length() * 0.4, c.length() * 0.4), A = P[i].clone().addScaledVector(a.normalize(), -k), C = P[i].clone().addScaledVector(c.normalize(), k); for (let t = 0; t <= 1.001; t += 0.125) L.push(A.clone().multiplyScalar((1 - t) ** 2).addScaledVector(P[i], 2 * t * (1 - t)).addScaledVector(C, t * t)); } L.push(P[n - 1]); }
+    const path = bend ? new T.CatmullRomCurve3(L) : new T.CurvePath(); if (!bend) for (let i = 1; i < L.length; i++) path.add(new T.LineCurve3(L[i - 1], L[i]));
+    b.add(new T.TubeGeometry(path, bend ? 48 : n > 2 ? 90 : 2, r, 18), col); for (const p of [L[0], L[L.length - 1]]) b.add(new T.SphereGeometry(r, 18, 14), col, { p: p.toArray() });
+  };
+  const lathe = (pts, n = 40) => new T.LatheGeometry(new T.SplineCurve(pts.map(q => new T.Vector2(...q))).getPoints(48).map(q => new T.Vector2(Math.max(0, q.x), q.y)), n);
+  const zed = (b, x, y, s) => wire(b, [[x - s, y + s], [x + s, y + s], [x - s, y - s], [x + s, y - s]], s * 0.27, tint('#5a6cf0', '#a9b4ff', y - s, y + s));
+  const drop = (b, x, y, s, tilt = 0) => b.add(lathe([[0, -1], [0.42, -0.9], [0.74, -0.58], [0.82, -0.18], [0.7, 0.24], [0.42, 0.72], [0.16, 1.16], [0, 1.5]]), tint('#2f9fe8', '#bdeaff', y - s, y + s * 1.2), { p: [x, y, 0], r: [0, 0, tilt], s }).add(new T.SphereGeometry(1, 16, 12), '#ffffff', { p: [x - s * 0.34, y - s * 0.02, s * 0.66], r: [0, 0, tilt + 0.2], s: [s * 0.11, s * 0.24, s * 0.07] });
+  const star = (b, x, y, s) => { const g = new T.SphereGeometry(1, 80, 32), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const X = P.getX(i), Y = P.getZ(i), Z = P.getY(i), q = Math.hypot(X, Y), a = Math.atan2(Y, X), R = (0.8 + 0.2 * Math.cos(5 * (a - PI / 2))) * (q ? 1 / q : 0) * q ** 0.8; P.setXYZ(i, X * R, Y * R, -Z * 0.42); } g.computeVertexNormals(); b.add(g, tint('#ffab14', '#ffe45c', y - s * 0.8, y + s * 0.8), { p: [x, y, 0], s }); }; // ดาวป่องแบบขนมกัมมี่
+  const note = (b, x, y, s, lo, hi) => { const c = tint(lo, hi, y - s, y + s); wire(b, [[x - s * 0.1, y - s * 0.6], [x - s * 0.1, y + s * 0.75], [x + s * 0.8, y + s], [x + s * 0.8, y - s * 0.3]], s * 0.12, c); for (const [X, Y] of [[-0.36, -0.64], [0.54, -0.34]]) b.add(new T.SphereGeometry(1, 28, 20), c, { p: [x + s * X, y + s * Y, 0], r: [0, 0, 0.4], s: [s * 0.36, s * 0.27, s * 0.26] }); };
+  // เมฆก้อนเดียวไร้รอยต่อ: ยิงรังสีจากกลางออกไปหาผิวของลูกกลมที่หลอมกัน
+  const BLOB = [[-0.62, -0.12, 0.42], [-0.2, 0.26, 0.5], [0.32, 0.14, 0.42], [0.68, -0.16, 0.34], [0, -0.16, 0.48]], field = (x, y, z) => { let n = 0; for (const [X, Y, r] of BLOB) n += Math.exp(-15 * (Math.hypot(x - X, y - Y, z) - r)); return -Math.log(n) / 15; };
+  let cloud; const cloudGeo = () => { if (cloud) return cloud; const g = cloud = new T.SphereGeometry(1, 64, 44), P = g.attributes.position, N = g.attributes.normal, e = 0.004; for (let i = 0; i < P.count; i++) { const d = [P.getX(i), P.getY(i), P.getZ(i)]; let a = 0, z = 1.6; for (let k = 0; k < 24; k++) { const m = (a + z) / 2; if (field(d[0] * m, d[1] * m, d[2] * m) < 0) a = m; else z = m; } const [x, y, w] = d.map(v => v * a), n = V([field(x + e, y, w) - field(x - e, y, w), field(x, y + e, w) - field(x, y - e, w), field(x, y, w + e) - field(x, y, w - e)]).normalize(); P.setXYZ(i, x, y, w); N.setXYZ(i, n.x, n.y, n.z); } return g; };
+  const puff = (b, x, y, s) => b.add(cloudGeo(), tint('#c9d6ee', '#ffffff', y - s * 0.6, y + s * 0.15), { p: [x, y, 0], s });
+  const flake = (b, x, y, r) => { const c = tint('#6ec3ff', '#d9f3ff', y - r, y + r); for (let i = 0; i < 6; i++) { const a = i * PI / 3, at = (k, t) => [x + Math.cos(a + t) * r * k, y + Math.sin(a + t) * r * k]; wire(b, [[x, y], at(1, 0)], r * 0.1, c); wire(b, [at(0.92, 0.34), at(0.58, 0), at(0.92, -0.34)], r * 0.075, c); } };
+  const flame = (b, x, y, s) => { // ปลายไฟสะบัด มีเปลวเล็กแตกข้าง
+    const f = (X, Y, z, k, curl, lo, hi) => { const g = lathe([[0, -1], [0.45, -0.95], [0.8, -0.62], [0.86, -0.18], [0.68, 0.28], [0.42, 0.72], [0.17, 1.2], [0, 1.6]]), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const h = Math.max(0, P.getY(i) + 0.3); P.setX(i, P.getX(i) + curl * (0.55 * Math.sin(h * 1.9) - 0.2 * h)); } g.computeVertexNormals(); b.add(g, tint(lo, hi, y - s, y + s * (z ? 0.5 : 1.4)), { p: [x + s * X, y + s * Y, s * z], s: [s * k, s * k, s * k * 0.7] }); };
+    f(0, 0, 0, 1, -0.5, '#ff4312', '#ffa62b'); f(0.5, -0.4, 0, 0.58, 0.55, '#ff4312', '#ffa62b'); f(0.04, -0.36, 0.38, 0.56, -0.35, '#ffb01f', '#fff0a0');
+  };
+  const X0 = 0.53, Y0 = 0.36;
+  const SIGN = CP.SIGN = {
+    Sleepy: b => { zed(b, X0 - 0.02, Y0 - 0.06, 0.065); zed(b, X0 + 0.17, Y0 + 0.15, 0.1); },
+    Confused: b => { wire(b, [[X0 - 0.1, Y0 + 0.12], [X0 - 0.06, Y0 + 0.23], [X0 + 0.05, Y0 + 0.26], [X0 + 0.14, Y0 + 0.17], [X0 + 0.1, Y0 + 0.06], [X0 + 0.02, Y0 - 0.01], [X0 + 0.02, Y0 - 0.09]], 0.036, tint('#ff9410', '#ffd65a', Y0 - 0.2, Y0 + 0.27), true); b.add(new T.SphereGeometry(0.044, 24, 18), '#ff9f1a', { p: [X0 + 0.02, Y0 - 0.20, 0] }); },
+    Angry: b => { for (const [sx, sy] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) wire(b, [[X0 + 0.06 + sx * 0.15, Y0 + 0.1 + sy * 0.05], [X0 + 0.06 + sx * 0.065, Y0 + 0.1 + sy * 0.065], [X0 + 0.06 + sx * 0.05, Y0 + 0.1 + sy * 0.15]], 0.03, tint('#d8142c', '#ff6470', Y0 - 0.05, Y0 + 0.25), true); },
+    Shocked: b => drop(b, X0, Y0 - 0.02, 0.1, -0.25), Worried: b => drop(b, X0, Y0 - 0.02, 0.095, -0.25), Speechless: b => drop(b, X0 + 0.02, Y0, 0.13, -0.2),
+    Panicked: b => { drop(b, X0, Y0 - 0.02, 0.095, -0.5); drop(b, -X0, Y0 - 0.02, 0.095, 0.5); },
+    Hot: b => { drop(b, X0, Y0 - 0.1, 0.1, -0.3); drop(b, X0 - 0.02, Y0 + 0.17, 0.065, -0.3); drop(b, -X0, Y0 - 0.06, 0.08, 0.3); },
+    Scared: b => { for (let i = 0; i < 4; i++) wire(b, [[X0 - 0.06 + i * 0.08, Y0 + 0.26], [X0 - 0.06 + i * 0.08, Y0 + 0.08 - i * 0.045]], 0.022, tint('#4a5fcf', '#a5b3f5', Y0 - 0.08, Y0 + 0.27)); },
+    Proud: b => star(b, X0 + 0.05, Y0 + 0.1, 0.15),
+    Determined: b => flame(b, X0 + 0.04, Y0 + 0.08, 0.14),
+    Cold: b => { flake(b, X0 + 0.08, Y0 + 0.08, 0.14); flake(b, X0 - 0.06, Y0 + 0.28, 0.075); },
+    Thinking: b => { for (const [x, y, r] of [[X0 - 0.06, Y0 - 0.12, 0.034], [X0 + 0.02, Y0, 0.052]]) b.add(new T.SphereGeometry(r, 24, 18), tint('#c9d6ee', '#ffffff', y - r, y + r * 0.3), { p: [x, y, 0] }); puff(b, X0 + 0.16, Y0 + 0.2, 0.15); },
+    Bored: b => { for (let i = 0; i < 3; i++) b.add(new T.SphereGeometry(0.042, 24, 18), tint('#6f7690', '#b9bfd2', Y0 + 0.02, Y0 + 0.1), { p: [X0 - 0.04 + i * 0.12, Y0 + 0.06, 0] }); },
+    Singing: b => { note(b, X0 + 0.06, Y0 + 0.1, 0.15, '#3557e8', '#8fa8ff'); note(b, -X0 - 0.06, Y0 + 0.02, 0.11, '#f0402c', '#ff9d85'); },
+    Furious: b => { puff(b, X0 + 0.08, Y0, 0.13); puff(b, -X0 - 0.08, Y0, 0.13); },
+    Relieved: b => puff(b, X0 - 0.02, -0.16, 0.085),
+    Ouch: b => { b.add(new T.CapsuleGeometry(0.052, 0.15, 12, 32), '#f3b98a', { s: [1, 1, 0.34] }); b.box('#ffe3c4', 0, 0, 0.006, 0.098, 0.085, 0.036, 0.012); for (const [x, y] of [[-0.02, 0.105], [0.02, 0.105], [-0.02, -0.105], [0.02, -0.105]]) b.add(new T.SphereGeometry(0.008, 8, 6), '#c98a5c', { p: [x, y, 0.016] }); }, // พลาสเตอร์ แปะบนหน้าผาก
+  };
+  let paint = null; const signs = {}, spot = (who, x, y) => { const z = (a, c) => CP.headZ(who, a, c), e = 0.03; return { p: [x, y, z(x, y) + 0.034], r: [Math.atan((z(x, y + e) - z(x, y - e)) / e / 2), Math.atan((z(x - e, y) - z(x + e, y)) / e / 2), -0.75] }; };
+  CP.makeSign = (who, head) => {
+    const geo = n => signs[n] = signs[n] || (() => { const b = new CP.Builder().as('wet'); SIGN[n](b); return CP.solidMesh(b).geometry; })();
+    paint = paint || new T.MeshPhysicalMaterial({ name: 'Mat_Sign', vertexColors: true, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.18, envMapIntensity: 0.9, emissive: '#ffffff', emissiveIntensity: 0.16 }); if (!paint.userData.on) { paint.userData.on = true; paint.onBeforeCompile = f => { f.fragmentShader = f.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;'); }; } // เรืองสีตัวเองนิด ๆ ไม่จมในเงา
+    const m = new T.Mesh(geo('Proud'), paint), O = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), J = new T.Quaternion(), Z = new T.Vector3(0, 0, 1), C = new T.Vector3(), tmp = new T.Vector3(); m.visible = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.name = 'Sign';
+    m.onBeforeRender = (r, s, cam) => { const t = performance.now() / 1000, U = m.userData, live = t - (U.last ?? -9) < 0.3; if (!live && U.last === undefined) U.from = -9; U.last = t; const h = Math.min(1, (t - U.from) / 0.38), pop = h < 1 ? 1 + 2.7 * (h - 1) ** 3 + 1.7 * (h - 1) ** 2 : 1; if (U.fix) return; O.setFromMatrixPosition(head.matrixWorld); S.setFromMatrixScale(head.matrixWorld); cam.matrixWorld.decompose(tmp, Q, C); O.addScaledVector(tmp.sub(O).normalize(), S.x * 0.3); O.addScaledVector(tmp.set(0, 1, 0).applyQuaternion(Q), S.x * 0.018 * Math.sin(t * 3)); Q.multiply(J.setFromAxisAngle(Z, Math.sin(t * 2.3) * 0.035)); m.matrixWorld.compose(O, Q, S.multiplyScalar(Math.max(0.01, pop))); };
+    m.userData.set = n => { if (m.userData.now === n) return; m.userData.now = n; m.userData.from = m.userData.last === undefined ? -9 : performance.now() / 1000; m.visible = !!SIGN[n]; if (!m.visible) return; m.geometry = geo(n); const f = m.userData.fix = n === 'Ouch'; if (f) { const y = LOOKS[who].eye[1], q = spot(who, y > 0.2 ? 0.25 : 0.2, y > 0.2 ? 0.08 : y + 0.18); m.position.set(...q.p); m.rotation.set(...q.r); } }; return m;
   };
   // เลือกอารมณ์จากสิ่งที่เกิดขึ้น (แรงสุดก่อน) a.mood = อารมณ์ชั่วคราวจากเหตุการณ์ { n, t }
   CP.mood = (p, a, o) => {

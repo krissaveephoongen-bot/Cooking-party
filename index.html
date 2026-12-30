@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cooking Party</title>
-<meta name="claude:search" content="เกมทำอาหาร 3D ของก๊วนสัตว์ตัวกลม แบ่งสองทีมแย่งวัตถุดิบ ทำให้ทันออร์เดอร์ แล้วพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียว หรือเปิดห้องออนไลน์ก็ได้. A Thai 3D cooking party game: plush animal chefs, two teams, one messy kitchen. Play solo, on one screen or online.">
+<meta name="claude:search" content="เกมทำอาหาร 3D ของก๊วนสัตว์ตัวกลม สองทีมแย่งวัตถุดิบ ทำให้ทันออร์เดอร์ พุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียวหรือออนไลน์ก็ได้. A Thai 3D cooking party game: plush animal chefs, two teams, one messy kitchen. Play solo or online.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -53,7 +53,7 @@
 
 <section class="scr" id="online" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เล่นออนไลน์</h2></header>
-  <div class="duo"><div class="card pad"><h3>เปิดห้องใหม่</h3><p>กดสร้างห้อง เลือกฉากกับเมนู แล้วส่งรหัสให้เพื่อน ที่นั่งว่างบอทเล่นแทน</p><button id="mkroom" class="cta">สร้างห้อง</button></div>
+  <div class="duo"><div class="card pad"><h3>เปิดห้องใหม่</h3><p>ส่งรหัสให้เพื่อน ที่ว่างบอทเล่นแทน</p><button id="mkroom" class="cta">สร้างห้อง</button></div>
   <form class="card pad" id="joinform"><h3><label for="code">มีรหัสจากเพื่อน</label></h3><div class="code"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="onmsg"><div aria-hidden="true" id="boxes"><i></i><i></i><i></i><i></i><i></i></div></div><p id="onmsg" role="status"></p><button id="joinroom" class="blue">เข้าห้อง</button></form></div>
   <div class="bar"><label for="nick">ชื่อที่เพื่อนเห็น</label><input id="nick" maxlength="12" autocomplete="off" placeholder="เพื่อนปุย"></div>
 </section>
@@ -150,9 +150,9 @@
 
 <section class="scr" id="gate" hidden>
   <h1 class="logo"><img src="art/ui/logo.svg" width="938" height="578" alt="Cooking Party" draggable="false"></h1><i class="spot" data-i="0"></i>
-  <div class="card pad"><h2>เข้าสู่ระบบ</h2><p>เก็บร้าน ชุด และแรงก์ไว้กับบัญชี เปลี่ยนเครื่องก็เล่นต่อได้</p>
+  <div class="card pad"><h2>เข้าสู่ระบบ</h2><p>เปลี่ยนเครื่องก็เล่นต่อได้</p>
     <button id="gtline" class="line" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 4C8.800 4 3 8.700 3 14.500c0 5.200 4.700 9.500 11 10.300.900.200 1 .700.900 1.500l-.2 1.700c0 .700.500.900 1.200.500C21 25.700 29 20.900 29 14.500 29 8.700 23.200 4 16 4Z"/></svg>เข้าสู่ระบบด้วย LINE</button><div id="gtgoogle" hidden></div>
-    <p class="or" aria-hidden="true">หรือ</p><button id="gtguest">เล่นแบบ Guest</button><small>แบบ Guest เกมจำไว้แค่ในเบราว์เซอร์นี้ ผูกบัญชีทีหลังได้</small></div>
+    <p class="or" aria-hidden="true">หรือ</p><button id="gtguest">เล่นแบบ Guest</button><small>Guest เก็บเซฟแค่ในเบราว์เซอร์นี้ ผูกบัญชีทีหลังได้</small></div>
 </section>
 
 <section class="scr" id="brief" hidden>
@@ -162,7 +162,7 @@
 </section>
 
 <section class="scr" id="rotate" hidden>
-  <div class="card pad"><i class="round"><svg><use href="#i-turn"/></svg></i><h2>หมุนจอแนวนอน</h2><p>เห็นครัวเต็มจอและเล่นลื่นกว่า ถ้าจอไม่หมุน ให้ปิดล็อกการหมุนก่อน</p></div>
+  <div class="card pad"><i class="round"><svg><use href="#i-turn"/></svg></i><h2>หมุนจอแนวนอน</h2><p>ถ้าจอไม่หมุน ให้ปิดล็อกการหมุนก่อน</p></div>
   <i class="spot" data-i="0"></i><div class="bar"><button id="upright">เล่นแนวตั้งต่อ</button></div>
 </section>
 </main>
@@ -172,7 +172,7 @@
   <div id="qknob" aria-hidden="true"><i></i></div>
   <div id="qpins"></div>
   <div class="qfoot bar"><button id="qjobs"><svg aria-hidden="true"><use href="#i-hammer"/></svg><span>งานในร้าน</span><em id="qbadge"></em></button><button id="qbook"><svg aria-hidden="true"><use href="#i-page"/></svg><span>สมุดสูตร</span><small id="qpages"></small></button><button id="qshops" hidden><svg aria-hidden="true"><use href="#i-shop"/></svg><span>สลับร้าน</span></button><button id="qcook" class="cta"></button></div>
-  <div id="qpick" class="card" hidden><div><b id="qpname"></b><small id="qphint">เปลี่ยนทีหลังได้ฟรีที่ “งานในร้าน”</small></div><div id="qstyles" role="group" aria-label="แบบ"></div><button id="qpok" class="cta">ใช้แบบนี้</button></div>
+  <div id="qpick" class="card" hidden><div><b id="qpname"></b><small id="qphint">เปลี่ยนทีหลังได้ฟรี</small></div><div id="qstyles" role="group" aria-label="แบบ"></div><button id="qpok" class="cta">ใช้แบบนี้</button></div>
   <div id="qsay" class="card" role="dialog" aria-label="บทสนทนา" hidden><img id="qface" alt=""><div class="qbox"><b id="qwho"></b><p id="qline" aria-live="polite"></p></div><button id="qskip">ข้าม</button><button id="qnext" class="cta">ต่อไป</button></div>
   <div id="qboard" hidden><div class="qbh"><h2><span id="qbtitle"></span><small id="qbpage"></small></h2><button id="qbskip">ข้าม</button><button id="qbnext" class="cta">ต่อไป</button></div><div id="qgrid" aria-live="polite"></div></div>
   <div id="qcard" class="modal" hidden><div class="card qsheet" id="qcardin"></div></div>
@@ -187,7 +187,7 @@
   <div id="chatbtns"><button class="ic" id="playemo" data-emo aria-label="ส่งอีโมจิ" hidden><svg><use href="#i-smile"/></svg></button><button class="ic" data-mic hidden><svg><use href="#i-micoff"/></svg></button></div><div id="tools"><button id="viewbtn" class="ic"><svg><use href="#i-cam"/></svg></button><button id="fullbtn" class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button id="cambtn" class="ic" aria-label="คืนมุมกล้องเดิม" hidden><svg><use href="#i-turn"/></svg></button></div><button id="pausebtn" class="ic" aria-label="หยุดพัก"><svg><use href="#i-pause"/></svg></button>
   <canvas id="map" aria-hidden="true" hidden></canvas>
   <div id="garrow" aria-hidden="true" hidden><i></i></div>
-  <div id="low"><div id="guide" role="status" hidden></div><div id="dish" hidden></div><div id="rushbar" hidden><b lang="en">x2</b>ทุกจานได้คะแนนสองเท่า</div><div id="wave" role="alert" hidden><svg><use href="#i-wave"/></svg><p><b></b><span></span></p><em></em></div></div>
+  <div id="low"><div id="guide" role="status" hidden></div><div id="dish" hidden></div><div id="rushbar" hidden><b lang="en">x2</b>ทุกจานคะแนนสองเท่า</div><div id="wave" role="alert" hidden><svg><use href="#i-wave"/></svg><p><b></b><span></span></p><em></em></div></div>
   <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tdash"><svg aria-hidden="true"><use href="#i-dash"/></svg><i></i><span>พุ่งชน</span></button><button id="tgag" hidden><i></i><svg aria-hidden="true"><use href="#i-prank"/></svg><img alt=""><span>แกล้ง</span></button><button id="tact"><svg aria-hidden="true"><use href="#i-knife"/></svg><span>ทำ</span></button><button id="tgrab"><svg aria-hidden="true"><use href="#i-grab"/></svg><span>หยิบ</span></button></div>
   <div id="gags" hidden></div><div id="coach" role="status" hidden></div>
   <div id="shade" hidden></div><div id="cards" hidden></div>
@@ -201,7 +201,7 @@
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งค่า</h2><button id="opthelp"><svg><use href="#i-help"/></svg>วิธีเล่น</button></header>
   <div class="optcols"><div class="card pad"><div id="optrows"></div><p id="fulltip" hidden>เล่นเต็มจอบน iPhone: กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p></div><div class="card" id="optshow"><div class="opthead"><p>ตัวอย่างบนจอ</p><p id="optres"></p></div><div id="optpic"><i class="k"></i><i class="g"></i><i class="a"></i><i class="d"></i></div></div></div>
 </section>
-<div id="update" role="alertdialog" aria-labelledby="updh" aria-describedby="updp" hidden><div class="card pad"><h2 id="updh">มีเวอร์ชันใหม่</h2><p id="updp">กำลังอัปเดตเกม ที่เล่นไว้ยังอยู่ครบ</p><div class="prog"><i></i></div><button id="updnow" class="cta">อัปเดตเลย</button></div></div>
+<div id="update" role="alertdialog" aria-labelledby="updh" aria-describedby="updp" hidden><div class="card pad"><h2 id="updh">มีเวอร์ชันใหม่</h2><p id="updp">เซฟยังอยู่ครบ</p><div class="prog"><i></i></div><button id="updnow" class="cta">อัปเดตเลย</button></div></div>
 <div id="toast" role="status" hidden></div>
 <script src="js/icons.js"></script>
 
