@@ -62,7 +62,7 @@
 
   /* ---------- สูตรที่เปิดแล้ว: หัวห้องตั้งด่านได้เฉพาะจานที่ตัวเองเคยทำ กับสูตรตั้งต้นสี่จาน ---------- */
   const owned = r => CP.OPEN_ALL || CP.STARTERS.includes(r) || cooked(r.id);
-  let lad = false; // ห้องลงแรงก์: ครัวกับเมนูสุ่มโดยเกม ไม่ใช่หัวห้องเลือก จึงไม่ต้องเปิดสูตรก่อน
+  let lad = false; // ห้องจัดอันดับ: ครัวกับเมนูสุ่มโดยเกม ไม่ใช่หัวห้องเลือก จึงไม่ต้องเปิดสูตรก่อน
   function legal() { if (guest() || lad) return; const now = CP.cleanMenu(cfg.menu), ok = now.filter(owned); if (ok.length === now.length) return; for (const r of [...CP.MAPS[cfg.bmap].menu, ...CP.STARTERS]) if (owned(r) && !ok.includes(r) && !CP.menuOver([...ok, r])) ok.push(r); cfg.menu = ids(ok.length < CP.LIMIT.min ? CP.STARTERS : ok); }
 
   /* ---------- หน้าแรก เลือกครัว ห้องแข่ง ---------- */
@@ -95,7 +95,7 @@
       const on = $('maps').children[cfg.map]; if (on.offsetLeft < $('maps').scrollLeft || on.offsetLeft + on.offsetWidth > $('maps').scrollLeft + $('maps').clientWidth) $('maps').scrollLeft = on.offsetLeft - 20;
     },
     room() {
-      const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('rsize').hidden = g || lad; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === cfg.duel)); $('roomt').textContent = lad ? 'ห้องลงแรงก์' : !on.role ? 'ห้องแข่ง' : on.pub ? 'ห้องสาธารณะ' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; $('roomemo').hidden = !on.role; chat.paint(); $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
+      const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('rsize').hidden = g || lad; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === cfg.duel)); $('roomt').textContent = lad ? 'ห้องจัดอันดับ' : !on.role ? 'ห้องแข่ง' : on.pub ? 'ห้องสาธารณะ' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; $('roomemo').hidden = !on.role; chat.paint(); $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
       $('seats').innerHTML = cfg.slots.map((s, i) => {
         const a = CP.ANIMALS[s.animal], open = on.role && s.ctrl === 'bot', mine = canWear(i), boss = on.role && (g ? !s.peer && !open : s.ctrl === 'p1');
         const who = open ? (g ? 'แตะเพื่อนั่งตรงนี้' : 'บอทเล่นแทน') : (g ? (i === on.mine ? 'คุณ' : s.name) : s.ctrl === 'net' ? s.name : ctrlName(s.ctrl)) + (boss ? ' · หัวห้อง' : '');
@@ -236,7 +236,7 @@
       ['แกล้ง', 'เกจเต็มแล้วกดได้เลย จะได้แกล้งแบบไหนต้องลุ้น', clip('prank'), 'prank'],
       ['หลบ', 'อย่าเพิ่งรีบ รอของเกือบถึงตัวค่อยกดพุ่ง', clip('dodge'), 'dash'],
       ['เร่งท้ายเกม', `ทำจานรอไว้ เหลือ ${CP.RUSH} วินาทีค่อยส่ง ได้คะแนน x2`, clip('rush'), 'grab']]],
-    rank: ['ไต่แรงก์', () => [
+    rank: ['จัดอันดับ', () => [
       ['ตั้งห้องให้นับดาว', 'เลือกเมนูประจำครัว เวลา 3 นาที แล้วดูใต้ห้องว่าขึ้น นับดาว', still('ranked')],
       ['เก็บดาว', 'ชนะได้ 1 ดาว แพ้หรือออกกลางเกมเสีย 1 ดาว ครบ 3 ดาวเลื่อนขั้น', still('star')],
       ['เริ่มกับบอท', 'แข่งกับบอทเก็บดาวได้ถึงขั้นกุ๊ก ตอนเป็นลูกมือแพ้ก็ไม่เสียดาว', still('bot')],
@@ -646,7 +646,7 @@
   let toastT; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; S.play('toast'); clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 3500); }
   const setHash = h => { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) { try { location.hash = h; } catch (_) { /* ไม่มีผลกับการเล่น */ } } };
   let busy = false;
-  async function connect(role, code, opt = {}) { // คืน true เมื่อเข้าห้องได้  opt = { pub: ห้องสาธารณะ, lad: ห้องลงแรงก์ }
+  async function connect(role, code, opt = {}) { // คืน true เมื่อเข้าห้องได้  opt = { pub: ห้องสาธารณะ, lad: ห้องจัดอันดับ }
     if (busy || on.role) return false; busy = true; on.pub = !!opt.pub; lad = !!opt.lad; S.start(); say('กำลังเชื่อมต่อ…'); $('mkroom').disabled = $('joinroom').disabled = true;
     on.name = $('nick').value.trim() || (acc.me && acc.me.name) || 'เพื่อนปุย'; try { localStorage.setItem('kuanpui-nick', on.name); } catch (e) { /* ไม่จำชื่อก็ได้ */ }
     Object.assign(on, { code, peers: new Map(), raw: null, lkey: '', key: '', hostId: null, lost: 0, c: [0, 0], w: [0, 0], g: 0, a: 0, in: null, menu: false, mine: -1, me: '', ev: [], buf: [], hm: '', keep: JSON.stringify(cfg) }); let early = null;
@@ -735,13 +735,13 @@
     const id = ++rk.n, box = $('rklist'); box.innerHTML = '<p class="none">กำลังโหลด…</p>';
     try {
       const { rows, mine } = await acc.board({ kind: 'rank', week: !!rk.week }); if (id !== rk.n) return; const R = CP.rankOf(mine ? mine.stars : 0), link = acc.google && !acc.tied, left = R.d ? 3 - R.s : 0;
-      box.innerHTML = `${rk.week || mine ? `<div class="mine">${badge(R, 'big')}<div><h3>${R.name}${stars3(R)}</h3><p>${rk.week ? left ? `อีก ${left} ดาวเลื่อนขั้น` : 'ขั้นสูงสุดแล้ว เก็บดาวต่อเพื่อไต่ลำดับ' : ''}${mine && mine.n ? `${rk.week ? ' · ' : ''}ลำดับที่ ${mine.n}` : ''}</p></div>${mine && mine.games ? `<p class="tally"><b>${mine.wins}</b> ชนะจาก ${mine.games} ตา${mine.streak > 1 && rk.week ? `<br>ชนะติดกัน ${mine.streak} ตา` : ''}</p>` : ''}</div>` : ''}${ladder(rk.week || mine ? R : null)}
-        <button data-gd="rank">${CP.ico('help')}วิธีไต่แรงก์</button>
+      box.innerHTML = `${rk.week || mine ? `<div class="mine">${badge(R, 'big')}<div><h3>${R.name}${stars3(R)}</h3><p>${rk.week ? left ? `อีก ${left} ดาวเลื่อนขั้น` : 'ขั้นสูงสุดแล้ว เก็บดาวต่อเพื่อไต่ลำดับ' : ''}${mine && mine.n ? `${rk.week ? ' · ' : ''}ลำดับที่ ${mine.n}` : ''}</p></div>${mine && mine.games ? `<p class="tally"><b>${mine.wins}</b> ชนะจาก ${mine.games} ตา${mine.streak > 1 && rk.week ? `<br> ชนะติดกัน ${mine.streak} ตา` : ''}</p>` : ''}</div>` : ''}${ladder(rk.week || mine ? R : null)}
+        <button data-gd="rank">${CP.ico('help')}วิธีเก็บดาว</button>
         <h3>ลำดับผู้เล่น</h3>${rows.length ? `<ol>${rows.map(r => { const q = CP.rankOf(r.stars); return `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i>${badge(q)}<span>${who(r.name, r.card)} <small>${q.name}</small></span>${stars3(q)}</li>`; }).join('')}</ol>` : `<p class="none">${rk.week ? 'ซีซันนี้ยังว่าง แข่งตาเดียวก็ขึ้นลำดับ' : 'ซีซันก่อนยังไม่มีผู้เล่น'}</p>`}${link ? '<button data-go="acc">ผูกบัญชีเพื่อขึ้นลำดับ</button>' : ''}`;
     } catch (e) { if (id === rk.n) box.innerHTML = `<p class="none">${acc.say(e)}</p>`; }
   }
   async function drawRank() {
-    const all = rk.kind === 'rank'; seg('rkkind', [['rank', 'แรงก์'], ['solo', 'เดี่ยว'], ['team', 'ทีม']], rk.kind, 'v'); seg('rkweek', all ? [[1, 'ซีซันนี้'], [0, 'ซีซันก่อน']] : [[1, 'สัปดาห์นี้'], [0, 'ตลอดกาล']], rk.week, 'v'); $('rkmaps').parentNode.hidden = all; $('rank').classList.toggle('all', all); if (all) { drawLeague(); return; }
+    const all = rk.kind === 'rank'; seg('rkkind', [['rank', 'ดาว'], ['solo', 'เดี่ยว'], ['team', 'ทีม']], rk.kind, 'v'); seg('rkweek', all ? [[1, 'ซีซันนี้'], [0, 'ซีซันก่อน']] : [[1, 'สัปดาห์นี้'], [0, 'ตลอดกาล']], rk.week, 'v'); $('rkmaps').parentNode.hidden = all; $('rank').classList.toggle('all', all); if (all) { drawLeague(); return; }
     $('rkmaps').innerHTML = CP.MAPS.map((m, i) => `<button data-m="${i}" aria-pressed="${i === rk.map}" aria-label="${m.name}"><img src="${pic(m.id)}" alt="" draggable="false"></button>`).join('');
     const id = ++rk.n, M = CP.MAPS[rk.map], head = `<h3>${M.name}</h3>`, box = $('rklist'); box.innerHTML = head + '<p class="none">กำลังโหลด…</p>';
     try {
@@ -762,7 +762,7 @@
   }
   // ชุดถัดไปที่ได้จากเหรียญรางวัลในโหมดท้าคะแนน
   function prize() { const n = medals(); return CP.WEAR.flatMap((c, k) => c.items.map((it, i) => ({ it, k, i }))).filter(x => x.it.need > n).sort((a, b) => a.it.need - b.it.need)[0]; }
-  // ครัวของห้องลงแรงก์: สุ่มจากครัวที่ผู้เล่นเปิดแล้ว สี่จานประจำครัว เวลา 3 นาที ตรงเงื่อนไขนับดาวเสมอ
+  // ครัวของห้องจัดอันดับ: สุ่มจากครัวที่ผู้เล่นเปิดแล้ว สี่จานประจำครัว เวลา 3 นาที ตรงเงื่อนไขนับดาวเสมอ
   function rankRoom(solo) {
     const L = CP.MAPS.map((m, i) => i).filter(openMap), pick = L.length > 1 ? L.filter(i => i !== cfg.bmap) : L, i = pick[Math.random() * pick.length | 0] || 0; let menu = []; for (let k = 0; k < 40 && !CP.houseMenu(menu, CP.MAPS[i]); k++) menu = CP.rollMenu(Math.random, CP.MAPS[i].menu);
     Object.assign(cfg, { bmap: i, menu: ids(menu), time: 180, prank: true }); if (solo) { lad = true; enter('room'); lad = true; }

@@ -1,4 +1,4 @@
-// ลานออนไลน์: ห้องสาธารณะที่เปิดอยู่ เข้าร่วมด่วน และหน้าลงแรงก์
+// ลานออนไลน์: ห้องสาธารณะที่เปิดอยู่ เข้าร่วมด่วน และหน้าแข่งจัดอันดับ
 // ห้องจริงอยู่บนเครื่องหัวห้อง (js/net.js) เซิร์ฟเวอร์เก็บแค่ป้ายประกาศว่าห้องไหนว่าง หัวห้องต่ออายุป้ายทุก 10 วินาที เงียบเกิน 25 วินาทีป้ายหายเอง
 CP.Plaza = function (c) { // c = { $, acc(), esc, pic(map), svg, ico, badge, stars3, toast, say, here(), host(): ป้ายของห้องเรา หรือ null, connect(role, code, opt), rankRoom(online), duel(), setDuel(v), trained() }
   const { $ } = c, KEEP = 10000; let rooms = null, shut = false, asked = 0, busy = false, told = '', toldAt = 0, open = true, mine = null, wait = 0;
@@ -34,7 +34,7 @@ CP.Plaza = function (c) { // c = { $, acc(), esc, pic(map), svg, ico, badge, sta
   }
   setInterval(tick, 1000); addEventListener('pagehide', () => { if (told) { told = ''; c.acc().room({ off: true }).catch(() => {}); } });
 
-  /* ---------- หน้าลงแรงก์ ---------- */
+  /* ---------- หน้าแข่งจัดอันดับ ---------- */
   const days = () => { const d = new Date(Date.now() + 7 * 36e5); return Math.ceil((Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - d) / 864e5); };
   function drawPlay() {
     if (!$('lgplay')) return; const K = CP.STAR, m = mine || { stars: 0, streak: 0 }, plus = m.streak + 1 >= K.streak && m.stars < K.bonus ? 2 : 1, bot = m.stars <= K.bot;
