@@ -23,16 +23,17 @@ async function googleSub(token, aud, load) {
   return c.sub;
 }
 
-// db = { q(คำสั่ง, ค่า) → แถว, tx([[คำสั่ง, ค่า], …]) }  env = { google: client id หรือ '', certs() }
+// db = { q(คำสั่ง, ค่า) → แถว, tx([[คำสั่ง, ค่า], …]) }  env = { google: client id หรือ '', certs(), line: { id, secret, host, fetch } }
 module.exports = function (db, env) {
+  const lineHost = env.line && env.line.id && env.line.secret ? env.line.host : ''; // เว็บที่ใช้ LINE ได้ ต้องตรงกับ Callback URL ที่ลงทะเบียนไว้
   const one = async (t, p) => (await db.q(t, p))[0];
   async function limit(k, max, ms) { const win = Math.floor(Date.now() / ms), r = await one('insert into hits (k, win, n) values ($1, $2, 1) on conflict (k, win) do update set n = hits.n + 1 returning n', [k, win]); if (r.n > max) no(429, 'slow'); }
   const story = save => new CP.Story(save), clean = (save, n, day, tries) => { const s = story({ v: 1, day, shops: { home: { ...obj(obj(obj(save).shops).home), n, tries } } }); s.left; return s; };
   const cleanExtra = e => { e = obj(e); const wear = {}, stars = {}; for (const a of CP.ANIMALS) { const v = obj(e.wear)[a.id]; if (typeof v === 'string' && /^[0-9a-z]{1,24}$/i.test(v)) wear[a.id] = v; } for (const m of CP.MAPS) { const v = obj(e.stars)[m.id]; if (Number.isInteger(v) && v > 0 && v < 4) stars[m.id] = v; } return { wear, stars, bag: CP.Bag.clean(e.bag), ...(e.card ? { card: CP.cardClean(e.card) } : {}) }; };
   const codeOf = id => crypto.createHash('md5').update('card:' + id).digest('hex'); // รหัสโปรไฟล์ที่เปิดเผยได้ ย้อนกลับเป็นเลขบัญชีไม่ได้
   async function state(id) {
-    const r = await one('select p.name, p.google_sub is not null as google, s.save, s.extra from players p join stories s on s.player = p.id where p.id = $1', [id]); if (!r) return { player: null, google: env.google, now: Date.now(), sim: CP.SIM };
-    return { player: { id, name: r.name, google: r.google, card: codeOf(id) }, story: r.save, extra: r.extra, google: env.google, now: Date.now(), sim: CP.SIM };
+    const r = await one('select p.name, p.google_sub is not null as google, p.line_sub is not null as line, s.save, s.extra from players p join stories s on s.player = p.id where p.id = $1', [id]); if (!r) return { player: null, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
+    return { player: { id, name: r.name, google: r.google, line: r.line, card: codeOf(id) }, story: r.save, extra: r.extra, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
   }
   async function session(id) { const t = crypto.randomBytes(32).toString('base64url'); await db.q("insert into sessions (hash, player, expires) values ($1, $2, now() + interval '180 days')", [sha(t), id]); return t; }
   // แก้เซฟแบบกันชนกัน: อ่าน คิด แล้วเขียนเมื่อยังไม่มีใครเขียนแทรก
@@ -41,6 +42,28 @@ module.exports = function (db, env) {
       const r = await one('select save, extra, rev from stories where player = $1', [id]); if (!r) no(401, 'login'); const v = f(r); if (!v) return false;
       if ((await db.q('update stories set save = $2, extra = $3, rev = rev + 1 where player = $1 and rev = $4 returning rev', [id, JSON.stringify(v.save || r.save), JSON.stringify(v.extra || r.extra), r.rev])).length) return true;
     } no(409, 'busy');
+  }
+
+  /* LINE: แลกรหัสเป็นบัตร แล้วให้ LINE ตรวจบัตรเอง ขอแค่ openid เก็บแค่เลขบัญชี ไม่ขอชื่อ รูป หรืออีเมล */
+  const lineOn = c => !!(env.line && env.line.id && env.line.secret && c.host === env.line.host), back = () => `https://${env.line.host}/api/line`;
+  const seal = (n, c) => crypto.createHmac('sha256', 'state:' + env.line.secret).update(n + '|' + c.hash).digest('base64url');
+  async function lineSub(code, nonce) {
+    const post = async (path, o) => { let r; try { r = await env.line.fetch('https://api.line.me/oauth2/v2.1/' + path, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString(), signal: AbortSignal.timeout(9000) }); } catch (e) { no(502, 'line'); } if (!r.ok) no(401, 'line'); return obj(await r.json()); };
+    const t = await post('token', { grant_type: 'authorization_code', code, redirect_uri: back(), client_id: env.line.id, client_secret: env.line.secret }); if (typeof t.id_token !== 'string') no(401, 'line');
+    const v = await post('verify', { id_token: t.id_token, client_id: env.line.id, nonce }); if (v.iss !== 'https://access.line.me' || v.aud !== env.line.id || v.nonce !== nonce || !(v.exp > Date.now() / 1000) || typeof v.sub !== 'string' || !v.sub) no(401, 'line'); return v.sub;
+  }
+  // ผูกบัญชีภายนอกเข้ากับผู้เล่น  col = google_sub หรือ line_sub  taken = รหัสที่บอกเมื่อผูกอยู่กับอีกบัญชี
+  async function bind(c, col, sub, taken) {
+    const had = await one(`select id from players where ${col} = $1`, [sub]), me = await one('select google_sub, line_sub from players where id = $1', [c.me]);
+    if (!had) { if (me[col]) no(409, taken); await db.q(`update players set ${col} = $2 where id = $1`, [c.me, sub]); return state(c.me); }
+    if (had.id === c.me) return state(c.me); if (me.google_sub || me.line_sub) no(409, taken); // สองบัญชีที่ผูกไว้แล้วทั้งคู่ ไม่รวมให้
+    // เคยผูกจากเครื่องอื่น: รวมคะแนนของบัญชีชั่วคราวเข้าบัญชีหลัก เนื้อเรื่องใช้อันที่ไปไกลกว่า
+    const g = await one('select save, extra from stories where player = $1', [c.me]), s = story(g.save);
+    await change(had.id, r => { const t = story(r.save), x = obj(r.extra), y = obj(g.extra), bag = CP.Bag.merge(x.bag, y.bag), stars = { ...x.stars }, card = x.card || y.card ? { card: x.card || y.card } : {}; for (const k in obj(y.stars)) stars[k] = Math.max(y.stars[k], stars[k] || 0); if (t.n < s.n) { s.day.used = Math.max(s.day.used, s.day.d === t.day.d ? t.day.used : 0); return { save: s.save(), extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; } return { extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; });
+    await db.tx([['delete from scores where (a = $1 and b = $2) or (a = $2 and b = $1)', [c.me, had.id]], ['update scores set a = $2 where a = $1', [c.me, had.id]], ['update scores set b = $2 where b = $1', [c.me, had.id]],
+      ["update scores set key = case when b is null then a::text else least(a::text, b::text) || '+' || greatest(a::text, b::text) end where a = $1 or b = $1", [had.id]], ['insert into ranks (player, season, stars, streak, games, wins, at) select $2, season, stars, streak, games, wins, at from ranks where player = $1 on conflict (player, season) do update set stars = greatest(ranks.stars, excluded.stars), games = ranks.games + excluded.games, wins = ranks.wins + excluded.wins, at = case when excluded.stars > ranks.stars then excluded.at else ranks.at end', [c.me, had.id]],
+      ['delete from matches m where player = $1 and exists (select 1 from matches x where x.run = m.run and x.player = $2)', [c.me, had.id]], ['update matches set player = $2 where player = $1', [c.me, had.id]], ['delete from players where id = $1 and google_sub is null and line_sub is null', [c.me]]]);
+    c.set(await session(had.id)); return state(had.id);
   }
 
   const ops = {
@@ -65,19 +88,16 @@ module.exports = function (db, env) {
         const m = clean({ shops: { home: { built: { ...mine.built, ...obj(h.built) }, seen: { ...mine.seen, ...Object.fromEntries(Object.keys(obj(h.seen)).filter(k => /^[a-z0-9]{1,4}$/.test(k)).slice(0, 120).map(k => [k, 1])) } } } }, s.n, s.day, s.tries); return { ...out, save: m.save() };
       }); return { ok: 1 };
     },
-    async google(b, c) {
-      await limit('google:' + c.ip, 20, 10 * MIN); const sub = await googleSub(b.credential, env.google, env.certs), had = await one('select id from players where google_sub = $1', [sub]), me = await one('select google_sub from players where id = $1', [c.me]);
-      if (!had && !me.google_sub) { await db.q('update players set google_sub = $2 where id = $1', [c.me, sub]); return state(c.me); }
-      if (!had) no(409, 'other'); // เครื่องนี้ผูกกับ Google คนละบัญชีอยู่แล้ว
-      if (had.id === c.me) return state(c.me);
-      if (!me.google_sub) { // เคยผูกจากเครื่องอื่น: รวมคะแนนของบัญชีชั่วคราวเข้าบัญชีหลัก เนื้อเรื่องใช้อันที่ไปไกลกว่า
-        const g = await one('select save, extra from stories where player = $1', [c.me]), s = story(g.save);
-        await change(had.id, r => { const t = story(r.save), x = obj(r.extra), y = obj(g.extra), bag = CP.Bag.merge(x.bag, y.bag), stars = { ...x.stars }, card = x.card || y.card ? { card: x.card || y.card } : {}; for (const k in obj(y.stars)) stars[k] = Math.max(y.stars[k], stars[k] || 0); if (t.n < s.n) { s.day.used = Math.max(s.day.used, s.day.d === t.day.d ? t.day.used : 0); return { save: s.save(), extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; } return { extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; });
-        await db.tx([['delete from scores where (a = $1 and b = $2) or (a = $2 and b = $1)', [c.me, had.id]], ['update scores set a = $2 where a = $1', [c.me, had.id]], ['update scores set b = $2 where b = $1', [c.me, had.id]],
-          ["update scores set key = case when b is null then a::text else least(a::text, b::text) || '+' || greatest(a::text, b::text) end where a = $1 or b = $1", [had.id]], ['insert into ranks (player, season, stars, streak, games, wins, at) select $2, season, stars, streak, games, wins, at from ranks where player = $1 on conflict (player, season) do update set stars = greatest(ranks.stars, excluded.stars), games = ranks.games + excluded.games, wins = ranks.wins + excluded.wins, at = case when excluded.stars > ranks.stars then excluded.at else ranks.at end', [c.me, had.id]],
-          ['delete from matches m where player = $1 and exists (select 1 from matches x where x.run = m.run and x.player = $2)', [c.me, had.id]], ['update matches set player = $2 where player = $1', [c.me, had.id]], ['delete from players where id = $1 and google_sub is null', [c.me]]]);
-      }
-      c.set(await session(had.id)); return state(had.id);
+    async google(b, c) { await limit('google:' + c.ip, 20, 10 * MIN); return bind(c, 'google_sub', await googleSub(b.credential, env.google, env.certs), 'other'); },
+    // LINE: ขอลิงก์ไปหน้าล็อกอินของ LINE  state ผูกกับเซสชันนี้และมีอายุ 10 นาที คนอื่นหลอกให้ผูกบัญชีของเขาไม่ได้
+    async line(b, c) {
+      if (!lineOn(c)) no(404, 'line'); await limit('line:' + c.ip, 20, 10 * MIN); const n = `${(Date.now() + 10 * MIN).toString(36)}.${crypto.randomBytes(12).toString('base64url')}`, mac = seal(n, c), q = { response_type: 'code', client_id: env.line.id, redirect_uri: back(), state: n + '.' + mac, nonce: mac, scope: 'openid' };
+      return { url: 'https://access.line.me/oauth2/v2.1/authorize?' + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') };
+    },
+    async lineback(b, c) { // LINE ส่งผู้เล่นกลับมาพร้อมรหัสใช้ครั้งเดียว
+      if (!lineOn(c)) no(404, 'line'); await limit('lineback:' + c.ip, 30, 10 * MIN); if (b.error) no(400, 'cancel');
+      const [t, r, mac, more] = String(b.state || '').split('.'), good = r && mac && more === undefined && seal(t + '.' + r, c), end = parseInt(t, 36); if (!good || good.length !== mac.length || !crypto.timingSafeEqual(Buffer.from(good), Buffer.from(mac.padEnd(good.length).slice(0, good.length))) || !(end > Date.now()) || typeof b.code !== 'string' || !b.code) no(401, 'line');
+      return bind(c, 'line_sub', await lineSub(b.code, mac), 'line2');
     },
     async logout(b, c) { await db.q('delete from sessions where hash = $1', [c.hash]); c.set(''); return { ok: 1 }; },
     async remove(b, c) { await db.q('delete from players where id = $1', [c.me]); c.set(''); return { ok: 1 }; },
@@ -152,9 +172,9 @@ module.exports = function (db, env) {
     await stars(id, r, L, want); if (r.spec.players.length < 4) return;
     for (const t of [0, 1]) { const [p, q] = [0, 1].map(k => L.find(s => s.seat === t * 2 + k && s.score === want)); if (!p || !q || !r.result.scores[t]) continue; const [a, b] = [p.player, q.player].sort(); await db.q("insert into scores (run, key, kind, map, score, a, b) values ($1, $2, 'team', $3, $4, $5, $6) on conflict do nothing", [id, a + '+' + b, CP.MAPS[r.spec.map].id, r.result.scores[t], a, b]); }
   }
-  // ก่อนตั้งค่า Google ทุกบัญชีขึ้นกระดานได้ หลังตั้งแล้วขึ้นเฉพาะบัญชีที่ผูก Google (คะแนนเก่าเก็บไว้ ผูกเมื่อไรก็ขึ้น)
+  // ก่อนตั้งค่า Google ทุกบัญชีขึ้นกระดานได้ หลังตั้งแล้วขึ้นเฉพาะบัญชีที่ผูก Google หรือ LINE (คะแนนเก่าเก็บไว้ ผูกเมื่อไรก็ขึ้น)
   const table = (kind, map, week, me, top) => db.q(`with best as (select distinct on (s.key) s.score, s.at, s.a, s.b, p.name an, q.name bn from scores s join players p on p.id = s.a left join players q on q.id = s.b
-      where s.kind = $1 and s.map = $2 and (not $3::boolean or s.at >= date_trunc('week', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok') and (not $4::boolean or (p.google_sub is not null and (s.b is null or q.google_sub is not null)))
+      where s.kind = $1 and s.map = $2 and (not $3::boolean or s.at >= date_trunc('week', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok') and (not $4::boolean or (coalesce(p.google_sub, p.line_sub) is not null and (s.b is null or coalesce(q.google_sub, q.line_sub) is not null)))
       order by s.key, s.score desc, s.at), list as (select *, row_number() over (order by score desc, at) n from best) select * from list where n <= $6 or a = $5::uuid or b = $5::uuid order by n limit 60`, [kind, map, week, !!env.google, me || null, top]);
   const rank = async (map, me) => { const r = (await table('solo', map, true, me, 0)).find(r => r.a === me); return r ? Number(r.n) : null; };
 
@@ -163,7 +183,7 @@ module.exports = function (db, env) {
   async function ladderOf(me, season) { const r = await one('select season, stars, streak, games, wins from ranks where player = $1 and season <= $2 order by season desc limit 1', [me, season]); return !r ? { stars: 0, streak: 0, games: 0, wins: 0 } : r.season === season ? { stars: r.stars, streak: r.streak, games: r.games, wins: r.wins } : { stars: CP.rankFade(r.stars, season - r.season), streak: 0, games: 0, wins: 0 }; }
   const starOf = async (run, me) => { const r = await one('select win, was, stars, why from matches where run = $1 and player = $2', [run, me]); return r || null; };
   // ดาวเท่ากัน ใครถึงก่อนอยู่บน
-  const league = (season, me, top) => db.q('with list as (select r.player, p.name, r.stars, row_number() over (order by r.stars desc, r.at, r.player) n from ranks r join players p on p.id = r.player where r.season = $1 and (not $2::boolean or p.google_sub is not null)) select * from list where n <= $4 or player = $3::uuid order by n', [season, !!env.google, me || null, top]);
+  const league = (season, me, top) => db.q('with list as (select r.player, p.name, r.stars, row_number() over (order by r.stars desc, r.at, r.player) n from ranks r join players p on p.id = r.player where r.season = $1 and (not $2::boolean or coalesce(p.google_sub, p.line_sub) is not null)) select * from list where n <= $4 or player = $3::uuid order by n', [season, !!env.google, me || null, top]);
   // เลขในช่อง seats.score: null = ยังไม่บอกผล, -1 = แจ้งว่าหัวห้องหาย, -2 = กดออกกลางเกม (คิดดาวไปแล้ว), นอกนั้นคือผลที่เครื่องนั้นเห็น
   // นับดาวเมื่อคนจริงทุกที่นั่งมีบัญชี และแต่ละคนยืนยันผลตรงกับที่เซิร์ฟเวอร์คิดได้ หรือออกกลางเกมไปแล้ว
   async function stars(id, r, L, want) {
@@ -202,9 +222,9 @@ module.exports = function (db, env) {
     if (host && age >= CP.STAR.walk) for (const p of all) if (p.team !== my.team && !p.out) await charge(id, p, k, { win: 1 });
   }
 
-  // req = { op, body, token, ip } → { status, body, token: ค่าใหม่ของคุกกี้ (undefined = ไม่เปลี่ยน) }
-  return async function handle({ op, body, token, ip }) {
-    let out; const c = { me: null, ip: sha('ip:' + ip).slice(0, 24), hash: token ? sha(token) : '', set: t => { out = t; } };
+  // req = { op, body, token, ip, host } → { status, body, token: ค่าใหม่ของคุกกี้ (undefined = ไม่เปลี่ยน) }
+  return async function handle({ op, body, token, ip, host }) {
+    let out; const c = { me: null, host, ip: sha('ip:' + ip).slice(0, 24), hash: token ? sha(token) : '', set: t => { out = t; } };
     try {
       if (!Object.hasOwn(ops, op)) no(404, 'op'); if (token) { const s = await one('select player from sessions where hash = $1 and expires > now()', [c.hash]); if (s) c.me = s.player; else c.set(''); }
       if (!c.me && !['me', 'board', 'card'].includes(op)) no(401, 'login'); return { status: 200, body: await ops[op](obj(body), c), token: out };
