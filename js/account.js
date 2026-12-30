@@ -38,7 +38,7 @@ CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเ
   async function resend() { let b = null; try { b = JSON.parse(LS.get('kuanpui-send')); } catch (e) { /* บันทึกเสีย */ } if (b && b.id && A.me) try { await post(b); c.toast('ส่งผลรอบที่ค้างไว้แล้ว'); } catch (e) { /* ครั้งหน้าลองใหม่ */ } }
   // ผู้เข้าห้อง: บอกเซิร์ฟเวอร์ว่านั่งตรงไหน แล้วยืนยันผลตอนจบ
   let seat = null, seatAt = 0; Object.defineProperty(A, 'seat', { get: () => seat }); A.join = async (id, at) => { seat = null; if (typeof id !== 'string' || at < 0) return; try { if (await A.ensure()) { await api('join', { id, seat: at }); seat = id; seatAt = Date.now(); } } catch (e) { /* เล่นต่อได้ แค่ไม่นับอันดับ */ } };
-  A.confirm = async scores => { const id = seat; seat = null; if (id) try { return (await api('confirm', { id, scores })).star || await A.star(id); } catch (e) { /* ไม่นับอันดับ */ } return null; };
+  A.confirm = async (scores, wait = true) => { const id = seat; seat = null; if (id) try { return (await api('confirm', { id, scores })).star || (wait ? await A.star(id) : null); } catch (e) { /* ไม่นับอันดับ */ } return null; };
   // ดาวของตาที่เพิ่งจบ ออกเมื่อทุกเครื่องยืนยันผลครบ
   A.star = async id => { for (let k = 0; k < 11; k++) { await new Promise(ok => setTimeout(ok, 1500)); const r = await api('match', { id }); if (r.star) return r.star; } return null; };
 

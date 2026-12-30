@@ -67,17 +67,17 @@ test('ภาคสอง: ด่านใจร้อนกับงานให
 });
 
 test('ทีม: ได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน', async () => {
-  const S = await boot(), P = [S.user(), S.user(), S.user()]; for (const p of P) await p.call('me', { create: 1 }); await P[0].call('name', { name: 'ก้าบ' }); await P[1].call('name', { name: 'โข่ง' });
-  const M = CP.MAPS[0], menu = M.menu.map(r => CP.RECIPES.indexOf(r)), slots = [0, 1, 2, 3].map(i => ({ animal: i, human: i < 3 })), spec = { kind: 'team', map: 0, menu, level: 0, seat: 0, slots, sim: SIM };
+  const S = await boot(), P = [S.user(), S.user(), S.user(), S.user()]; for (const p of P) await p.call('me', { create: 1 }); P[1].id = (await P[1].call('me')).body.player.id; await P[0].call('name', { name: 'ก้าบ' }); await P[1].call('name', { name: 'โข่ง' });
+  const M = CP.MAPS[0], menu = M.menu.map(r => CP.RECIPES.indexOf(r)), spec = { kind: 'team', map: 0, menu, level: 0, seat: 0, sim: SIM, slots: [0, 1, 2, 3].map(i => ({ animal: i, human: true })) };
   assert.equal((await P[0].call('start', { ...spec, menu: menu.slice(0, 3) })).body.error, 'bad', 'เมนูจัดเองไม่นับ');
-  const run = async lie => {
-    const r = (await P[0].call('start', spec)).body; assert.equal((await P[1].call('join', { id: r.id, seat: 3 })).body.error, 'run', 'นั่งแทนบอทไม่ได้'); assert.equal((await P[1].call('join', { id: r.id, seat: 0 })).body.error, 'seat');
-    for (const i of [1, 2]) assert.equal((await P[i].call('join', { id: r.id, seat: i })).status, 200);
-    const g = play(r, { map: CP.buildStage(0, CP.cleanMenu(menu)), level: 0, players: slots.map((s, i) => ({ animal: i, team: i >> 1, ctrl: s.human ? 'net' : 'bot' })) }, [0, 1, 2]); await S.age(r.id, 185);
-    await P[1].call('confirm', { id: r.id, scores: lie ? [9999, 0] : g.w.score }); const o = (await P[0].call('submit', { id: r.id, logs: g.logs })).body; assert.deepEqual(o.scores, g.w.score); await P[2].call('confirm', { id: r.id, scores: g.w.score }); return g.w.score[0];
+  const run = async (lie, ai) => { const slots = spec.slots.map((s, i) => ({ ...s, human: !ai || i < 3 })), H = ai ? [1, 2] : [1, 2, 3];
+    const r = (await P[0].call('start', { ...spec, slots })).body; if (ai) assert.equal((await P[1].call('join', { id: r.id, seat: 3 })).body.error, 'run', 'นั่งแทนบอทไม่ได้'); assert.equal((await P[1].call('join', { id: r.id, seat: 0 })).body.error, 'seat');
+    for (const i of H) assert.equal((await P[i].call('join', { id: r.id, seat: i })).status, 200);
+    const g = play(r, { map: CP.buildStage(0, CP.cleanMenu(menu)), level: 0, players: slots.map((s, i) => ({ animal: i, team: i >> 1, ctrl: s.human ? 'net' : 'bot' })) }, [0, ...H]); await S.age(r.id, 185);
+    await P[1].call('confirm', { id: r.id, scores: lie ? [9999, 0] : g.w.score }); const o = (await P[0].call('submit', { id: r.id, logs: g.logs })).body; assert.deepEqual(o.scores, g.w.score); for (const i of H.slice(1)) await P[i].call('confirm', { id: r.id, scores: g.w.score }); return g.w.score[0];
   };
-  await run(true); assert.equal((await S.db.q('select * from scores')).length, 0); const s = await run(false), rows = (await P[1].call('board', { kind: 'team', map: 'island' })).body.rows;
-  assert.equal(rows.length, 1, 'ทีมที่มีบอทไม่ขึ้น'); assert.equal(rows[0].score, s); assert.deepEqual([rows[0].name, rows[0].mate].sort(), ['ก้าบ', 'โข่ง'].sort()); assert.equal(rows[0].me, true);
+  await run(false, true); assert.equal((await S.db.q('select * from scores')).length, 0, 'มี AI เติมทีม ไม่ขึ้นกระดาน'); await run(true); assert.ok((await S.db.q('select a, b from scores')).every(r => ![r.a, r.b].includes(P[1].id)), 'ผลไม่ตรงไม่ขึ้น'); const s = await run(false), rows = (await P[1].call('board', { kind: 'team', map: 'island' })).body.rows;
+  assert.ok(s > 0); const my = rows.find(r => r.me); assert.equal(rows.length, 2, 'สองทีมคนจริงขึ้นทั้งคู่'); assert.equal(my.score, s); assert.deepEqual([my.name, my.mate].sort(), ['ก้าบ', 'โข่ง'].sort());
 });
 
 test('Google: บัตรปลอมไม่ผ่าน ผูกแล้วเล่นต่อเครื่องอื่นได้ และกระดานขึ้นเฉพาะบัญชีที่ผูก', async () => {

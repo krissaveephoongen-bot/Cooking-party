@@ -222,7 +222,7 @@ module.exports = function (db, env) {
   const sum = s => Math.min(s[0], 19999) * 20000 + Math.min(s[1], 19999); // รวมผลสองทีมเป็นเลขเดียวไว้เทียบ
   async function settle(id) { // ทีมได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน
     const r = await one("select spec, result, extract(epoch from now() - ended) as ago from runs where id = $1 and status = 'done'", [id]); if (!r) return; const L = await db.q('select seat, player, score from seats where run = $1', [id]), want = sum(r.result.scores);
-    await stars(id, r, L, want); if (r.spec.players.length < 4) return;
+    await stars(id, r, L, want); if (r.spec.players.length < 4 || !whole(r.spec.players)) return;
     for (const t of [0, 1]) { const [p, q] = [0, 1].map(k => L.find(s => s.seat === t * 2 + k && s.score === want)); if (!p || !q || !r.result.scores[t]) continue; const [a, b] = [p.player, q.player].sort(); await db.q("insert into scores (run, key, kind, map, score, a, b) values ($1, $2, 'team', $3, $4, $5, $6) on conflict do nothing", [id, a + '+' + b, CP.MAPS[r.spec.map].id, r.result.scores[t], a, b]); }
   }
   // ก่อนตั้งค่า Google ทุกบัญชีขึ้นกระดานได้ หลังตั้งแล้วขึ้นเฉพาะบัญชีที่ผูก Google หรือ LINE (คะแนนเก่าเก็บไว้ ผูกเมื่อไรก็ขึ้น)
@@ -244,33 +244,36 @@ module.exports = function (db, env) {
     const how = i => { const s = L.find(s => s.seat === i); return !s ? '' : s.score === want ? 'ok' : s.score === -2 ? 'quit' : s.score === null && (gone[i] ?? null) !== null && gone[i] + Number(r.ago) >= 12 ? 'lost' : ''; }; // หายเงียบ ๆ รอ 12 วินาทีเผื่อเขาแจ้งว่ายังอยู่
     if (!H.length || !H.every(how)) return;
     if (!(await db.q("update runs set result = result || '{\"star\":1}' where id = $1 and jsonb_exists(result, 'star') = false returning id", [id])).length) return; // สองเครื่องส่งพร้อมกัน คิดครั้งเดียว
-    const all = H.map(i => ({ seat: i, me: L.find(s => s.seat === i).player, team: P[i].team, how: how(i) })), k = await terms(all);
+    const all = H.map(i => ({ seat: i, me: L.find(s => s.seat === i).player, team: P[i].team, how: how(i) }));
+    if (!whole(P)) { if (Math.max(...S) > 0) for (const p of all) if (p.how === 'ok') await daily(p.me); return; } // มี AI เติมทีม ได้เหรียญตามปกติแต่ไม่จัดอันดับ
+    const k = await terms(all);
     for (const p of all) {
       if (p.how === 'quit') continue; if (p.how === 'lost') { await charge(id, p, k, { win: -1, quit: true }); continue; }
       if (Math.max(...S) > 0 && !k.same) await daily(p.me); const best = Math.max(...pts); await charge(id, p, k, { win: Math.sign(S[p.team] - S[1 - p.team]), top: P.length === 4 && best > 0 && pts[p.seat] === best, mate: all.some(q => q !== p && q.team === p.team && q.how !== 'ok') });
     }
   }
   const humans = P => P.flatMap((p, i) => p.ctrl === 'bot' ? [] : [i]);
-  // อีกฝั่งเป็นบอทล้วนไหม และคู่นี้แข่งครบโควตาวันนี้หรือยัง
+  const whole = P => humans(P).length === P.length; // เริ่มเกมด้วยคนจริงครบทุกที่นั่ง
+  // คู่นี้แข่งครบโควตาวันนี้หรือยัง
   async function terms(all) {
-    const bot = all.every(p => p.team === all[0].team); let same = false;
-    if (!bot) for (const x of all.filter(p => !p.team)) for (const y of all.filter(p => p.team)) { const n = await one("select count(*)::int n from matches a join matches b on b.run = a.run and b.team <> a.team where a.player = $1 and b.player = $2 and a.why <> 'pair' and a.at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'", [x.me, y.me]); if (n.n >= CP.STAR.pair) same = true; }
-    return { bot, same };
+    let same = false;
+    for (const x of all.filter(p => !p.team)) for (const y of all.filter(p => p.team)) { const n = await one("select count(*)::int n from matches a join matches b on b.run = a.run and b.team <> a.team where a.player = $1 and b.player = $2 and a.why <> 'pair' and a.at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'", [x.me, y.me]); if (n.n >= CP.STAR.pair) same = true; }
+    return { same };
   }
-  async function charge(id, p, { bot, same }, o) { // คิดดาวของหนึ่งคน
+  async function charge(id, p, { same }, o) { // คิดดาวของหนึ่งคน
     const season = CP.seasonOf(Date.now()); let was = 0, to = null, safe = null;
     for (let k = 0; k < 5 && !to; k++) { // อ่าน คิด แล้วเขียนเมื่อยังไม่มีตาอื่นแทรก
-      const had = await ladderOf(p.me, season), next = same ? { stars: had.stars, streak: had.streak, why: 'pair' } : CP.rankStep(had, { ...o, bot }); was = had.stars;
+      const had = await ladderOf(p.me, season), next = same ? { stars: had.stars, streak: had.streak, why: 'pair' } : CP.rankStep(had, o); was = had.stars;
       if (next.stars < had.stars && !o.quit) { if (safe === null) safe = await useOne(p.me, 'guard', 'd' + dayOf(Date.now())); if (safe) { next.stars = had.stars; next.why = 'guard'; } } // โล่กันดาว วันละใบ
-      if (['pair', 'bot'].includes(next.why)) { to = next; break; }
+      if (next.why === 'pair') { to = next; break; }
       if ((await db.q('insert into ranks (player, season, stars, streak, games, wins) values ($1, $2, $3, $4, $5, $6) on conflict (player, season) do update set stars = excluded.stars, streak = excluded.streak, games = excluded.games, wins = excluded.wins, at = case when ranks.stars = excluded.stars then ranks.at else now() end where ranks.games = $5 - 1 returning season', [p.me, season, next.stars, next.streak, had.games + 1, had.wins + (o.win > 0 ? 1 : 0)])).length) to = next;
     }
-    if (to) await db.q('insert into matches (run, player, team, win, was, stars, why, bot) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [id, p.me, p.team, o.win, was, to.stars, to.why, bot]);
+    if (to) await db.q('insert into matches (run, player, team, win, was, stars, why, bot) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [id, p.me, p.team, o.win, was, to.stars, to.why, false]);
   }
   // ออกกลางเกม  หัวห้องออก = เกมจบทั้งห้อง ฝั่งตรงข้ามชนะบายถ้าเล่นมานานพอ
   async function walk(id, me) {
     const r = await one("select player, spec, extract(epoch from now() - started) as age from runs where id = $1 and kind = 'team' and status = 'open'", [id]); if (!r) return; const host = r.player === me, age = Number(r.age), P = r.spec.players;
-    const L = await db.q('select seat, player, score from seats where run = $1', [id]), H = humans(P), mine = L.find(s => s.player === me), real = age >= CP.STAR.grace && H.every(i => L.some(s => s.seat === i)); if (!mine) return;
+    const L = await db.q('select seat, player, score from seats where run = $1', [id]), H = humans(P), mine = L.find(s => s.player === me), real = whole(P) && age >= CP.STAR.grace && H.every(i => L.some(s => s.seat === i)); if (!mine) return;
     if (host && !(await db.q("update runs set status = 'void', ended = now() where id = $1 and status = 'open' returning id", [id])).length) return;
     if (!(await db.q('update seats set score = $3 where run = $1 and player = $2 and score is null returning seat', [id, me, real ? -2 : -1])).length || !real) return;
     const all = H.map(i => { const s = L.find(s => s.seat === i); return { seat: i, me: s.player, team: P[i].team, out: s.score === -2 }; }), k = await terms(all), my = all.find(p => p.me === me); await charge(id, my, k, { win: -1, quit: true });

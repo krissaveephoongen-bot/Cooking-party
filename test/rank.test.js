@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const { PGlite } = require('@electric-sql/pglite'), core = require('../api/_core.js'), CP = globalThis.CP, DT = 1 / 120;
 // เซิร์ฟเวอร์สุ่มเลขเกมทุกตา เทสต์ที่ต้องรู้ว่าใครชนะจึงล็อกลำดับเลขไว้ ไม่งั้นบางครั้งบอทพลิกชนะ
 const rand = crypto.randomInt; let deal = 0; crypto.randomInt = (...a) => a[1] === 2 ** 31 ? ++deal * 7919 : rand(...a);
-const step = (stars, streak, o) => { const r = CP.rankStep({ stars, streak }, { bot: false, top: false, ...o }); return [r.stars, r.streak, r.why]; };
+const step = (stars, streak, o) => { const r = CP.rankStep({ stars, streak }, { top: false, ...o }); return [r.stars, r.streak, r.why]; };
 test('ดาวแปลงเป็นขั้นได้ถูก และมีตราครบทุกขั้น', () => {
   assert.equal(CP.rankOf(0).name, 'ลูกมือ III'); assert.equal(CP.rankOf(20).name, 'กุ๊ก III'); assert.equal(CP.rankOf(20).s, 2); assert.equal(CP.rankOf(21).name, 'กุ๊ก II'); assert.equal(CP.rankOf(53).name, 'เฮดเชฟ I'); assert.deepEqual([CP.rankOf(60).t, CP.rankOf(60).d, CP.rankOf(60).s], [6, 0, 6]); assert.equal(CP.rankOf(NaN).t, 0);
   assert.equal(new Set(Array.from({ length: 80 }, (_, i) => CP.rankOf(i).name)).size, 19); for (let t = 0; t < 7; t++) assert.ok(fs.existsSync(path.join(__dirname, `../art/ui/rank/rank${t}.webp`)));
@@ -12,7 +12,7 @@ test('ชนะ แพ้ เสมอ โบนัส และเพดาน�
   assert.deepEqual(step(10, 0, { win: 1 }), [11, 1, '']); assert.deepEqual(step(10, 5, { win: -1 }), [9, 0, '']); assert.deepEqual(step(10, 5, { win: 0 }), [10, 0, '']);
   assert.deepEqual(step(8, 0, { win: -1 }), [8, 0, 'safe']); assert.deepEqual(step(9, 0, { win: -1 }), [8, 0, '']); assert.deepEqual(step(30, 0, { win: -1, top: true }), [30, 0, 'top']);
   assert.deepEqual(step(10, 2, { win: 1 }), [12, 3, 'streak']); assert.deepEqual(step(35, 9, { win: 1 }), [37, 10, 'streak']); assert.deepEqual(step(36, 9, { win: 1 }), [37, 10, '']);
-  assert.deepEqual(step(25, 5, { win: 1, bot: true }), [26, 6, '']); assert.deepEqual(step(26, 5, { win: 1, bot: true }), [26, 6, 'cap']); assert.deepEqual(step(26, 0, { win: 1 }), [27, 1, '']); assert.deepEqual(step(27, 4, { win: -1, bot: true }), [27, 4, 'bot']);
+  assert.deepEqual(step(26, 0, { win: 1 }), [27, 1, '']);
   assert.equal(CP.rankFade(70, 1), 45); assert.equal(CP.rankFade(40, 1), 31); assert.equal(CP.rankFade(40, 2), 22); assert.equal(CP.rankFade(5, 3), 0);
   assert.equal(CP.seasonOf(Date.parse('2027-01-01T00:00:00+07:00')) - CP.seasonOf(Date.parse('2026-12-31T23:59:59+07:00')), 1);
 });
@@ -46,10 +46,10 @@ test('1 ต่อ 1 ออนไลน์: ชนะได้ดาว แพ้
   const L = (await b.call('board', { kind: 'rank', week: true })).body; assert.deepEqual(L.rows.map(r => [r.n, r.name, r.stars, r.me]), [[1, 'มะลิ', 16, false], [2, 'โข่ง', 9, true]]); assert.deepEqual([L.mine.n, L.mine.games, L.mine.wins], [2, 3, 0]); assert.ok(!JSON.stringify(L).includes(a.id), 'ไม่เปิดเผยเลขบัญชี');
   assert.equal((await S.db.q('select * from scores')).length, 0, '1 ต่อ 1 ไม่ขึ้นกระดานทีม');
 });
-test('แข่งกับบอท: นับถึงขั้นกุ๊ก และแพ้แต่คะแนนสูงสุดไม่เสียดาว', async () => {
-  const S = await boot(), a = await S.user('มะลิ'), one = await match(S, [a, null], []); assert.equal(one.star[0].stars, 0); assert.ok(['safe', ''].includes(one.star[0].why));
-  await set(S, a, 27); const hi = await match(S, [a, null], [0]); assert.deepEqual([hi.star[0].stars, hi.star[0].why], [27, 'bot']);
-  const b = await S.user('โข่ง'), c = await S.user('ก้าบ'), d = await S.user('ปุย'); for (const u of [a, b, c, d]) await set(S, u, 30);
+test('มี AI เติมทีม: เล่นจบได้แต่ไม่จัดอันดับ และแพ้แต่คะแนนสูงสุดไม่เสียดาว', async () => {
+  const S = await boot(), a = await S.user('มะลิ'), none = async t => assert.equal((await S.db.q(`select * from ${t}`)).length, 0); assert.equal((await match(S, [a, null], [0])).star[0], null); await none('ranks'); await none('matches');
+  const b = await S.user('โข่ง'), c = await S.user('ก้าบ'), d = await S.user('ปุย'); assert.deepEqual((await match(S, [a, b, c, null], [0, 2])).star.slice(0, 3), [null, null, null]); await none('ranks'); await none('scores');
+  for (const u of [a, b, c, d]) await set(S, u, 30);
   const m = await match(S, [a, b, c, d], [0, 2, 3]), lose = m.score[0] > m.score[1] ? 1 : 0; assert.notEqual(m.score[0], m.score[1]);
   m.star.forEach((s, i) => { if (i >> 1 !== lose) assert.equal(s.stars, 31); else assert.equal(s.stars, s.why === 'top' ? 30 : 29); });
 });
@@ -90,7 +90,7 @@ test('หัวห้องออก: เสียดาว อีกฝั่�
   assert.deepEqual(brief((await leaver(S, [a, b], [], 0, 30, 'quit')).star), [[19, 'quit'], null]); const m = await leaver(S, [a, b], [], 0, 100, 'quit'); assert.deepEqual(brief(m.star), [[18, 'quit'], [21, '']]);
   assert.notEqual((await a.call('submit', { id: m.id, logs: [[1, 0, 0, 0], [1, 0, 0, 0]] })).status, 200, 'ออกแล้วส่งผลไม่ได้');
   const g = await leaver(S, [a, b], [], 0, 100, null); assert.deepEqual(g.star, [null, null]); await b.call('here', { id: g.id }); await a.call('start', { kind: 'team', map: 0, menu, level: 0, seat: 0, slots: [{ animal: 0, human: true }, { animal: 1, human: false }], sim: CP.SIM }); assert.deepEqual(brief(await stars(S, [a, b], g.id)), [[17, 'quit'], [22, '']]);
-  await set(S, a, 12); const bot = await leaver(S, [a, null], [], 0, 60, 'quit'); assert.deepEqual(brief([bot.star[0]]), [[11, 'quit']], 'แข่งกับบอทแล้วออกก็เสียดาว');
+  await set(S, a, 12); const bot = await leaver(S, [a, null], [], 0, 60, 'quit'); assert.deepEqual(brief([bot.star[0]]), [null], 'มี AI อยู่ ออกแล้วไม่เสียดาว');
 });
 test('2 ต่อ 2: เพื่อนร่วมทีมออก แพ้ไม่เสียดาว และหัวห้องอ้างว่าตัวเองออกไม่ได้', async () => {
   const S = await boot(), U = []; for (const n of ['มะลิ', 'โข่ง', 'ก้าบ', 'ปุย']) { const u = await S.user(n); await set(S, u, 30); U.push(u); }
