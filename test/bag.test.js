@@ -15,7 +15,7 @@ test('อีเวนต์: มีทุกวันตลอดปี คร�
   for (let d = 0; d < 400; d++) { const L = CP.eventsAt(NOW + d * 864e5); assert.ok(L.length >= 1 && L.length <= 2); for (const e of L) assert.equal(CP.eventOf(e.id).name, e.name); }
   const b = new CP.Bag(); assert.equal(CP.eventsAt(NOW)[0].id, 'ny2027'); assert.equal(b.count({ game: 3, served: 14 }, NOW).length, 1); assert.equal(b.count({ served: 30 }, NOW).filter(x => x.e.id === 'ny2027').length, 2); assert.equal(b.count({ served: 1 }, NOW).length, 0);
   const m = b.mail(0).filter(m => m.key.startsWith('e:ny2027')); assert.equal(m.length, 3); assert.equal(b.has(...at('cake'), 0), false); b.take('e:ny2027:2'); assert.ok(b.has(...at('cake'), 0));
-  assert.equal(b.mail(0).filter(m => m.id).length, 2); assert.equal(b.mail(14).filter(m => m.ch >= 0).length, CP.CHAPTERS.length); for (const m of b.mail(14)) assert.ok(b.pay(m.key) === m.pay && (!m.by || CP.CAST[m.by]));
+  assert.equal(b.mail(0).filter(m => m.id).length, 3); assert.equal(b.mail(14).filter(m => m.ch >= 0).length, CP.CHAPTERS.length); for (const m of b.mail(14)) assert.ok(b.pay(m.key) === m.pay && (!m.by || CP.CAST[m.by]));
 });
 test('รวมเซฟสองเครื่อง: รางวัลเดียวกันไม่บวกซ้ำ ข้อมูลแปลกถูกทิ้ง', () => {
   const a = new CP.Bag(), b = new CP.Bag(); a.take('m:hello'); b.take('m:hello'); b.take('m:shop'); b.count({ served: 9 }, NOW); a.count({ served: 5 }, NOW); const m = new CP.Bag(CP.Bag.merge(a.save(), b.save())); assert.equal(m.studs, 50); assert.equal(m.ev.ny2027.served, 9);

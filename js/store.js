@@ -12,7 +12,8 @@ CP.Store = function (c) { // c = { $, S, toast, acc(), go(id), big(animal), bio(
     },
   };
   // บัญชี Guest ดูของได้แต่ซื้อไม่ได้  เว็บที่ไม่มีปุ่มเข้าสู่ระบบบอกว่าไปเข้าที่ไหน
-  const tie = () => c.acc().line || c.acc().google ? '<p class="stlack">บัญชี Guest ซื้อของไม่ได้</p><button id="sttie" class="cta">เข้าสู่ระบบ</button>' : '<p class="stlack">บัญชี Guest ซื้อของไม่ได้ เข้าสู่ระบบได้ที่ cookingparty.vercel.app</p>';
+  const perk = () => CP.CBT.on ? ` เข้าสู่ระบบรับ ${num(CP.CBT.coins)} เหรียญฟรี` : ' เข้าสู่ระบบได้';
+  const tie = () => c.acc().line || c.acc().google ? `<p class="stlack">บัญชี Guest ซื้อของไม่ได้${perk()}</p>`+'<button id="sttie" class="cta">เข้าสู่ระบบ</button>' : `<p class="stlack">บัญชี Guest ซื้อของไม่ได้${perk()} ที่ cookingparty.vercel.app</p>`;
   function paint() {
     P.tally(); const own = c.own(); $('sttabs').innerHTML = TABS.map((n, i) => `<button data-k="${i}" aria-pressed="${i === tab}">${n}</button>`).join('');
     $('store').classList.toggle('top', tab === 3); if (tab === 3) { topup(); return; }

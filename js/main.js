@@ -716,7 +716,7 @@
     closet = { ...s.extra.wear, ...closet }; for (const k in s.extra.stars) stars[k] = Math.max(+stars[k] || 0, s.extra.stars[k]); keep('kuanpui-story', Y.save()); keep('kuanpui-wear', closet); keep('kuanpui-stars', stars); bag.load(CP.Bag.merge(s.extra.bag, bag.save())); keep('kuanpui-bag', bag.save());
     $('nick').value = s.player.name; if (more) acc.saved(); if (LOB.includes(mode) && here() !== 'acc') drawLobby(); else if (mode === 'resto') ui.redraw();
   }
-  acc = CP.Account({ toast, local: () => ({ save: ui.story.save(), extra: { wear: closet, stars, bag: bag.save(), card: { ...card, pal: CP.ANIMALS[pal()].id } } }), apply: applyState });
+  acc = CP.Account({ toast, local: () => ({ save: ui.story.save(), extra: { wear: closet, stars, bag: bag.save(), card: { ...card, pal: CP.ANIMALS[pal()].id } } }), apply: applyState, gift: n => setTimeout(() => toast(`ได้ ${n.toLocaleString('en-US')} เหรียญ ขอบคุณที่มาช่วยทดสอบ`), 2500) });
   const keepBag = () => { keep('kuanpui-bag', bag.save()); acc.saved(); };
   club = CP.Club({ page: i => tome.open('fash', i), bag, icon, S, toast, medals, done: () => ui.story.next ? ui.story.next.c : CP.CHAPTERS.length, saved: keepBag, wear: (k, i) => { const v = CP.wearParse(mineWear(cfg.slots[wi].animal)); v[k] = i; closet[CP.ANIMALS[cfg.slots[wi].animal].id] = CP.wearCode(v); keep('kuanpui-wear', closet); openWear(canWear(wi) ? wi : 0, k); } });
   const homes = r => { const q = !CP.MAPS.some(m => m.menu.includes(r)) && CP.MISSIONS.find(x => x.kind === 'page' && x.r === r); return q ? [[pic(CP.MAPS[q.map].id), `ภารกิจ ${q.n} ในเนื้อเรื่อง`]] : CP.MAPS.filter(m => m.menu.includes(r)).map(m => [pic(m.id), m.name]); };
