@@ -1,7 +1,7 @@
 // กติกาฝั่งเซิร์ฟเวอร์: บัญชี เซฟ โควตา ตรวจคะแนน อันดับ
 // หลักเดียวที่ใช้ทั้งไฟล์: ไม่เชื่อคะแนนที่เครื่องผู้เล่นบอก เซิร์ฟเวอร์เดินเกมซ้ำจากปุ่มที่กดแล้วคิดเอง
 const crypto = require('node:crypto');
-require('../js/fmath.js'); require('../js/data.js'); require('../js/sim.js'); require('../js/prank.js'); require('../js/bot.js'); require('../js/tale.js'); require('../js/tale2.js'); require('../js/story.js'); require('../js/replay.js'); require('../js/rank.js'); require('../js/fashion.js'); require('../js/bag.js'); require('../js/profile.js'); require('../js/simver.js');
+require('../js/fmath.js'); require('../js/data.js'); require('../js/sim.js'); require('../js/prank.js'); require('../js/bot.js'); require('../js/tale.js'); require('../js/tale2.js'); require('../js/story.js'); require('../js/replay.js'); require('../js/rank.js'); require('../js/fashion.js'); require('../js/bag.js'); require('../js/profile.js'); require('../js/shop.js'); require('../js/simver.js');
 const CP = globalThis.CP; CP.zone = 420; // วันใหม่ตอนเที่ยงคืนเวลาไทย
 
 const DAY = 864e5, dayOf = t => Math.floor((t + 7 * 36e5) / DAY), STORY_DAY = dayOf(Date.parse('2026-12-29T00:00:00+07:00')), IMPORT_END = Date.parse('2027-02-01T00:00:00+07:00');
@@ -31,9 +31,16 @@ module.exports = function (db, env) {
   const story = save => new CP.Story(save), clean = (save, n, day, tries) => { const s = story({ v: 1, day, shops: { home: { ...obj(obj(obj(save).shops).home), n, tries } } }); s.left; return s; };
   const cleanExtra = e => { e = obj(e); const wear = {}, stars = {}; for (const a of CP.ANIMALS) { const v = obj(e.wear)[a.id]; if (typeof v === 'string' && /^[0-9a-z]{1,24}$/i.test(v)) wear[a.id] = v; } for (const m of CP.MAPS) { const v = obj(e.stars)[m.id]; if (Number.isInteger(v) && v > 0 && v < 4) stars[m.id] = v; } return { wear, stars, bag: CP.Bag.clean(e.bag), ...(e.card ? { card: CP.cardClean(e.card) } : {}) }; };
   const codeOf = id => crypto.createHash('md5').update('card:' + id).digest('hex'); // รหัสโปรไฟล์ที่เปิดเผยได้ ย้อนกลับเป็นเลขบัญชีไม่ได้
+  /* กระเป๋าเหรียญ: ทุกคำสั่งที่เพิ่มหรือตัดเหรียญเขียน ledger พร้อมกันในคำสั่งเดียว ref ซ้ำ = ไม่ทำอีก */
+  const purse = async id => { const r = await one('select coins, own, consent from wallets where player = $1', [id]); return r ? { coins: r.coins, own: obj(r.own), consent: obj(r.consent) } : { coins: 0, own: {}, consent: {} }; };
+  const grant = async (id, why, ref, n) => (await db.q('with l as (insert into ledger (player, delta, why, ref) values ($1, $4, $2, $3) on conflict do nothing returning player) insert into wallets (player, coins) select player, $4 from l on conflict (player) do update set coins = wallets.coins + excluded.coins returning coins', [id, why, String(ref), n])).length ? n : 0;
+  async function daily(id) { const d = dayOf(Date.now()); for (let k = 1; k <= CP.EARN.plays; k++) if (await grant(id, 'play', d + ':' + k, CP.EARN.play)) return CP.EARN.play; return 0; }
+  const useOne = async (id, item, ref) => (await db.q(`with l as (insert into ledger (player, delta, why, ref) select player, 0, $2, $3 from wallets where player = $1 and coalesce((own->>$2)::int, 0) > 0 on conflict do nothing returning player)
+    update wallets w set own = jsonb_set(w.own, array[$2], to_jsonb((w.own->>$2)::int - 1)) from l where w.player = l.player and coalesce((w.own->>$2)::int, 0) > 0 returning w.player`, [id, item, ref])).length > 0;
+  const mayUse = async (id, animal) => { if (CP.ANIMALS[animal].set && !CP.ownsAnimal((await purse(id)).own, animal)) no(403, 'animal'); };
   async function state(id) {
-    const r = await one('select p.name, p.google_sub is not null as google, p.line_sub is not null as line, s.save, s.extra from players p join stories s on s.player = p.id where p.id = $1', [id]); if (!r) return { player: null, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
-    return { player: { id, name: r.name, google: r.google, line: r.line, card: codeOf(id) }, story: r.save, extra: r.extra, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
+    const r = await one('select p.name, p.named, p.google_sub is not null as google, p.line_sub is not null as line, s.save, s.extra from players p join stories s on s.player = p.id where p.id = $1', [id]); if (!r) return { player: null, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
+    return { player: { id, name: r.name, google: r.google, line: r.line, named: r.named, card: codeOf(id) }, wallet: await purse(id), story: r.save, extra: r.extra, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
   }
   async function session(id) { const t = crypto.randomBytes(32).toString('base64url'); await db.q("insert into sessions (hash, player, expires) values ($1, $2, now() + interval '180 days')", [sha(t), id]); return t; }
   // แก้เซฟแบบกันชนกัน: อ่าน คิด แล้วเขียนเมื่อยังไม่มีใครเขียนแทรก
@@ -61,6 +68,9 @@ module.exports = function (db, env) {
     const g = await one('select save, extra from stories where player = $1', [c.me]), s = story(g.save);
     await change(had.id, r => { const t = story(r.save), x = obj(r.extra), y = obj(g.extra), bag = CP.Bag.merge(x.bag, y.bag), stars = { ...x.stars }, card = x.card || y.card ? { card: x.card || y.card } : {}; for (const k in obj(y.stars)) stars[k] = Math.max(y.stars[k], stars[k] || 0); if (t.n < s.n) { s.day.used = Math.max(s.day.used, s.day.d === t.day.d ? t.day.used : 0); return { save: s.save(), extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; } return { extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; });
     await db.tx([['delete from scores where (a = $1 and b = $2) or (a = $2 and b = $1)', [c.me, had.id]], ['update scores set a = $2 where a = $1', [c.me, had.id]], ['update scores set b = $2 where b = $1', [c.me, had.id]],
+      // เหรียญใช้ยอดที่มากกว่า ไม่บวกกัน จะได้ไม่มีใครปั้นบัญชีชั่วคราวมาเทรวม  ของที่ซื้อแล้วไม่หาย
+      [`insert into wallets (player, coins, own, consent) select $2, coins, own, consent from wallets where player = $1 on conflict (player) do update set coins = greatest(wallets.coins, excluded.coins), consent = coalesce(wallets.consent, excluded.consent),
+        own = (select coalesce(jsonb_object_agg(k, n), '{}') from (select key k, max(value::int) n from (select * from jsonb_each_text(wallets.own) union all select * from jsonb_each_text(excluded.own)) z group by key) y)`, [c.me, had.id]],
       ["update scores set key = case when b is null then a::text else least(a::text, b::text) || '+' || greatest(a::text, b::text) end where a = $1 or b = $1", [had.id]], ['insert into ranks (player, season, stars, streak, games, wins, at) select $2, season, stars, streak, games, wins, at from ranks where player = $1 on conflict (player, season) do update set stars = greatest(ranks.stars, excluded.stars), games = ranks.games + excluded.games, wins = ranks.wins + excluded.wins, at = case when excluded.stars > ranks.stars then excluded.at else ranks.at end', [c.me, had.id]],
       ['delete from matches m where player = $1 and exists (select 1 from matches x where x.run = m.run and x.player = $2)', [c.me, had.id]], ['update matches set player = $2 where player = $1', [c.me, had.id]], ['delete from players where id = $1 and google_sub is null and line_sub is null', [c.me]]]);
     c.set(await session(had.id)); return state(had.id);
@@ -79,7 +89,29 @@ module.exports = function (db, env) {
       }
       if (b.save || b.extra) await ops.save(b, c); return state(c.me);
     },
-    async name(b, c) { const n = nameOk(b.name); if (!n) no(400, 'name'); await limit('name:' + c.me, 20, 60 * MIN); await db.q('update players set name = $2 where id = $1', [c.me, n]); return { name: n }; },
+    async name(b, c) { const n = typeof b.name === 'string' && nameOk(b.name); if (!n) no(400, 'name'); await limit('name:' + c.me, 20, 60 * MIN); const p = await one('select name, named from players where id = $1', [c.me]);
+      if (p.named && p.name === n) return { name: n, named: true, wallet: await purse(c.me) }; // ชื่อเดิม ไม่เสียใบ
+      if (!(await db.q('update players set name = $2, named = true where id = $1 and not named returning id', [c.me, n])).length) { // ครั้งแรกฟรี ต่อไปใช้ใบเปลี่ยนชื่อ
+        if (!await useOne(c.me, 'rename', crypto.randomUUID())) no(402, 'renamed'); await db.q('update players set name = $2 where id = $1', [c.me, n]);
+      } return { name: n, named: true, wallet: await purse(c.me) };
+    },
+    // ซื้อของ: ตัดเหรียญ ให้ของ และจดรายการในคำสั่งเดียว  price = ราคาที่ผู้เล่นเห็น ถ้าไม่ตรงให้ดูใหม่ก่อน
+    async buy(b, c) {
+      const it = typeof b.id === 'string' && CP.shopItem(b.id); if (!it) no(400, 'bad'); await limit('buy:' + c.me, 30, MIN);
+      for (let k = 0; k < 4; k++) {
+        const w = await purse(c.me), price = CP.priceOf(it, w.own); if (CP.soldOut(it, w.own)) no(409, 'owned'); if (b.price !== price) no(409, 'price'); if (w.coins < price) no(402, 'coins');
+        if ((await db.q("with w as (update wallets set coins = coins - $2, own = $3::jsonb where player = $1 and coins >= $2 and own = $4::jsonb returning player) insert into ledger (player, delta, why, ref) select player, -$2::int, 'buy:' || $5::text, $6 from w returning id", [c.me, price, JSON.stringify(CP.giveItem(it, w.own)), JSON.stringify(w.own), it.id, crypto.randomUUID()])).length) return { wallet: await purse(c.me) };
+      } no(409, 'busy');
+    },
+    // ยืนยันอายุกับเงื่อนไขก่อนเติมเหรียญ เก็บเฉพาะช่วงอายุ  off = ถอนความยินยอม
+    async consent(b, c) {
+      await limit('consent:' + c.me, 10, DAY); let v = null;
+      if (!b.off) { const age = CP.ageBand(b.born, new Date(Date.now() + 7 * 36e5).getUTCFullYear()); if (b.v !== CP.CONSENT.v) no(409, 'reload'); if (!age || b.terms !== true) no(400, 'terms'); if (age === 'teen' && b.parent !== true) no(400, 'parent'); v = { v: b.v, age, at: Date.now(), ...(age === 'teen' ? { parent: true } : {}) }; }
+      await db.tx([['insert into wallets (player, consent) values ($1, $2) on conflict (player) do update set consent = excluded.consent', [c.me, v && JSON.stringify(v)]], ['insert into ledger (player, delta, why, ref) values ($1, 0, $2, $3)', [c.me, v ? `consent:${v.v}:${v.age}` : 'consent:off', crypto.randomUUID()]]]);
+      return { wallet: await purse(c.me) };
+    },
+    async wallet(b, c) { return { wallet: await purse(c.me) }; },
+    async topup() { no(503, 'closed'); }, // ยังไม่เปิด ดูขั้นตอนตอนเปิดจริงใน js/shop.js
     // งานซ่อม บทที่อ่านแล้ว ชุด เหรียญ: รับจากเครื่อง แต่จำนวนภารกิจกับโควตายึดของเซิร์ฟเวอร์ และงานซ่อมต้องมีดาวพอ
     async save(b, c) {
       await limit('save:' + c.me, 60, MIN); await change(c.me, r => {
@@ -105,20 +137,20 @@ module.exports = function (db, env) {
     /* ---------- รอบเล่น ---------- */
     async start(b, c) {
       if (b.sim !== CP.SIM) no(409, 'reload'); await limit('start:' + c.me, 20, MIN); for (const r of await db.q("select id from runs where player = $1 and kind = 'team' and status = 'open' and exists (select 1 from seats where run = runs.id and score = -1)", [c.me])) await walk(r.id, c.me); // ครั้งก่อนเป็นหัวห้องแล้วหายไป เพื่อนในห้องแจ้งไว้
-      const seed = crypto.randomInt(1, 2 ** 31), animal = Number.isInteger(b.animal) && CP.ANIMALS[b.animal] ? b.animal : 0, one = [{ animal, team: 0, ctrl: 'p1' }]; let spec;
-      if (b.kind === 'solo') { const menu = (Array.isArray(b.menu) ? b.menu.slice(0, 12) : []).map(i => CP.RECIPES[i]).filter(Boolean); if (!CP.MAPS[b.map] || !CP.roundOk(b.map, menu)) no(400, 'bad'); spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: 0, players: one }; }
-      else if (b.kind === 'story') { const s = story((await db.q('select save from stories where player = $1', [c.me]))[0].save), m = s.next; if (!m || m.n !== b.n) no(409, 'sync'); if (!s.left) no(403, 'quota'); spec = { map: m.map, mission: m.n, duration: s.time(m), seed, level: 0, players: one }; }
+      const seed = crypto.randomInt(1, 2 ** 31), animal = Number.isInteger(b.animal) && CP.ANIMALS[b.animal] ? b.animal : 0, solo1 = [{ animal, team: 0, ctrl: 'p1' }]; let spec;
+      if (b.kind === 'solo') { const menu = (Array.isArray(b.menu) ? b.menu.slice(0, 12) : []).map(i => CP.RECIPES[i]).filter(Boolean); if (!CP.MAPS[b.map] || !CP.roundOk(b.map, menu)) no(400, 'bad'); spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: 0, players: solo1 }; }
+      else if (b.kind === 'story') { const s = story((await db.q('select save from stories where player = $1', [c.me]))[0].save), m = s.next; if (!m || m.n !== b.n) no(409, 'sync'); if (!s.left) no(403, 'quota'); spec = { map: m.map, mission: m.n, duration: s.time(m), seed, level: 0, players: solo1 }; }
       else if (b.kind === 'team') {
         const M = CP.MAPS[b.map], L = Array.isArray(b.slots) && [2, 4].includes(b.slots.length) ? b.slots : [], menu = CP.cleanMenu(b.menu); if (!M || !L.length || !CP.LEVELS[b.level] || !L.every(s => CP.ANIMALS[obj(s).animal]) || !CP.houseMenu(menu, M) || !Number.isInteger(b.seat) || !L[b.seat] || !L[b.seat].human) no(400, 'bad');
         spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: b.level, prank: b.prank === true, players: L.map((s, i) => ({ animal: s.animal, team: L.length === 2 ? i : i >> 1, ctrl: s.human ? 'net' : 'bot' })) };
       } else no(400, 'bad');
-      const id = crypto.randomUUID(), mine = b.seat;
+      await mayUse(c.me, b.kind === 'team' ? spec.players[b.seat].animal : animal); const id = crypto.randomUUID(), mine = b.seat;
       await db.tx([["update runs set status = 'void' where player = $1 and status = 'open'", [c.me]], ['insert into runs (id, player, kind, spec) values ($1, $2, $3, $4)', [id, c.me, b.kind, JSON.stringify(spec)]], ...(b.kind === 'team' ? [['insert into seats (run, seat, player) values ($1, $2, $3)', [id, mine, c.me]]] : [])]);
       return { id, seed, duration: spec.duration };
     },
     async join(b, c) { // ผู้เล่นในห้องออนไลน์ยืนยันตัวเองกับเซิร์ฟเวอร์ตอนเริ่มเกม
       if (!uuid(b.id) || !Number.isInteger(b.seat) || b.seat < 0 || b.seat > 3) no(400, 'bad'); await limit('start:' + c.me, 20, MIN);
-      const r = await one("select spec from runs where id = $1 and kind = 'team' and status = 'open' and started > now() - interval '30 seconds'", [b.id]); if (!r || !r.spec.players[b.seat] || r.spec.players[b.seat].ctrl === 'bot') no(404, 'run');
+      const r = await one("select spec from runs where id = $1 and kind = 'team' and status = 'open' and started > now() - interval '30 seconds'", [b.id]); if (!r || !r.spec.players[b.seat] || r.spec.players[b.seat].ctrl === 'bot') no(404, 'run'); await mayUse(c.me, r.spec.players[b.seat].animal);
       if (!(await db.q('insert into seats (run, seat, player) values ($1, $2, $3) on conflict do nothing returning seat', [b.id, b.seat, c.me])).length) no(409, 'seat'); return { ok: 1 };
     },
     async submit(b, c) {
@@ -132,7 +164,8 @@ module.exports = function (db, env) {
         quest: m ? { ...m } : null }, b.logs, left); if (res.bad) await bad(res.bad);
       const w = res.w, took = Number(r.ms); if (took < w.t * 1000 - 500) await bad('fast'); if (took > w.t * 1000 + PAUSE + (m ? DAY : MIN)) await bad('late'); // จบเร็วกว่าเวลาจริง = เร่งเวลา, ช้าไปมาก = พักไว้วางแผน
       const out = { kind: r.kind, score: w.score[0], scores: w.score, pts: w.players.map(p => p.stat.pts), won: w.won, left: left.map(n => n === null ? null : Math.round(w.t - n / 120)), claim: Number.isFinite(b.score) ? Math.round(b.score) : null };
-      if (m) { let ok = false; await change(c.me, q => { const s = story(q.save); if (s.next !== CP.MISSIONS[S.mission - 1]) return null; if (w.won) { if (!s.win(s.next)) return null; ok = true; } else s.lose(s.next); return { save: s.save() }; }); out.counted = ok; }
+      if (m) { let ok = false; await change(c.me, q => { const s = story(q.save); if (s.next !== CP.MISSIONS[S.mission - 1]) return null; if (w.won) { if (!s.win(s.next)) return null; ok = true; } else s.lose(s.next); return { save: s.save() }; }); out.counted = ok; if (ok) out.coins = await grant(c.me, 'quest', S.mission, CP.EARN.quest); }
+      if (r.kind === 'solo' && w.score[0] >= CP.MAPS[S.map].goals[0]) out.coins = await daily(c.me);
       if (r.kind === 'solo' && w.score[0] > 0) await db.q("insert into scores (run, key, kind, map, score, a) values ($1, $2, 'solo', $3, $4, $5) on conflict do nothing", [b.id, c.me, CP.MAPS[S.map].id, w.score[0], c.me]);
       await db.q("update runs set status = 'done', result = $2 where id = $1", [b.id, JSON.stringify(out)]);
       if (r.kind === 'team') { await db.q('update seats set score = $3 where run = $1 and player = $2', [b.id, c.me, sum(w.score)]); await settle(b.id); out.star = await starOf(b.id, c.me); }
@@ -153,9 +186,9 @@ module.exports = function (db, env) {
     async card(b, c) {
       await limit('card:' + c.ip, 60, MIN); const code = b.code; if (code ? !(typeof code === 'string' && /^[0-9a-f]{32}$/.test(code)) : !c.me) no(400, 'bad');
       const r = await one(`select p.id, p.name, p.created, s.save, s.extra from players p join stories s on s.player = p.id where ${code ? "md5('card:' || p.id::text) = $1" : 'p.id = $1'}`, [code || c.me]); if (!r) no(404, 'none');
-      const x = obj(r.extra), all = await one('select coalesce(max(stars), 0)::int best, coalesce(sum(games), 0)::int games, coalesce(sum(wins), 0)::int wins from ranks where player = $1', [r.id]), facts = CP.factsOf({ n: story(r.save).n, extra: x, rank: all }), card = CP.cardClean(x.card); card.title = CP.titleOf(card.title, facts)[0]; const { title, fav, pal } = card;
+      const x = obj(r.extra), all = await one('select coalesce(max(stars), 0)::int best, coalesce(sum(games), 0)::int games, coalesce(sum(wins), 0)::int wins from ranks where player = $1', [r.id]), facts = CP.factsOf({ n: story(r.save).n, extra: x, rank: all }), card = CP.cardClean(x.card); card.title = CP.titleOf(card.title, facts)[0]; const { title, fav, pal } = card, frame = card.frame && (await purse(r.id)).own['f:' + card.frame] ? card.frame : '';
       const last = (await db.q("select win from matches where player = $1 and why <> 'pair' order by at desc limit 10", [r.id])).map(m => m.win).reverse(), had = await ladderOf(r.id, CP.seasonOf(Date.now()));
-      return { name: r.name, since: new Date(r.created).getTime(), card: { title, fav, pal }, wear: obj(x.wear)[pal] || '', facts, rank: { stars: had.stars, streak: had.streak }, last };
+      return { name: r.name, since: new Date(r.created).getTime(), card: { title, fav, pal, frame }, wear: obj(x.wear)[pal] || '', facts, rank: { stars: had.stars, streak: had.streak }, last };
     },
     async board(b, c) {
       if (b.kind === 'rank') { // จัดลำดับผู้เล่นตามดาวของซีซัน
@@ -194,7 +227,7 @@ module.exports = function (db, env) {
     const all = H.map(i => ({ seat: i, me: L.find(s => s.seat === i).player, team: P[i].team, how: how(i) })), k = await terms(all);
     for (const p of all) {
       if (p.how === 'quit') continue; if (p.how === 'lost') { await charge(id, p, k, { win: -1, quit: true }); continue; }
-      const best = Math.max(...pts); await charge(id, p, k, { win: Math.sign(S[p.team] - S[1 - p.team]), top: P.length === 4 && best > 0 && pts[p.seat] === best, mate: all.some(q => q !== p && q.team === p.team && q.how !== 'ok') });
+      if (Math.max(...S) > 0 && !k.same) await daily(p.me); const best = Math.max(...pts); await charge(id, p, k, { win: Math.sign(S[p.team] - S[1 - p.team]), top: P.length === 4 && best > 0 && pts[p.seat] === best, mate: all.some(q => q !== p && q.team === p.team && q.how !== 'ok') });
     }
   }
   const humans = P => P.flatMap((p, i) => p.ctrl === 'bot' ? [] : [i]);
@@ -205,9 +238,11 @@ module.exports = function (db, env) {
     return { bot, same };
   }
   async function charge(id, p, { bot, same }, o) { // คิดดาวของหนึ่งคน
-    const season = CP.seasonOf(Date.now()); let was = 0, to = null;
+    const season = CP.seasonOf(Date.now()); let was = 0, to = null, safe = null;
     for (let k = 0; k < 5 && !to; k++) { // อ่าน คิด แล้วเขียนเมื่อยังไม่มีตาอื่นแทรก
-      const had = await ladderOf(p.me, season), next = same ? { stars: had.stars, streak: had.streak, why: 'pair' } : CP.rankStep(had, { ...o, bot }); was = had.stars; if (['pair', 'bot'].includes(next.why)) { to = next; break; }
+      const had = await ladderOf(p.me, season), next = same ? { stars: had.stars, streak: had.streak, why: 'pair' } : CP.rankStep(had, { ...o, bot }); was = had.stars;
+      if (next.stars < had.stars && !o.quit) { if (safe === null) safe = await useOne(p.me, 'guard', 'd' + dayOf(Date.now())); if (safe) { next.stars = had.stars; next.why = 'guard'; } } // โล่กันดาว วันละใบ
+      if (['pair', 'bot'].includes(next.why)) { to = next; break; }
       if ((await db.q('insert into ranks (player, season, stars, streak, games, wins) values ($1, $2, $3, $4, $5, $6) on conflict (player, season) do update set stars = excluded.stars, streak = excluded.streak, games = excluded.games, wins = excluded.wins, at = case when ranks.stars = excluded.stars then ranks.at else now() end where ranks.games = $5 - 1 returning season', [p.me, season, next.stars, next.streak, had.games + 1, had.wins + (o.win > 0 ? 1 : 0)])).length) to = next;
     }
     if (to) await db.q('insert into matches (run, player, team, win, was, stars, why, bot) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [id, p.me, p.team, o.win, was, to.stars, to.why, bot]);

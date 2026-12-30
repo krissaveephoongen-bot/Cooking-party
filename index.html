@@ -26,7 +26,7 @@
 <main id="ui">
 <section class="scr" id="home" hidden>
   <h1 class="logo" lang="en">Cooking <em>Party</em></h1>
-  <div class="tr"><button id="evbtn" data-go="event" hidden></button><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button id="hasacc" hidden>มีบัญชีแล้ว</button><button class="ic" id="pfbtn" data-go="prof" aria-label="โปรไฟล์"></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
+  <div class="tr"><button id="coinbtn" data-go="store" aria-label="ร้านค้า" hidden><svg class="em"><use href="#i-paw"/></svg><b data-coins>0</b></button><button id="evbtn" data-go="event" hidden></button><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button id="hasacc" hidden>มีบัญชีแล้ว</button><button class="ic" id="pfbtn" data-go="prof" aria-label="โปรไฟล์"></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
   <nav class="side" id="homenav" aria-label="ของฉัน"></nav>
   <div class="hero"><i class="spot" data-i="0"></i><button class="plate0" id="heroname" data-pick="0"></button></div>
   <div class="tiles">
@@ -132,9 +132,14 @@
   <div class="bar" id="pfbar"><button data-pick="0">เปลี่ยนตัวละคร</button><button data-f="0">แต่งตัว</button><button id="pfrk" data-go="rank">อันดับ</button><button id="pfacc" data-go="acc">บัญชี</button></div>
 </section>
 
+<section class="scr" id="store" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ร้านค้า</h2><div class="seg" id="sttabs"></div><p class="medals"><svg class="em"><use href="#i-paw"/></svg><b data-coins>0</b></p></header>
+  <div id="stgrid"></div><div class="card pad" id="stcard" aria-live="polite"></div>
+  <div class="bar"><p id="stnote"></p></div>
+</section>
 <section class="scr" id="acc" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>บัญชี</h2></header>
-  <div class="duo"><form class="card pad" id="nameform"><h3><label for="myname">ชื่อบนกระดาน</label></h3><input id="myname" maxlength="12" autocomplete="off"><p id="namemsg" role="status"></p><button class="cta">บันทึกชื่อ</button></form>
+  <div class="duo"><form class="card pad" id="nameform"><h3><label for="myname">ชื่อในเกม</label></h3><input id="myname" maxlength="12" autocomplete="off"><p id="namemsg" role="status"></p><button class="cta" id="nameok"></button></form>
   <div class="card pad"><h3 id="acch"></h3><p id="accp"></p><div class="ties"><button id="lbtn" class="line" type="button" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 4C8.800 4 3 8.700 3 14.500c0 5.200 4.700 9.500 11 10.300.900.200 1 .700.900 1.500l-.2 1.700c0 .700.500.900 1.200.500C21 25.700 29 20.900 29 14.500 29 8.700 23.200 4 16 4Z"/></svg>เข้าสู่ระบบด้วย LINE</button><div id="gbtn"></div></div></div></div>
   <div class="bar"><button id="acclose">ลบบัญชี</button><button id="accout">ออกจากระบบ</button></div>
 </section>
@@ -241,6 +246,7 @@
 <script src="js/bag.js"></script>
 <script src="js/club.js"></script>
 <script src="js/profile.js"></script>
+<script src="js/shop.js"></script><script src="js/store.js"></script>
 <script src="js/chat.js"></script>
 <script src="js/main.js"></script>
 </body>

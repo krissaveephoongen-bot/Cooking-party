@@ -15,3 +15,6 @@ create table if not exists ranks (player uuid not null references players on del
 create index if not exists ranks_board on ranks (season, stars desc, at);
 create table if not exists matches (run uuid not null, player uuid not null references players on delete cascade, team int not null, win int not null, was int not null, stars int not null, why text not null default '', bot boolean not null default false, at timestamptz not null default now(), primary key (run, player));
 create index if not exists matches_player on matches (player, at);
+alter table players add column if not exists named boolean not null default false;
+create table if not exists wallets (player uuid primary key references players on delete cascade, coins int not null default 0 check (coins >= 0), own jsonb not null default '{}', consent jsonb);
+create table if not exists ledger (id bigint generated always as identity primary key, player uuid not null references players on delete cascade, delta int not null, why text not null, ref text not null, at timestamptz not null default now(), unique (player, why, ref));

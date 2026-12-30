@@ -8,7 +8,10 @@ globalThis.CP = globalThis.CP || {};
   const ALIAS = {
     tilt: [['creak1', 1], ['creak2', 0.9, 0.7], ['swash', 0.55, 0.2]], hz_swash: [['swash', 1]], hz_rain: [], hz_gull: [['gull2', 1]], hz_wind: [],
     prank: [['throw', 1]], micon: [['coin', 0.6]], micoff: [['place', 0.8]], ready: [['coin', 0.8]], dodge: [['dash', 1]], sneeze: [['poof', 0.9]], gag_peel: [['land', 1], ['bonk', 0.5, 0.25]], gag_flour: [['poof', 1]], gag_duck: [['vo_duck', 1]], gag_dance: [['gold', 0.6]], quack: [['vo_duck', 0.45]],
-    creak: [['creak1', 1], ['creak2', 1], ['creak3', 1]], far: [['far1', 1], ['far2', 1], ['far3', 1]], thunder: [['thunder1', 1], ['thunder2', 1]], bolt: [['bolt1', 1], ['bolt2', 1]], gull: [['gull1', 1], ['gull3', 0.9]], bird: [['bird1', 1], ['bird2', 1], ['bird3', 0.9]],
+    creak: [['creak1', 1], ['creak2', 1], ['creak3', 1]], far: [['far1', 1], ['far2', 1], ['far3', 1]], thunder: [['thunder1', 1], ['thunder2', 1]], bolt: [['bolt1', 1], ['bolt2', 1]], gull: [['gull1', 1], ['gull3', 0.9]],
+    // ตัวละครชุด 2 ยืมเสียงชุดแรกมาปรับสูงต่ำ [ชื่อ, ดัง, หน่วง, ความเร็ว]
+    ...Object.fromEntries(Object.entries({ fox: ['shiba', 1.25], redpanda: ['cat', 0.84], koala: ['capy', 0.82], tiger: ['cat', 0.58], penguin: ['duck', 1.3], pig: ['panda', 1.3], cow: ['elephant', 0.8], monkey: ['rabbit', 0.8] }).flatMap(([k, [n, r]]) => ['vo_', 'ow_'].map(q => [q + k, [[q + n, 1, 0, r]]]))),
+    bird: [['bird1', 1], ['bird2', 1], ['bird3', 0.9]],
   }, ANY = new Set(['creak', 'far', 'thunder', 'bolt', 'gull', 'bird']); // กลุ่มที่สุ่มมาหนึ่งเสียง
   const TUNED = /^(ui|star|coin|join|leave|toast|served|gold|cooked|season|order|chopped|catch|beep|tick|hz_|horn|alarm)/; // เสียงมีระดับโน้ต ไม่สุ่มความสูงต่ำ
   const DUCK = { go: 0.6, served: 0.45, gold: 0.6, rush: 0.85, over: 0.9, win: 0.95, lose: 0.9, draw: 0.9, unlock: 0.8, built: 0.7, rankup: 0.95, page_got: 0.6 }; // เพลงหลบให้เสียงสำคัญ
@@ -45,7 +48,7 @@ globalThis.CP = globalThis.CP || {};
     const b = buf.get('s_' + s) || load('s_' + s); b.then(f);
   }
   function duck(k, d) { const g = duckG.gain, n = ac.currentTime; g.cancelScheduledValues(n); g.setTargetAtTime(1 - k * 0.85, n, 0.03); g.setTargetAtTime(1, n + d * 0.7, 0.35); }
-  function play(k, o) { if (!ac || muted || ac.state === 'closed') return; const L = ALIAS[k]; if (!L) { fire(k, o); return; } for (const [n, v, t] of ANY.has(k) ? [L[Math.random() * L.length | 0]] : L) if (v) { const p = { ...o, gain: (o && o.gain || 1) * v }; if (ALIAS[n]) play(n, p); else fire(n, p, t); } }
+  function play(k, o) { if (!ac || muted || ac.state === 'closed') return; const L = ALIAS[k]; if (!L) { fire(k, o); return; } for (const [n, v, t, r = 1] of ANY.has(k) ? [L[Math.random() * L.length | 0]] : L) if (v) { const p = { ...o, gain: (o && o.gain || 1) * v, rate: (o && o.rate || 1) * r }; if (ALIAS[n]) play(n, p); else fire(n, p, t); } }
   // ลูป: เพลงและเสียงบรรยากาศ เล่นวนในช่วงที่ตัดต่อหัวท้ายไว้แล้ว
   function spin(b, k, g) { const n = ac.createBufferSource(), d = CP.SOUNDS.loops[k]; n.buffer = b; n.loop = true; n.loopStart = PRE; n.loopEnd = Math.min(b.duration, PRE + d); n.connect(g); return n; }
   function level(k, v) { // เสียงบรรยากาศหรือเสียงเตา ปรับทีละนิด เงียบแล้วหยุดเอง
