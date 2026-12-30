@@ -22,9 +22,9 @@ async function boot(google = '') {
   return { db, user };
 }
 // คนที่ idle ยืนเฉย ๆ ฝั่งที่มีสมองจึงชนะแน่
-function play(r, players, brains) {
+function play(r, players, brains, out = []) { // out[i] = คนที่นั่ง i ออกที่ก้าวไหน
   const w = new CP.World({ map: CP.buildStage(0, CP.cleanMenu(menu)), level: 0, players, seed: r.seed, duration: r.duration }), logs = players.map(p => p.ctrl === 'bot' ? null : []), mind = players.map(() => ({})); let dice = 7;
-  while (!w.over) w.step(DT, w.players.map((p, i) => { if (!logs[i]) return CP.botInput(w, p, DT); let x = CP.tidy({ x: 0, z: 0 }); if (brains.includes(i)) { const keep = p.bot; p.bot = mind[i]; w.rnd = () => (dice = dice * 16807 % 2147483647) / 2147483647; x = CP.tidy(CP.botInput(w, p, DT)); delete w.rnd; p.bot = keep; } CP.logPut(logs[i], x); return x; }));
+  for (let n = 0; !w.over; n++) w.step(DT, w.players.map((p, i) => { if (out[i] === n) CP.toBot(p); if (p.bot) return CP.botInput(w, p, DT); let x = CP.tidy({ x: 0, z: 0 }); if (brains.includes(i)) { const keep = p.bot; p.bot = mind[i]; w.rnd = () => (dice = dice * 16807 % 2147483647) / 2147483647; x = CP.tidy(CP.botInput(w, p, DT)); delete w.rnd; p.bot = keep; } CP.logPut(logs[i], x); return x; }));
   return { score: w.score, logs };
 }
 async function match(S, seats, brains, lie) { // seats = ผู้เล่นตามที่นั่ง null = บอท ที่แรกเป็นหัวห้อง
@@ -55,4 +55,39 @@ test('ซีซันใหม่ลดหนึ่งขั้นใหญ่ �
   const S = await boot('x'), a = await S.user('มะลิ'), b = await S.user('โข่ง'); await set(S, a, 40, 1); await set(S, b, 60, 1); await S.db.q("update players set google_sub = 's' where id = $1", [a.id]);
   const now = (await a.call('board', { kind: 'rank', week: true })).body, old = (await a.call('board', { kind: 'rank', week: false })).body; assert.deepEqual([now.rows.length, now.mine.stars, now.mine.n], [0, 31, null]); assert.deepEqual(old.rows.map(r => [r.name, r.stars, r.me]), [['มะลิ', 40, true]]);
   const m = await match(S, [a, b], [0]); assert.deepEqual(m.star.map(s => [s.was, s.stars]), [[31, 32], [45, 44]]);
+});
+
+// เปิดตา เล่น แล้วให้คนที่นั่ง who ออกตอนวินาทีที่ sec  how = quit กดออก, null หายเงียบ, here แจ้งว่ายังอยู่
+async function leaver(S, seats, brains, who, sec, how, ago = 0) {
+  const slots = seats.map((u, i) => ({ animal: i, human: !!u })), r = (await seats[0].call('start', { kind: 'team', map: 0, menu, level: 0, seat: 0, slots, sim: CP.SIM })).body; assert.ok(r.id, JSON.stringify(r));
+  for (let i = 1; i < seats.length; i++) if (seats[i]) await seats[i].call('join', { id: r.id, seat: i }); const out = seats.map((u, i) => i === who ? sec * 120 : null), age = s => S.db.q('update runs set started = now() - make_interval(secs => $2) where id = $1', [r.id, s]);
+  await age(sec); if (how) await seats[who].call(how, { id: r.id }); if (!who) return { id: r.id, star: await stars(S, seats, r.id) };
+  const g = play(r, slots.map((s, i) => ({ animal: i, team: seats.length === 2 ? i : i >> 1, ctrl: s.human ? 'net' : 'bot' })), brains, out); await age(185); const res = await seats[0].call('submit', { id: r.id, logs: g.logs, left: out }); assert.deepEqual(res.body.scores, g.score, 'เดินซ้ำไม่ตรง ' + JSON.stringify(res.body).slice(0, 200));
+  for (let i = 1; i < seats.length; i++) if (seats[i] && i !== who) await seats[i].call('confirm', { id: r.id, scores: g.score }); if (ago) await S.db.q('update runs set ended = now() - make_interval(secs => $2) where id = $1', [r.id, ago]);
+  return { id: r.id, score: g.score, star: await stars(S, seats, r.id) };
+}
+const stars = (S, seats, id) => Promise.all(seats.map(async u => u && (await u.call('match', { id })).body.star)), brief = L => L.map(s => s && [s.stars, s.why]);
+test('ออกกลางเกม: คนออกเสียดาว คนอยู่ต่อชนะได้ดาว และส่งซ้ำไม่คิดซ้ำ', async () => {
+  const S = await boot(), a = await S.user('มะลิ'), b = await S.user('โข่ง'); await set(S, a, 12); await set(S, b, 12);
+  const m = await leaver(S, [a, b], [0], 1, 90, 'quit'); assert.ok(m.score[0] > m.score[1]); assert.deepEqual(brief(m.star), [[13, ''], [11, 'quit']]);
+  await b.call('quit', { id: m.id }); await b.call('confirm', { id: m.id, scores: m.score }); assert.deepEqual(brief(await stars(S, [a, b], m.id)), [[13, ''], [11, 'quit']]);
+  const lost = await leaver(S, [a, b], [0], 1, 90, null); assert.deepEqual(brief(lost.star), [[14, ''], [10, 'quit']], 'หายเงียบนับว่าออก');
+  const here = await leaver(S, [a, b], [0], 1, 90, 'here'); assert.deepEqual(here.star, [null, null], 'แจ้งว่ายังอยู่ ไม่นับทั้งคู่');
+  const early = await leaver(S, [a, b], [0], 1, 5, 'quit'); assert.deepEqual(early.star, [null, null], 'ออกช่วงเริ่มเกมไม่นับ');
+});
+test('หายเงียบตอนใกล้จบ รอ 12 วินาทีก่อนตัดสิน', async () => {
+  const S = await boot(), a = await S.user('มะลิ'), b = await S.user('โข่ง'); await set(S, a, 12); await set(S, b, 12);
+  const m = await leaver(S, [a, b], [0], 1, 175, null); assert.deepEqual(m.star, [null, null]); await S.db.q("update runs set ended = now() - interval '13 seconds' where id = $1", [m.id]); await a.call('match', { id: m.id }); assert.deepEqual(brief(await stars(S, [a, b], m.id)), [[13, ''], [11, 'quit']]);
+});
+test('หัวห้องออก: เสียดาว อีกฝั่งชนะบายเมื่อเกินหนึ่งนาที และหายเงียบคิดตอนเปิดตาใหม่', async () => {
+  const S = await boot(), a = await S.user('มะลิ'), b = await S.user('โข่ง'); await set(S, a, 20); await set(S, b, 20);
+  assert.deepEqual(brief((await leaver(S, [a, b], [], 0, 30, 'quit')).star), [[19, 'quit'], null]); const m = await leaver(S, [a, b], [], 0, 100, 'quit'); assert.deepEqual(brief(m.star), [[18, 'quit'], [21, '']]);
+  assert.notEqual((await a.call('submit', { id: m.id, logs: [[1, 0, 0, 0], [1, 0, 0, 0]] })).status, 200, 'ออกแล้วส่งผลไม่ได้');
+  const g = await leaver(S, [a, b], [], 0, 100, null); assert.deepEqual(g.star, [null, null]); await b.call('here', { id: g.id }); await a.call('start', { kind: 'team', map: 0, menu, level: 0, seat: 0, slots: [{ animal: 0, human: true }, { animal: 1, human: false }], sim: CP.SIM }); assert.deepEqual(brief(await stars(S, [a, b], g.id)), [[17, 'quit'], [22, '']]);
+  await set(S, a, 12); const bot = await leaver(S, [a, null], [], 0, 60, 'quit'); assert.deepEqual(brief([bot.star[0]]), [[11, 'quit']], 'แข่งกับบอทแล้วออกก็เสียดาว');
+});
+test('2 ต่อ 2: เพื่อนร่วมทีมออก แพ้ไม่เสียดาว และหัวห้องอ้างว่าตัวเองออกไม่ได้', async () => {
+  const S = await boot(), U = []; for (const n of ['มะลิ', 'โข่ง', 'ก้าบ', 'ปุย']) { const u = await S.user(n); await set(S, u, 30); U.push(u); }
+  const m = await leaver(S, U, [2, 3], 1, 60, 'quit'), lose = m.score[0] < m.score[1]; assert.ok(lose, 'ทีมที่มีคนยืนเฉยควรแพ้ ' + m.score); assert.equal(m.star[0].stars, 30); assert.ok(['mate', 'top'].includes(m.star[0].why)); assert.deepEqual(brief(m.star.slice(1)), [[29, 'quit'], [31, ''], [31, '']]);
+  const r = (await U[0].call('start', { kind: 'team', map: 0, menu, level: 0, seat: 0, slots: [{ animal: 0, human: true }, { animal: 1, human: false }], sim: CP.SIM })).body; assert.equal((await U[0].call('submit', { id: r.id, logs: [[], null], left: [0, null] })).status, 422);
 });
