@@ -21,7 +21,7 @@ CP.Club = function (c) { // c = { bag, icon, S, toast, go, wear(k, i): ลอง
     cut(x) { if (!B.cut(x.k, x.i)) return false; c.saved(); c.S.play('unlock'); const n = B.take(key(x)); c.toast(`ได้${x.it.name}แล้ว รับ ${n} กระดุม`); return true; },
     // เนื้อหาหน้าของชุดหนึ่งชิ้น: มีหรือยัง ได้มายังไง และปุ่มที่กดได้
     card(x) {
-      const open = has(x.k, x.i), lack = x.it.cost - B.studs, how = open ? 'มีอยู่ในตู้เสื้อผ้าแล้ว ย้อมได้ 10 สีในห้องแต่งตัว' : x.it.cost ? (lack > 0 ? `ขาดอีก ${lack} กระดุม เปิดหน้าใหม่ในหนังสือหรืออ่านจดหมายได้กระดุม` : 'กระดุมพอแล้ว ตัดได้เลย') : x.it.by ? 'ได้จากอีเวนต์ครัวฉลองปีใหม่ กลับมาทุกปี' : `เก็บเหรียญรางวัลจากโหมดเล่นอิสระให้ครบ ${x.it.need} เหรียญ ตอนนี้มี ${c.medals()}`;
+      const open = has(x.k, x.i), lack = x.it.cost - B.studs, how = open ? 'มีแล้ว ย้อมได้ 10 สีในห้องแต่งตัว' : x.it.cost ? (lack > 0 ? `ขาดอีก ${lack} กระดุม หาได้จากหนังสือกับจดหมาย` : 'กระดุมพอแล้ว ตัดได้เลย') : x.it.by ? 'ได้จากอีเวนต์ครัวฉลองปีใหม่ กลับมาทุกปี' : `เก็บเหรียญรางวัลจากโหมดเล่นอิสระให้ครบ ${x.it.need} เหรียญ ตอนนี้มี ${c.medals()}`;
       return { open, how, r: CP.wearRank(x.it), btn: open ? '<button id="ftry" class="cta">ลองใส่</button>' : x.it.cost ? `<button id="fcut" class="cta" ${lack > 0 ? 'disabled' : ''}>ตัดชุดนี้ ${x.it.cost}${stud}</button>` : x.it.by ? '<button data-go="event">ดูอีเวนต์</button>' : '' };
     },
     /* ---------- อีเวนต์ ---------- */
@@ -42,7 +42,7 @@ CP.Club = function (c) { // c = { bag, icon, S, toast, go, wear(k, i): ลอง
     else if (d.j) c.page(+d.j);
     else if (b.id === 'fall') { C.gain(list.filter(isNew).map(key)); C.fash(); }
   });
-  const read = keys => { const hat = keys.some(k => { const m = C.letters().find(m => m.key === k); return m && m.prize; }); if (C.gain(keys, !hat) && hat) c.toast('ได้หมวกเค้กปีใหม่ ไปลองใส่ในห้องแต่งตัวได้เลย'); C.mail(); ($('mlist').querySelector('button') || $('mall')).focus({ preventScroll: true }); };
+  const read = keys => { const hat = keys.some(k => { const m = C.letters().find(m => m.key === k); return m && m.prize; }); if (C.gain(keys, !hat) && hat) c.toast('ได้หมวกเค้กปีใหม่แล้ว'); C.mail(); ($('mlist').querySelector('button') || $('mall')).focus({ preventScroll: true }); };
   $('mlist').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) read([b.dataset.m]); }); $('mall').onclick = () => read(C.letters().filter(m => !m.got).map(m => m.key));
   return C;
 };

@@ -1,3 +1,3 @@
 // สร้างโดย tools/simver.js ห้ามแก้มือ  หน้าเว็บกับเซิร์ฟเวอร์ต้องใช้กติการุ่นเดียวกันคะแนนจึงจะตรวจได้
 globalThis.CP = globalThis.CP || {};
-CP.SIM = 'c2f9b5e846';
+CP.SIM = '2dc24dfa61';

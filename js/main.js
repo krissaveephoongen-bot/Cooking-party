@@ -85,7 +85,7 @@
       $('homenav').innerHTML = `<button data-pick="0">${face}ตัวละคร</button><button data-f="0">${icon('wear:0:5:0')}แต่งตัว</button><button data-go="shelf">${CP.ico('page', 'pic')}ชั้นหนังสือ${dot(nd + nf)}</button><button data-go="mail">${CP.ico('mail', 'pic')}จดหมาย${dot(nm)}</button>`;
     },
     solo() {
-      if (round && round.done) { round = null; view.setMap(stage()); } const M = stage(), st = stars[M.id] || 0, shut = !openMap(cfg.map); $('go').disabled = shut; $('go').textContent = shut ? 'ยังล็อกอยู่' : 'เข้าครัว'; $('kpic').src = pic(M.id); $('kname').textContent = M.name; $('kkind').textContent = M.kitchen; $('knote').textContent = shut ? `จบภารกิจที่${CP.MAPS[cfg.map - 1].name}ในเนื้อเรื่องก่อน ครัวนี้จะเปิดให้เล่น` : M.note + (M.wave ? '' : haz(M));
+      if (round && round.done) { round = null; view.setMap(stage()); } const M = stage(), st = stars[M.id] || 0, shut = !openMap(cfg.map); $('go').disabled = shut; $('go').textContent = shut ? 'ยังล็อกอยู่' : 'เข้าครัว'; $('kpic').src = pic(M.id); $('kname').textContent = M.name; $('kkind').textContent = M.kitchen; $('knote').textContent = shut ? `จบภารกิจที่${CP.MAPS[cfg.map - 1].name}ในเนื้อเรื่องก่อน` : M.note + (M.wave ? '' : haz(M));
       $('kgoals').innerHTML = M.goals.map((g, i) => `<span><i class="coin big${i < st ? ' got' : ''}"></i><b>${g}</b></span>`).join('') + '<small>คะแนนใน 3 นาที</small>'; $('kmenu').innerHTML = dishes(M.menu) + `<p><b>เมนูรอบนี้</b>อีก ${CP.MAPS[cfg.map].menu.length - M.menu.length} เมนูสลับมารอบหน้า</p>`;
       $('maps').innerHTML = CP.MAPS.map((m, i) => `<button data-m="${i}" aria-pressed="${i === cfg.map}" aria-label="${m.name} ได้ ${stars[m.id] || 0} จาก 3 เหรียญรางวัล${openMap(i) ? '' : ' ยังไม่ปลดล็อก'}" class="${openMap(i) ? '' : 'shut'}"><img src="${pic(m.id)}" alt="" draggable="false">${openMap(i) ? `<span>${coins(stars[m.id] || 0)}</span>` : svg('lock')}</button>`).join('');
       const on = $('maps').children[cfg.map]; if (on.offsetLeft < $('maps').scrollLeft || on.offsetLeft + on.offsetWidth > $('maps').scrollLeft + $('maps').clientWidth) $('maps').scrollLeft = on.offsetLeft - 20;
@@ -134,7 +134,7 @@
   /* ---------- เลือกตัวละคร ---------- */
   let wi = 0, wc = 0, pa = 0; // ตัวที่กำลังแต่งหรือเปลี่ยน, ช่องแต่งตัวที่เลือกอยู่, ตัวละครที่กำลังดู
   const BIO = { cat: 'วิ่งไว ทำได้ทุกอย่าง เล่นง่าย', shiba: 'เก่งเท่ากันทุกด้าน เหมาะกับมือใหม่', panda: 'ตัวหนัก ชนแรง ล้มยาก', rabbit: 'วิ่งเร็วที่สุด แต่โดนชนแล้วมึนง่าย', duck: 'ของบนเตาสุกไวกว่าใคร', croc: 'พุ่งชนได้เจ็บ', capy: 'หั่นไวที่สุดในก๊วน', elephant: 'แรงเยอะ อึด ล้มยากสุด',
-    fox: 'วิ่งเร็วกว่าใคร พุ่งไกล แต่ตัวเบา', redpanda: 'หั่นไว เดินไว งานเตรียมของไม่มีค้าง', koala: 'ไม่รีบ แต่หั่นกับเฝ้าเตาเก่งมาก', tiger: 'เก่งสูงทุกด้าน ชนก็แรง', penguin: 'ของบนเตาสุกไวที่สุด', pig: 'พุ่งชนเจ็บ ล้มยาก แถมทำอาหารไว', cow: 'หนักแน่นที่สุด ใครชนก็ไม่ค่อยสะเทือน', monkey: 'หั่นไวที่สุดในเกม มือเท้าคล่อง' };
+    fox: 'วิ่งเร็วกว่าใคร พุ่งไกล แต่ตัวเบา', redpanda: 'หั่นไว เดินไว งานเตรียมของไม่มีค้าง', koala: 'ไม่รีบ แต่หั่นกับเฝ้าเตาเก่งมาก', tiger: 'เก่งสูงทุกด้าน ชนก็แรง', penguin: 'ของบนเตาสุกไวที่สุด', pig: 'พุ่งชนเจ็บ ล้มยาก แถมทำอาหารไว', cow: 'ล้มยากที่สุดในก๊วน', monkey: 'หั่นไวที่สุดในเกม มือเท้าคล่อง' };
   const allOwn = () => CP.fullOwn(acc ? acc.wallet.own : {}, ui ? ui.story.n : 0), mineOK = a => CP.ownsAnimal(allOwn(), a), spare = () => CP.ANIMALS.findIndex((a, i) => !a.set && !cfg.slots.some(s => s.animal === i)); // ตัวชุด 2 ใช้ได้เฉพาะเจ้าของ บอทกับคนมาใหม่ได้ตัวชุดแรก
   function rightful() { if (!acc || !ui || !acc.on || guest()) return; for (const s of cfg.slots) if ((s.ctrl === 'p1' || s.ctrl === 'bot') && !mineOK(s.animal)) { s.animal = spare(); save(); } } // คนที่ออกจากห้องทิ้งตัวไว้ให้บอท
   const taken = a => !solo() && cfg.slots.some((s, k) => k !== wi && s.animal === a && s.ctrl !== 'bot'); // คนอื่นใช้อยู่ ส่วนตัวของบอทสลับกันได้
@@ -154,13 +154,13 @@
     const A = CP.ANIMALS[pa];
     const top = $('pgrid').scrollTop; $('pgrid').innerHTML = CP.ANIMALS.map((a, i) => `<button data-n="${i}" aria-pressed="${i === pa}" class="${mineOK(i) ? '' : 'off'}" ${taken(i) ? 'disabled' : ''}>${bird(i, teamOf(wi))}<b>${a.name}</b>${mineOK(i) ? '' : `<em>${CP.ico('paw')}${CP.shopItem('a:' + a.id).price}</em>`}</button>`).join(''); $('pgrid').scrollTop = top;
     $('pok').textContent = mineOK(pa) ? 'เลือก' : 'ดูในร้านค้า'; $('pwear').disabled = !mineOK(pa); { const e = $('pgrid').children[pa], g = $('pgrid'); if (e.offsetTop < g.scrollTop || e.offsetTop + e.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = e.offsetTop - 8; }
-    if (!$('radar')) $('pinfo').innerHTML = '<h3></h3><svg id="radar" viewBox="0 0 210 164" role="img"></svg><p class="bio"></p>';
-    $('pinfo').querySelector('h3').innerHTML = `${A.name} <small>${A.kind}</small>`; $('pinfo').querySelector('.bio').textContent = mineOK(pa) ? BIO[A.id] || '' : `ซื้อได้ หรือได้ฟรีเมื่อผ่านภารกิจที่ ${CP.shopItem('a:' + A.id).free}`; radar(A); 
+    if (!$('radar')) $('pinfo').innerHTML = '<h3></h3><svg id="radar" viewBox="0 0 210 164" role="img"></svg><p class="bio"></p><small class="even">แบทเทิลพลังรวมเท่ากันทุกตัว</small>';
+    $('pinfo').querySelector('h3').innerHTML = `${A.name} <small>${A.kind}</small>`; $('pinfo').querySelector('.bio').textContent = mineOK(pa) ? BIO[A.id] || '' : `ฟรีเมื่อผ่านภารกิจ ${CP.shopItem('a:' + A.id).free}`; radar(A); 
   }
   $('pgrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; pa = +b.dataset.n; scape.voice(pa); actors(); drawPick(); view.hop(wi); $('pgrid').children[pa].focus({ preventScroll: true }); };
   function choose() { if (!mineOK(pa)) return false; if (pa === cfg.slots[wi].animal) return true; if (guest()) { on.c = [on.c[0] + 1, pa]; pubGuest(); return true; } if (!take(wi, pa)) { toast('มีคนใช้ตัวนี้อยู่'); return false; } save(); return true; }
   $('pok').onclick = () => { if (!mineOK(pa)) { store.open('a:' + CP.ANIMALS[pa].id); go('store'); return; } if (choose()) back(); };
-  $('pwear').onclick = () => { if (guest() ? pa === cfg.slots[wi].animal : choose()) openWear(wi); else toast('กดเลือกตัวนี้ก่อน แล้วค่อยแต่งตัว'); };
+  $('pwear').onclick = () => { if (guest() ? pa === cfg.slots[wi].animal : choose()) openWear(wi); else toast('เลือกตัวนี้ก่อน'); };
 
   /* ---------- ห้องแต่งตัว: ช่องสวมใส่รอบตัวละคร + ตู้เสื้อผ้า ---------- */
   const wIcon = (c, i, t, a) => { const it = CP.WEAR[c].items[i]; return it.id === 'none' ? '<i class="nil"></i>' : icon(it.id === 'own' ? `wear:0:0:${a}` : `wear:${c}:${i}:${t}`); };
@@ -217,28 +217,28 @@
   };
   const GUIDE = { // คู่มือแยกเรื่อง ใบละหนึ่งขั้น: [ต้องทำอะไร, ทำยังไง, ภาพ, ปุ่มที่ใช้]
     cook: ['ทำอาหาร', () => [
-      ['ดูออร์เดอร์', 'ดูตั๋วด้านบนว่าลูกค้าสั่งอะไร แล้วเดินไปที่ลังวัตถุดิบ', clip('walk'), 'walk'],
-      ['หมุนกล้องรอบตัว', 'หมุนดูครัวได้ครบรอบ กดเดินหน้าแล้วตัวละครจะไปทางที่กล้องหัน', clip('look'), 'cam'],
+      ['ดูออร์เดอร์', 'ดูตั๋วด้านบน แล้วเดินไปที่ลังวัตถุดิบ', clip('walk'), 'walk'],
+      ['หมุนกล้องรอบตัว', 'กล้องหันทางไหน กดเดินหน้าก็ไปทางนั้น', clip('look'), 'cam'],
       ['หยิบของ', 'ยืนหน้าลังแล้วกดหยิบ ถือได้ทีละชิ้น', clip('grab'), 'grab'],
-      ['เตรียมบนเขียง', 'วางของบนเขียง แล้วกดค้างจนเสร็จ ใช้ได้ทั้งสับ นวดแป้ง และรีดเส้น', clip('chop'), 'act'],
-      ['หุงข้าว ทอดไข่', 'ใส่ข้าวในหม้อหุง ใส่ไข่ในกระทะเล็ก แล้วไปทำอย่างอื่นรอได้เลย', clip('rice'), 'grab'],
-      ['ขึ้นเตา', 'ใส่ของให้ครบตามสูตร แล้วกดค้างหน้าเตาให้สุกไวขึ้น', clip('stove'), 'act'],
-      ['ปรุงรส', 'ดูป้ายขวดเหนือเตา ไปหยิบขวดนั้นที่ชั้น แล้วกลับมาใส่', clip('taste'), 'grab'],
+      ['เตรียมบนเขียง', 'วางของบนเขียง แล้วกดค้างจนเสร็จ นวดแป้งกับรีดเส้นก็ทำแบบนี้', clip('chop'), 'act'],
+      ['หุงข้าว ทอดไข่', 'ใส่ข้าวในหม้อหุง ใส่ไข่ในกระทะเล็ก แล้วไปทำอย่างอื่นรอ', clip('rice'), 'grab'],
+      ['ขึ้นเตา', 'ใส่ของให้ครบสูตร กดค้างหน้าเตาจะสุกไวขึ้น', clip('stove'), 'act'],
+      ['ปรุงรส', 'หยิบขวดที่ขึ้นเหนือเตาจากชั้น แล้วกลับมาใส่', clip('taste'), 'grab'],
       ['ตักแล้วเสิร์ฟ', 'หยิบภาชนะมาตักก่อนไหม้ แล้วส่งที่ช่องสีทีมเรา', clip('serve'), 'grab']]],
     battle: ['แบทเทิล', () => [
       ['จัดทีม', 'เลือก 1 ต่อ 1 หรือ 2 ต่อ 2 แล้วแตะที่นั่งที่อยากเล่น', still('team')],
-      ['ทำแต้ม', 'ทำตามออร์เดอร์แล้วส่งที่ช่องสีทีมเรา หมดเวลาแล้วทีมที่คะแนนมากกว่าชนะ', clip('score'), 'grab'],
+      ['ทำแต้ม', 'ส่งอาหารที่ช่องสีทีมเรา หมดเวลาใครคะแนนมากกว่าชนะ', clip('score'), 'grab'],
       ['พุ่งชน', 'หันหาคู่แข่งแล้วกดพุ่ง ให้ของในมือเขาหล่น', clip('bump'), 'dash'],
       ['แกล้ง', 'รอเกจเต็มแล้วกดแกล้ง ของแกล้งสุ่มใหม่ทุกครั้ง', clip('prank'), 'prank'],
-      ['หลบ', 'เห็นของลอยมา รอให้เกือบถึงตัวแล้วกดพุ่ง', clip('dodge'), 'dash'],
+      ['หลบ', 'รอให้ของเกือบถึงตัว แล้วกดพุ่ง', clip('dodge'), 'dash'],
       ['เร่งท้ายเกม', `เตรียมจานไว้ แล้วส่งตอนเหลือ ${CP.RUSH} วินาที ได้คะแนน x2`, clip('rush'), 'grab']]],
     rank: ['ไต่แรงก์', () => [
-      ['ตั้งห้องให้นับดาว', 'ใช้เมนูประจำครัว ตั้งเวลา 3 นาที แล้วดูว่าใต้ห้องขึ้นคำว่า นับดาว', still('ranked')],
+      ['ตั้งห้องให้นับดาว', 'ใช้เมนูประจำครัว เวลา 3 นาที ใต้ห้องต้องขึ้นว่า นับดาว', still('ranked')],
       ['เก็บดาว', 'ชนะได้ 1 ดาว แพ้หรือออกกลางเกมเสีย 1 ดาว ครบ 3 ดาวเลื่อนขั้น', still('star')],
       ['เริ่มกับบอท', 'ซ้อมกับบอทเก็บดาวได้ถึงขั้นกุ๊ก ช่วงขั้นลูกมือแพ้ก็ไม่เสียดาว', still('bot')],
       ['ชนะให้ติดกัน', 'ตั้งแต่ตาที่ 3 ได้เพิ่มอีกตาละ 1 ดาว ใช้ได้ถึงขั้นหัวหน้าเตา', still('streak')],
       ['ไปแข่งกับคนจริง', 'เปิดห้องออนไลน์แล้วส่งรหัสให้เพื่อน คู่เดิมนับดาววันละ 3 ตา', still('online')],
-      ['ไต่ก่อนสิ้นเดือน', 'ขึ้นเดือนใหม่ทุกคนลดหนึ่งขั้น เก็บดาวไว้ให้สูงก่อน', still('ladder')]]],
+      ['ไต่ก่อนสิ้นเดือน', 'ขึ้นเดือนใหม่ทุกคนลดหนึ่งขั้น', still('ladder')]]],
   };
   const TOPICS = Object.keys(GUIDE), thai = t => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('th', { granularity: 'word' }).segment(t)].map(x => esc(x.segment)).join('<wbr>') : esc(t);
   let topic = 'cook', leaf = 0, flipA = null, swipe = null;
@@ -369,7 +369,7 @@
   function questEnd() { // จบภารกิจในเนื้อเรื่อง: ได้ดาวกับหน้าสูตร หรือชวนลองใหม่
     const gift = w.won && quest === ui.story.next && CP.ANIMALS.find(a => a.id === CP.GIFTS[quest.n]), m = quest, ok = w.won, Y = ui.story, k = CP.MAPS[m.map], real = m === Y.next, up = ok && real && m.up && CP.TASKS.find(q => q.id === m.up); if (ok) ui.win(m); else ui.lose(m); const more = ok && (real ? Y.next && Y.next.c === m.c && Y.left > 0 && !Y.talk().length : m.n < Y.total && Y.can(CP.MISSIONS[m.n]) && (m.n < Y.n || !Y.talk().length)), L = Y.list(m.c).length;
     after = more ? CP.MISSIONS[m.n] : null; $('rduel').hidden = true; $('rsolo').hidden = false;
-    $('rcard').innerHTML = `<p class="rtop"><b>${ok ? (real && m.kind === 'page' ? 'เก็บสูตรได้แล้ว!' : 'ลูกค้าถูกใจ!') : w.fail === 'burnt' ? 'ไหม้ไปหนึ่ง!' : w.fail === 'late' ? 'ลูกค้าลุกไปแล้ว!' : 'หมดเวลาพอดี!'}</b><span class="tag">ภารกิจ ${m.n}</span></p><div class="rquest">${icon('plate:' + m.r.id)}<p><b>${m.title}</b>${ok ? `เสิร์ฟครบใน ${mmss(Math.ceil(w.t))} นาที` : m.dishes.length > 1 ? `เสิร์ฟไปแล้ว ${w.sent}/${m.dishes.length} จาน` : `ต้องใช้ ${m.r.need.map(i => CP.INGS[i].name).join(' ')}`}${ok && m.thanks ? `<q>${m.thanks}</q>` : ''}</p>${ok && real ? `<strong>${CP.ico('star')} +1</strong>` : ''}</div><div class="rbar"><i style="width:${Y.count(m.c) / L * 100}%"></i></div><p>${!real ? (m.n <= Y.n ? 'เล่นซ้ำ ไม่ได้ดาวเพิ่ม' : `เล่นนอกลำดับ ไม่นับดาว เนื้อเรื่องอยู่ที่ภารกิจ ${Math.min(Y.n + 1, Y.total)}`) : ok ? `${gift ? `<b>${gift.name}</b>มาอยู่ก๊วนแล้ว เลือกใช้ได้เลย` : up ? `ได้แบบแปลน <b>${up.name}</b> ไปต่อเติมที่ร้านได้เลย` : k.name}${Y.left === Infinity ? '' : ` · ${Y.left ? `วันนี้เหลือ ${Y.left}` : 'ครบของวันนี้แล้ว'}`}` : `${Y.left === Infinity ? '' : 'ไม่หักจำนวนวันนี้ '}รอบหน้าได้เวลา ${mmss(Y.time(m))}`}</p>`;
+    $('rcard').innerHTML = `<p class="rtop"><b>${ok ? (real && m.kind === 'page' ? 'เก็บสูตรได้แล้ว!' : 'ลูกค้าถูกใจ!') : w.fail === 'burnt' ? 'ไหม้ไปหนึ่ง!' : w.fail === 'late' ? 'ลูกค้าลุกไปแล้ว!' : 'หมดเวลาพอดี!'}</b><span class="tag">ภารกิจ ${m.n}</span></p><div class="rquest">${icon('plate:' + m.r.id)}<p><b>${m.title}</b>${ok ? `เสิร์ฟครบใน ${mmss(Math.ceil(w.t))} นาที` : m.dishes.length > 1 ? `เสิร์ฟไปแล้ว ${w.sent}/${m.dishes.length} จาน` : `ต้องใช้ ${m.r.need.map(i => CP.INGS[i].name).join(' ')}`}${ok && m.thanks ? `<q>${m.thanks}</q>` : ''}</p>${ok && real ? `<strong>${CP.ico('star')} +1</strong>` : ''}</div><div class="rbar"><i style="width:${Y.count(m.c) / L * 100}%"></i></div><p>${!real ? (m.n <= Y.n ? 'เล่นซ้ำ ไม่ได้ดาวเพิ่ม' : `เล่นนอกลำดับ ไม่นับดาว เนื้อเรื่องอยู่ที่ภารกิจ ${Math.min(Y.n + 1, Y.total)}`) : ok ? `${gift ? `<b>${gift.name}</b>มาอยู่ก๊วนแล้ว` : up ? `ได้แบบแปลน <b>${up.name}</b> ไปต่อเติมที่ร้านได้เลย` : k.name}${Y.left === Infinity ? '' : ` · ${Y.left ? `วันนี้เหลือ ${Y.left}` : 'ครบของวันนี้แล้ว'}`}` : `${Y.left === Infinity ? '' : 'ไม่หักจำนวนวันนี้ '}รอบหน้าได้เวลา ${mmss(Y.time(m))}`}</p>`;
     $('home2').lastElementChild.textContent = ok ? (real && m.n === 1 ? 'ไปร้านคุณยาย' : 'กลับร้าน') : 'กลับร้านก่อน'; $('home2').classList.toggle('cta', ok && !more); $('change').hidden = $('nextk').hidden = true; $('again').hidden = ok && !more; $('again').innerHTML = ok ? `ภารกิจ ${m.n + 1}` : svg('redo') + 'ลองอีกครั้ง'; $('again').classList.add('cta');
     cheer = [ok]; S.play(ok ? 'win' : 'lose'); if (ok && real) { setTimeout(() => S.play('star'), 2600); if (gift) toast(`ได้${gift.name}ตัวละครใหม่แล้ว`); if (m.kind === 'page') setTimeout(() => S.play('page_got'), 3300); } show('result'); (ok && !more ? $('home2') : $('again')).focus();
   }
@@ -392,7 +392,7 @@
     { const L = guest() ? [P[on.mine]] : P.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net'); S.play(alone ? got ? 'win' : 'draw' : win < 0 ? 'draw' : L.some(p => p && p.team === win) || !L.length ? 'win' : 'lose'); for (let i = 0; i < got; i++) setTimeout(() => S.play('coin'), 1700 + i * 260); }
     $('rstar').hidden = true; cheer = P.map(p => alone ? got > 0 : win < 0 || p.team === win); show('result'); if (!guest()) $(alone && got ? 'nextk' : 'again').focus(); acc.saved(); proof();
   }
-  const WHY = { streak: 'ชนะติดกัน รับดาวโบนัส', safe: 'ขั้นลูกมือแพ้ไม่เสียดาว', top: 'ทำคะแนนสูงสุดในเกม ไม่เสียดาว', cap: 'ถึงขั้นกุ๊กแล้ว ชวนคนจริงมาแข่งเพื่อไปต่อ', bot: 'ขั้นนี้ต้องแข่งกับคนจริงถึงได้ดาว', mate: 'เพื่อนร่วมทีมออก แพ้ไม่เสียดาว', quit: 'ออกกลางเกม นับเป็นแพ้', guard: 'โล่กันดาวรับไว้ให้ ไม่เสียดาว', pair: 'แข่งคู่นี้ครบ 3 ตาแล้ว เปลี่ยนคู่เพื่อเก็บดาวต่อ' };
+  const WHY = { streak: 'ชนะติดกัน รับดาวโบนัส', safe: 'ขั้นลูกมือแพ้ไม่เสียดาว', top: 'ทำคะแนนสูงสุดในเกม ไม่เสียดาว', cap: 'ถึงขั้นกุ๊กแล้ว ต่อไปต้องแข่งกับคนจริง', bot: 'ขั้นนี้ต้องแข่งกับคนจริงถึงได้ดาว', mate: 'เพื่อนร่วมทีมออก แพ้ไม่เสียดาว', quit: 'ออกกลางเกม นับเป็นแพ้', guard: 'โล่กันดาวรับไว้ให้ ไม่เสียดาว', pair: 'แข่งคู่นี้ครบ 3 ตาแล้ว เปลี่ยนคู่เพื่อเก็บดาวต่อ' };
   function showLeague(q) { // ดาวที่ได้หรือเสียจากตานี้
     if (mode !== 'result') return; const A = CP.rankOf(q.was), R = CP.rankOf(q.stars), d = q.stars - q.was, up = R.t > A.t || (R.t === A.t && R.d < A.d), e = $('rstar');
     e.className = 'league' + (up ? ' up' : ''); e.innerHTML = `${badge(R)}<p><b>${up ? 'เลื่อนขั้น! ' : ''}${R.name}${stars3(R)}</b>${WHY[q.why] || (d ? '' : 'เสมอ ดาวเท่าเดิม')}</p><strong${d < 0 ? ' class="down"' : ''}>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} ดาว</strong>`; e.hidden = false; if (up) S.play('star');
@@ -401,7 +401,7 @@
   async function proof() {
     const it = w, star = q => { if (it !== w || mode !== 'result') return; if (q) showLeague(q); else toast('เครื่องอื่นยังไม่ยืนยันผล ตานี้ไม่นับดาว'); }; if (guest()) { if (acc.seat) star(await acc.confirm([...w.score])); return; } const alone = solo() && !quest, tag = $('rcard').querySelector('.tag'); if (!acc.run) return;
     const id = acc.run; try { const r = await acc.send(w.score[0]); if (r.coins) { acc.wallet.coins += r.coins; setTimeout(() => { if (it === w) toast(`ได้ ${r.coins} เหรียญ`); }, 1200); } if (r.kind === 'team') star(r.star || await acc.star(id)); if (alone && r.rank && tag.isConnected) tag.textContent += ` · อันดับ ${r.rank} สัปดาห์นี้`; if (r.kind === 'story' && r.won && !r.counted) toast('ภารกิจนี้นับไปแล้วจากอีกเครื่อง'); }
-    catch (e) { toast(e.message === 'net' ? 'ยังส่งผลไม่ได้ จะลองใหม่ตอนเปิดเกมครั้งหน้า' : acc.say(e)); }
+    catch (e) { toast(e.message === 'net' ? 'ส่งผลไม่ได้ จะส่งใหม่ตอนเปิดเกมครั้งหน้า' : acc.say(e)); }
   }
   $('rsolo').onclick = e => { const b = e.target.closest('[data-try]'); if (b) openWear(0, +b.dataset.try); };
 
@@ -655,7 +655,7 @@
   function drawCode() { const c = $('code').value = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); [...$('boxes').children].forEach((b, i) => { b.textContent = c[i] || ''; b.className = i === c.length ? 'on' : ''; }); $('joinroom').disabled = busy || c.length < 5; }
   function askRoom(code) { go('online'); say(); if (code) { $('code').value = code; drawCode(); $('joinroom').focus(); } }
   $('code').oninput = () => { say(); drawCode(); }; $('mkroom').onclick = () => connect('host', N.newCode()); $('joinform').onsubmit = e => { e.preventDefault(); if ($('code').value.length === 5) connect('guest', $('code').value); };
-  async function share() { const t = N.onClaude() || location.protocol === 'file:' ? on.code : location.href; try { await navigator.clipboard.writeText(t); toast(t === on.code ? 'คัดลอกรหัสแล้ว' : 'คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย'); } catch (e) { toast('คัดลอกไม่ได้ บอกรหัส ' + on.code + ' ให้เพื่อนแทน'); } }
+  async function share() { const t = N.onClaude() || location.protocol === 'file:' ? on.code : location.href; try { await navigator.clipboard.writeText(t); toast(t === on.code ? 'คัดลอกรหัสแล้ว' : 'คัดลอกลิงก์แล้ว'); } catch (e) { toast('คัดลอกไม่ได้ บอกรหัส ' + on.code + ' ให้เพื่อนแทน'); } }
   $('copyroom').onclick = share;
   try { $('nick').value = localStorage.getItem('kuanpui-nick') || ''; } catch (e) { /* ว่างไว้ */ }
 
@@ -673,7 +673,7 @@
   $('setup').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || mode !== 'setup' || 'back' in b.dataset) return; const x = b.dataset, d = draft; d.msg = '';
     const at = s => { const f = $('setup').querySelector(s); if (f) f.focus({ preventScroll: true }); };
-    if (x.d) { const r = CP.RECIPES.find(r => r.id === x.d); if (!owned(r)) d.msg = `${r.name} ยังไม่ได้เปิดสูตร เล่นเนื้อเรื่องต่อแล้วจะเจอ`; else if (d.menu.includes(r)) d.menu = d.menu.filter(q => q !== r); else { d.msg = CP.menuOver([...d.menu, r]); if (!d.msg) d.menu = [...d.menu, r]; } drawSetup(); }
+    if (x.d) { const r = CP.RECIPES.find(r => r.id === x.d); if (!owned(r)) d.msg = `${r.name} ยังไม่ได้เปิดสูตร เล่นเนื้อเรื่องต่อก่อน`; else if (d.menu.includes(r)) d.menu = d.menu.filter(q => q !== r); else { d.msg = CP.menuOver([...d.menu, r]); if (!d.msg) d.menu = [...d.menu, r]; } drawSetup(); }
     else if (x.sm) { const i = [...$('smap').children].indexOf(b); d.map = +x.sm; drawSetup(); $('smap').children[i].focus(); }
     else if (x.l) { d.level = +x.l; drawSetup(); at('#levels [aria-pressed=true]'); } else if (x.t) { d.time = +x.t; drawSetup(); at('#times [aria-pressed=true]'); } else if (x.g) { d.prank = x.g === '1'; drawSetup(); at('#pranks [aria-pressed=true]'); } else if ('o' in x) { d.only = x.o; $('sgrid').scrollTop = 0; const l = $('sfilter').scrollLeft; drawSetup(); $('sfilter').scrollLeft = l; at('#sfilter [aria-pressed=true]'); }
     else if (b.id === 'sroll') { d.menu = CP.rollMenu(Math.random, MENU.filter(owned)); if (d.menu.length < CP.LIMIT.min) d.menu = [...CP.STARTERS]; d.only = ''; drawSetup(); const f = $('sgrid').querySelector('[aria-pressed=true]'); if (f) f.scrollIntoView({ block: 'nearest' }); } else if (b.id === 'sclear') { d.menu = []; drawSetup(); }
@@ -692,7 +692,7 @@
   const orbit = CP.Orbit({ view, on: () => !!w && ['count', 'play', 'over'].includes(mode) && !on.menu && !brief, changed: keepCam, grab: () => !onPad() && matchMedia('(hover:hover) and (pointer:fine)').matches ? $('gl') : null, freed: () => { if (mode === 'play') pause(); } }); lens(); $('cambtn').onclick = orbit.reset;
   const minimap = CP.Minimap($('map')), swap = () => { setLens(ctl.view === 'near' ? 'wide' : 'near'); toast(ctl.view === 'near' ? 'มุมบุคคลที่สาม' : 'มุมเห็นทั้งครัว'); }; $('viewbtn').onclick = swap;
   addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && w && !$('viewbtn').hidden && ['count', 'play'].includes(mode) && !on.menu && !brief) swap(); });
-  const camTip = () => onPad() ? 'ลากบนฉากเพื่อหมุนรอบตัว กางหรือหุบสองนิ้วเพื่อซูม' : 'ขยับเมาส์หรือกด Q E เพื่อหมุนรอบตัว ล้อเมาส์ซูม กด C ให้กล้องกลับมาอยู่ข้างหลัง กด V สลับมุมเห็นทั้งครัว' + (w && !solo() && !quest ? `  T หรือ 1 ถึง 8 ส่งอีโมจิ${on.role ? '  B เปิดปิดไมค์' : ''}` : ''); $('camtip').textContent = camTip();
+  const camTip = () => onPad() ? 'ลากฉากเพื่อหมุน กางหรือหุบสองนิ้วเพื่อซูม' : 'เมาส์หรือ Q E หมุน  ล้อเมาส์ซูม  C กล้องกลับหลังตัว  V เห็นทั้งครัว' + (w && !solo() && !quest ? `  T หรือ 1 ถึง 8 ส่งอีโมจิ${on.role ? '  B เปิดปิดไมค์' : ''}` : ''); $('camtip').textContent = camTip();
   I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'), $('tgag')); I.stick($('qknob'), $('qknob'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
   /* ---------- บัญชีและอันดับ ---------- */
@@ -722,9 +722,9 @@
     const id = ++rk.n, box = $('rklist'); box.innerHTML = '<p class="none">กำลังโหลด…</p>';
     try {
       const { rows, mine } = await acc.board({ kind: 'rank', week: !!rk.week }); if (id !== rk.n) return; const R = CP.rankOf(mine ? mine.stars : 0), link = acc.google && !acc.tied, left = R.d ? 3 - R.s : 0;
-      box.innerHTML = `${rk.week || mine ? `<div class="mine">${badge(R, 'big')}<div><h3>${R.name}${stars3(R)}</h3><p>${rk.week ? left ? `อีก ${left} ดาวเลื่อนขั้น` : 'ขั้นสูงสุดแล้ว สะสมดาวต่อเพื่อไต่ลำดับ' : ''}${mine && mine.n ? `${rk.week ? ' · ' : ''}ลำดับที่ ${mine.n}` : ''}</p></div>${mine && mine.games ? `<p class="tally"><b>${mine.wins}</b> ชนะจาก ${mine.games} ตา${mine.streak > 1 && rk.week ? `<br>ชนะติดกัน ${mine.streak} ตา` : ''}</p>` : ''}</div>` : ''}${ladder(rk.week || mine ? R : null)}
+      box.innerHTML = `${rk.week || mine ? `<div class="mine">${badge(R, 'big')}<div><h3>${R.name}${stars3(R)}</h3><p>${rk.week ? left ? `อีก ${left} ดาวเลื่อนขั้น` : 'ขั้นสูงสุดแล้ว เก็บดาวต่อเพื่อไต่ลำดับ' : ''}${mine && mine.n ? `${rk.week ? ' · ' : ''}ลำดับที่ ${mine.n}` : ''}</p></div>${mine && mine.games ? `<p class="tally"><b>${mine.wins}</b> ชนะจาก ${mine.games} ตา${mine.streak > 1 && rk.week ? `<br>ชนะติดกัน ${mine.streak} ตา` : ''}</p>` : ''}</div>` : ''}${ladder(rk.week || mine ? R : null)}
         <button data-gd="rank">${CP.ico('help')}วิธีไต่แรงก์</button>
-        <h3>ลำดับผู้เล่น</h3>${rows.length ? `<ol>${rows.map(r => { const q = CP.rankOf(r.stars); return `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i>${badge(q)}<span>${who(r.name, r.card)} <small>${q.name}</small></span>${stars3(q)}</li>`; }).join('')}</ol>` : `<p class="none">${rk.week ? 'ยังไม่มีใครขึ้นลำดับในซีซันนี้ แข่งหนึ่งตาก็ขึ้นได้เลย' : 'ซีซันก่อนยังไม่มีผู้เล่น'}</p>`}${link ? '<button data-go="acc">ผูกบัญชีเพื่อขึ้นลำดับ</button>' : ''}`;
+        <h3>ลำดับผู้เล่น</h3>${rows.length ? `<ol>${rows.map(r => { const q = CP.rankOf(r.stars); return `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i>${badge(q)}<span>${who(r.name, r.card)} <small>${q.name}</small></span>${stars3(q)}</li>`; }).join('')}</ol>` : `<p class="none">${rk.week ? 'ซีซันนี้ยังว่าง แข่งตาเดียวก็ขึ้นลำดับ' : 'ซีซันก่อนยังไม่มีผู้เล่น'}</p>`}${link ? '<button data-go="acc">ผูกบัญชีเพื่อขึ้นลำดับ</button>' : ''}`;
     } catch (e) { if (id === rk.n) box.innerHTML = `<p class="none">${acc.say(e)}</p>`; }
   }
   async function drawRank() {
@@ -733,14 +733,14 @@
     const id = ++rk.n, M = CP.MAPS[rk.map], head = `<h3>${M.name}</h3>`, box = $('rklist'); box.innerHTML = head + '<p class="none">กำลังโหลด…</p>';
     try {
       const { rows } = await acc.board({ kind: rk.kind, week: !!rk.week, map: M.id }); if (id !== rk.n) return;
-      box.innerHTML = head + (rows.length ? `<ol>${rows.map(r => `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i><span>${who(r.name, r.card)}${r.mate ? ` <small>กับ</small> ${who(r.mate, r.mcard)}` : ''}</span><b>${r.score}</b></li>`).join('')}</ol>` : `<p class="none">${rk.kind === 'team' ? 'ยังไม่มีทีมขึ้นกระดาน เปิดห้องออนไลน์กับเพื่อน ใช้เมนูประจำครัว 3 นาที' : 'ยังไม่มีใครขึ้นกระดานครัวนี้'}</p>`) + (acc.google && !acc.tied ? '<button data-go="acc">ผูกบัญชีเพื่อขึ้นกระดาน</button>' : '');
+      box.innerHTML = head + (rows.length ? `<ol>${rows.map(r => `<li class="${r.me ? 'me' : ''}${r.n < 4 ? ' top' : ''}"><i>${r.n}</i><span>${who(r.name, r.card)}${r.mate ? ` <small>กับ</small> ${who(r.mate, r.mcard)}` : ''}</span><b>${r.score}</b></li>`).join('')}</ol>` : `<p class="none">${rk.kind === 'team' ? 'ยังไม่มีทีมขึ้นกระดาน เล่นออนไลน์กับเพื่อน เมนูประจำครัว 3 นาที' : 'ยังไม่มีใครขึ้นกระดานครัวนี้'}</p>`) + (acc.google && !acc.tied ? '<button data-go="acc">ผูกบัญชีเพื่อขึ้นกระดาน</button>' : '');
     } catch (e) { if (id === rk.n) box.innerHTML = head + `<p class="none">${acc.say(e)}</p>`; }
   }
   $('rkkind').onclick = $('rkweek').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = b.parentNode.id, i = [...b.parentNode.children].indexOf(b); if (s === 'rkkind') rk.kind = b.dataset.v; else rk.week = +b.dataset.v; drawRank(); $(s).children[i].focus(); };
   $('rkmaps').onclick = e => { const b = e.target.closest('button'); if (!b) return; rk.map = +b.dataset.m; const l = $('rkmaps').scrollLeft; drawRank(); $('rkmaps').scrollLeft = l; $('rkmaps').children[rk.map].focus({ preventScroll: true }); };
   function drawAcc() {
     const m = acc.me; if (document.activeElement !== $('myname')) $('myname').value = m ? m.name : $('nick').value; const by = m ? [m.line && 'LINE', m.google && 'Google'].filter(Boolean).join(' และ ') : '', can = [acc.line && 'LINE', acc.google && 'Google'].filter(Boolean).join(' หรือ '), G = !!by; $('acch').textContent = G ? `ผูกกับ ${by} แล้ว` : 'ยังไม่ได้ผูกบัญชี';
-    $('accp').textContent = G ? 'เล่นต่อที่เครื่องอื่นได้ เข้าด้วยบัญชีเดียวกัน เราเก็บเฉพาะเลขบัญชี ไม่เก็บอีเมลหรือชื่อจริง' : 'ตอนนี้เกมจำไว้แค่ในเบราว์เซอร์นี้ ถ้าล้างข้อมูลก็หายหมด' + (can ? ` ผูก ${can} แล้วจะเล่นต่อเครื่องอื่นได้` : ''); $('accout').hidden = !G; $('acclose').hidden = !m; $('acclose').textContent = 'ลบบัญชี'; sure = 0;
+    $('accp').textContent = G ? 'เล่นต่อเครื่องอื่นได้ด้วยบัญชีเดียวกัน เราไม่เก็บอีเมลหรือชื่อจริง' : 'เซฟอยู่แค่ในเบราว์เซอร์นี้ ล้างข้อมูลแล้วหาย' + (can ? ` ผูก ${can} แล้วจะเล่นต่อเครื่องอื่นได้` : ''); $('accout').hidden = !G; $('acclose').hidden = !m; $('acclose').textContent = 'ลบบัญชี'; sure = 0;
     tieBtns($('lbtn'), $('gbtn')); nsure = ''; drawName();
   }
   function tieBtns(l, g) { // ปุ่มผูกบัญชี ใช้ร่วมกันทั้งหน้าบัญชีกับหน้า login
@@ -765,7 +765,7 @@
   let nsure = '';
   function drawName(msg) {
     const m = acc.me, set = !!(m && m.named), n = acc.wallet.own.rename || 0, v = $('myname').value.trim(); $('myname').readOnly = set && !n;
-    $('namemsg').textContent = msg || (!set ? 'ตั้งฟรีได้ครั้งเดียว หลังจากนี้ต้องใช้ใบเปลี่ยนชื่อ' : n ? `มีใบเปลี่ยนชื่อ ${n} ใบ เปลี่ยนแต่ละครั้งใช้หนึ่งใบ` : 'อยากเปลี่ยนชื่อ ใช้ใบเปลี่ยนชื่อจากร้านค้า');
+    $('namemsg').textContent = msg || (!set ? 'ตั้งฟรีครั้งเดียว ครั้งต่อไปใช้ใบเปลี่ยนชื่อ' : n ? `มีใบเปลี่ยนชื่อ ${n} ใบ ใช้ครั้งละใบ` : 'เปลี่ยนชื่อต้องใช้ใบเปลี่ยนชื่อ');
     $('nameok').textContent = set && !n ? 'ดูใบเปลี่ยนชื่อ' : nsure && nsure === v ? `ยืนยันชื่อ ${v}` : set ? 'เปลี่ยนชื่อ' : 'ตั้งชื่อนี้'; $('nameok').disabled = !(set && !n) && (!v || (set && v === m.name));
   }
   $('nameform').onsubmit = async e => {
@@ -780,7 +780,7 @@
   const calm = () => !w && !on.role && !on.link && !asking && !$('load') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && (LOB.includes(mode) || (mode === 'resto' && !ui.talking));
   const UPD = 'cooking-party-update', upd = CP.Updater({
     ask: acc.ver, safe: calm, hide: () => { $('update').hidden = true; }, show: () => { $('update').hidden = false; $('updnow').focus({ preventScroll: true }); },
-    reload: () => { acc.flush(); location.reload(); }, stuck: () => toast('เกมมีเวอร์ชันใหม่ ปิดหน้านี้แล้วเปิดใหม่อีกครั้ง'),
+    reload: () => { acc.flush(); location.reload(); }, stuck: () => toast('มีเวอร์ชันใหม่ ปิดแล้วเปิดเกมใหม่'),
     box: { get: () => { try { return sessionStorage.getItem(UPD); } catch (e) { return null; } }, set: v => { try { sessionStorage.setItem(UPD, v); } catch (e) { /* จำไม่ได้ก็โหลดใหม่ได้ */ } } },
   });
   $('updnow').onclick = () => upd.now(); upd.check(); let updAt = performance.now();

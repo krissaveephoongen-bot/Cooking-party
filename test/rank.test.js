@@ -1,6 +1,8 @@
 // แรงก์ระบบดาว: กติกาดาว ซีซัน การกันปั๊ม และการนับจริงผ่านเซิร์ฟเวอร์
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { PGlite } = require('@electric-sql/pglite'), core = require('../api/_core.js'), CP = globalThis.CP, DT = 1 / 120;
+// เซิร์ฟเวอร์สุ่มเลขเกมทุกตา เทสต์ที่ต้องรู้ว่าใครชนะจึงล็อกลำดับเลขไว้ ไม่งั้นบางครั้งบอทพลิกชนะ
+const rand = crypto.randomInt; let deal = 0; crypto.randomInt = (...a) => a[1] === 2 ** 31 ? ++deal * 7919 : rand(...a);
 const step = (stars, streak, o) => { const r = CP.rankStep({ stars, streak }, { bot: false, top: false, ...o }); return [r.stars, r.streak, r.why]; };
 test('ดาวแปลงเป็นขั้นได้ถูก และมีตราครบทุกขั้น', () => {
   assert.equal(CP.rankOf(0).name, 'ลูกมือ III'); assert.equal(CP.rankOf(20).name, 'กุ๊ก III'); assert.equal(CP.rankOf(20).s, 2); assert.equal(CP.rankOf(21).name, 'กุ๊ก II'); assert.equal(CP.rankOf(53).name, 'เฮดเชฟ I'); assert.deepEqual([CP.rankOf(60).t, CP.rankOf(60).d, CP.rankOf(60).s], [6, 0, 6]); assert.equal(CP.rankOf(NaN).t, 0);
