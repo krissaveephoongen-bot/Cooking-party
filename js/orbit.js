@@ -35,8 +35,9 @@ CP.Orbit = function ({ view, on, changed, grab = () => null, freed = () => {} })
   // ล็อกเมาส์ไว้กับเกมเมื่อเริ่มเดินหรือคลิกในมุมบุคคลที่สาม
   const catchMouse = () => { const el = on() && mine() && !locked() && grab(); if (!el || !el.requestPointerLock) return; try { const q = el.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* ใช้ Q E แทนได้ */ } };
   addEventListener('mousedown', e => { if (e.button !== 1 && free(e)) catchMouse(); }); addEventListener('keydown', e => { if (/^Key[WASD]$/.test(e.code) && !e.repeat) catchMouse(); });
-  addEventListener('mousemove', e => { if (!locked() || !on()) return; turn(-Math.max(-120, Math.min(120, e.movementX)) * 0.0032); tilt(Math.max(-120, Math.min(120, e.movementY)) * 0.006); });
-  if (typeof document !== 'undefined') document.addEventListener('pointerlockchange', () => { if (!locked() && on() && mine()) freed(); });
+  let fresh = 0; const cap = v => Math.max(-120, Math.min(120, v)); // ตอนเพิ่งล็อกเมาส์ บางเบราว์เซอร์ส่งระยะกระโดดมาก้อนใหญ่ ไม่นับ
+  addEventListener('mousemove', e => { if (!locked() || !on()) return; if (fresh > 0) { fresh--; return; } if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; turn(-cap(e.movementX) * 0.0032); tilt(cap(e.movementY) * 0.006); });
+  if (typeof document !== 'undefined') document.addEventListener('pointerlockchange', () => { if (locked()) fresh = 2; else if (on() && mine()) freed(); });
   // เดินไปทางไหน กล้องค่อย ๆ วนไปอยู่ข้างหลัง ไม่ทำตอนผู้เล่นหมุนเองหรือกำลังทำอาหาร และไม่กลับหลังตอนเดินเข้าหากล้อง
   const follow = (u, p, dt, k) => { if (p && !p.chopping && !p.stirring && Math.hypot(p.vx, p.vz) > 1.2) u.yaw += Math.sin(behind(p, u)) * k * dt; };
   const tick = dt => {
