@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert');
 globalThis.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8Array(w * h * 4) }), putImageData() {} }) }) }; globalThis.matchMedia = () => ({ matches: false });
 const warn = console.warn; console.warn = () => {}; globalThis.THREE = require('../vendor/three.min.js'); console.warn = warn;
-for (const f of ['fmath', 'data', 'sim', 'faces', 'models', 'fashion', 'animals', 'wardrobe']) require(`../js/${f}.js`);
+for (const f of ['fmath', 'data', 'sim', 'faces', 'models', 'fashion', 'animals', 'wardrobe', 'boutique']) require(`../js/${f}.js`);
 const LOOSE = { tutu: 0.26, apron: 0.19, tux: 0.22 }; // ชิ้นที่ตั้งใจให้บานออก
 const put = (c, i, rest = [1, 0, 0, 0]) => { const z = [...rest, 0, 0, 0, 0]; z[c] = i; return CP.wearCode(z); };
 const dist = (f, b, step = 1) => { const L = []; for (let i = 0; i < b.p.length; i += 3 * step) L.push(f(b.p[i], b.p[i + 1], b.p[i + 2])); return L; };

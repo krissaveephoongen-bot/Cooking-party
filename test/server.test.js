@@ -87,3 +87,8 @@ test('Google: บัตรปลอมไม่ผ่าน ผูกแล้�
   assert.equal((await b.call('google', { credential: S.card('222') })).body.error, 'other'); await b.call('logout', {}); assert.equal((await b.call('me', {})).body.player, null); await a.call('remove', {}); assert.equal((await S.db.q('select * from scores')).length, 0);
   assert.equal((await a.call('constructor', {})).status, 404); const u = S.user(); await u.call('me', { create: 1 }); for (const n of ['', ' ', 'ก', null, {}]) assert.ok([400, 200].includes((await u.call('name', { name: n })).status)); assert.equal((await u.call('name', { name: '<b>x</b>\u202e ยาวเกินไปมาก ๆ' })).body.name.length <= 12, true);
 });
+
+test('กระดุมกับชุดตามไปทุกเครื่อง: เซฟซ้ำไม่บวกเพิ่ม ข้อมูลแปลกไม่ถูกเก็บ', async () => {
+  const S = await boot(), a = S.user(), bag = { got: { 'm:hello': 1, 'x:bad': 1 }, buy: { 'hat.egg': 1 }, ev: { w2974: { served: 4 } } }; await a.call('me', { create: 1, extra: { bag } });
+  await a.call('save', { extra: { bag: { got: { 'm:shop': 1 }, ev: { w2974: { served: 2 } } } } }); await a.call('save', { extra: {} }); const x = (await a.call('me', {})).body.extra.bag; assert.deepEqual(x, { got: { 'm:hello': 1, 'm:shop': 1 }, buy: { 'hat.egg': 1 }, ev: { w2974: { served: 4 } } });
+});
