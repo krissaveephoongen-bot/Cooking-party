@@ -37,7 +37,8 @@ module.exports = function (db, env) {
   async function daily(id) { const d = dayOf(Date.now()); for (let k = 1; k <= CP.EARN.plays; k++) if (await grant(id, 'play', d + ':' + k, CP.EARN.play)) return CP.EARN.play; return 0; }
   const useOne = async (id, item, ref) => (await db.q(`with l as (insert into ledger (player, delta, why, ref) select player, 0, $2, $3 from wallets where player = $1 and coalesce((own->>$2)::int, 0) > 0 on conflict do nothing returning player)
     update wallets w set own = jsonb_set(w.own, array[$2], to_jsonb((w.own->>$2)::int - 1)) from l where w.player = l.player and coalesce((w.own->>$2)::int, 0) > 0 returning w.player`, [id, item, ref])).length > 0;
-  const mayUse = async (id, animal) => { if (CP.ANIMALS[animal].set && !CP.ownsAnimal((await purse(id)).own, animal)) no(403, 'animal'); };
+  const full = async (id, own) => CP.fullOwn(own, story((await one('select save from stories where player = $1', [id])).save).n);
+  const mayUse = async (id, animal) => { if (CP.ANIMALS[animal].set && !CP.ownsAnimal(await full(id, (await purse(id)).own), animal)) no(403, 'animal'); };
   async function state(id) {
     const r = await one('select p.name, p.named, p.google_sub is not null as google, p.line_sub is not null as line, s.save, s.extra from players p join stories s on s.player = p.id where p.id = $1', [id]); if (!r) return { player: null, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
     return { player: { id, name: r.name, google: r.google, line: r.line, named: r.named, card: codeOf(id) }, wallet: await purse(id), story: r.save, extra: r.extra, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
@@ -99,8 +100,8 @@ module.exports = function (db, env) {
     async buy(b, c) {
       const it = typeof b.id === 'string' && CP.shopItem(b.id); if (!it) no(400, 'bad'); await limit('buy:' + c.me, 30, MIN);
       for (let k = 0; k < 4; k++) {
-        const w = await purse(c.me), price = CP.priceOf(it, w.own); if (CP.soldOut(it, w.own)) no(409, 'owned'); if (b.price !== price) no(409, 'price'); if (w.coins < price) no(402, 'coins');
-        if ((await db.q("with w as (update wallets set coins = coins - $2, own = $3::jsonb where player = $1 and coins >= $2 and own = $4::jsonb returning player) insert into ledger (player, delta, why, ref) select player, -$2::int, 'buy:' || $5::text, $6 from w returning id", [c.me, price, JSON.stringify(CP.giveItem(it, w.own)), JSON.stringify(w.own), it.id, crypto.randomUUID()])).length) return { wallet: await purse(c.me) };
+        const w = await purse(c.me), all = await full(c.me, w.own), price = CP.priceOf(it, all); if (CP.soldOut(it, all)) no(409, 'owned'); if (b.price !== price) no(409, 'price'); if (w.coins < price) no(402, 'coins');
+        if ((await db.q("with w as (update wallets set coins = coins - $2, own = $3::jsonb where player = $1 and coins >= $2 and own = $4::jsonb returning player) insert into ledger (player, delta, why, ref) select player, -$2::int, 'buy:' || $5::text, $6 from w returning id", [c.me, price, JSON.stringify(CP.giveItem(it, w.own, all)), JSON.stringify(w.own), it.id, crypto.randomUUID()])).length) return { wallet: await purse(c.me) };
       } no(409, 'busy');
     },
     // ยืนยันอายุกับเงื่อนไขก่อนเติมเหรียญ เก็บเฉพาะช่วงอายุ  off = ถอนความยินยอม
@@ -164,7 +165,7 @@ module.exports = function (db, env) {
         quest: m ? { ...m } : null }, b.logs, left); if (res.bad) await bad(res.bad);
       const w = res.w, took = Number(r.ms); if (took < w.t * 1000 - 500) await bad('fast'); if (took > w.t * 1000 + PAUSE + (m ? DAY : MIN)) await bad('late'); // จบเร็วกว่าเวลาจริง = เร่งเวลา, ช้าไปมาก = พักไว้วางแผน
       const out = { kind: r.kind, score: w.score[0], scores: w.score, pts: w.players.map(p => p.stat.pts), won: w.won, left: left.map(n => n === null ? null : Math.round(w.t - n / 120)), claim: Number.isFinite(b.score) ? Math.round(b.score) : null };
-      if (m) { let ok = false; await change(c.me, q => { const s = story(q.save); if (s.next !== CP.MISSIONS[S.mission - 1]) return null; if (w.won) { if (!s.win(s.next)) return null; ok = true; } else s.lose(s.next); return { save: s.save() }; }); out.counted = ok; if (ok) out.coins = await grant(c.me, 'quest', S.mission, CP.EARN.quest); }
+      if (m) { let ok = false; await change(c.me, q => { const s = story(q.save); if (s.next !== CP.MISSIONS[S.mission - 1]) return null; if (w.won) { if (!s.win(s.next)) return null; ok = true; } else s.lose(s.next); return { save: s.save() }; }); out.counted = ok; if (ok) { out.coins = await grant(c.me, 'quest', S.mission, CP.EARN.quest); const g = CP.GIFTS[S.mission]; if (g && (await purse(c.me)).own['a:' + g]) out.coins += await grant(c.me, 'dup', S.mission, CP.EARN.dup); } }
       if (r.kind === 'solo' && w.score[0] >= CP.MAPS[S.map].goals[0]) out.coins = await daily(c.me);
       if (r.kind === 'solo' && w.score[0] > 0) await db.q("insert into scores (run, key, kind, map, score, a) values ($1, $2, 'solo', $3, $4, $5) on conflict do nothing", [b.id, c.me, CP.MAPS[S.map].id, w.score[0], c.me]);
       await db.q("update runs set status = 'done', result = $2 where id = $1", [b.id, JSON.stringify(out)]);

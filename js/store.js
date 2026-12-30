@@ -1,5 +1,5 @@
 // หน้าร้านค้าเหรียญ: ตัวละครชุด 2 ไอเทม กรอบโปรไฟล์ และหน้าเติมเหรียญ (ยังไม่เปิด)  ราคากับกติกาอยู่ที่ js/shop.js
-CP.Store = function (c) { // c = { $, S, toast, acc(), go(id), big(animal), bio(id), use(animal), frame(): กรอบที่ใช้อยู่, setFrame(id) }
+CP.Store = function (c) { // c = { $, S, toast, acc(), go(id), big(animal), bio(id), use(animal), frame(): กรอบที่ใช้อยู่, setFrame(id), own(): ของทั้งหมดรวมตัวจากเนื้อเรื่อง, n(): ภารกิจที่ผ่าน }
   const { $ } = c, paw = CP.ico('paw'), TABS = ['ตัวละคร', 'ไอเทม', 'กรอบ', 'เติม'], W = () => c.acc().wallet, num = n => n.toLocaleString('en-US');
   let tab = 0, sel = {}, sure = '', busy = false, form = { born: '', terms: false, parent: false }, asked = 0;
   const L = () => CP.SHOP.filter(x => x.tab === tab), cur = () => CP.shopItem(sel[tab]) || L()[0];
@@ -12,13 +12,13 @@ CP.Store = function (c) { // c = { $, S, toast, acc(), go(id), big(animal), bio(
     },
   };
   function paint() {
-    P.tally(); const own = W().own; $('sttabs').innerHTML = TABS.map((n, i) => `<button data-k="${i}" aria-pressed="${i === tab}">${n}</button>`).join('');
+    P.tally(); const own = c.own(); $('sttabs').innerHTML = TABS.map((n, i) => `<button data-k="${i}" aria-pressed="${i === tab}">${n}</button>`).join('');
     $('store').classList.toggle('top', tab === 3); if (tab === 3) { topup(); return; }
     const top = $('stgrid').scrollTop, x = cur(), out = CP.soldOut(x, own), price = CP.priceOf(x, own), lack = price - W().coins, n = own[x.id] || 0;
     $('stgrid').innerHTML = L().map(y => { const o = CP.soldOut(y, own), k = own[y.id] || 0; return `<button data-i="${y.id}" class="${y.kind}" aria-pressed="${y === x}">${pic(y)}<b>${y.name}</b>${o ? '<em class="have">มีแล้ว</em>' : `<em class="pay">${paw}${num(CP.priceOf(y, own))}</em>`}${y.kind === 'use' && k ? `<i class="dot">${k}</i>` : ''}</button>`; }).join(''); $('stgrid').scrollTop = top;
     const A = x.kind === 'animal' && CP.ANIMALS[x.animal], note = A ? `${A.kind} ${c.bio(A.id)}` : x.note || 'ใส่รอบโปรไฟล์ เพื่อนเห็นด้วย', wearing = x.kind === 'frame' && c.frame() === x.id.slice(2);
     const act = !out ? `<button id="stbuy" class="cta" ${lack > 0 || busy ? 'disabled' : ''}>${sure === x.id ? `ยืนยันซื้อ ${paw}${num(price)}` : `ซื้อ ${paw}${num(price)}`}</button>` : A ? '<button id="stuse" class="cta">ใช้ตัวนี้</button>' : x.kind === 'frame' ? `<button id="stuse" class="${wearing ? '' : 'cta'}">${wearing ? 'ถอดกรอบ' : 'ใช้กรอบนี้'}</button>` : '';
-    $('stcard').innerHTML = `<div class="stpic">${pic(x, true)}</div><h3>${x.name}</h3><p>${note}</p>${x.kind === 'use' ? `<p class="sthave">มีอยู่ ${n} ใบ</p>` : ''}${!out && lack > 0 ? `<p class="stlack">ขาดอีก ${num(lack)} เหรียญ</p>` : ''}${act}`;
+    $('stcard').innerHTML = `<div class="stpic">${pic(x, true)}</div><h3>${x.name}</h3><p>${note}</p>${x.kind === 'use' ? `<p class="sthave">มีอยู่ ${n} ใบ</p>` : ''}${A && !out ? `<p class="stfree">ได้ฟรีเมื่อผ่านภารกิจที่ ${x.free} <small>(ตอนนี้ ${c.n()})</small></p>` : ''}${!out && lack > 0 ? `<p class="stlack">ขาดอีก ${num(lack)} เหรียญ</p>` : ''}${act}`;
     $('stnote').textContent = `ได้เหรียญจากภารกิจใหม่ ${CP.EARN.quest} และจบเกมวันละ ${CP.EARN.plays} ตา ตาละ ${CP.EARN.play}`;
   }
   // เติมเหรียญ: ซ้ายเป็นแพ็ก ขวาเป็นการยืนยันอายุกับเงื่อนไข
@@ -35,7 +35,7 @@ CP.Store = function (c) { // c = { $, S, toast, acc(), go(id), big(animal), bio(
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, x = cur();
     if (d.k) { tab = +d.k; sure = ''; $('stgrid').scrollTop = 0; paint(); $('sttabs').children[tab].focus(); }
     else if (d.i) { sel[tab] = d.i; sure = ''; paint(); $('stgrid').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }
-    else if (b.id === 'stbuy') { if (sure !== x.id) { sure = x.id; paint(); $('stbuy').focus(); return; } sure = ''; run(() => c.acc().buy(x.id, CP.priceOf(x, W().own)), () => { c.S.play('unlock'); c.toast(`ได้${x.name}แล้ว`); }); }
+    else if (b.id === 'stbuy') { if (sure !== x.id) { sure = x.id; paint(); $('stbuy').focus(); return; } sure = ''; run(() => c.acc().buy(x.id, CP.priceOf(x, c.own())), () => { c.S.play('unlock'); c.toast(`ได้${x.name}แล้ว`); }); }
     else if (b.id === 'stuse') { if (x.kind === 'animal') c.use(x.animal); else { c.setFrame(c.frame() === x.id.slice(2) ? '' : x.id.slice(2)); paint(); $('stuse').focus(); } }
     else if (b.id === 'stoff') run(() => c.acc().consent({ off: true }), () => { form = { born: '', terms: false, parent: false }; c.toast('ถอนความยินยอมแล้ว'); });
   });

@@ -59,7 +59,7 @@ CP.Soundscape = function ({ S, view, flash }) {
   }
   // เสียงของปุ่มแต่ละแบบ
   function click(b) {
-    const d = b.dataset, c = b.classList; if (b.disabled) return; S.play('back' in d || b.id === 'qback' || b.id === 'bkx' || b.id === 'home2' || b.id === 'quit' ? 'ui_back' : b.id === 'bkprev' || b.id === 'bknext' || b.id === 'qbnext' ? 'page' : c.contains('cta') || 'start' in d ? 'ui_go' : d.go || d.f || d.pick || d.r || d.m || ['qbook', 'qjobs', 'qshops', 'optbtn2', 'setbtn', 'pwear'].includes(b.id) ? 'ui_open' : b.closest('.seg, [role=tablist], .chips') ? 'ui_on' : b.closest('#pgrid, #wgrid, #wdye, #wtabs, #mgrid, #maps, #qstyles') ? 'ui_pick' : 'ui');
+    const d = b.dataset, c = b.classList; if (b.disabled) return; S.play('back' in d || b.id === 'qback' || b.id === 'home2' || b.id === 'quit' ? 'ui_back' : b.id === 'bkprev' || b.id === 'bknext' || b.id === 'qbnext' ? 'page' : c.contains('cta') || 'start' in d ? 'ui_go' : d.go || d.f || d.pick || d.r || d.m || ['qbook', 'qjobs', 'qshops', 'optbtn2', 'setbtn', 'pwear'].includes(b.id) ? 'ui_open' : b.closest('.seg, [role=tablist], .chips') ? 'ui_on' : b.closest('#pgrid, #wgrid, #wdye, #wtabs, #mgrid, #maps, #qstyles') ? 'ui_pick' : 'ui');
   }
   return { event, frame, hazard, click, voice: (i, k = 'vo_', g = 1) => S.play(k + CP.ANIMALS[i].id, { gain: g }), talk: (i, text) => S.talk(text.length / 4 | 0, CP.VOICERATE[CP.ANIMALS[i].id] || 1) };
 };

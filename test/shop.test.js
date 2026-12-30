@@ -34,3 +34,9 @@ test('ความยินยอม: ต่ำกว่า 16 ไม่ได�
   assert.equal(CP.consentOk((await say({ born: y - 18, parent: true })).body.wallet.consent), true); assert.ok(!JSON.stringify(await S.db.q('select * from wallets')).includes(String(y - 18)), 'ไม่เก็บปีเกิด');
   assert.equal(CP.consentOk((await a.call('consent', { off: true })).body.wallet.consent), false); assert.deepEqual(error(await a.call('topup', { sku: 'coins_300' })), [503, 'closed']);
 });
+test('ตัวชุด 2 ได้ฟรีครบจากภารกิจ 101 ถึง 200 และไม่ถูกคิดเงินซ้ำในยกชุด', async () => {
+  const K = Object.keys(CP.GIFTS).map(Number); assert.ok(K.every(n => n > 100 && n <= 200 && CP.MISSIONS[n - 1])); assert.deepEqual(Object.values(CP.GIFTS).sort(), CP.ANIMALS.filter(a => a.set).map(a => a.id).sort()); assert.equal(CP.setLeft(CP.fullOwn({}, 100)).length, 8); assert.equal(CP.setLeft(CP.fullOwn({}, 200)).length, 0);
+  const S = await boot(), a = await S.user(9000), Y = new CP.Story(); Y.n = 112; await S.db.q('update stories set save = $2 where player = $1', [a.id, JSON.stringify(Y.save())]);
+  assert.notEqual((await a.call('start', { kind: 'story', n: 113, animal: fox, sim: CP.SIM })).body.error, 'animal'); assert.deepEqual(error(await a.call('buy', { id: 'a:fox', price: 800 })), [409, 'owned']);
+  const price = CP.priceOf(CP.shopItem('set2'), CP.fullOwn({}, 112)); assert.equal((await a.call('buy', { id: 'set2', price })).status, 200); assert.deepEqual([(await a.w()).coins, Object.keys((await a.w()).own).length], [9000 - price, 7]);
+});

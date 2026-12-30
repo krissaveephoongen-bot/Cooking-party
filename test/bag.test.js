@@ -27,3 +27,9 @@ test('ทุกจานในสารานุกรมมีที่ให�
   for (const f of ['tale', 'tale2', 'story', 'icons']) require(`../js/${f}.js`);
   for (const r of CP.RECIPES) { assert.ok(CP.MAPS.some(m => m.menu.includes(r)) || CP.MISSIONS.some(m => m.kind === 'page' && m.r === r), r.name + ' ไม่มีที่ให้ทำ'); assert.ok(CP.DISHPICS.includes(r.id), r.name + ' ไม่มีภาพ'); }
 });
+
+test('สารานุกรมทีละหน้า: ทุกจานมีบันทึกจากตัวละครที่มีอยู่จริง และไม่มีบันทึกเกินมา', () => {
+  require('../js/tome.js');
+  assert.deepEqual(Object.keys(CP.NOTES).sort(), CP.RECIPES.map(r => r.id).sort());
+  for (const [id, [who, text]] of Object.entries(CP.NOTES)) { assert.ok(CP.CAST[who], id + ' ' + who); assert.ok(text.length > 10 && text.length < 75, id); }
+});

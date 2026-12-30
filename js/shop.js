@@ -3,12 +3,14 @@
 globalThis.CP = globalThis.CP || {};
 {
   // เหรียญที่ได้จากการเล่น: quest = ภารกิจที่ผ่านครั้งแรก, play = เล่นอิสระถึงเหรียญรางวัลแรกหรือแข่งนับดาวจนจบ วันละ plays ครั้ง
-  CP.EARN = { quest: 20, play: 10, plays: 3 };
+  CP.EARN = { quest: 20, play: 10, plays: 3, dup: 400 }; // dup = ซื้อตัวละครไปก่อน แล้วมาผ่านด่านที่แจกตัวนั้น
+  // ตัวละครชุด 2 ได้ฟรีจากเนื้อเรื่องครบทุกตัว: ผ่านภารกิจที่เท่านี้แล้วได้เลย ไม่ต้องกดรับ
+  CP.GIFTS = { 112: 'fox', 125: 'redpanda', 137: 'penguin', 150: 'koala', 162: 'pig', 175: 'cow', 187: 'monkey', 200: 'tiger' };
   const PRICE = { fox: 800, redpanda: 800, penguin: 800, koala: 900, pig: 900, cow: 1000, monkey: 1000, tiger: 1200 };
   // own = { รหัสของ: จำนวน }  max = มีได้กี่ชิ้น
   CP.SHOP = [
     { id: 'set2', kind: 'set', tab: 0, name: 'ยกชุด 8 ตัว', note: 'ถูกกว่าซื้อแยก 25%', off: 0.25 },
-    ...CP.ANIMALS.flatMap((a, i) => a.set ? [{ id: 'a:' + a.id, kind: 'animal', tab: 0, animal: i, name: a.name, price: PRICE[a.id], max: 1 }] : []),
+    ...CP.ANIMALS.flatMap((a, i) => a.set ? [{ id: 'a:' + a.id, kind: 'animal', tab: 0, animal: i, name: a.name, price: PRICE[a.id], max: 1, free: +Object.keys(CP.GIFTS).find(n => CP.GIFTS[n] === a.id) }] : []),
     { id: 'rename', kind: 'use', tab: 1, pic: 'rename', name: 'ใบเปลี่ยนชื่อ', note: 'เปลี่ยนชื่อในเกมได้หนึ่งครั้ง', price: 200, max: 9 },
     { id: 'guard', kind: 'use', tab: 1, pic: 'guard', name: 'โล่กันดาว', note: 'แพ้แล้วไม่เสียดาว ใช้ให้เองวันละหนึ่งใบ ออกกลางเกมไม่ช่วย', price: 120, max: 9 },
     { id: 'f:leaf', kind: 'frame', tab: 2, name: 'กรอบใบไม้', price: 250, max: 1 }, { id: 'f:sea', kind: 'frame', tab: 2, name: 'กรอบคลื่นทะเล', price: 250, max: 1 },
@@ -16,11 +18,12 @@ globalThis.CP = globalThis.CP || {};
   ];
   CP.shopItem = id => CP.SHOP.find(x => x.id === id);
   const obj = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+  CP.fullOwn = (own, n) => { own = { ...obj(own) }; for (const k in CP.GIFTS) if (n >= k) own['a:' + CP.GIFTS[k]] = 1; return own; }; // ของที่ซื้อ + ตัวที่ได้จากเนื้อเรื่อง (n = ภารกิจที่ผ่านแล้ว)
   CP.ownsAnimal = (own, i) => { const a = CP.ANIMALS[i]; return !!a && (!a.set || !!obj(own)['a:' + a.id]); };
   CP.setLeft = own => CP.SHOP.filter(x => x.kind === 'animal' && !obj(own)[x.id]);
   CP.priceOf = (it, own) => it.kind === 'set' ? Math.round(CP.setLeft(own).reduce((n, x) => n + x.price, 0) * (1 - it.off) / 10) * 10 : it.price;
   CP.soldOut = (it, own) => it.kind === 'set' ? !CP.setLeft(own).length : (obj(own)[it.id] || 0) >= it.max; // มีครบแล้ว
-  CP.giveItem = (it, own) => { own = { ...obj(own) }; if (it.kind === 'set') for (const x of CP.setLeft(own)) own[x.id] = 1; else own[it.id] = (own[it.id] || 0) + 1; return own; };
+  CP.giveItem = (it, own, full = own) => { own = { ...obj(own) }; if (it.kind === 'set') for (const x of CP.setLeft(full)) own[x.id] = 1; else own[it.id] = (own[it.id] || 0) + 1; return own; };
 
   /* ---------- เติมเหรียญ ---------- ยังไม่เปิด
      เป้าหมายคือแอปมือถือ เหรียญเป็นของดิจิทัลจึงต้องขายผ่าน App Store กับ Google Play  sku = รหัสสินค้าที่จะตั้งในสองสโตร์ให้ตรงกัน

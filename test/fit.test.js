@@ -42,5 +42,7 @@ test('โคนหางอยู่กลางตัว ตรงยอดร�
 test('ก้นเป็ดเป็นก้อนเดียว นูนสุดตรงกลาง', () => { const q = CP.shape('duck'), z = a => q.cast(q.torso, [0, 0.4, 0], [Math.sin(a), 0, Math.cos(a)]) * -Math.cos(a); assert.ok(z(Math.PI) > z(Math.PI - 0.3) + 0.01 && z(Math.PI) > 0.44, z(Math.PI)); });
 test('ก้นกลมสองแก้มทุกตัว (เว้นเป็ด เพนกวิน และจระเข้): นูนกว่าร่องกลาง และซ้ายขวาเท่ากัน', () => { for (const { id } of CP.ANIMALS) if (!['duck', 'croc', 'penguin'].includes(id)) { const q = CP.shape(id), at = a => q.cast(q.torso, [0, 0.33, 0], [Math.sin(a), 0, Math.cos(a)]); const l = at(Math.PI - 0.4), r = at(Math.PI + 0.4), c = at(Math.PI); assert.ok(Math.abs(l - r) < 0.003, id); assert.ok(l * Math.cos(0.4) > c + 0.004, `${id} ${l * Math.cos(0.4) - c}`); } });
 test('โมเดลตัวละครไม่มีค่าเสีย (NaN) ทุกตัว', () => {
-  CP.ANIMALS.forEach((a, k) => CP.makeAnimal(k, 0, CP.PLAIN).traverse(o => { if (o.geometry && o.geometry.attributes.position) assert.ok(o.geometry.attributes.position.array.every(Number.isFinite), a.id); }));
+  globalThis.Path2D = globalThis.Path2D || class { constructor() { return new Proxy(this, { get: () => () => {} }); } };
+  const was = document.createElement, c = new Proxy({}, { get: (_, k) => k === 'createImageData' || k === 'getImageData' ? (w, h) => ({ data: new Uint8ClampedArray(4 * (w * h || 1)) }) : k === 'measureText' ? () => ({ width: 1 }) : () => c, set: () => true }); document.createElement = () => ({ width: 1, height: 1, getContext: () => c });
+  try { CP.ANIMALS.forEach((a, k) => CP.makeAnimal(k, 0, CP.PLAIN).traverse(o => { if (o.geometry && o.geometry.attributes.position) assert.ok(o.geometry.attributes.position.array.every(Number.isFinite), a.id); })); } finally { document.createElement = was; }
 });
