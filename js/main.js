@@ -79,7 +79,7 @@
   const PAINT = {
     home() {
       for (const b of document.querySelectorAll('.ic.net')) b.hidden = !acc.on;
-      const s = cfg.slots, a = s[0].animal, face = bird(a, 0); $('heroname').textContent = CP.ANIMALS[a].name; $('pfbtn').innerHTML = face; const Y = ui.story, m = Y.next, neu = fresh(),  k = m && CP.MAPS[m.map]; $('home').classList.toggle('fresh', neu); $('hasacc').hidden = !(neu && loginable());
+      const s = cfg.slots, a = s[0].animal, face = bird(a, 0); $('heroname').textContent = CP.ANIMALS[a].name; $('pfbtn').innerHTML = face; const Y = ui.story, m = Y.next, neu = fresh(),  k = m && CP.MAPS[m.map]; $('home').classList.toggle('fresh', neu); $('hasacc').hidden = !loginable(); $('hasacc').textContent = neu ? 'มีบัญชีแล้ว' : 'เข้าสู่ระบบ';
       $('gostory').innerHTML = neu ? '<span><b>เริ่มเล่น</b>ทำจานแรกของคุณ</span>' : m ? `<img src="${view.icon('plate:' + m.r.id, 200)}" alt=""><span><b>${Y.n ? 'เล่นต่อ' : 'เนื้อเรื่อง'}</b><small>ภารกิจ ${m.n} ${m.title}</small><i class="qbar" title="${k.name}"><i style="width:${Y.count(m.c) / Y.list(m.c).length * 100}%"></i></i></span>` : `<span><b>ร้านของเรา</b><small>ทำครบทุกภารกิจแล้ว</small></span>`; $('tnet').textContent = neu ? 'มีรหัสห้อง' : 'ออนไลน์'; $('tnets').textContent = neu ? '' : 'เล่นกับเพื่อน';
       $('tsolo').textContent = CP.MAPS.filter((_, i) => openMap(i)).length + ' ครัว';
       $('tduel').innerHTML = [cfg.duel ? 0 : 1, cfg.duel ? 1 : 2].map((i, t) => bird(s[i].animal, t, mineWear(s[i].animal))).join('');
@@ -751,11 +751,11 @@
   $('rkmaps').onclick = e => { const b = e.target.closest('button'); if (!b) return; rk.map = +b.dataset.m; const l = $('rkmaps').scrollLeft; drawRank(); $('rkmaps').scrollLeft = l; $('rkmaps').children[rk.map].focus({ preventScroll: true }); };
   function drawAcc() {
     const m = acc.me; if (document.activeElement !== $('myname')) $('myname').value = m ? m.name : $('nick').value; const by = m ? [m.line && 'LINE', m.google && 'Google'].filter(Boolean).join(' และ ') : '', can = [acc.line && 'LINE', acc.google && 'Google'].filter(Boolean).join(' หรือ '), G = !!by; $('acch').textContent = G ? `ผูกกับ ${by} แล้ว` : 'ยังไม่ได้ผูกบัญชี';
-    $('accp').textContent = G ? 'เล่นต่อเครื่องอื่นได้ด้วยบัญชีเดียวกัน เราไม่เก็บอีเมลหรือชื่อจริง' : 'เซฟอยู่แค่ในเบราว์เซอร์นี้ ล้างข้อมูลแล้วหาย' + (can ? ` ผูก ${can} แล้วจะเล่นต่อเครื่องอื่นได้` : ''); $('accout').hidden = !G; $('acclose').hidden = !m; $('acclose').textContent = 'ลบบัญชี'; sure = 0;
+    $('accp').textContent = G ? 'เล่นต่อเครื่องอื่นได้ด้วยบัญชีเดียวกัน เราไม่เก็บอีเมลหรือชื่อจริง' : 'เซฟอยู่แค่ในเบราว์เซอร์นี้ ล้างข้อมูลแล้วหาย' + (can ? ` ผูก ${can} แล้วจะเล่นต่อเครื่องอื่นได้` : acc.site ? ` เข้าสู่ระบบด้วย LINE ได้ที่ ${acc.site} เกมที่เล่นไว้ที่นี่ไม่ย้ายตามไป` : ''); $('accout').hidden = !G; $('acclose').hidden = !m; $('acclose').textContent = 'ลบบัญชี'; sure = 0;
     tieBtns($('lbtn'), $('gbtn')); nsure = ''; drawName();
   }
   function tieBtns(l, g) { // ปุ่มผูกบัญชี ใช้ร่วมกันทั้งหน้าบัญชีกับหน้า login
-    const m = acc.me; l.hidden = !acc.line || !!(m && m.line); g.hidden = !!(m && m.google) || !acc.google; if (g.hidden || g.childElementCount) return;
+    const m = acc.me; l.hidden = !(acc.line || acc.site) || !!(m && m.line); l.lastChild.textContent = acc.site ? 'ไปเข้าสู่ระบบที่เว็บหลัก' : 'เข้าสู่ระบบด้วย LINE'; g.hidden = !!(m && m.google) || !acc.google; if (g.hidden || g.childElementCount) return;
     acc.button(g, e => { if (e) toast(acc.say(e)); else if (here() === 'gate') { toast('เข้าสู่ระบบแล้ว'); passGate(); } else { toast('ผูกบัญชีแล้ว'); drawAcc(); } }).catch(e => { g.textContent = acc.say(e); });
   }
   const prof = CP.Profile({ $, icon, badge, stars3, esc, S, acc: () => acc, extra: () => ({ stars, bag: bag.save() }), n: () => ui.story.n, made, card: () => ({ ...card, pal: CP.ANIMALS[pal()].id }), keep: v => { card = v; keep('kuanpui-card', card); acc.saved(); }, dishes: () => PAGES.filter(r => CP.STARTERS.includes(r) || cooked(r.id)), animal: pal, wear: () => mineWear(pal()), name: () => acc.me ? acc.me.name : $('nick').value.trim() || 'เชฟปุย', big: (a, t) => view.icon(`animal:${a}:0:${t}`, 320) });
@@ -765,8 +765,8 @@
      หลังจากนั้นเปิดเกมมาเจอหน้านี้ก่อนทุกครั้ง คนที่ผูกบัญชีไว้แล้วเข้าเกมเลย  โหลดหน้าใหม่ในแท็บเดิมไม่ถามซ้ำ */
   const tab = { get: k => { try { return sessionStorage.getItem('cooking-party-' + k); } catch (e) { return null; } }, set: (k, v) => { try { v ? sessionStorage.setItem('cooking-party-' + k, v) : sessionStorage.removeItem('cooking-party-' + k); } catch (e) { /* ถามใหม่ครั้งหน้า */ } } };
   let then = null, inside = !!tab.get('in') || /^#(room|line)-/.test(location.hash), met1 = false; try { met1 = !!localStorage.getItem('kuanpui-gate'); } catch (e) { /* นับจากความคืบหน้าแทน */ }
-  function loginable() { return acc.on && !acc.tied && !!(acc.line || acc.google); }
-  function gated() { return !inside && !on.role && loginable() && (met1 || !fresh()); }
+  function loginable() { return acc.on && !acc.tied && !!(acc.line || acc.google || acc.site); }
+  function gated() { return !inside && !on.role && !acc.site && loginable() && (met1 || !fresh()); }
   function drawGate() { if (!loginable()) { passGate(); return; } met1 = true; keep('kuanpui-gate', 1); tieBtns($('gtline'), $('gtgoogle')); }
   function passGate() { inside = true; tab.set('in', '1'); const f = then; then = null; if (f) f(); else enter('home'); }
   $('gtguest').onclick = passGate; $('hasacc').onclick = () => enter('gate');
