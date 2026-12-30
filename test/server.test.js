@@ -2,12 +2,13 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { PGlite } = require('@electric-sql/pglite'), core = require('../api/_core.js'), CP = globalThis.CP, DT = 1 / 120;
 const root = path.join(__dirname, '..');
-async function boot(google = '') {
+let kid = 0;
+async function boot(google = '') { const id = 'k' + ++kid; // เซิร์ฟเวอร์จำคีย์ Google ข้ามเทสต์ แต่ละเทสต์จึงใช้เลขคีย์ของตัวเอง
   const pg = new PGlite(); await pg.exec(fs.readFileSync(root + '/server/schema.sql', 'utf8'));
   const db = { q: async (t, p) => (await pg.query(t, p)).rows, tx: L => pg.transaction(async t => { for (const [a, b] of L) await t.query(a, b); }) }, key = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
-  const env = { google, certs: async () => [{ ...key.publicKey.export({ format: 'jwk' }), kid: 'k' }] }, handle = core(db, env);
+  const env = { google, certs: async () => [{ ...key.publicKey.export({ format: 'jwk' }), kid: id }] }, handle = core(db, env);
   const user = (ip = '1') => { const u = { token: '', async call(op, body) { const r = await handle({ op, body, token: u.token, ip }); if (r.token !== undefined) u.token = r.token; return r; } }; return u; };
-  const card = (sub, o = {}, k = key) => { const e = x => Buffer.from(JSON.stringify(x)).toString('base64url'), now = Date.now() / 1000 | 0, b = e({ alg: 'RS256', kid: 'k' }) + '.' + e({ iss: 'https://accounts.google.com', aud: google, sub, iat: now, exp: now + 600, ...o }); return b + '.' + crypto.sign('RSA-SHA256', Buffer.from(b), k.privateKey).toString('base64url'); };
+  const card = (sub, o = {}, k = key) => { const e = x => Buffer.from(JSON.stringify(x)).toString('base64url'), now = Date.now() / 1000 | 0, b = e({ alg: 'RS256', kid: id }) + '.' + e({ iss: 'https://accounts.google.com', aud: google, sub, iat: now, exp: now + 600, ...o }); return b + '.' + crypto.sign('RSA-SHA256', Buffer.from(b), k.privateKey).toString('base64url'); };
   const age = (id, sec) => db.q("update runs set started = now() - $2 * interval '1 second' where id = $1", [id, sec]);
   return { db, user, card, age, pg };
 }
@@ -114,3 +115,17 @@ test('LINE: เครื่องที่สองเข้าบัญชี�
   assert.equal((await b.tie('U2')).body.error, 'line2'); await S.db.q("update players set google_sub = 'g' where id = $1", [id]); assert.equal((await d.tie('U1')).body.error, 'line2'); assert.equal((await d.call('me')).body.player.id, id); assert.deepEqual([(await d.tie('U3')).body.player].map(p => [p.google, p.line]), [[true, true]]);
 });
 test('LINE: ยังไม่ตั้งค่าแล้วปุ่มไม่ขึ้น', async () => { const S = await boot(), a = S.user(); assert.equal((await a.call('me', { create: 1 })).body.line, ''); assert.equal((await a.call('line')).status, 404); });
+test('เหรียญ: เซิร์ฟเวอร์ล่มก่อนจ่ายแล้วส่งซ้ำได้ครบ และจ่ายครั้งเดียว', async () => {
+  const S = await boot(), b = S.user(), m = CP.MISSIONS[0]; await b.call('me', { create: 1 }); const coins = async () => (await b.call('wallet')).body.wallet.coins;
+  const r = (await b.call('start', { kind: 'story', n: 1, animal: 0, sim: SIM })).body, g = play(r, { map: CP.questStage(m), level: 0, players: me1, quest: { ...m } }, [0]), send = () => b.call('submit', { id: r.id, logs: g.logs }); await S.age(r.id, g.w.t + 3);
+  const q = S.db.q; let down = true; S.db.q = async (t, p) => { if (down && t.includes('insert into ledger')) throw new Error('ล่ม'); return q(t, p); }; await assert.rejects(send, /ล่ม/); down = false;
+  assert.equal((await b.call('me')).body.story.shops.home.n, 1, 'ภารกิจบันทึกไปแล้ว'); assert.equal(await coins(), 0); await S.db.q("update runs set ended = now() - interval '2 minutes' where id = $1", [r.id]);
+  const x = (await send()).body; assert.equal(x.coins, CP.EARN.quest); assert.equal(x.counted, true); await send(); assert.equal(await coins(), CP.EARN.quest);
+});
+test('เหรียญ: รวมบัญชี Guest เข้าบัญชีเดิม ได้เฉพาะรายการที่ยังไม่เคยได้ ปั้นหลายบัญชีมาเทไม่ได้', async () => {
+  const S = await boot('app'), put = async (u, L) => { u.id = (await u.call('me', { create: 1 })).body.player.id; let n = 0; for (const [why, ref, d] of L) { await S.db.q('insert into ledger (player, delta, why, ref) values ($1, $2, $3, $4)', [u.id, d, why, ref]); n += d; } if (L.length) await S.db.q('insert into wallets (player, coins) values ($1, $2)', [u.id, n]); return u; }, tie = u => u.call('google', { credential: S.card('7') });
+  const a = await put(S.user(), []); await tie(a); const L = [['quest', '1', 20], ['quest', '2', 20], ['play', '5:1', 10]]; let w = (await tie(await put(S.user('2'), L))).body.wallet; assert.equal(w.coins, 50, 'ครั้งแรกยกมาครบ');
+  await S.db.q('update wallets set coins = 0'); w = (await tie(await put(S.user('3'), L))).body.wallet; assert.equal(w.coins, 0, 'รายการเดิมไม่ได้ซ้ำ'); w = (await tie(await put(S.user('4'), [...L, ['quest', '3', 20]]))).body.wallet; assert.equal(w.coins, 20);
+  const g = await put(S.user('5'), []); await S.db.q("insert into wallets (player, coins, own) values ($1, 0, '{\"a:fox\":1}')", [g.id]); assert.deepEqual((await tie(g)).body.wallet.own, {}, 'ของไม่ย้ายตาม');
+  await S.db.q("update wallets set own = '{\"a:fox\":1}'"); const f = await put(S.user('6'), []), Y = new CP.Story(); Y.n = 112; await S.db.q('update stories set save = $2 where player = $1', [f.id, JSON.stringify(Y.save())]); assert.equal((await tie(f)).body.wallet.coins, 20 + CP.EARN.dup, 'ซื้อไปก่อนแล้วเนื้อเรื่องตามมาทัน ได้เหรียญคืน');
+});

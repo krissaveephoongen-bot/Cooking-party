@@ -3,8 +3,8 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 async function boot() {
   const pg = new PGlite(), sql = fs.readFileSync(path.join(__dirname, '../server/schema.sql'), 'utf8'); await pg.exec(sql); await pg.exec(sql); // รันซ้ำบนฐานเดิมได้
   const db = { q: async (t, p) => (await pg.query(t, p)).rows, tx: L => pg.transaction(async t => { for (const [a, b] of L) await t.query(a, b); }) }, h = core(db, { certs: async () => [] });
-  const user = async coins => { const u = { token: '', async call(op, body = {}) { const r = await h({ op, body, token: u.token, ip: '1' }); if (r.token !== undefined) u.token = r.token; return r; } }; u.id = (await u.call('me', { create: 1 })).body.player.id; if (coins) await db.q('insert into wallets (player, coins) values ($1, $2)', [u.id, coins]); u.w = async () => (await u.call('wallet')).body.wallet; return u; };
-  return { db, user };
+  const user = async (coins, guest) => { const u = { token: '', async call(op, body = {}) { const r = await h({ op, body, token: u.token, ip: '1' }); if (r.token !== undefined) u.token = r.token; return r; } }; u.id = (await u.call('me', { create: 1 })).body.player.id; if (!guest) await db.q('update players set line_sub = $2 where id = $1', [u.id, 'L' + u.id]); if (coins) await db.q('insert into wallets (player, coins) values ($1, $2)', [u.id, coins]); u.w = async () => (await u.call('wallet')).body.wallet; return u; };
+  return { db, user, raw: (op, body) => h({ op, body, token: '', ip: '9' }) };
 }
 const fox = CP.ANIMALS.findIndex(a => a.id === 'fox'), error = r => [r.status, r.body.error];
 
@@ -39,4 +39,15 @@ test('ตัวชุด 2 ได้ฟรีครบจากภารกิ�
   const S = await boot(), a = await S.user(9000), Y = new CP.Story(); Y.n = 112; await S.db.q('update stories set save = $2 where player = $1', [a.id, JSON.stringify(Y.save())]);
   assert.notEqual((await a.call('start', { kind: 'story', n: 113, animal: fox, sim: CP.SIM })).body.error, 'animal'); assert.deepEqual(error(await a.call('buy', { id: 'a:fox', price: 800 })), [409, 'owned']);
   const price = CP.priceOf(CP.shopItem('set2'), CP.fullOwn({}, 112)); assert.equal((await a.call('buy', { id: 'set2', price })).status, 200); assert.deepEqual([(await a.w()).coins, Object.keys((await a.w()).own).length], [9000 - price, 7]);
+});
+test('บัญชี Guest: เก็บเหรียญได้ ซื้อและยืนยันเติมเงินไม่ได้', async () => {
+  const S = await boot(), g = await S.user(5000, true); assert.deepEqual(error(await g.call('buy', { id: 'a:fox', price: 800 })), [403, 'tie']); assert.deepEqual(error(await g.call('consent', { v: CP.CONSENT.v, terms: true, born: 1980 })), [403, 'tie']); assert.deepEqual(await g.w(), { coins: 5000, own: {}, consent: {} });
+});
+test('หัวห้องให้บอทใช้ตัวชุด 2 ได้เฉพาะตัวที่ตัวเองมี', async () => {
+  const S = await boot(), a = await S.user(800), menu = CP.MAPS[0].menu.map(r => CP.RECIPES.indexOf(r)), body = { kind: 'team', map: 0, level: 1, menu, seat: 0, sim: CP.SIM, slots: [{ animal: 0, human: true }, { animal: fox }, { animal: 2 }, { animal: 3 }] };
+  assert.deepEqual(error(await a.call('start', body)), [403, 'animal']); await a.call('buy', { id: 'a:fox', price: 800 }); assert.equal((await a.call('start', body)).status, 200);
+});
+test('เซฟปลอมพาข้ามไปถึงด่านที่แจกตัวละครไม่ได้ แม้เพดานรายวันจะสูงแล้ว', async () => {
+  const S = await boot(), first = CP.DAILY.first; CP.DAILY.first = 500; // เพดานรายวันสูงเท่ากับวันที่ผ่านไปนานแล้ว
+  try { const r = await S.raw('me', { create: 1, save: { v: 1, shops: { home: { n: 200 } } } }), n = new CP.Story(r.body.story).n; assert.ok(n <= 111, 'ได้ ' + n); assert.deepEqual(CP.fullOwn({}, n), {}); } finally { CP.DAILY.first = first; }
 });
