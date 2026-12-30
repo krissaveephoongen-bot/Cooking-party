@@ -62,7 +62,7 @@ globalThis.CP = globalThis.CP || {};
     }
     portrait(animal, mood, wear, team = 0) { // หน้าตัวละครครึ่งตัวสำหรับกล่องคำพูด
       const id = ['who', animal, mood, wear || '', team].join(':'); this.icons = this.icons || {}; if (this.icons[id]) return this.icons[id];
-      this.studio(300); if (this.pv) this.pv.g.visible = false; const m = CP.makeAnimal(animal, team, wear); m.userData.stars.visible = false; m.userData.face.userData.set(mood); m.rotation.y = 0.22; this.is.add(m);
+      this.studio(300); if (this.pv) this.pv.g.visible = false; const m = CP.makeAnimal(animal, team, wear); m.userData.stars.visible = false; m.userData.face.userData.set(mood); CP.strike(m.userData, mood); m.rotation.y = 0.22; this.is.add(m);
       this.ic.position.set(0, 1.35, 4.6); this.ic.lookAt(0, 1.12, 0); this.ir.render(this.is, this.ic); this.is.remove(m); return this.icons[id] = this.ir.domElement.toDataURL();
     }
     // สมุดเมนู: เล่นวนก่อนทำ → ระหว่างทำ → เสร็จ คืนเลขช่วง 0-2
@@ -200,6 +200,8 @@ globalThis.CP = globalThis.CP || {};
       const u = a.m.userData, t = this.t, sp = Math.hypot(p.vx, p.vz), down = p.stun > 0 || p.heldBy, mv = p.y < 0.05 ? Math.min(1, sp / 3) : 0;
       a.m.visible = !(p.gone > 0 && p.y < -2.2); a.m.position.set(p.x, p.y, p.z);
       const want = Math.atan2(p.fx, p.fz); a.ry += Math.atan2(Math.sin(want - a.ry), Math.cos(want - a.ry)) * Math.min(1, dt * 16); a.m.rotation.y = a.ry;
+      // ท่าตามอารมณ์ (js/acts.js): อารมณ์จากเหตุการณ์หรืออีโมจิเต็มท่า อารมณ์จากสถานการณ์เบาลง วิ่งอยู่ก็เบาลง ล้มหรือพุ่งอยู่ไม่เล่น
+      const act = CP.actStep(a.act || (a.act = {}), u.face.userData.now, down || p.dashT > 0 || p.y > 0.3 || p.gone > 0 ? 0 : (a.mood || extra.noRing ? 1 : 0.6) * (1 - mv * (a.mood ? 0.35 : 0.75)), dt);
       // ความย้วย: ตัวเอนสวนทางกับความเร่ง
       const c = Math.cos(a.ry), s = Math.sin(a.ry), fwd = p.vx * s + p.vz * c, side = p.vx * c - p.vz * s;
       // สปริงหน่วงน้อย: ขยับแล้วเด้งเลยไปหน่อยก่อนนิ่ง เหมือนตุ๊กตายัดนุ่น
@@ -208,17 +210,17 @@ globalThis.CP = globalThis.CP || {};
       const ph = p.walk * 5.2, lean = (fwd - a.lz) * 0.09 + mv * 0.13 + (p.dashT > 0 ? 0.75 : 0), idle = (1 - mv) * (down ? 0 : 1), sway = Math.sin(t * 1.1 + a.blink) * 0.045 * idle, roll = Math.sin(ph) * 0.2 * mv - (side - a.lx) * 0.08 + sway;
       a.fall = lerp(a.fall || 0, down ? 1 : 0, Math.min(1, dt * (down ? 14 : 8)));
       a.pop = Math.min(1.25, Math.max(0.5, sp1('pop', a.pop, 1 - Math.cos(ph * 2) * 0.06 * mv, 260, 13))); const br = 1 + Math.sin(t * 2.6 + a.blink) * 0.022;
-      u.inner.rotation.set(lean * (1 - a.fall) - a.fall * 1.45, 0, roll + (p.heldBy ? Math.sin(t * 18) * 0.12 : 0));
-      u.inner.position.y = Math.abs(Math.sin(ph)) * 0.07 * mv + a.fall * 0.34 + (extra.hop || 0);
+      u.inner.rotation.set(lean * (1 - a.fall) - a.fall * 1.45 + act.x, act.tw, roll + act.z + (p.heldBy ? Math.sin(t * 18) * 0.12 : 0));
+      u.inner.position.y = Math.abs(Math.sin(ph)) * 0.07 * mv + a.fall * 0.34 + (extra.hop || 0) + act.y;
       if (p.stirring) { u.inner.rotation.z += Math.sin(t * 9) * 0.07; u.inner.position.y += Math.abs(Math.sin(t * 9)) * 0.035; }
-      u.body.scale.set(1 / Math.sqrt(br * a.pop), br * a.pop, 1 / Math.sqrt(br * a.pop));
+      const bs = br * a.pop * (1 + act.sq); u.body.scale.set(1 / Math.sqrt(bs), bs, 1 / Math.sqrt(bs));
       // หัวหนักตามตัวช้ากว่าเสมอ แล้วโยกกลับ
       const turn = Math.atan2(Math.sin(a.ry - (a.ryo ?? a.ry)), Math.cos(a.ry - (a.ryo ?? a.ry))); a.ryo = a.ry; const hd = a.hd || (a.hd = [0, 0, 0]);
       hd[1] = Math.max(-0.5, Math.min(0.5, hd[1] - turn * 0.6)); hd[0] = sp1('hx', hd[0], -lean * 0.6 + Math.sin(ph * 2) * 0.05 * mv, 150, 9); hd[1] = sp1('hy', hd[1], Math.sin(t * 0.9 + a.blink) * 0.12 * (1 - mv), 110, 9); hd[2] = sp1('hz', hd[2], -roll * 0.9 + Math.sin(t * 0.7 + a.blink * 2) * 0.05 * idle, 120, 8);
-      u.head.rotation.set(hd[0], hd[1], hd[2]); const hs = 1 - (1 - a.pop) * 0.45; u.head.scale.set(1 / Math.sqrt(hs), hs, 1 / Math.sqrt(hs));
+      u.head.rotation.set(hd[0] + act.hx, hd[1] + act.hy, hd[2] + act.hz); const hs = 1 - (1 - a.pop) * 0.45; u.head.scale.set(1 / Math.sqrt(hs), hs, 1 / Math.sqrt(hs));
       u.body.rotation.y = Math.sin(ph) * 0.13 * mv; // ก้นส่ายตามก้าว หัวหันสวนให้มองตรง
       u.head.rotation.y -= u.body.rotation.y;
-      u.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * 0.95 * mv + (p.y > 0.1 ? Math.sin(t * 22 + i * 3) * 0.7 : 0); });
+      u.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * 0.95 * mv + (p.y > 0.1 ? Math.sin(t * 22 + i * 3) * 0.7 : 0) + Math.max(0, Math.sin(t * 13 + i * Math.PI)) * -act.st; });
       if (u.back) { // ผ้าคลุมปลิว ปีกกระพือ
         if (u.wind) { a.gust = lerp(a.gust || 0, mv * 0.75 + (p.dashT > 0 ? 0.85 : 0) + Math.min(0.5, Math.abs(turn) * 3) + (p.y > 0.1 ? 0.5 : 0), Math.min(1, dt * 5)); a.flap = (a.flap || 0) + dt * (1.6 + a.gust * 6); u.wind.value.set(a.flap + a.blink, a.gust); }
         else if (u.sway === 'angel' || u.sway === 'fly') u.back.scale.x = 1 + Math.sin(t * (3 + mv * 12 + (p.y > 0.1 ? 20 : 0))) * (0.08 + mv * 0.14);
@@ -227,10 +229,10 @@ globalThis.CP = globalThis.CP || {};
       a.chop = p.chopping ? a.chop + dt * 26 : 0;
       u.arms.forEach((m, i) => {
         const sd = i ? 1 : -1; let x = Math.sin(ph + (i ? 0 : Math.PI)) * 0.8 * mv - 0.1 * idle, z = sd * (0.42 + mv * 0.25 + Math.sin(t * 1.6 + a.blink + i) * 0.05); const free = !hold && !busy && !p.chopping && !p.stirring;
-        if (hold) { x = -1.35; z = -sd * 0.22; } if (busy) { x = -2.9; z = sd * 0.1; } if (p.dashT > 0) { x = 0.9; z = sd * 0.7; }
-        if (p.chopping) { x = i ? -1.5 + Math.sin(a.chop) * 0.75 : -1.1; z = -sd * 0.15; } if (down || p.y > 0.3) { x = -2.4 + Math.sin(t * 20 + i * 2) * 0.5; z = sd * 0.6; } if (this.scare && this.scare.k > 0.2 && !extra.noRing && !hold && !p.stirring && !p.chopping) { x = -2.3 + Math.sin(t * 17 + i * 2) * 0.5; z = sd * 0.7; } if (extra.wave && i) { x = -2.7; z = 0.35 + Math.sin(t * 9) * 0.35; } if (extra.cheer) { x = -2.8 + Math.sin(t * 10 + i) * 0.25; z = sd * 0.35; }
+        if (free) { x = lerp(x, act.arms[i][0], act.aw); z = lerp(z, act.arms[i][1], act.aw); } if (hold) { x = -1.35; z = -sd * 0.22; } if (busy) { x = -2.9; z = sd * 0.1; } if (p.dashT > 0) { x = 0.9; z = sd * 0.7; }
+        if (p.chopping) { x = i ? -1.5 + Math.sin(a.chop) * 0.75 : -1.1; z = -sd * 0.15; } if (down || p.y > 0.3) { x = -2.4 + Math.sin(t * 20 + i * 2) * 0.5; z = sd * 0.6; } if (this.scare && this.scare.k > 0.2 && !extra.noRing && !hold && !p.stirring && !p.chopping) { x = -2.3 + Math.sin(t * 17 + i * 2) * 0.5; z = sd * 0.7; } if (extra.wave && i && !a.mood) { x = -2.7; z = 0.35 + Math.sin(t * 9) * 0.35; } if (extra.cheer && !a.mood) { x = -2.8 + Math.sin(t * 10 + i) * 0.25; z = sd * 0.35; }
         if (p.stirring) { const q = t * 9, big = p.stirring === 'fry' || p.stirring === 'grill' || p.stirring === 'stir'; x = -1.45 + (i ? Math.sin(q) * (big ? 0.55 : 0.3) : 0.2); z = -sd * 0.2 + (i ? Math.cos(q) * 0.45 : 0); }
-        const k = Math.min(1, dt * 18); if (free) { m.rotation.x = sp1('ax' + i, m.rotation.x, x, 170, 11); m.rotation.z = sp1('az' + i, m.rotation.z, z, 170, 11); } else { sv['ax' + i] = sv['az' + i] = 0; m.rotation.x = p.chopping ? x : lerp(m.rotation.x, x, k); m.rotation.z = lerp(m.rotation.z, z, k); }
+        const k = Math.min(1, dt * 18); if (free) { m.rotation.x = sp1('ax' + i, m.rotation.x, x, 170, 11); if (m.rotation.x < -2.8) { m.rotation.x = -2.8; sv['ax' + i] = 0; } /* ชูสุดแค่เหนือหัว ไม่เหวี่ยงไปพาดหลัง */ m.rotation.z = sp1('az' + i, m.rotation.z, z, 170, 11); } else { sv['ax' + i] = sv['az' + i] = 0; m.rotation.x = p.chopping ? x : lerp(m.rotation.x, x, k); m.rotation.z = lerp(m.rotation.z, z, k); }
       });
       a.blink += dt; const shut = a.blink % 3.4 < 0.12;
       const dz = !!(p.ko || p.heldBy || p.woozy > 0), eek = this.scare && !extra.noRing && !down && !(p.gone > 0); if (a.mood && (a.mood.t -= dt) <= 0) a.mood = a.mood.then || null; a.still = mv > 0.1 || p.hold || p.chopping || p.stirring || extra.noRing ? 0 : (a.still || 0) + dt; u.face.userData.set(CP.mood(p, a, { tilt: eek ? this.scare : null, shut, base: extra.face, now: extra.now }));
