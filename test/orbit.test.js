@@ -17,3 +17,10 @@ test('วงล้อเดินไม่ขยับกล้อง แต่�
   } finally { performance.now = now; }
 });
 test('หมุนครบรอบแล้วคืนมุม ไม่ม้วนกลับหลายรอบ', () => { const { view, o } = make(); view.user.yaw = view.orb.yaw = Math.PI * 4 + 0.3; o.reset(); near(view.orb.yaw, 0.3); near(view.user.yaw, 0); });
+test('มุมบุคคลที่สาม: เดินแล้วกล้องวนไปอยู่หลัง หมุนเองแล้วไม่แย่ง และคืนมุมไปข้างหลังตัว', () => {
+  const { view, o } = make(), p = view.who = { fx: 1, fz: 0, vx: 4, vz: 0 }, off = () => Math.atan2(Math.sin(-Math.PI / 2 - view.user.yaw), Math.cos(-Math.PI / 2 - view.user.yaw)); CP.input.look = [0, 0, false];
+  for (let i = 0; i < 600; i++) o.tick(1 / 60); assert.ok(Math.abs(off()) < 0.05, 'ไม่ไปอยู่ข้างหลัง ' + off());
+  T('pointerdown', 9, 0, 0); T('pointermove', 9, 50, 0); T('pointermove', 9, 250, 0); const y = view.user.yaw; T('pointerup', 9); for (let i = 0; i < 30; i++) o.tick(1 / 60); near(view.user.yaw, y);
+  p.vx = 0; view.user.yaw = view.orb.yaw = 2; o.reset(); assert.ok(Math.abs(off()) < 1e-6); p.chopping = true; p.vx = 4; view.user.yaw = 0; for (let i = 0; i < 200; i++) o.tick(1 / 60); near(view.user.yaw, 0);
+});
+test('ก้านขวาของจอยหมุนรอบตัวได้ครบ 360 องศา', () => { const { view, o } = make(); view.who = { fx: 0, fz: -1, vx: 0, vz: 0 }; CP.input.look = [1, 0, false]; let sum = 0; for (let i = 0; i < 240; i++) { const a = view.user.yaw; o.tick(1 / 60); let d = view.user.yaw - a; d = Math.atan2(Math.sin(d), Math.cos(d)); assert.ok(d < 0); sum += d; } assert.ok(sum < -Math.PI * 2); CP.input.look = [0, 0, false]; });

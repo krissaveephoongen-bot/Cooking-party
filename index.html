@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cooking Party</title>
-<meta name="claude:search" content="เกมทำอาหาร 3D ของก๊วนสัตว์ตัวกลม แบ่งสองทีมแย่งวัตถุดิบ ทำให้ทันออร์เดอร์ แล้วพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียว ชวนเพื่อนเล่นเครื่องเดียวกัน หรือเปิดห้องออนไลน์ก็ได้. A Thai 3D cooking party game: plush animal chefs, two teams, one messy kitchen. Play solo, on one screen or online.">
+<meta name="claude:search" content="เกมทำอาหาร 3D ของก๊วนสัตว์ตัวกลม แบ่งสองทีมแย่งวัตถุดิบ ทำให้ทันออร์เดอร์ แล้วพุ่งชนคู่แข่งให้ตกน้ำ เล่นคนเดียว หรือเปิดห้องออนไลน์ก็ได้. A Thai 3D cooking party game: plush animal chefs, two teams, one messy kitchen. Play solo, on one screen or online.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -93,8 +93,8 @@
 
 <section class="scr" id="help" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>วิธีเล่น</h2><div class="seg" id="gdtabs" role="group" aria-label="เลือกคู่มือ"></div></header>
-  <ol id="steps"></ol>
-  <div class="bar"><div id="keys"></div><button class="cta" id="train">ลองทำเลย</button></div>
+  <div id="deck"><button class="ic" data-turn="-1" aria-label="ใบก่อนหน้า"><svg><use href="#i-back"/></svg></button><div class="pile"><article class="card" id="leaf" aria-live="polite"></article></div><button class="ic" data-turn="1" aria-label="ใบถัดไป"><svg><use href="#i-next"/></svg></button></div>
+  <div class="bar"><div id="leafs" role="group" aria-label="เลือกใบ"></div><button class="cta" id="train">ลองทำเลย</button></div>
 </section>
 
 <section class="scr" id="result" hidden>

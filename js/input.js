@@ -1,46 +1,41 @@
-// คีย์บอร์ด 2 คน + เมาส์ (ผู้เล่น 1) + จอยเกม 4 ตัว + จอสัมผัส
+// ปุ่มของผู้เล่นบนเครื่องนี้ เครื่องละคนเดียว: คีย์บอร์ดกับเมาส์ จอยเกม หรือจอสัมผัส ใช้ปนกันได้
 globalThis.CP = globalThis.CP || {};
 {
   const KEYS = {
-    p1: { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], grab: ['MouseL', 'KeyF', 'Space'], act: ['MouseR', 'KeyG'], prank: ['KeyR'] },
-    p2: { u: ['ArrowUp'], d: ['ArrowDown'], l: ['ArrowLeft'], r: ['ArrowRight'], grab: ['Comma', 'Numpad1', 'Enter'], act: ['Period', 'Numpad2', 'Slash'], prank: ['KeyM', 'Numpad3'] },
+    u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], grab: ['MouseL', 'KeyF', 'Space'], act: ['MouseR', 'KeyG'], prank: ['KeyR'],
   };
-  const down = new Set(), edge = new Set(), pad = {}, touch = { x: 0, z: 0, held: false, grab: false, act: false, dash: false, prank: false };
-  const all = new Set(Object.values(KEYS).flatMap(k => Object.values(k).flat()));
+  const down = new Set(), edge = new Set(), pad = { x: 0, z: 0 }, touch = { x: 0, z: 0, held: false, grab: false, act: false, dash: false, prank: false };
+  const all = new Set(Object.values(KEYS).flat());
   const I = CP.input = {
-    look: [0, 0, false], onPause: null, active: false, mouse: true, float: true, // mouse: คลิกซ้ายขวาเป็นปุ่ม, float: วงล้อย้ายไปอยู่ใต้นิ้ว
+    look: [0, 0, false], pad: false, onPause: null, active: false, mouse: true, float: true, // pad: ใช้จอยเป็นอย่างล่าสุด, mouse: คลิกซ้ายขวาเป็นปุ่ม, float: วงล้อย้ายไปอยู่ใต้นิ้ว
     // ฉากที่กล้องเฉียง: หมุนทิศปุ่มให้ตรงกับจอ
-    read(ctrl, solo, yaw = 0) { const o = I.raw(ctrl, solo); if (yaw && (o.x || o.z)) { const s = Math.sin(yaw), c = Math.cos(yaw), { x, z } = o; o.x = x * c + z * s; o.z = z * c - x * s; } return o; },
-    raw(ctrl, solo) {
-      if (KEYS[ctrl]) {
-        const sets = solo ? [KEYS.p1, KEYS.p2] : [KEYS[ctrl]], any = (n, s) => sets.some(k => k[n].some(c => s.has(c)));
-        const o = { x: any('r', down) - any('l', down), z: any('d', down) - any('u', down), held: any('act', down), grab: any('grab', edge), act: any('act', edge), prank: any('prank', edge) };
-        if (ctrl === 'p1') { if (touch.x || touch.z) { o.x = touch.x; o.z = touch.z; } o.held = o.held || touch.held; o.grab = o.grab || touch.grab; o.act = o.act || touch.act; o.dash = touch.dash; o.prank = o.prank || touch.prank; }
-        return o;
-      }
-      const p = pad[ctrl]; return p ? { x: p.x, z: p.z, held: p.held, grab: p.grab, act: p.act, prank: p.prank } : {};
+    read(yaw = 0) { const o = I.raw(); if (yaw && (o.x || o.z)) { const s = Math.sin(yaw), c = Math.cos(yaw), { x, z } = o; o.x = x * c + z * s; o.z = z * c - x * s; } return o; },
+    raw() {
+      const any = (n, s) => KEYS[n].some(c => s.has(c)), o = { x: any('r', down) - any('l', down), z: any('d', down) - any('u', down), held: any('act', down) || touch.held || !!pad.held, dash: touch.dash };
+      for (const k of ['grab', 'act', 'prank']) o[k] = any(k, edge) || touch[k] || !!pad[k];
+      const s = touch.x || touch.z ? touch : pad.x || pad.z ? pad : null; if (s) { o.x = s.x; o.z = s.z; } return o;
     },
     poll() { // เรียกต้นเฟรม
-      const list = navigator.getGamepads ? navigator.getGamepads() : []; let n = 0; const L = I.look; L[0] = L[1] = 0; L[2] = false;
+      const list = navigator.getGamepads ? navigator.getGamepads() : []; const o = pad; let hit = false; o.x = o.z = 0; o.held = false; const L = I.look; L[0] = L[1] = 0; L[2] = false;
       for (const g of list) {
-        if (!g || !g.connected) continue; const k = 'pad' + ++n, o = pad[k] || (pad[k] = {}), b = i => !!(g.buttons[i] && g.buttons[i].pressed), dz = v => Math.abs(v) < 0.22 ? 0 : v;
-        o.x = dz(g.axes[0] || 0) || b(15) - b(14); o.z = dz(g.axes[1] || 0) || b(13) - b(12);
-        const G = b(0), A = b(2) || b(1), S = b(9); o.grab = o.grab || (G && !o.G); o.act = o.act || (A && !o.A); o.prank = o.prank || (b(3) && !o.Y); o.Y = b(3); o.held = A; if (S && !o.S && I.onPause) I.onPause(); L[0] = L[0] || dz(g.axes[2] || 0); L[1] = L[1] || dz(g.axes[3] || 0); if (b(11) && !o.R) L[2] = true; o.R = b(11); o.G = G; o.A = A; o.S = S;
+        if (!g || !g.connected) continue; const m = o[g.index] || (o[g.index] = {}), b = i => !!(g.buttons[i] && g.buttons[i].pressed), dz = v => Math.abs(v) < 0.22 ? 0 : v;
+        const x = dz(g.axes[0] || 0) || b(15) - b(14), z = dz(g.axes[1] || 0) || b(13) - b(12); if (x || z) { o.x = x; o.z = z; }
+        const G = b(0), A = b(2) || b(1), S = b(9); o.grab = o.grab || (G && !m.G); o.act = o.act || (A && !m.A); o.prank = o.prank || (b(3) && !m.Y); o.held = o.held || A; if (S && !m.S && I.onPause) I.onPause(); L[0] = L[0] || dz(g.axes[2] || 0); L[1] = L[1] || dz(g.axes[3] || 0); if (b(11) && !m.R) L[2] = true; Object.assign(m, { Y: b(3), R: b(11), G, A, S }); hit = hit || x || z || G || A || b(3) || L[0] || L[1];
       }
-      I.pads = n;
+      if (hit) I.pad = true;
     },
-    clear() { edge.clear(); touch.grab = touch.act = touch.dash = touch.prank = false; for (const k in pad) pad[k].grab = pad[k].act = pad[k].prank = false; },
+    clear() { edge.clear(); touch.grab = touch.act = touch.dash = touch.prank = false; pad.grab = pad.act = pad.prank = false; },
     reset() { down.clear(); I.clear(); touch.x = touch.z = 0; touch.held = false; if (I.freeStick) I.freeStick(); },
   };
   addEventListener('keydown', e => {
     if (e.code === 'Escape' || e.code === 'KeyP') { if (I.onPause) I.onPause(); return; }
-    if (!I.active || !all.has(e.code)) return; e.preventDefault(); if (!e.repeat) { down.add(e.code); edge.add(e.code); }
+    if (!I.active || !all.has(e.code)) return; e.preventDefault(); I.pad = false; if (!e.repeat) { down.add(e.code); edge.add(e.code); }
   });
   addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => { down.clear(); touch.x = touch.z = 0; touch.held = false; });
   // คลิกซ้าย = หยิบ/วาง คลิกขวา = สับ/ขว้าง/พุ่งชน กดค้างได้ ไม่นับคลิกบนปุ่มหน้าจอ และไม่นับการแตะที่เบราว์เซอร์แปลงเป็นคลิก
   const BTN = { 0: 'MouseL', 2: 'MouseR' }; let kind = 'mouse';
   addEventListener('pointerdown', e => { kind = e.pointerType; }, true);
-  addEventListener('mousedown', e => { const c = BTN[e.button]; if (!c || !I.active || !I.mouse || kind !== 'mouse' || (e.target.closest && e.target.closest('button, .modal, #touch'))) return; e.preventDefault(); down.add(c); edge.add(c); });
+  addEventListener('mousedown', e => { const c = BTN[e.button]; if (!c || !I.active || !I.mouse || kind !== 'mouse' || (e.target.closest && e.target.closest('button, .modal, #touch'))) return; e.preventDefault(); I.pad = false; down.add(c); edge.add(c); });
   addEventListener('mouseup', e => down.delete(BTN[e.button]));
   I.initTouch = (zone, knob, grab, act, dash, prank) => {
     let id = null, ox = 0, oy = 0, R = 46; const nub = knob.firstElementChild;

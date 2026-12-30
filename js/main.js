@@ -6,13 +6,13 @@
   try { const s = JSON.parse(localStorage.getItem('kuanpui') || '{}'); if (s.slots && [...s.slots, ...(s.duel && s.rest) || []].length === 4 && s.slots.length === (s.duel ? 2 : 4) && [...s.slots, ...(s.duel && s.rest) || []].every(a => a && CP.ANIMALS[a.animal]) && CP.MAPS[s.map] && CP.LEVELS[s.level]) Object.assign(cfg, s); } catch (e) { /* ใช้ค่าเริ่มต้น */ }
   try { if (!['story', 'solo', 'battle'].includes(cfg.mode) || (cfg.mode === 'solo' && !localStorage.getItem('kuanpui-story'))) cfg.mode = 'story'; } catch (e) { cfg.mode = 'story'; } cfg.prank = cfg.prank !== false; if (!CP.MAPS[cfg.bmap]) cfg.bmap = 0; const ids = menu => menu.map(r => CP.RECIPES.indexOf(r)); cfg.menu = ids(CP.cleanMenu(cfg.menu));
   let stars = {}; try { stars = JSON.parse(localStorage.getItem('kuanpui-stars') || '{}') || {}; } catch (e) { /* ยังไม่มีดาว */ }
-  let soloCtrl = 'p1'; let coach = null; const solo = () => !!coach || cfg.mode !== 'battle', tale = () => cfg.mode === 'story', // เนื้อเรื่องกับเล่นอิสระเป็นการเล่นคนเดียวทั้งคู่
-     seated = () => solo() ? [{ animal: cfg.slots[0].animal, ctrl: soloCtrl }] : cfg.slots; // คนที่ลงเล่นตามโหมด
+  let coach = null; const solo = () => !!coach || cfg.mode !== 'battle', tale = () => cfg.mode === 'story', // เนื้อเรื่องกับเล่นอิสระเป็นการเล่นคนเดียวทั้งคู่
+     seated = () => solo() ? [{ animal: cfg.slots[0].animal, ctrl: 'p1' }] : cfg.slots; // คนที่ลงเล่นตามโหมด
   let acc = null, ui = null, quest = null, after = null; const openMap = i => CP.OPEN_ALL || ui.story.open(i) || stars[CP.MAPS[i].id] > 0; // ui = หน้าร้านในเนื้อเรื่อง, quest = ภารกิจที่กำลังทำ (CP.MISSIONS)
   // เล่นอิสระสุ่มเมนูทีละไม่กี่จาน: เอาจานที่ไม่ได้เจอนานและยังไม่เคยทำก่อน เล่นจบรอบแล้วจึงเปลี่ยนชุด
   let round = null; const met = {}, rounds = () => { if (!round || round.i !== cfg.map) { const menu = CP.roundMenu(cfg.map, r => (met[r.id] || 0) * 6 + (cooked(r.id) ? 2 : 0)); round = { i: cfg.map, s: CP.focusStage(cfg.map, menu) }; } return round.s; };
   let built = null, qs = null; const stage = () => { if (coach) return coach.map; if (tale()) { if (!quest) return CP.MAPS[ui.story.chapter % CP.MAPS.length]; if (!qs || qs.q !== quest) qs = { q: quest, s: CP.questStage(quest) }; return qs.s; } if (solo()) return rounds(); const k = cfg.bmap + ':' + cfg.menu; if (!built || built.k !== k) { built = CP.buildStage(cfg.bmap, CP.cleanMenu(cfg.menu)); built.k = k; } return built; };
-  cfg.slots.forEach(s => { if (/^(pad|net)/.test(s.ctrl) || (touchy && s.ctrl === 'p2')) s.ctrl = 'bot'; }); if (!cfg.slots.some(s => s.ctrl !== 'bot')) cfg.slots[0].ctrl = 'p1';
+  { const me = Math.max(0, cfg.slots.findIndex(s => s.ctrl === 'p1')); cfg.slots.forEach((s, i) => { s.ctrl = i === me ? 'p1' : 'bot'; }); } // เครื่องละคนเดียว ที่เหลือเป็นบอทหรือเพื่อนจากห้องออนไลน์
   // การควบคุม: เก็บแยกจาก cfg เพราะเป็นของเครื่องนี้ ไม่เกี่ยวกับห้อง
   const ctl = { by: 'auto', stick: 'float', size: 'm', side: 'r', full: 'on', tip: 'auto', cam: '', gfx: 'auto', view: 'near', map: 'off', music: 'm', sfx: 'l', amb: 'm' }; try { const s = JSON.parse(localStorage.getItem('kuanpui-ctl') || '{}'); for (const k in ctl) if (typeof s[k] === 'string') ctl[k] = s[k]; if (!s.view) ctl.cam = ''; } catch (e) { /* ใช้ค่าเริ่มต้น */ }
   document.documentElement.classList.toggle('touchy', touchy); addEventListener('keydown', () => document.documentElement.classList.remove('touchy'), { once: true });
@@ -26,7 +26,7 @@
   const on = { role: null, link: null, code: '', peers: new Map(), gid: 0, seq: 0, ev: [], sent: 0, mine: -1 }; // สถานะออนไลน์
   const view = new CP.View($('gl'), $('ov')); let mode = 'lobby', w = null, count = 0, late = 0, last = 0, cheer = null, overT = 0, slow = 1; view.setLevel(ctl.gfx);
   const teamOf = i => cfg.duel ? i : i >> 1, // 1 ต่อ 1 มีสองที่นั่ง ฝั่งละตัว
-    ctrlName = c => ({ p1: 'คุณ', p2: 'ผู้เล่น 2', bot: 'บอท' }[c] || 'จอย ' + c.slice(3));
+    ctrlName = c => c === 'p1' ? 'คุณ' : 'บอท';
   const icon = (k, alt = '') => `<img src="${view.icon(k)}" alt="${alt}" draggable="false">`, need = (i, m) => `ing:${i}:${CP.prepOf(i, m) ? 'chop' : 'raw'}`, svg = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const how = (i, m) => CP.prepOf(i, m) || 'หยิบ', chip = m => `<b class="chip" style="background:${CP.METHODS[m].color}">${CP.ico(m)}${CP.METHODS[m].name}</b>`;
   const PAGES = [...new Set(Object.keys(CP.METHODS).flatMap(k => CP.MAPS.flatMap(m => m.menu).filter(r => r.m === k)))].sort((a, b) => a.star - b.star || CP.effort(a) - CP.effort(b) || a.pts - b.pts); // จากง่ายไปยาก: ดาวก่อน แล้วจำนวนขั้นตอนกับเวลาทำ
@@ -44,6 +44,7 @@
   const mark = e => { const k = e && Object.keys(e.dataset || {})[0]; return !e || e === document.body ? '' : e.id ? '#' + e.id : k ? `[data-${k}="${e.dataset[k]}"]` : ''; };
   function enter(id, at) {
     if (id === 'resto') { shop(); return; }
+    if (id !== 'help') $('leaf').textContent = ''; // ออกจากวิธีเล่นแล้วเลิกเล่นคลิป
     if (mode === 'wear' || mode === 'pick') { const a = view.actors[wi]; if (a) a.turn = a.spin = 0; } view.closePreview();
     if (['home', 'solo', 'room'].includes(id)) { mode = 'lobby'; scr = id; trail.length = 0; if (id !== 'home') trail.push(['home', '']); quest = coach = null; if (!on.role) cfg.mode = { room: 'battle', solo: 'solo', home: 'story' }[id]; if (id === 'room') legal(); } else mode = id;
     show(id); drawLobby(); const f = (at && $(id).querySelector(at)) || (id === 'home' && $('gostory')) || $(id).querySelector('.cta:not(:disabled):not([hidden])') || $(id).querySelector('button'); if (f) f.focus({ preventScroll: true });
@@ -108,8 +109,8 @@
   $('room').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, i = +(d.c ?? d.sit); if (!d.c && !d.sit) return;
     if (guest()) { on.w = [on.w[0] + 1, i]; pubGuest(); return; } if (d.sit) { share(); return; }
-    const all = ['p1', ...(touchy ? [] : ['p2']), ...Array.from({ length: I.pads || 0 }, (_, k) => 'pad' + (k + 1)), 'bot'], free = all.filter(c => c === 'bot' || c === cfg.slots[i].ctrl || !cfg.slots.some(s => s.ctrl === c));
-    cfg.slots[i].ctrl = free[(free.indexOf(cfg.slots[i].ctrl) + 1) % free.length]; if (!cfg.slots.some(s => s.ctrl !== 'bot' && s.ctrl !== 'net')) { cfg.slots[i].ctrl = 'p1'; toast('ต้องมีคนเล่นอย่างน้อยหนึ่งคน'); } drawLobby(); const f = document.querySelector(`[data-c="${i}"]`); if (f) f.focus();
+    const me = cfg.slots.findIndex(s => s.ctrl === 'p1'); if (i === me || cfg.slots[i].ctrl !== 'bot') return; [cfg.slots[me], cfg.slots[i]] = [cfg.slots[i], cfg.slots[me]]; // ย้ายไปนั่งตรงนั้นพร้อมตัวละคร
+    drawLobby(); view.hop(i); const f = document.querySelector(`[data-c="${i}"]`); if (f) f.focus();
   });
   // สลับ 1 ต่อ 1 กับ 2 ต่อ 2: ตัวที่ไม่ได้ลงเก็บไว้ใน cfg.rest คนที่นั่งอยู่แล้วไม่โดนเตะ
   function setDuel(yes) {
@@ -176,10 +177,10 @@
   });
 
   /* ---------- ตั้งค่า ---------- */
-  const OPTS = [['gfx', 'ความละเอียด', [['auto', 'ออโต้'], ['0', 'สูงสุด'], ['1', 'สูง'], ['2', 'กลาง'], ['3', 'ต่ำ'], ['4', 'ต่ำสุด']]], ['mute', 'เสียงทั้งหมด', [['on', 'เปิด'], ['off', 'ปิด']]], ...[['music', 'เพลง'], ['sfx', 'เสียงเอฟเฟกต์'], ['amb', 'เสียงธรรมชาติ']].map(([k, t]) => [k, t, [['off', 'ปิด'], ['s', 'เบา'], ['m', 'กลาง'], ['l', 'ดัง']]]), ['view', 'มุมกล้อง', [['near', 'ตามตัวละคร'], ['wide', 'เห็นทั้งครัว']]], ['map', 'แผนที่ย่อ', [['off', 'ปิด'], ['on', 'เปิด']]], ['by', 'การควบคุม', [['auto', 'อัตโนมัติ'], ['touch', 'ปุ่มบนจอ'], ['keys', 'คีย์บอร์ด']]], ['stick', 'วงล้อเดิน', [['float', 'ตามนิ้ว'], ['fixed', 'อยู่กับที่']]], ['size', 'ขนาดปุ่ม', [['s', 'เล็ก'], ['m', 'กลาง'], ['l', 'ใหญ่']]], ['side', 'ปุ่มกดอยู่ฝั่ง', [['l', 'ซ้าย'], ['r', 'ขวา']]], ['tip', 'ตัวช่วยชี้ทาง', [['auto', 'อัตโนมัติ'], ['on', 'เปิดตลอด'], ['off', 'ปิด']]], ['full', 'เต็มจอ', [['on', 'เปิด'], ['off', 'ปิด']]]];
+  const OPTS = [['gfx', 'ความละเอียด', [['auto', 'ออโต้'], ['0', 'สูงสุด'], ['1', 'สูง'], ['2', 'กลาง'], ['3', 'ต่ำ'], ['4', 'ต่ำสุด']]], ['mute', 'เสียงทั้งหมด', [['on', 'เปิด'], ['off', 'ปิด']]], ...[['music', 'เพลง'], ['sfx', 'เสียงเอฟเฟกต์'], ['amb', 'เสียงธรรมชาติ']].map(([k, t]) => [k, t, [['off', 'ปิด'], ['s', 'เบา'], ['m', 'กลาง'], ['l', 'ดัง']]]), ['view', 'มุมกล้อง', [['near', 'บุคคลที่สาม'], ['wide', 'เห็นทั้งครัว']]], ['map', 'แผนที่ย่อ', [['off', 'ปิด'], ['on', 'เปิด']]], ['by', 'การควบคุม', [['auto', 'อัตโนมัติ'], ['touch', 'ปุ่มบนจอ'], ['keys', 'คีย์บอร์ด']]], ['stick', 'วงล้อเดิน', [['float', 'ตามนิ้ว'], ['fixed', 'อยู่กับที่']]], ['size', 'ขนาดปุ่ม', [['s', 'เล็ก'], ['m', 'กลาง'], ['l', 'ใหญ่']]], ['side', 'ปุ่มกดอยู่ฝั่ง', [['l', 'ซ้าย'], ['r', 'ขวา']]], ['tip', 'ตัวช่วยชี้ทาง', [['auto', 'อัตโนมัติ'], ['on', 'เปิดตลอด'], ['off', 'ปิด']]], ['full', 'เต็มจอ', [['on', 'เปิด'], ['off', 'ปิด']]]];
   const optVal = k => k === 'mute' ? (cfg.mute ? 'off' : 'on') : ctl[k];
-  function lens() { // กล้องตามตัวใช้ได้เมื่อมีคนเล่นบนจอนี้คนเดียว เล่นหลายคนบนจอเดียวใช้กล้องร่วมที่เห็นทั้งครัว
-    const me = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [], b = $('viewbtn'), near = ctl.view === 'near'; view.near = near; view.mine = me.length === 1 ? me[0].team : -1; b.hidden = me.length !== 1; b.setAttribute('aria-pressed', near); b.setAttribute('aria-label', near ? 'เปลี่ยนเป็นมุมเห็นทั้งครัว' : 'เปลี่ยนเป็นมุมตามตัวละคร'); $('map').hidden = !(view.mapOn = !!w && ctl.map === 'on');
+  function lens() { // มุมบุคคลที่สามตามตัวละครของเครื่องนี้ กล้องของใครของมัน
+    const me = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [], b = $('viewbtn'), near = ctl.view === 'near'; view.near = near; view.mine = me.length === 1 ? me[0].team : -1; b.hidden = !me.length; $('cambtn').hidden = !(near && me.length === 1 || orbit.moved); b.setAttribute('aria-pressed', near); b.setAttribute('aria-label', near ? 'เปลี่ยนเป็นมุมเห็นทั้งครัว' : 'เปลี่ยนเป็นมุมบุคคลที่สาม'); $('map').hidden = !(view.mapOn = !!w && ctl.map === 'on');
   }
   function setLens(v) { ctl.view = v; orbit.reset(); lens(); }
   function pads() { // วงล้อกับปุ่มสกิลตามที่ตั้งไว้
@@ -200,47 +201,67 @@
   $('optrows').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { k, v } = b.dataset; if (k === 'mute') { cfg.mute = v === 'off'; S.mute(cfg.mute); save(); } else { ctl[k] = v; try { localStorage.setItem('kuanpui-ctl', JSON.stringify(ctl)); } catch (e) { /* ไม่จำก็ได้ */ } } if (k === 'full') { nope = false; if (v === 'on') grow(); else shrink(); } if (k === 'gfx') view.setLevel(v); if (['music', 'sfx', 'amb'].includes(k)) { sound(); if (k !== 'music') S.play(k === 'sfx' ? 'cooked' : 'bird', { gain: k === 'amb' ? 1.6 : 1 }); } if (k === 'view') setLens(v); pads(); drawOpts(); $('optrows').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus(); };
 
   /* ---------- วิธีเล่น ---------- */
-  const pics = (...k) => k.map(x => icon(x)).join(''), bigIco = (...n) => n.map(x => CP.ico(x)).join(''), rankPic = (...t) => t.map(t => badge({ t })).join('');
-  const GUIDE = { // คู่มือแยกเรื่อง: หัวข้อคือสิ่งที่ต้องทำ ประโยคใต้หัวข้อบอกวิธีทำ
-    cook: ['ทำอาหาร', () => [
-      ['หยิบ', 'ดูว่าลูกค้าสั่งอะไร แล้วหยิบของจากลัง', pics('ing:shrimp:raw', 'ing:tomato:raw')],
-      ['เตรียม', 'วางบนเขียง แล้ว<span class="nw">กดค้าง</span>เพื่อสับ นวด หรือรีดเส้น', pics('ing:tomato:chop', 'ing:dough:chop')],
-      ['หุงข้าว ทอดไข่', 'ใส่ข้าวในหม้อ ใส่ไข่ในกระทะเล็ก แล้วรอสุก', pics('ing:rice:chop', 'ing:egg:chop')],
-      ['ขึ้นเตา', 'ใส่ของให้ครบ แล้ว<span class="nw">กดค้าง</span>ให้สุกไวขึ้น', pics('stove:boil')],
-      ['ปรุงรส', 'ดูป้ายเหนือเตา แล้วหยิบ<span class="nw">ขวดนั้น</span>มาใส่', pics('sea:chilipaste', 'sea:fishsauce')],
-      ['เสิร์ฟ', 'หยิบภาชนะมาตักก่อนไหม้ แล้วส่งที่ช่องสีทีม', pics('plate:tomyum')]]],
-    battle: ['แบทเทิล', () => [
-      ['จัดทีม', 'เลือก <span class="nw">1 ต่อ 1</span> หรือ <span class="nw">2 ต่อ 2</span> แล้วแตะที่นั่ง', bigIco('me')],
-      ['ทำแต้ม', 'ทำตาม<span class="nw">ออร์เดอร์</span> แล้วส่งที่ช่องสีทีม', pics('plate:pizza')],
-      ['พุ่งชน', 'หันหาคู่แข่งแล้ว<span class="nw">กดพุ่ง</span> ให้ของหล่น', bigIco('dash')],
-      ['แกล้ง', 'รอเกจเต็ม แล้วกดปุ่มแกล้ง', bigIco('prank')],
-      ['หลบ', 'เห็นของลอยมา <span class="nw">กดพุ่ง</span>ตอนถึงตัว', pics('gag:duck')],
-      ['เร่งท้าย', `เก็บจานไว้ส่งตอน ${CP.RUSH} วินาทีท้าย คะแนน x2`, bigIco('hurry')]]],
-    rank: ['ไต่แรงก์', () => [
-      ['ตั้งห้อง', 'ใช้<span class="nw">เมนูประจำครัว</span> เวลา 3 นาที ให้ขึ้นว่า<span class="nw">นับดาว</span>', bigIco('page')],
-      ['เก็บดาว', '<span class="nw">ชนะ +1</span> <span class="nw">แพ้ −1</span> ครบ <span class="nw">3 ดาว</span> <span class="nw">เลื่อนขั้น</span>', bigIco('star')],
-      ['เริ่มกับบอท', 'ชนะบอทได้ดาวถึง<span class="nw">ขั้นกุ๊ก</span> <span class="nw">ลูกมือ</span>แพ้ไม่เสียดาว', rankPic(0, 1, 2)],
-      ['ชนะรวด', 'ติดกัน 3 ตาขึ้นไป ได้เพิ่มอีกดาว <span class="nw">ถึงหัวหน้าเตา</span>', rankPic(3)],
-      ['แข่งคนจริง', 'ส่งรหัสห้องให้เพื่อน คู่เดิมนับ<span class="nw">วันละ 3 ตา</span>', rankPic(4, 5)],
-      ['รีบไต่', 'ขึ้นเดือนใหม่ทุกคนลดหนึ่งขั้น <span class="nw">ไต่ให้สูง</span>ไว้ก่อน', rankPic(6)]]],
+  const slowly = matchMedia('(prefers-reduced-motion:reduce)');
+  const clip = n => `<video src="art/ui/how/${n}.mp4" poster="art/ui/how/${n}.webp" muted loop playsinline ${slowly.matches ? 'controls' : 'autoplay'} preload="auto" disablepictureinpicture draggable="false"></video>`, still = n => `<img src="art/ui/how/${n}.webp" alt="" draggable="false">`; // คลิปกับภาพจากเกมจริง อัดด้วย tools/clips.js
+  const PRESS = { // ปุ่มที่ใช้ในการ์ด: รูป ชื่อบนจอสัมผัส ปุ่มบนคีย์บอร์ดกับเมาส์
+    walk: ['turn', 'ลากวงล้อเพื่อเดิน', 'W A S D หรือลูกศร'], cam: ['turn', 'ลากบนฉากเพื่อหมุน', 'ขยับเมาส์ หรือ Q E'],
+    grab: ['grab', 'ปุ่มหยิบ วาง', 'คลิกซ้าย หรือ F'], act: ['knife', 'ปุ่มสับ ทำ (กดค้าง)', 'คลิกขวาค้าง หรือ G ค้าง'], dash: ['dash', 'ปุ่มพุ่ง', 'คลิกขวาตอนมือว่าง'], prank: ['prank', 'ปุ่มแกล้ง', 'R'],
   };
-  let topic = 'cook';
-  $('gdtabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; topic = b.dataset.gd; drawHelp(); $('gdtabs').querySelector(`[data-gd="${topic}"]`).focus(); };
-  const howTo = t => { topic = t; go('help'); };
+  const GUIDE = { // คู่มือแยกเรื่อง ใบละหนึ่งขั้น: [ต้องทำอะไร, ทำยังไง, ภาพ, ปุ่มที่ใช้]
+    cook: ['ทำอาหาร', () => [
+      ['ดูออร์เดอร์', 'ดูตั๋วด้านบนว่าลูกค้าสั่งอะไร แล้วเดินไปที่ลังวัตถุดิบ', clip('walk'), 'walk'],
+      ['หมุนกล้องรอบตัว', 'หมุนดูครัวได้ครบรอบ กดเดินหน้าแล้วตัวละครจะไปทางที่กล้องหัน', clip('look'), 'cam'],
+      ['หยิบของ', 'ยืนหน้าลังแล้วกดหยิบ ถือได้ทีละชิ้น', clip('grab'), 'grab'],
+      ['เตรียมบนเขียง', 'วางของบนเขียง แล้วกดค้างจนเสร็จ ใช้ได้ทั้งสับ นวดแป้ง และรีดเส้น', clip('chop'), 'act'],
+      ['หุงข้าว ทอดไข่', 'ใส่ข้าวในหม้อหุง ใส่ไข่ในกระทะเล็ก แล้วไปทำอย่างอื่นรอได้เลย', clip('rice'), 'grab'],
+      ['ขึ้นเตา', 'ใส่ของให้ครบตามสูตร แล้วกดค้างหน้าเตาให้สุกไวขึ้น', clip('stove'), 'act'],
+      ['ปรุงรส', 'ดูป้ายขวดเหนือเตา ไปหยิบขวดนั้นที่ชั้น แล้วกลับมาใส่', clip('taste'), 'grab'],
+      ['ตักแล้วเสิร์ฟ', 'หยิบภาชนะมาตักก่อนไหม้ แล้วส่งที่ช่องสีทีมเรา', clip('serve'), 'grab']]],
+    battle: ['แบทเทิล', () => [
+      ['จัดทีม', 'เลือก 1 ต่อ 1 หรือ 2 ต่อ 2 แล้วแตะที่นั่งที่อยากเล่น', still('team')],
+      ['ทำแต้ม', 'ทำตามออร์เดอร์แล้วส่งที่ช่องสีทีมเรา หมดเวลาแล้วทีมที่คะแนนมากกว่าชนะ', clip('score'), 'grab'],
+      ['พุ่งชน', 'หันหาคู่แข่งแล้วกดพุ่ง ให้ของในมือเขาหล่น', clip('bump'), 'dash'],
+      ['แกล้ง', 'รอเกจเต็มแล้วกดแกล้ง ของแกล้งสุ่มใหม่ทุกครั้ง', clip('prank'), 'prank'],
+      ['หลบ', 'เห็นของลอยมา รอให้เกือบถึงตัวแล้วกดพุ่ง', clip('dodge'), 'dash'],
+      ['เร่งท้ายเกม', `เตรียมจานไว้ แล้วส่งตอนเหลือ ${CP.RUSH} วินาที ได้คะแนน x2`, clip('rush'), 'grab']]],
+    rank: ['ไต่แรงก์', () => [
+      ['ตั้งห้องให้นับดาว', 'ใช้เมนูประจำครัว ตั้งเวลา 3 นาที แล้วดูว่าใต้ห้องขึ้นคำว่า นับดาว', still('ranked')],
+      ['เก็บดาว', 'ชนะได้ 1 ดาว แพ้เสีย 1 ดาว เก็บครบ 3 ดาวก็เลื่อนขั้น', still('star')],
+      ['เริ่มกับบอท', 'ซ้อมกับบอทเก็บดาวได้ถึงขั้นกุ๊ก ช่วงขั้นลูกมือแพ้ก็ไม่เสียดาว', still('bot')],
+      ['ชนะให้ติดกัน', 'ตั้งแต่ตาที่ 3 ได้เพิ่มอีกตาละ 1 ดาว ใช้ได้ถึงขั้นหัวหน้าเตา', still('streak')],
+      ['ไปแข่งกับคนจริง', 'เปิดห้องออนไลน์แล้วส่งรหัสให้เพื่อน คู่เดิมนับดาววันละ 3 ตา', still('online')],
+      ['ไต่ก่อนสิ้นเดือน', 'ขึ้นเดือนใหม่ทุกคนลดหนึ่งขั้น เก็บดาวไว้ให้สูงก่อน', still('ladder')]]],
+  };
+  const TOPICS = Object.keys(GUIDE), thai = t => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('th', { granularity: 'word' }).segment(t)].map(x => esc(x.segment)).join('<wbr>') : esc(t);
+  let topic = 'cook', leaf = 0, flipA = null, swipe = null;
+  const howTo = t => { topic = t; leaf = 0; go('help'); };
   function drawHelp() {
-    $('gdtabs').innerHTML = Object.entries(GUIDE).map(([k, [n]]) => `<button data-gd="${k}" aria-pressed="${k === topic}">${n}</button>`).join('');
-    $('steps').innerHTML = GUIDE[topic][1]().map(([t, d, p], i) => `<li class="card"><em>${i + 1}</em><div>${p}</div><h3>${t}</h3><p>${d}</p></li>`).join('');
-    $('train').textContent = topic === 'cook' ? 'ลองทำเลย' : 'ไปห้องแข่ง'; $('keys').hidden = topic === 'rank';
-    const K = onPad() ? ['', '', ''] : ['คลิกซ้าย หรือ F', 'คลิกขวา หรือ G', 'คลิกขวาตอนมือว่าง'], P = onPad() ? ['', ''] : [`<span>W A S D เดิน</span>`, `<span>ผู้เล่น 2: ลูกศร , .</span>`];
-    $('keys').innerHTML = [['grab', 'หยิบ วาง'], ['knife', 'สับ ทำ ขว้าง'], ['dash', 'พุ่งชนคู่แข่ง']].map(([n, t], i) => `<span class="k-${n}"><i>${svg(n)}</i><b>${t}${K[i] ? `<small>${K[i]}</small>` : ''}</b></span>`).join('') + `<span class="k-cam"><i>${svg('turn')}</i><b>หมุน ซูมฉาก<small>${onPad() ? 'ลาก / สองนิ้ว' : 'ล้อเมาส์ / Q E'}</small></b></span>` + (P[0] ? `<p>${P.join('')}</p>` : '');
+    const L = GUIDE[topic][1](), [t, d, p, k] = L[leaf], K = PRESS[k];
+    $('gdtabs').innerHTML = TOPICS.map(k => `<button data-gd="${k}" aria-pressed="${k === topic}">${GUIDE[k][0]}</button>`).join('');
+    $('leaf').innerHTML = `<div>${p}</div><section><em>${leaf + 1}</em><h3>${t}</h3><p>${thai(d)}</p>${K ? `<span class="press"><i>${svg(K[0])}</i>${K[onPad() ? 1 : 2]}</span>` : ''}</section>`;
+    const v = $('leaf').querySelector('video'); if (v) { v.muted = true; if (!slowly.matches) v.play().catch(() => {}); }
+    $('leafs').innerHTML = L.map((x, i) => `<button data-leaf="${i}" aria-label="ใบที่ ${i + 1} ${x[0]}" aria-pressed="${i === leaf}"></button>`).join('');
+    $('train').textContent = topic === 'cook' ? 'ลองทำเลย' : 'ไปห้องแข่ง';
   }
+  function turnTo(t, i, s) { // พลิกการ์ด: หมุนจนเห็นแค่สัน เปลี่ยนเนื้อหา แล้วหมุนต่อจนหน้าใหม่หันมา
+    if (t === topic && i === leaf) return; const c = $('leaf'), quick = slowly.matches || !c.animate; if (flipA) flipA.cancel(); topic = t; leaf = i; S.play('page');
+    if (quick) { drawHelp(); return; }
+    flipA = c.animate([{ transform: 'none' }, { transform: `rotateY(${-90 * s}deg) scale(.96)` }], { duration: 170, easing: 'ease-in' });
+    flipA.onfinish = () => { drawHelp(); flipA = c.animate([{ transform: `rotateY(${90 * s}deg) scale(.96)` }, { transform: 'none' }], { duration: 230, easing: 'ease-out' }); };
+  }
+  function turnLeaf(s) { // สุดเรื่องแล้วพลิกต่อไปเรื่องถัดไป
+    let i = leaf + s, t = topic; const n = TOPICS.length; if (i < 0 || i >= GUIDE[t][1]().length) { t = TOPICS[(TOPICS.indexOf(t) + s + n) % n]; i = s > 0 ? 0 : GUIDE[t][1]().length - 1; } turnTo(t, i, s);
+  }
+  $('help').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const { gd, leaf: l, turn } = b.dataset; if (gd) { turnTo(gd, 0, TOPICS.indexOf(gd) < TOPICS.indexOf(topic) ? -1 : 1); $('gdtabs').querySelector(`[data-gd="${gd}"]`).focus(); } else if (l) turnTo(topic, +l, +l < leaf ? -1 : 1); else if (turn) turnLeaf(+turn); });
+  $('leaf').onpointerdown = e => { swipe = e.clientX; }; $('leaf').onpointerup = e => { if (swipe === null) return; const d = e.clientX - swipe; swipe = null; turnLeaf(d > 30 ? -1 : 1); }; $('leaf').onpointercancel = () => { swipe = null; };
+  addEventListener('keydown', e => { if (mode === 'help' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) turnLeaf(e.key === 'ArrowLeft' ? -1 : 1); });
   const SKILL = { board: 'i-knife', throw: 'i-throw' }; let dashing = false;
   // เกจแกล้ง: บนจอสัมผัสเป็นปุ่มในวงนิ้วโป้ง เล่นด้วยปุ่มอื่นเป็นป้ายมุมจอ คนละป้าย
-  const mine = p => guest() ? p.i === on.mine : !!p.ctrl && !['bot', 'net'].includes(p.ctrl), GKEY = { p1: 'R', p2: 'M' };
+  const mine = p => guest() ? p.i === on.mine : !!p.ctrl && !['bot', 'net'].includes(p.ctrl), gkey = () => I.pad ? 'Y' : 'R';
   function gagHud() {
     const T1 = $('tgag'), box = $('gags'), ok = !!w.prankOk && ['count', 'play', 'over'].includes(mode), L = ok ? w.players.filter(mine) : [], pad = !$('touch').hidden, chips = L.filter(p => !(pad && p.ctrl === 'p1'));
     if (T1.hidden !== !(ok && pad)) T1.hidden = !(ok && pad); if (box.hidden !== !chips.length) box.hidden = !chips.length;
-    const key = chips.map(p => p.i + p.ctrl).join(); if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = chips.map(p => `<div data-p="${p.i}" class="t${p.team}"><i></i>${svg('prank')}<img alt=""><p><b>แกล้ง</b><span></span></p><kbd>${GKEY[p.ctrl] || 'Y'}</kbd></div>`).join(''); }
+    const key = chips.map(p => p.i + gkey()).join(); if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = chips.map(p => `<div data-p="${p.i}" class="t${p.team}"><i></i>${svg('prank')}<img alt=""><p><b>แกล้ง</b><span></span></p><kbd>${gkey()}</kbd></div>`).join(''); }
     for (const p of L) {
       const e = pad && p.ctrl === 'p1' ? T1 : box.querySelector(`[data-p="${p.i}"]`); if (!e) continue; const full = p.juice >= 1 && p.trick >= 0, j = Math.round(p.juice * 50) / 50, k = full ? CP.PRANKS[p.trick] : null, s = e.querySelector('span');
       if (e.jj !== j) { e.jj = j; e.style.setProperty('--j', j); } if (e.kk !== (k ? k.id : '')) { e.kk = k ? k.id : ''; e.classList.toggle('full', full); e.classList.toggle('idle', !full); if (k) e.querySelector('img').src = view.icon('gag:' + k.id); if (e === T1) e.setAttribute('aria-label', k ? 'แกล้งด้วย' + k.name : 'แกล้ง รอเกจเต็ม'); else put(s, k ? k.name : 'รอเกจเต็ม'); }
@@ -472,8 +493,8 @@
     if (mode === 'count' && brief) { count -= dt; $('brgo').textContent = `เริ่มเลย (${Math.max(1, Math.ceil(count - 3.6))})`; if (count <= 3.6) endBrief(); }
     else if (mode === 'count') { const c = Math.ceil(count - 0.6); count -= dt; const n = Math.ceil(count - 0.6); if (n !== c || $('big').textContent === '') { if (n > 0) { big(n, 9); S.play('beep'); } else { big('ลุย!', 0.9); S.play('go'); mode = 'play'; I.clear(); } } }
     if (mode === 'play') {
-      late += dt * slow; const humans = seated().filter(s => s.ctrl !== 'bot'), locals = humans.filter(s => s.ctrl !== 'net'), only = locals.length === 1 && locals[0].ctrl === 'p1', left0 = w.left; let first = true;
-      const read = w.players.map(p => p.bot || p.ctrl === 'net' ? null : I.read(p.ctrl, only, view.yaw));
+      late += dt * slow; const humans = seated().filter(s => s.ctrl !== 'bot'), left0 = w.left; let first = true;
+      const read = w.players.map(p => p.bot || p.ctrl === 'net' ? null : I.read(view.yaw));
       while (late >= DT) { late -= DT; const inp = w.players.map((p, i) => p.bot ? CP.botInput(w, p, DT) : p.ctrl === 'net' ? N.remoteInput(on.peers.get(cfg.slots[i].peer) || {}) : first ? read[i] : { ...read[i], grab: false, act: false, dash: false, prank: false }); inp.forEach((o, i) => { if (!w.players[i].bot) inp[i] = CP.tidy(o); }); acc.put(inp); w.step(DT, inp); if (first) { first = false; I.clear(); } if (w.over) break; }
       if (left0 <= 10.5 && Math.ceil(left0) !== Math.ceil(w.left) && w.left > 0 && Math.ceil(w.left) <= 10) S.play(w.left <= 3 ? 'beep' : 'tick');
       if (w.over && !overT) { overT = 1.8; big(w.won ? 'เสิร์ฟครบ!' : w.fail === 'late' ? 'ช้าไปแล้ว!' : w.fail ? 'ไหม้แล้ว!' : 'หมดเวลา!', 3); fx(); mode = 'over'; } hud();
@@ -482,10 +503,10 @@
     if (bigT > 0 && (bigT -= dt) <= 0) $('big').textContent = '';
     fx(); draw(dt);
   }
-  const guide = CP.Guide({ view, icon, keys: () => onPad() ? ['tgrab', 'tact'].map(id => hold => (hold ? 'กดค้างปุ่ม' : 'กดปุ่ม') + $(id).lastElementChild.textContent) : (HINTS[seated()[0].ctrl] || HINTS.p1).map(k => hold => /คลิก/.test(k) ? k + (hold ? 'ค้าง' : '') : (hold ? 'กดค้าง ' : 'กด ') + k) });
+  const guide = CP.Guide({ view, icon, keys: () => onPad() ? ['tgrab', 'tact'].map(id => hold => (hold ? 'กดค้างปุ่ม' : 'กดปุ่ม') + $(id).lastElementChild.textContent) : hints().map(k => hold => /คลิก/.test(k) ? k + (hold ? 'ค้าง' : '') : (hold ? 'กดค้าง ' : 'กด ') + k) });
   function draw(dt) {
     waveBar(dt); plateCard(dt);
-    flyIn(); view.game(w, dt, { p1: 'คุณ', p2: 'ผู้เล่น 2', pad1: 'จอย 1', pad2: 'จอย 2', pad3: 'จอย 3', pad4: 'จอย 4', hints: onPad() ? { ...HINTS, p1: null } : HINTS });
+    flyIn(); view.game(w, dt, { p1: 'คุณ', hints: { p1: onPad() ? null : hints() } });
     if (ctl.map === 'on') minimap(w, view.yaw || 0, performance.now());
     skills(); gagHud(); teach(); guide.frame(w, tipLevel(), dt); for (const c of $('orders').children) c.classList.toggle('aim', !quest && guide.order === +c.dataset.id);
   }
@@ -562,7 +583,7 @@
   function guestFrame(dt, now) {
     if (mode === 'count' && brief) { count = Math.max(0.61, count - dt); $('brgo').textContent = `เริ่มใน ${Math.max(1, Math.ceil(count - 3.6))}`; if (count <= 3.6) endBrief(); }
     else if (mode === 'count') { const c = Math.ceil(count - 0.6); count = Math.max(0.61, count - dt); const n = Math.ceil(count - 0.6); if (n > 0 && (n !== c || $('big').textContent === '')) { big(n, 9); S.play('beep'); } }
-    const inp = mode === 'play' && !on.menu && on.mine >= 0 ? I.read('p1', true, view.yaw) : {}; I.clear();
+    const inp = mode === 'play' && !on.menu && on.mine >= 0 ? I.read(view.yaw) : {}; I.clear();
     if (inp.grab) on.g++; if (inp.act) on.a++; if (inp.dash) on.k = (on.k || 0) + 1; if (inp.prank) on.q = (on.q || 0) + 1; const i = [Math.round((inp.x || 0) * 100), Math.round((inp.z || 0) * 100), inp.held ? 1 : 0], edge = inp.grab || inp.act || inp.dash || inp.prank || (on.in && on.in[2] !== i[2]); on.in = i;
     if (now - on.sent >= (edge ? 25 : 50)) { pubGuest(); if (on.pred) { on.hist.push([Math.round(on.sent), on.pred.x, on.pred.z]); if (on.hist.length > 40) on.hist.shift(); } }
     // แสดงอดีตเล็กน้อย (110 ms) เพื่อเกลี่ยการเคลื่อนไหวระหว่างสองก้อนล่าสุด
@@ -651,14 +672,14 @@
   $('bkprev').onclick = () => flip(-1); $('bknext').onclick = () => flip(1); $('bkx').onclick = back;
   addEventListener('keydown', e => { if (mode !== 'book') return; if (e.key === 'ArrowLeft') flip(-1); else if (e.key === 'ArrowRight') flip(1); });
 
-  const HINTS = { p1: ['คลิกซ้าย', 'คลิกขวา'], p2: [',', '.'], pad1: ['A', 'X'], pad2: ['A', 'X'], pad3: ['A', 'X'], pad4: ['A', 'X'] };
+  const hints = () => I.pad ? ['A', 'X'] : ['คลิกซ้าย', 'คลิกขวา'];
   // มุมกล้อง: จำไว้ในเครื่อง ปุ่มคืนมุมเดิมโผล่เฉพาะตอนที่ปรับไปแล้ว
   try { const [y, z, u] = JSON.parse(ctl.cam || '[]').map(Number); if ([y, z, u].every(Number.isFinite)) Object.assign(view.user, { yaw: y, zoom: Math.max(0.6, Math.min(3, z)), up: Math.max(-0.75, Math.min(2.5, u)) }); } catch (e) { /* ใช้มุมเดิม */ }
-  const keepCam = () => { const U = view.user; ctl.cam = orbit.moved ? JSON.stringify([U.yaw, U.zoom, U.up].map(v => +v.toFixed(3))) : ''; $('cambtn').hidden = !orbit.moved; try { localStorage.setItem('kuanpui-ctl', JSON.stringify(ctl)); } catch (e) { /* ไม่จำก็ได้ */ } };
-  const orbit = CP.Orbit({ view, on: () => !!w && ['count', 'play', 'over'].includes(mode) && !on.menu && !brief, changed: keepCam }); $('cambtn').hidden = !orbit.moved; $('cambtn').onclick = orbit.reset;
-  const minimap = CP.Minimap($('map')), swap = () => { setLens(ctl.view === 'near' ? 'wide' : 'near'); toast(ctl.view === 'near' ? 'มุมตามตัวละคร' : 'มุมเห็นทั้งครัว'); }; $('viewbtn').onclick = swap;
+  const keepCam = () => { const U = view.user; ctl.cam = orbit.moved ? JSON.stringify([ctl.view === 'near' ? 0 : U.yaw, U.zoom, U.up].map(v => +v.toFixed(3))) : ''; lens(); try { localStorage.setItem('kuanpui-ctl', JSON.stringify(ctl)); } catch (e) { /* ไม่จำก็ได้ */ } };
+  const orbit = CP.Orbit({ view, on: () => !!w && ['count', 'play', 'over'].includes(mode) && !on.menu && !brief, changed: keepCam, grab: () => !onPad() && matchMedia('(hover:hover) and (pointer:fine)').matches ? $('gl') : null, freed: () => { if (mode === 'play') pause(); } }); lens(); $('cambtn').onclick = orbit.reset;
+  const minimap = CP.Minimap($('map')), swap = () => { setLens(ctl.view === 'near' ? 'wide' : 'near'); toast(ctl.view === 'near' ? 'มุมบุคคลที่สาม' : 'มุมเห็นทั้งครัว'); }; $('viewbtn').onclick = swap;
   addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && w && !$('viewbtn').hidden && ['count', 'play'].includes(mode) && !on.menu && !brief) swap(); });
-  const camTip = () => onPad() ? 'ลากบนฉากเพื่อหมุน กางหรือหุบสองนิ้วเพื่อซูม' : 'ล้อเมาส์ซูม กดล้อค้างแล้วลากเพื่อหมุน หรือใช้ Q E Z X  กด V สลับมุมใกล้กับทั้งครัว'; $('camtip').textContent = camTip();
+  const camTip = () => onPad() ? 'ลากบนฉากเพื่อหมุนรอบตัว กางหรือหุบสองนิ้วเพื่อซูม' : 'ขยับเมาส์หรือกด Q E เพื่อหมุนรอบตัว ล้อเมาส์ซูม กด C ให้กล้องกลับมาอยู่ข้างหลัง กด V สลับมุมเห็นทั้งครัว'; $('camtip').textContent = camTip();
   I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'), $('tgag'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
   /* ---------- บัญชีและอันดับ ---------- */
