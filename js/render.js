@@ -136,18 +136,23 @@ globalThis.CP = globalThis.CP || {};
     }
 
     /* ---------- กล้อง ---------- */
-    /* กล้องตามตัว: อยู่หลังตัวละครระดับไหล่เฉียงลง เห็นเคาน์เตอร์ เพื่อน และขอบฟ้ารอบตัว
-       นำหน้าไปทางที่เดิน ขยับเข้าใกล้ตอนสับหรือผัด ถอยออกตอนพุ่ง  หมุนและซูมเองได้เหมือนเดิม */
+    /* มุมบุคคลที่สาม: กล้องอยู่หลังตัวละคร หมุนรอบตัวได้ 360 องศา (js/orbit.js) ขยับเข้าใกล้ตอนสับหรือผัด ถอยออกตอนพุ่ง
+       มีเสา หลังคา หรือต้นไม้คั่นอยู่ กล้องจะยกข้ามก่อน ถ้ายังไม่พ้นจึงเลื่อนเข้าหาตัว */
     camNear(p, dt, vw, O) {
-      const F = this.fol || (this.fol = { x: 0, z: 0, d: 1 }), ez = this.snap ? 1 : 1 - Math.exp(-3 * dt), work = p.chopping || p.stirring, run = p.dashT > 0, tall = this.cam.aspect < 1;
-      F.x += ((p.vx || 0) * 0.2 + p.fx * (work ? 0.45 : 0.3) - F.x) * ez; F.z += ((p.vz || 0) * 0.2 + p.fz * (work ? 0.45 : 0.3) - F.z) * ez; F.d += ((work ? 0.84 : run ? 1.1 : 1) - F.d) * ez;
-      const yaw = this.yaw = (vw.yaw || 0) + O.yaw, s = Math.sin(yaw), c = Math.cos(yaw), tilt = Math.max(0.2, Math.min(1.35, 0.5 + O.up * 0.32)), d = Math.max(4.4, Math.min(17, (tall ? 10 : 7.7) / O.zoom)) * F.d, back = Math.cos(tilt) * d;
-      const x = p.x + F.x - s * 0.5, z = p.z + F.z - c * 0.5, y = Math.max(0, p.y || 0) * 0.35 + 0.95, over = Math.max(0, -0.5 - z - c * back) * 0.55; /* หันกลับหลังจากริมครัวด้านใน: ยกกล้องข้ามโคมไฟ ธง และห้องคนขับ */ return [new T.Vector3(x + s * back, y + Math.sin(tilt) * d + over, z + c * back), new T.Vector3(x, y, z)];
+      const F = this.fol || (this.fol = { x: 0, z: 0, d: 1, k: 1, up: 0 }), ez = this.snap ? 1 : 1 - Math.exp(-3 * dt), work = p.chopping || p.stirring, run = p.dashT > 0, tall = this.cam.aspect < 1;
+      F.x += ((p.vx || 0) * 0.1 - F.x) * ez; F.z += ((p.vz || 0) * 0.1 - F.z) * ez; F.d += ((work ? 0.88 : run ? 1.1 : 1) - F.d) * ez;
+      const yaw = this.yaw = (vw.yaw || 0) + O.yaw, s = Math.sin(yaw), c = Math.cos(yaw), tilt = Math.max(0.1, Math.min(1.35, 0.4 + O.up * 0.36)), d = Math.max(2.6, Math.min(14, (tall ? 7.4 : 5.9) / O.zoom)) * F.d, x = p.x + F.x, z = p.z + F.z, y = Math.max(0, p.y || 0) * 0.4 + 1.15; let k = 0, lift = 0;
+      for (const a of [0, 0.2, 0.4, 0.6]) { const t = Math.min(1.4, tilt + a), q = this.clear(x, y, z, s * Math.cos(t), Math.sin(t), c * Math.cos(t), d); if (q > k + 0.05) { k = q; lift = t - tilt; } if (k > 0.95) break; }
+      F.up += (lift - F.up) * (this.snap ? 1 : 1 - Math.exp(-6 * dt)); const up = Math.sin(tilt + F.up), back = Math.cos(tilt + F.up); F.k = this.snap ? k : F.k + (k - F.k) * (1 - Math.exp(-(k < F.k ? 16 : 3) * dt)); const D = d * F.k;
+      return [new T.Vector3(x + s * back * D, y + up * D, z + c * back * D), new T.Vector3(x - s * 0.7, y - 0.35, z - c * 0.7)];
+    }
+    clear(x, y, z, a, b, c, d) { // ระยะที่ถอยกล้องได้โดยไม่มีของสูงคั่น คืนสัดส่วน 0-1
+      const B = this.map && this.map.userData.block; if (!B) return 1; for (let q = 1; q < d + 0.3; q += 0.2) if (B.has(CP.cell(x + a * q, y + b * q, z + c * q))) return Math.max(1.7, q - 0.45) / d; return 1;
     }
     camGame(w, dt) {
       const humans = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [];
       const vw = this.stage.view || { yaw: 0, up: 1.5 }, O = this.orb, ez = this.snap ? 1 : 1 - Math.exp(-14 * dt); for (const k in O) O[k] += (this.user[k] - O[k]) * ez;
-      const one = this.near && humans.length === 1 ? humans[0] : null; this.close = !!one;
+      const one = this.near && humans.length === 1 ? humans[0] : null; this.close = !!one; this.who = one;
       const yaw = this.yaw = (vw.yaw || 0) + O.yaw, moved = Math.abs(O.yaw) > 0.01 || Math.abs(O.zoom - 1) > 0.01 || Math.abs(O.up) > 0.01, sy = Math.sin(yaw), cy = Math.cos(yaw), pts = vw.pts ? [...vw.pts] : [[-0.7, -0.6], [-0.7, 10.5], [16.7, -0.6], [16.7, 10.5]]; // yaw = มุมเฉียงของกล้อง
       const dir = V.set(sy, vw.up + O.up, cy).normalize().clone(), right = new T.Vector3(cy, 0, -sy), up = dir.clone().cross(right), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
       const topPad = Math.min(0.3, 118 * this.u / this.h); // เว้นที่ให้แถบออร์เดอร์
@@ -172,7 +177,7 @@ globalThis.CP = globalThis.CP || {};
       } else if (f > 0) { // บินจากหัวเรืออ้อมข้างลำ แล้วลงมาหามุมเล่น
         const q = Math.min(1, f / 0.55), k = q * q * (3 - 2 * q), tall = this.cam.aspect < 1.1, a = tall ? 0.2 + f * 0.45 : 0.45 + f * 2.1, R = tall ? 54 : 31; // จอแนวตั้งมองตามยาวของเรือ จะได้เห็นทั้งลำ
         eye.lerp(V.set(8 + Math.sin(a) * R, (tall ? 29 : 9) + (1 - f) * 7, -5 + Math.cos(a) * R), k); cen.lerp(V.set(8, 0.6, -5), k); if (!this.flying) this.snap = this.flying = true; this.moveCam(eye, cen, dt, 14);
-      } else { const busy = Math.abs(this.user.yaw - O.yaw) + Math.abs(this.user.zoom - O.zoom) + Math.abs(this.user.up - O.up); this.quick = busy > 0.004 ? 0.35 : Math.max(0, (this.quick || 0) - dt); this.moveCam(eye, cen, dt, this.quick > 0 ? 18 : one ? 9 : 4); } // กำลังปรับมุม: ตามนิ้วให้ทัน
+      } else { const busy = Math.abs(this.user.yaw - O.yaw) + Math.abs(this.user.zoom - O.zoom) + Math.abs(this.user.up - O.up); this.quick = busy > 0.004 ? 0.35 : Math.max(0, (this.quick || 0) - dt); this.moveCam(eye, cen, dt, this.quick > 0 ? 18 : one ? 14 : 4); } // กำลังปรับมุม: ตามนิ้วให้ทัน
       this.flying = f > 0;
     }
     camLobby(spots, dt) { // spots = ช่องยืนบนจอ (px) {i, x, w, top, foot} ช่องใหญ่สุดกำหนดระยะกล้อง ช่องเล็กกว่าย่อตัวลง
@@ -347,7 +352,7 @@ globalThis.CP = globalThis.CP || {};
     guide(c, top = 100) {
       if (this.close) { const [ex, ey, out, a] = this.edge(c.x, 1.55, c.z, 46), g = this.g; if (out) { const r = 20, h = Math.sin(this.t * 8) * 5; g.save(); g.translate(ex + Math.cos(a) * h, ey + Math.sin(a) * h); g.rotate(a); g.beginPath(); [[-1, -0.4], [0, -0.4], [0, -1], [1.2, 0], [0, 1], [0, 0.4], [-1, 0.4]].forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](u * r, v * r)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#2b1a1e'; g.stroke(); g.fillStyle = '#ffcb2e'; g.fill(); g.restore(); return; } }
       const g = this.g, R = this.w < 1000 ? 15 : 20, hop = Math.abs(Math.sin(this.t * 5)) * 12, [x0, y0] = this.project(c.x, 1.55, c.z), x = Math.max(40, Math.min(this.w - 40, x0)), up = y0 - 62 < top, f = up ? -1 : 1, y = up ? Math.max(top + 34, this.project(c.x, 0.4, c.z)[1] + 34) + hop : Math.min(this.h - 60, y0) - hop - 34; // ชิดขอบบนหรือโดนตั๋วบัง ชี้ขึ้นจากข้างล่างแทน
-      this.fx.put(c.x, 0.78, c.z, 1.25 + Math.sin(this.t * 5) * 0.08, '#ffe14a', 0.55, 1, 'ring');
+      if (!this.close) this.fx.put(c.x, 0.78, c.z, 1.25 + Math.sin(this.t * 5) * 0.08, '#ffe14a', 0.55, 1, 'ring'); // มุมใกล้มีกรอบแดงกับลูกศรพอแล้ว วงใหญ่จะบังภาพ
       g.beginPath(); [[-0.45, -1.5], [0.45, -1.5], [0.45, -0.2], [1, -0.2], [0, 1.05], [-1, -0.2], [-0.45, -0.2]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + R * a, y + R * b * f)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#2b1a1e'; g.stroke(); g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke(); g.fillStyle = '#ffcb2e'; g.fill();
     }
     pinRoll(s, dt) { // ไม้นวดแป้งกลิ้งไปมาบนเขียง
