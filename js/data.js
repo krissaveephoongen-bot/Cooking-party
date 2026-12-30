@@ -304,6 +304,32 @@ globalThis.CP = globalThis.CP || {};
   };
   for (const m of CP.MAPS) m.grid = withPan(m.grid, m.menu);
 
+  // เว้นระยะ: ของที่กดใช้ได้ (เตา เขียง ชั้นปรุงรส ลัง จาน) ไม่วางชิดกัน มีเคาน์เตอร์ว่างหรือทางเดินคั่นอย่างน้อยหนึ่งช่อง จะได้เล็งหยิบไม่พลาด
+  // ย้ายชิ้นที่ชิดไปช่องใกล้ที่สุดในสามแบบ: เคาน์เตอร์เดิม, ขอบครัว (ต่อเคาน์เตอร์เพิ่ม), แถวลังกลางครัวที่ยืดออกไป  ทางเดินต้องไม่ขาดและทุกชิ้นยังเดินถึง
+  CP.airy = (grid, base) => {
+    const g = grid.map(r => [...r]), H = g.length, used = c => !!c && !'.~#'.includes(c), at = (x, z) => (g[z] || [])[x], D = [[1, 0], [-1, 0], [0, 1], [0, -1]], solid = (x, z) => !'.~'.includes(base.grid[z][x]);
+    const put = (x, z, c) => { g[z][x] = g[z][16 - x] = c; }, near = (x, z) => D.reduce((n, [a, b]) => n + (used(at(x + a, z + b)) ? 1 : 0), 0), open = (x, z) => D.some(([a, b]) => at(x + a, z + b) === '.');
+    const rim = (x, z) => x === 0 || z === 0 || z === H - 1, lane = Array.from({ length: 9 }, (_, x) => x > 0 && base.grid.some((r, z) => !rim(x, z) && solid(x, z)));
+    const spots = []; for (let z = 0; z < H; z++) for (let x = 0; x <= 8; x++) if (solid(x, z) || (rim(x, z) ? !base.slots || base.grid[z][x] === '.' : lane[x] && z > 1 && z < H - 2 && base.grid[z][x] === '.' && base.grid[z][x - 1] === '.')) spots.push([x, z]);
+    const crowd = () => { let n = 0; for (let z = 0; z < H; z++) for (let x = 0; x <= 8; x++) if (used(g[z][x])) n += near(x, z); return n; };
+    const parts = () => { const seen = new Set(); let n = 0; for (let z = 0; z < H; z++) for (let x = 0; x < 17; x++) { if (g[z][x] !== '.' || seen.has(z * 17 + x)) continue; n++; const q = [[x, z]]; seen.add(z * 17 + x); while (q.length) { const [a, b] = q.pop(); for (const [u, v] of D) if (at(a + u, b + v) === '.' && !seen.has((b + v) * 17 + a + u)) { seen.add((b + v) * 17 + a + u); q.push([a + u, b + v]); } } } return n; };
+    const reach = () => g.every((r, z) => r.every((c, x) => !used(c) || open(x, z))), left = (x, z) => rim(x, z) || D.some(([a, b]) => at(x + a, z + b) === '#') ? '#' : '.', P0 = parts(), key = () => g.map(r => r.join('')).join('/'), seen = new Set([key()]); let top = [crowd(), key()];
+    for (let k = 0, now = crowd(); k < 24 && now; k++) {
+      const all = [];
+      for (const [x, z] of spots) {
+        const c = g[z][x]; if (!used(c) || 'DT'.includes(c) || !near(x, z)) continue; put(x, z, '#');
+        for (const [u, v] of spots) {
+          const was = g[v][u]; if ((x === 8) !== (u === 8) || used(was) || (u === x && v === z) || !open(u, v)) continue;
+          put(u, v, c); const n = crowd(); put(u, v, was); if (n <= now) all.push([n * 9 + Math.abs(u - x) + Math.abs(v - z) + (was === '#' ? 0 : 1.5) + (v === H - 1 && CP.COOKERS.includes(c) ? 3 : 0) + (rim(u, v) || solid(u, v) || CP.CRATES[c] ? 0 : 3), x, z, u, v, c, n]);
+        }
+        put(x, z, c);
+      }
+      const go = all.sort((a, b) => a[0] - b[0]).find(([, x, z, u, v, c]) => { const a = g[z][x], b = g[v][u]; put(x, z, '#'); put(u, v, c); put(x, z, left(x, z)); if (!seen.has(key()) && reach() && parts() <= P0) return true; put(u, v, b); put(x, z, a); return false; });
+      if (!go) break; now = go[6]; seen.add(key()); if (now < top[0]) top = [now, key()];
+    }
+    return top[1].split('/');
+  };
+
   /* ---------- โหมดแบทเทิล: หัวห้องเลือกฉากกับเมนูเอง แล้วจัดเตากับลังให้พอดี ---------- */
   CP.LIMIT = { min: 3, dishes: 4, cookers: 4, ings: 8 };
   CP.ROUND = 3; // เล่นอิสระ: เมนูต่อรอบ น้อยไว้ให้จำง่าย ที่เหลือสลับมารอบหน้า
@@ -329,7 +355,7 @@ globalThis.CP = globalThis.CP || {};
       if (!CP.CRATES[c] || need.includes(CP.CRATES[c])) return c;
       return z === 0 || (row[x - 1] === '#' && row[x + 1] === '#') ? '#' : '.'; // ริมหลังครัวเป็นเคาน์เตอร์ กลางครัวเป็นทางเดิน
     }).join(''));
-    return { ...m, menu, grid: withPan(grid, menu), key: m.id + '=' + menu.map(r => r.id) };
+    return { ...m, menu, grid: CP.airy(withPan(grid, menu), m), key: m.id + '=' + menu.map(r => r.id) };
   };
   CP.questStage = q => { // เมนูของครัวเองใช้ผังเดิม เมนูแลกมาจากครัวอื่นจัดเตากับลังใหม่
     const M = CP.MAPS[q.map], menu = uniq(q.dishes), s = menu.every(r => M.menu.includes(r)) ? CP.focusStage(q.map, menu) : { ...CP.buildStage(q.map, menu), kitchen: M.kitchen };
@@ -356,7 +382,7 @@ globalThis.CP = globalThis.CP || {};
     const set = uniq(menu.map(r => r.m)), load = k => menu.filter(r => r.m === k).length / set.filter(s => s === k).length;
     while (set.length < CP.LIMIT.cookers) { const k = uniq(set).sort((a, b) => load(b) - load(a) || METH.indexOf(a) - METH.indexOf(b))[0]; if (load(k) < 2) break; set.push(k); } // เตาที่มีหลายเมนูได้เพิ่มอีกใบ
     set.sort((a, b) => METH.indexOf(a) - METH.indexOf(b)).forEach((k, i) => { const [x, z] = cook[i]; g[z][x] = g[z][16 - x] = CP.COOKERS[METH.indexOf(k)]; });
-    return { ...m, kitchen: 'เมนูจัดเอง', menu, grid: withPan(g.map(r => r.join('')), menu), key: m.id + ':' + menu.map(r => r.id) };
+    return { ...m, kitchen: 'เมนูจัดเอง', menu, grid: CP.airy(withPan(g.map(r => r.join('')), menu), m), key: m.id + ':' + menu.map(r => r.id) };
   };
   // ข้อความเตือนของอุปสรรค [ก่อนเกิด, ตอนเกิด, คำแนะนำในล็อบบี้] ← → เติมเองเมื่ออุปสรรคมีทิศ
   CP.HAZARDS = {

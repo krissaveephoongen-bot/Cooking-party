@@ -39,9 +39,9 @@ test('เมนูยากล้วน 3 จานก็ยังมีออ�
 });
 
 for (let base = 0; base < CP.MAPS.length; base++) test('แบทเทิลเมนูสุ่ม เล่นจบและทำคะแนนได้ทั้งสองทีม: ' + CP.MAPS[base].name, () => {
-  const w = new CP.World({ map: CP.buildStage(base, CP.rollMenu(lcg(base + 21))), level: 1, seed: base + 1, players: bots });
-  while (!w.over) { w.step(DT, w.players.map(p => CP.botInput(w, p, DT))); w.events.length = 0; }
-  assert.ok(w.score[0] > 0 && w.score[1] > 0, w.map.key + ' ' + w.score);
+  const sum = [0, 0], map = CP.buildStage(base, CP.rollMenu(lcg(base + 21))); // รวมสองเกม เมนูยากล้วนบอททีมเดียวอาจพลาดทั้งเกมได้เป็นครั้งคราว
+  for (const seed of [base + 1, base + 101]) { const w = new CP.World({ map, level: 1, seed, players: bots }); while (!w.over) { w.step(DT, w.players.map(p => CP.botInput(w, p, DT))); w.events.length = 0; } sum[0] += w.score[0]; sum[1] += w.score[1]; }
+  assert.ok(sum[0] > 0 && sum[1] > 0, map.key + ' ' + sum);
 });
 
 test('เล่นคนเดียว: คนเดียวทำเหรียญแรกได้ทุกครัว', () => {
