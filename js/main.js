@@ -557,7 +557,7 @@
     try { fromHost(h.data); } catch (e) { console.warn('ข้อมูลจากโฮสต์ผิดรูป', e); }
   }
   function fromHost(o) {
-    const L = o.l, key = JSON.stringify([L, on.link && on.link.me]); let fresh = false;
+    const L = o.l; if (L && L.s && ![2, 4].includes(L.s.length)) return; const key = JSON.stringify([L, on.link && on.link.me]); let fresh = false;
     if (key !== on.lkey) {
       on.lkey = key; fresh = true; const old = cfg.slots.map(s => s.animal);
       cfg.duel = L.s.length === 2; cfg.slots = L.s.slice(0, 4).map(([a, c, name, peer, f], i) => ({ animal: CP.ANIMALS[a] ? a : i, ctrl: c ? 'net' : 'bot', name: [...String(name)].slice(0, 12).join(''), peer: String(peer), wear: CP.wearCode(CP.wearParse(f)) }));
