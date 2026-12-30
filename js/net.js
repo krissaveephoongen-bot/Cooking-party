@@ -99,7 +99,7 @@ globalThis.CP = globalThis.CP || {};
   }
 
   let lib;
-  const loadPeer = () => lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = ok; s.onerror = () => { lib = null; no(new Error('โหลดระบบออนไลน์ไม่สำเร็จ')); }; document.head.append(s); });
+  const loadPeer = () => lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = CP.url('vendor/peerjs.min.js'); s.onload = ok; s.onerror = () => { lib = null; no(new Error('โหลดระบบออนไลน์ไม่สำเร็จ')); }; document.head.append(s); });
   async function viaPeer(host, code, cb) {
     await loadPeer(); const id = 'kuanpui-' + code.toLowerCase(), opt = CP.peerOptions || {}, peer = host ? new Peer(id, opt) : new Peer(opt);
     let shut = false, n = 0, mine = null; const conns = new Map(), end = m => { if (!shut) { api.close(); cb.closed(m); } };

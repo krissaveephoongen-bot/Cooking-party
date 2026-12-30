@@ -1,6 +1,7 @@
 // ไอคอนทั้งเกม เรียกด้วย <use href="#i-ชื่อ"/> หรือ CP.ico('ชื่อ')  โหลดก่อนไฟล์อื่น
 // ของจริงเป็นภาพ 3D เรนเดอร์ไว้แล้วใน art/ui/ico (แก้โมเดลที่ tools/icons3d.py)  ลูกศรกับปุ่มควบคุมเป็นเส้น ใช้ currentColor ตามสีปุ่ม
 globalThis.CP = globalThis.CP || {};
+CP.url = p => { const h = (globalThis.FILES || {})[p]; return h ? p + '?v=' + h : p; }; // บนเว็บจริงต่อท้ายด้วยรหัสของเนื้อไฟล์ (tools/build.js) เครื่องจึงจำไฟล์ได้ถาวร ไฟล์ไหนเปลี่ยนรหัสก็เปลี่ยน
 {
   const CUR = 'currentColor', P = (d, c, w) => `<path d="${d}" fill="${c}" stroke="${c}" stroke-width="${w}"/>`, L = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`, R = (x, y, w, h, r, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" stroke="none"/>`;
   const I = { // ปุ่มควบคุม
@@ -19,8 +20,9 @@ globalThis.CP = globalThis.CP || {};
     'boil', 'stir', 'curry', 'fry', 'grill', 'dessert', 'set', 'steam', 'bake', 'blend', // วิธีทำอาหาร
     'paw', 'rename', 'guard', 'pouch', 'fast', 'many', 'queue', 'clean', 'batch', 'hurry', 'storm', 'feast', 'recipe', 'up']; // ป้ายโจทย์
   CP.DISHPICS = ['friedeggs', 'friedchicken', 'tomyum', 'clearsoup', 'friedrice', 'kale', 'teppan', 'redcurry', 'greencurry', 'porkfry', 'tempura', 'takoyaki', 'mooping', 'bbqshrimp', 'pizza', 'mangorice', 'pudding', 'sushi', 'somtam', 'baopork', 'hakao', 'steamegg', 'steamfish', 'shrimppizza', 'eggtart', 'berrycake', 'mangoshake', 'berryshake', 'cocoshake', 'twinshake', 'ramen', 'padthai', 'spaghetti', 'bibimbap', 'okonomiyaki', 'omeletrice', 'grillsquid', 'grillfish', 'homok', 'khaosoi', 'crepe', 'donburi', 'drunken', 'macaroni', 'seastew']; // จานที่มีภาพปั้นพิเศษใน art/ui/food (tools/food3d.py) จานอื่นใช้ภาพจากโมเดลในเกม
-  CP.dishPic = key => key.startsWith('plate:') && CP.DISHPICS.includes(key.slice(6)) ? `art/ui/food/${key.slice(6)}.webp` : '';
-  for (const n of CP.PICS) I[n] = `<image href="art/ui/ico/${n}.webp" width="32" height="32"/>`;
+  CP.dishPic = key => key.startsWith('plate:') && CP.DISHPICS.includes(key.slice(6)) ? CP.url(`art/ui/food/${key.slice(6)}.webp`) : '';
+  // ภาพไอคอนรวมอยู่แผ่นเดียว art/ui/icons.webp (tools/atlas.py) แต่ละช่อง 264 จุด ขอบโปร่ง 4 จุด
+  CP.PICS.forEach((n, i) => { I[n] = `<svg width="32" height="32" viewBox="${i % 7 * 264 + 4} ${(i / 7 | 0) * 264 + 4} 256 256"><image href="${CP.url('art/ui/icons.webp')}" width="1848" height="1848"/></svg>`; });
   CP.ICONS = Object.keys(I);
   CP.ico = (n, c = '') => `<svg class="em ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`; // ไอคอนในบรรทัดตัวหนังสือ
   CP.JOBICON = { page: 'recipe', set: 'many' }; // ชื่อโจทย์ที่ซ้ำกับชื่อวิธีทำอาหาร

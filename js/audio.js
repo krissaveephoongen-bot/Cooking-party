@@ -17,7 +17,7 @@ globalThis.CP = globalThis.CP || {};
   const DUCK = { go: 0.6, served: 0.45, gold: 0.6, rush: 0.85, over: 0.9, win: 0.95, lose: 0.9, draw: 0.9, unlock: 0.8, built: 0.7, rankup: 0.95, page_got: 0.6 }; // เพลงหลบให้เสียงสำคัญ
   let ac, out, bus = {}, pass, duckG, muted = false, vol = { music: 0.7, sfx: 1, amb: 0.7 }, live = [], want = { music: null, amb: {}, soft: false }, song = null, talkId = 0;
   const raw = new Map(), buf = new Map(), loops = new Map(), last = {}, at = {}, lag = {}, where = {};
-  const file = k => DIR + k + '.mp3';
+  const file = k => CP.url(DIR + k + '.mp3');
   const fetchRaw = k => { if (!raw.has(k)) raw.set(k, fetch(file(k)).then(r => { if (!r.ok) throw new Error(k + ' ' + r.status); return r.arrayBuffer(); }).catch(() => { setTimeout(() => raw.delete(k), 8000); return null; })); return raw.get(k); };
   const decode = b => new Promise((ok, no) => { const p = ac.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); });
   function load(k) { // ได้ AudioBuffer หรือ null ถ้ายังโหลดไม่ได้
@@ -74,6 +74,6 @@ globalThis.CP = globalThis.CP || {};
   if (typeof document !== 'undefined' && document.addEventListener) {
     for (const e of ['pointerup', 'touchend', 'keydown', 'click']) document.addEventListener(e, () => { if (!ac || ac.state !== 'running') start(); }, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); });
-    if (typeof fetch === 'function' && location.protocol !== 'file:') { fetchRaw('s_ui'); addEventListener('load', () => setTimeout(() => fetchRaw('m_home'), 1500)); }
+    if (typeof fetch === 'function' && location.protocol !== 'file:') CP.audio.early = () => { fetchRaw('s_ui'); setTimeout(() => fetchRaw('m_home'), 1200); }; // เรียกหลังเข้าหน้าแรกแล้ว เสียงจึงไม่แย่งเน็ตกับตัวเกม
   }
 }

@@ -31,7 +31,7 @@
   const how = (i, m) => CP.prepOf(i, m) || 'หยิบ', chip = m => `<b class="chip" style="background:${CP.METHODS[m].color}">${CP.ico(m)}${CP.METHODS[m].name}</b>`;
   // PAGES = ทุกจานในสารานุกรม รวมเมนูรับเชิญจากเนื้อเรื่อง  MENU = จานที่มีครัวประจำ ใช้ตั้งด่านแบทเทิล  เรียงจากง่ายไปยาก: ดาวก่อน แล้วจำนวนขั้นตอนกับเวลาทำ
   const PAGES = [...CP.RECIPES].sort((a, b) => a.star - b.star || CP.effort(a) - CP.effort(b) || a.pts - b.pts), MENU = PAGES.filter(r => CP.STARTERS.includes(r) || CP.MAPS.some(m => m.menu.includes(r)));
-  const pic = id => `art/ui/map-${id}.jpg`, bird = (a, t, w = CP.PLAIN) => icon(`animal:${a}:${t}:${w}`);
+  const pic = id => CP.url(`art/ui/map-${id}.jpg`), bird = (a, t, w = CP.PLAIN) => icon(`animal:${a}:${t}:${w}`);
 
   const bag = new CP.Bag((() => { try { return JSON.parse(localStorage.getItem('kuanpui-bag') || '{}'); } catch (e) { return {}; } })()); let club; // กระดุม ชุดที่ตัด อีเวนต์
   // เมนูที่เคยทำสำเร็จเอง: เสิร์ฟได้ครั้งแรกแล้วภาพจึงมีสี นับหน้าสูตรจากเนื้อเรื่องด้วย
@@ -214,7 +214,7 @@
 
   /* ---------- วิธีเล่น ---------- */
   const slowly = matchMedia('(prefers-reduced-motion:reduce)');
-  const clip = n => `<video src="art/ui/how/${n}.mp4" poster="art/ui/how/${n}.webp" muted loop playsinline ${slowly.matches ? 'controls' : 'autoplay'} preload="auto" disablepictureinpicture draggable="false"></video>`, still = n => `<img src="art/ui/how/${n}.webp" alt="" draggable="false">`; // คลิปกับภาพจากเกมจริง อัดด้วย tools/clips.js
+  const clip = n => `<video src="${CP.url(`art/ui/how/${n}.mp4`)}" poster="${CP.url(`art/ui/how/${n}.webp`)}" muted loop playsinline ${slowly.matches ? 'controls' : 'autoplay'} preload="auto" disablepictureinpicture draggable="false"></video>`, still = n => `<img src="${CP.url(`art/ui/how/${n}.webp`)}" alt="" draggable="false">`; // คลิปกับภาพจากเกมจริง อัดด้วย tools/clips.js
   const PRESS = { // ปุ่มที่ใช้ในการ์ด: รูป ชื่อบนจอสัมผัส ปุ่มบนคีย์บอร์ดกับเมาส์
     walk: ['turn', 'ลากวงล้อเพื่อเดิน', 'W A S D หรือลูกศร'], cam: ['turn', 'ลากบนฉากเพื่อหมุน', 'ขยับเมาส์ หรือ Q E'],
     grab: ['grab', 'ปุ่มหยิบ วาง', 'คลิกซ้าย หรือ F'], act: ['knife', 'ปุ่มสับ ทำ (กดค้าง)', 'คลิกขวาค้าง หรือ G ค้าง'], dash: ['dash', 'ปุ่มพุ่ง', 'คลิกขวาตอนมือว่าง'], prank: ['prank', 'ปุ่มแกล้ง', 'R'],
@@ -293,7 +293,7 @@
   const flow = r => steps(r).map(([t, d, p]) => `<li><i>${p}</i><span><b>${t}</b>${d}</span></li>`).join('');
   let briefed = '', brief = false; const BRIEF = 12, briefKey = () => cfg.mode + stage().key; // brief = ห้องออนไลน์กำลังดูเมนูพร้อมกัน นับถอยหลังให้ทุกเครื่อง
   // อุปสรรคกับวิธีหลบของครัวนี้ ห้องออนไลน์ทุกคนเห็นพร้อมกันตอนดูเมนู
-  function drawBrief() { { const k = CP.hazType(stage()), h = CP.LESSON[k]; $('brhaz').hidden = !h; if (h) $('brhaz').innerHTML = `<img src="art/ui/haz/${k}-3.webp" alt=""><span><b>ระวัง${h[0]}</b>${h[3]}</span>`; }
+  function drawBrief() { { const k = CP.hazType(stage()), h = CP.LESSON[k]; $('brhaz').hidden = !h; if (h) $('brhaz').innerHTML = `<img src="${CP.url(`art/ui/haz/${k}-3.webp`)}" alt=""><span><b>ระวัง${h[0]}</b>${h[3]}</span>`; }
     const M = stage(), live = !!on.role; $('brmap').textContent = `${M.name} · ${(solo() ? 180 : cfg.time) / 60} นาที`; $('brcards').className = 'n' + M.menu.length;
     $('brcards').innerHTML = M.menu.map(r => `<${live ? 'div' : 'button'} class="card dishcard" data-tr="${r.id}"><header>${icon('plate:' + r.id)}<p><b>${r.name}</b>${rate(r)}<span>${r.pts} คะแนน</span></p></header><ol class="flow">${flow(r)}</ol>${live ? '' : `<em>${svg('pan')}ฝึกทำจานนี้</em>`}</${live ? 'div' : 'button'}>`).join('');
     $('brtips').innerHTML = (solo() ? [['page', 'ทำตามออร์เดอร์ด้านบน จานไหนก่อนก็ได้'], ['pan', 'สุกแล้วรีบตัก ก่อนไหม้']] : [['page', 'หมดเวลาใครคะแนนเยอะกว่าชนะ'], cfg.prank ? ['prank', 'เกจเต็มแล้วกดแกล้งคู่แข่งได้'] : ['dash', 'พุ่งชนคู่แข่งให้ของหล่น'], ['cup', `${CP.RUSH} วินาทีท้าย คะแนน x2`]]).map(([i, t]) => `<li>${svg(i)}${t}</li>`).join('');
@@ -643,7 +643,7 @@
   }
 
   /* ---------- ออนไลน์: เข้า/ออกห้อง ---------- */
-  $('evplay').onclick = () => enter('home'); $('opthelp').onclick = () => { if (!w) go('help'); };
+  $('evplay').onclick = () => enter('home'); { let n = 0, t = 0; const h = $('opts').querySelector('h2'); h.onclick = () => { const q = performance.now(); n = q - t < 900 ? n + 1 : 1; t = q; if (n >= 5) { n = 0; perf.toggle(); } }; } $('opthelp').onclick = () => { if (!w) go('help'); };
   let toastT; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; S.play('toast'); clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 3500); }
   const setHash = h => { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) { try { location.hash = h; } catch (_) { /* ไม่มีผลกับการเล่น */ } } };
   let busy = false;
@@ -728,7 +728,7 @@
   // จบเกมหนึ่งตา นับให้อีเวนต์
   function tallyEvent(won) { const p = w.players[guest() ? on.mine : 0], s = p.stat, L = bag.count({ game: 1, duel: quest || solo() ? 0 : 1, win: won ? 1 : 0, served: s.served, chop: s.chop, cook: s.cook, prank: s.prank }, CP.clock ? CP.clock() : Date.now()); keepBag(); if (L.length) toast(`${L[0].e.name}: ${L[0].e.goals[L[0].i][2]}ครบแล้ว รางวัลอยู่ในจดหมาย`); }
   const rk = { kind: 'rank', week: 1, map: 0, n: 0 };
-  const badge = (R, c = '') => `<img class="badge ${c}" src="art/ui/rank/rank${R.t}.webp" alt="" draggable="false">`;
+  const badge = (R, c = '') => `<img class="badge ${c}" src="${CP.url(`art/ui/rank/rank${R.t}.webp`)}" alt="" draggable="false">`;
   const stars3 = R => R.d ? `<span class="divs" role="img" aria-label="${R.s} จาก 3 ดาว">${[0, 1, 2].map(i => `<s class="${i < R.s ? 'on' : ''}"></s>`).join('')}</span>` : `<span class="divs"><s class="on"></s>${R.s}</span>`;
   const ladder = R => `<div class="ladder">${CP.LEAGUE.map((r, i) => `<p class="${R && R.t === i ? 'on' : ''}">${badge({ t: i })}<b>${r}</b></p>`).join('')}</div>`;
   const who = (name, card) => card ? `<button class="lnk" data-card="${card}" aria-label="ดูโปรไฟล์ ${esc(name)}">${esc(name)}</button>` : esc(name);
@@ -812,6 +812,7 @@
   setInterval(() => { const t = performance.now(), dt = Math.min(5, (t - updAt) / 1000); updAt = t; if (!document.hidden) upd.tick(dt); }, 500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) upd.check(); }); addEventListener('pageshow', e => { if (e.persisted) upd.check(); });
   const tie = /^#line-([a-z0-9]{2,8})$/.exec(location.hash); if (tie) setHash(''); // เพิ่งกลับจากหน้าล็อกอินของ LINE
+  const perf = CP.Perf(view, () => mode + (w ? ' ' + w.map.id : '')); // แตะคำว่า ตั้งค่า 5 ครั้ง หรือเปิดด้วย #perf
   const online = acc.boot().then(() => { if (mode === 'lobby' && scr === 'home' && gated()) enter('gate'); else if (mode === 'lobby') drawLobby(); });
   const tied = () => online.then(() => { if (mode !== 'lobby') return; if (tab.get('from') !== 'gate') enter('acc'); else { tab.set('from', ''); if (tie[1] === 'ok') tab.set('in', '1'); else inside = false; enter(tie[1] === 'ok' ? 'home' : 'gate'); } toast(tie[1] !== 'ok' ? acc.say(new Error(tie[1])) : acc.me ? 'ผูก LINE แล้ว' : acc.say(new Error('net'))); });
   CP.debug = { practice, acc, chat, ui, shop, cook, view, cfg, start, enter, go, openWear, openPick, openSetup, openBook, finish, skip() { count = 0; }, get w() { return w; }, get mode() { return mode; }, get at() { return here(); }, on, connect };
@@ -821,6 +822,6 @@
   const first = [...CP.MAPS[cfg.map].menu.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.img('plate:' + r.id)]), ...cfg.slots.flatMap(s => CP.animalParts(s.animal)), ...seated().map(s => () => bird(s.animal, 0)), () => view.warm(cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), wear: wearOf(i) }))), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i'); let ready = false;
   (function boot() { const f = first.shift(); if (f) { f(); fill.style.animation = 'none'; fill.style.width = 40 + 60 * (1 - first.length / total) + '%'; setTimeout(boot, 0); return; }
     if (!ready && !inside && (met1 || !fresh())) { ready = true; Promise.race([online, new Promise(ok => setTimeout(ok, 2500))]).then(boot); return; } // รอรู้ก่อนว่าต้องเจอหน้า login ไหม จะได้ไม่แวบหน้าแรก
-    $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase()); if (tie) tied();
+    $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); if (globalThis.BOOT) BOOT.done(); perf.ready(); if (S.early) S.early(); if (/perf/.test(location.hash)) perf.show(); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase()); if (tie) tied();
     (function next() { const f = warm.pop(); if (!f) return; if (!w && mode !== 'book') f(); else warm.push(f); setTimeout(next, w ? 1500 : 40); })(); })();
 }

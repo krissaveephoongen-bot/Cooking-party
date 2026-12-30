@@ -21,7 +21,20 @@
 <canvas id="gl" aria-label="ฉากเกม"></canvas>
 <div id="bolt" aria-hidden="true"></div>
 <canvas id="ov" aria-hidden="true"></canvas>
-<div id="load" role="status"><h1 class="logo"><img src="art/ui/logo.svg" width="938" height="578" alt="Cooking Party" draggable="false"></h1><div class="bar"><div class="prog"><i></i></div><p>กำลังใส่ผ้ากันเปื้อน…</p></div></div>
+<div id="load" role="status"><h1 class="logo"><img src="art/ui/logo.svg" width="938" height="578" alt="Cooking Party" draggable="false"></h1><div class="bar"><div class="prog"><i></i></div><p>กำลังใส่ผ้ากันเปื้อน…</p><button id="reboot" class="cta" hidden>ลองใหม่</button></div></div>
+<script>
+// เฝ้าหน้าโหลด: ไฟล์มาไม่ครบหรือเปิดไม่ขึ้น โหลดใหม่เองหนึ่งครั้ง ถ้ายังไม่ได้ให้ผู้เล่นกดเอง
+var BOOT = (function () {
+  var over = false, box = document.getElementById('load'), say = box.querySelector('p'), K = 'cooking-party-boot', get = function () { try { return sessionStorage.getItem(K); } catch (e) { return '1'; } }, set = function (v) { try { v ? sessionStorage.setItem(K, v) : sessionStorage.removeItem(K); } catch (e) { /* จำไม่ได้ก็ให้กดเอง */ } };
+  var slow = setTimeout(function () { if (!over) say.textContent = 'เน็ตช้าหน่อยนะ กำลังโหลดอยู่'; }, 15000);
+  function fail(why) {
+    if (over) return; over = true; clearTimeout(slow); console.warn('boot', why); if (!get()) { set('1'); setTimeout(function () { location.reload(); }, 400); return; }
+    say.textContent = 'โหลดเกมไม่ครบ'; var b = document.getElementById('reboot'); b.hidden = false; b.onclick = function () { location.reload(); };
+  }
+  addEventListener('error', function (e) { if (e.target && e.target !== window) { if (e.target.tagName === 'SCRIPT' && !e.target.dataset.again) fail(e.target.src); } else fail(e.message); }, true);
+  return { fail: fail, done: function () { over = true; clearTimeout(slow); set(''); } };
+})();
+</script>
 
 <main id="ui">
 <section class="scr" id="home" hidden>
@@ -256,6 +269,7 @@
 <script src="js/meet.js"></script><script src="js/drill.js"></script><script src="js/guide.js"></script>
 <script src="js/board.js"></script>
 <script src="js/storyui.js"></script>
+<script src="js/perf.js"></script>
 <script src="js/orbit.js"></script>
 <script src="js/minimap.js"></script>
 <script src="js/bag.js"></script>
