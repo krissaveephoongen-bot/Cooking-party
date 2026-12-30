@@ -83,22 +83,20 @@ module.exports = function (db, env) {
 
     /* ---------- รอบเล่น ---------- */
     async start(b, c) {
-      if (b.sim !== CP.SIM) no(409, 'reload'); await limit('start:' + c.me, 20, MIN);
+      if (b.sim !== CP.SIM) no(409, 'reload'); await limit('start:' + c.me, 20, MIN); for (const r of await db.q("select id from runs where player = $1 and kind = 'team' and status = 'open' and exists (select 1 from seats where run = runs.id and score = -1)", [c.me])) await walk(r.id, c.me); // ครั้งก่อนเป็นหัวห้องแล้วหายไป เพื่อนในห้องแจ้งไว้
       const seed = crypto.randomInt(1, 2 ** 31), animal = Number.isInteger(b.animal) && CP.ANIMALS[b.animal] ? b.animal : 0, one = [{ animal, team: 0, ctrl: 'p1' }]; let spec;
       if (b.kind === 'solo') { const menu = (Array.isArray(b.menu) ? b.menu.slice(0, 12) : []).map(i => CP.RECIPES[i]).filter(Boolean); if (!CP.MAPS[b.map] || !CP.roundOk(b.map, menu)) no(400, 'bad'); spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: 0, players: one }; }
       else if (b.kind === 'story') { const s = story((await db.q('select save from stories where player = $1', [c.me]))[0].save), m = s.next; if (!m || m.n !== b.n) no(409, 'sync'); if (!s.left) no(403, 'quota'); spec = { map: m.map, mission: m.n, duration: s.time(m), seed, level: 0, players: one }; }
       else if (b.kind === 'team') {
         const M = CP.MAPS[b.map], L = Array.isArray(b.slots) && [2, 4].includes(b.slots.length) ? b.slots : [], menu = CP.cleanMenu(b.menu); if (!M || !L.length || !CP.LEVELS[b.level] || !L.every(s => CP.ANIMALS[obj(s).animal]) || !CP.houseMenu(menu, M) || !Number.isInteger(b.seat) || !L[b.seat] || !L[b.seat].human) no(400, 'bad');
-        spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: b.level, prank: b.prank === true, leave: 1, players: L.map((s, i) => ({ animal: s.animal, team: L.length === 2 ? i : i >> 1, ctrl: s.human ? 'net' : 'bot' })) };
+        spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: b.level, prank: b.prank === true, players: L.map((s, i) => ({ animal: s.animal, team: L.length === 2 ? i : i >> 1, ctrl: s.human ? 'net' : 'bot' })) };
       } else no(400, 'bad');
-      if (b.kind === 'team') await db.q("update runs set status = 'void' where player = $1 and status = 'open' and kind = 'team'", [c.me]).then(() => sweep(c.me)); // เริ่มตาใหม่ทั้งที่ตาเก่ายังไม่จบ = ออกกลางเกม
       const id = crypto.randomUUID(), mine = b.seat;
       await db.tx([["update runs set status = 'void' where player = $1 and status = 'open'", [c.me]], ['insert into runs (id, player, kind, spec) values ($1, $2, $3, $4)', [id, c.me, b.kind, JSON.stringify(spec)]], ...(b.kind === 'team' ? [['insert into seats (run, seat, player) values ($1, $2, $3)', [id, mine, c.me]]] : [])]);
       return { id, seed, duration: spec.duration };
     },
     async join(b, c) { // ผู้เล่นในห้องออนไลน์ยืนยันตัวเองกับเซิร์ฟเวอร์ตอนเริ่มเกม
       if (!uuid(b.id) || !Number.isInteger(b.seat) || b.seat < 0 || b.seat > 3) no(400, 'bad'); await limit('start:' + c.me, 20, MIN);
-      if ((await db.q("update seats set score = null where run = $1 and player = $2 and (score is null or score < 0) and exists (select 1 from runs where id = $1 and status = 'open') returning seat", [b.id, c.me])).length) return { ok: 1 }; // หลุดแล้วกลับเข้าตาเดิม
       const r = await one("select spec from runs where id = $1 and kind = 'team' and status = 'open' and started > now() - interval '30 seconds'", [b.id]); if (!r || !r.spec.players[b.seat] || r.spec.players[b.seat].ctrl === 'bot') no(404, 'run');
       if (!(await db.q('insert into seats (run, seat, player) values ($1, $2, $3) on conflict do nothing returning seat', [b.id, b.seat, c.me])).length) no(409, 'seat'); return { ok: 1 };
     },
@@ -107,14 +105,15 @@ module.exports = function (db, env) {
       // จองรอบนี้ก่อนตรวจ ส่งซ้ำพร้อมกันจึงได้แต้มครั้งเดียว ถ้าเซิร์ฟเวอร์ล่มกลางทางให้ส่งใหม่ได้หลังหนึ่งนาที
       const r = await one("update runs set status = 'check', ended = now() where id = $1 and player = $2 and (status = 'open' or (status = 'check' and ended < now() - interval '1 minute')) returning kind, spec, extract(epoch from now() - started) * 1000 as ms", [b.id, c.me]);
       if (!r) { const old = await one("select status, result from runs where id = $1 and player = $2 and status in ('done', 'bad')", [b.id, c.me]); if (!old) no(409, 'run'); if (old.status === 'bad') no(422, old.result.bad); return { ...old.result, state: await state(c.me) }; }
-      const S = r.spec, m = S.mission && CP.MISSIONS[S.mission - 1], bad = async why => { await db.q("update runs set status = 'bad', result = coalesce(result, '{}') || $2::jsonb where id = $1", [b.id, JSON.stringify({ bad: why })]); if (r.kind === 'team') await settle(b.id); no(422, why); };
+      const S = r.spec, m = S.mission && CP.MISSIONS[S.mission - 1], bad = async why => { await db.q("update runs set status = 'bad', result = $2 where id = $1", [b.id, JSON.stringify({ bad: why })]); no(422, why); };
+      const at = r.kind === 'team' ? await one('select seat from seats where run = $1 and player = $2', [b.id, c.me]) : null, left = at && Array.isArray(b.left) ? S.players.map((p, i) => b.left[i] ?? null) : []; if (at && (left[at.seat] ?? null) !== null) await bad('shape');
       const res = CP.replay({ ...S, map: m ? CP.questStage(m) : r.kind === 'solo' && S.menu ? CP.focusStage(S.map, S.menu.map(i => CP.RECIPES[i])) : S.menu ? CP.buildStage(S.map, CP.cleanMenu(S.menu)) : S.map, // ครัวแบบเดียวกับที่เครื่องผู้เล่นใช้
-        quest: m ? { ...m } : null }, b.logs, r.kind === 'team' ? b.swaps : undefined); if (res.bad) await bad(res.bad);
+        quest: m ? { ...m } : null }, b.logs, left); if (res.bad) await bad(res.bad);
       const w = res.w, took = Number(r.ms); if (took < w.t * 1000 - 500) await bad('fast'); if (took > w.t * 1000 + PAUSE + (m ? DAY : MIN)) await bad('late'); // จบเร็วกว่าเวลาจริง = เร่งเวลา, ช้าไปมาก = พักไว้วางแผน
-      const out = { kind: r.kind, score: w.score[0], scores: w.score, pts: w.players.map(p => p.stat.pts), won: w.won, claim: Number.isFinite(b.score) ? Math.round(b.score) : null };
+      const out = { kind: r.kind, score: w.score[0], scores: w.score, pts: w.players.map(p => p.stat.pts), won: w.won, left: left.map(n => n === null ? null : Math.round(w.t - n / 120)), claim: Number.isFinite(b.score) ? Math.round(b.score) : null };
       if (m) { let ok = false; await change(c.me, q => { const s = story(q.save); if (s.next !== CP.MISSIONS[S.mission - 1]) return null; if (w.won) { if (!s.win(s.next)) return null; ok = true; } else s.lose(s.next); return { save: s.save() }; }); out.counted = ok; }
       if (r.kind === 'solo' && w.score[0] > 0) await db.q("insert into scores (run, key, kind, map, score, a) values ($1, $2, 'solo', $3, $4, $5) on conflict do nothing", [b.id, c.me, CP.MAPS[S.map].id, w.score[0], c.me]);
-      await db.q("update runs set status = 'done', ended = now(), result = coalesce(result, '{}') || $2::jsonb where id = $1", [b.id, JSON.stringify(out)]);
+      await db.q("update runs set status = 'done', result = $2 where id = $1", [b.id, JSON.stringify(out)]);
       if (r.kind === 'team') { await db.q('update seats set score = $3 where run = $1 and player = $2', [b.id, c.me, sum(w.score)]); await settle(b.id); out.star = await starOf(b.id, c.me); }
       if (r.kind === 'solo') out.rank = await rank(CP.MAPS[S.map].id, c.me); return { ...out, state: await state(c.me) };
     },
@@ -122,19 +121,16 @@ module.exports = function (db, env) {
       if (!uuid(b.id) || !Array.isArray(b.scores) || b.scores.length !== 2 || !b.scores.every(v => Number.isInteger(v) && v >= 0 && v < 20000)) no(400, 'bad');
       if (!(await db.q('update seats set score = $3 where run = $1 and player = $2 and score is null returning seat', [b.id, c.me, sum(b.scores)])).length) no(404, 'run'); await settle(b.id); return { star: await starOf(b.id, c.me) };
     },
-    async match(b, c) { if (!uuid(b.id)) no(400, 'bad'); await limit('match:' + c.me, 60, MIN); if (!(await one('select seat from seats where run = $1 and player = $2', [b.id, c.me]))) no(404, 'run'); await settle(b.id); return { star: await starOf(b.id, c.me) }; }, // ดาวที่ได้จากตานี้ null = ยังรอผลจากเครื่องอื่น
-    /* ออกกลางเกม: แต่ละเครื่องรายงานทันทีที่เกิด เครื่องที่เน็ตหลุดเองจึงรายงานไม่ได้ */
-    async begin(b, c) { await note(b, c); await db.q("update runs set result = coalesce(result, '{}') || '{\"on\":1}' where id = $1 and player = $2 and kind = 'team' and status = 'open'", [b.id, c.me]); return { ok: 1 }; }, // นับถอยหลังจบ เริ่มเล่นจริง
-    async gone(b, c) { // หัวห้องบอกว่าเพื่อนที่นั่งนี้หลุด
-      await note(b, c); if (!Number.isInteger(b.seat) || b.seat < 0 || b.seat > 3) no(400, 'bad'); await db.q("update runs set result = coalesce(result, '{}') || jsonb_build_object('gone', coalesce(result->'gone', '{}') || jsonb_build_object($3::text, 1)) where id = $1 and player = $2 and kind = 'team' and status in ('open', 'check', 'done')", [b.id, c.me, String(b.seat)]); return { ok: 1 };
+    async quit(b, c) { // ออกกลางเกม: นับแพ้ทันที ดาวของคนที่เล่นต่อคิดตอนจบเกม
+      if (!uuid(b.id)) no(400, 'bad'); await limit('match:' + c.me, 60, MIN); await walk(b.id, c.me); return { star: await starOf(b.id, c.me) };
     },
-    async lost(b, c) { await note(b, c); await db.q('update seats set score = $3 where run = $1 and player = $2 and score is null and exists (select 1 from runs where id = $1 and player <> $2 and status in ($4, $5, $6))', [b.id, c.me, LOST, 'open', 'void', 'check']); await settle(b.id); return { star: await starOf(b.id, c.me) }; }, // เพื่อนบอกว่าหัวห้องหาย
-    async quit(b, c) { // กดออกเอง
-      await note(b, c); await db.q('update seats set score = $3 where run = $1 and player = $2 and (score is null or score = $4)', [b.id, c.me, QUIT, LOST]); await db.q("update runs set status = 'void', result = coalesce(result, '{}') || '{\"on\":1}' where id = $1 and player = $2 and kind = 'team' and status = 'open'", [b.id, c.me]); await settle(b.id); return { star: await starOf(b.id, c.me) };
+    async here(b, c) { // เครื่องเพื่อนแจ้งว่าหัวห้องหายไปทั้งที่ตัวเองยังอยู่ จะได้ไม่ถูกนับว่าออกเอง
+      if (!uuid(b.id)) no(400, 'bad'); await limit('match:' + c.me, 60, MIN); await db.q('update seats set score = -1 where run = $1 and player = $2 and score is null', [b.id, c.me]); return { star: await starOf(b.id, c.me) };
     },
+    async match(b, c) { if (!uuid(b.id)) no(400, 'bad'); await limit('match:' + c.me, 60, MIN); if (!await starOf(b.id, c.me) && await one('select seat from seats where run = $1 and player = $2', [b.id, c.me])) await settle(b.id); return { star: await starOf(b.id, c.me) }; }, // ดาวที่ได้จากตานี้ null = ยังรอผลจากเครื่องอื่น
     async board(b, c) {
       if (b.kind === 'rank') { // จัดลำดับผู้เล่นตามดาวของซีซัน
-        await limit('board:' + c.ip, 120, MIN); if (c.me) await sweep(c.me); const now = CP.seasonOf(Date.now()), season = b.week === false ? now - 1 : now, rows = await league(season, c.me, 50), my = rows.find(r => r.player === c.me), had = c.me && await ladderOf(c.me, season);
+        await limit('board:' + c.ip, 120, MIN); const now = CP.seasonOf(Date.now()), season = b.week === false ? now - 1 : now, rows = await league(season, c.me, 50), my = rows.find(r => r.player === c.me), had = c.me && await ladderOf(c.me, season);
         return { rows: rows.filter(r => r.n <= 50).map(r => ({ n: Number(r.n), name: r.name, stars: r.stars, me: !!c.me && r.player === c.me })), mine: had && (season === now || had.games) ? { ...had, n: my ? Number(my.n) : null } : null };
       }
       const M = CP.MAPS.find(m => m.id === b.map), kind = b.kind === 'team' ? 'team' : 'solo'; if (!M) no(400, 'bad'); await limit('board:' + c.ip, 120, MIN);
@@ -142,12 +138,9 @@ module.exports = function (db, env) {
     },
   };
   const sum = s => Math.min(s[0], 19999) * 20000 + Math.min(s[1], 19999); // รวมผลสองทีมเป็นเลขเดียวไว้เทียบ
-  const LOST = -1, QUIT = -2, note = (b, c) => { if (!uuid(b.id)) no(400, 'bad'); return limit('note:' + c.me, 60, MIN); }; // ค่าติดลบใน seats.score = ออกกลางเกม
-  // ตาที่ค้างอยู่ของผู้เล่นนี้ เช่นหัวห้องปิดหน้าเว็บไปเฉย ๆ คิดดาวให้จบ
-  async function sweep(me) { for (const r of await db.q("select r.id from seats s join runs r on r.id = s.run where s.player = $1 and r.kind = 'team' and jsonb_exists(r.spec, 'leave') and r.started > now() - interval '3 days' and jsonb_exists(coalesce(r.result, '{}'), 'on') and not jsonb_exists(r.result, 'star') order by r.started limit 20", [me])) await settle(r.id); }
   async function settle(id) { // ทีมได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน
-    const r = await one("select player, status, spec, result, extract(epoch from now() - started)::float8 as age, extract(epoch from now() - ended)::float8 as past from runs where id = $1 and kind = 'team'", [id]); if (!r) return; const L = await db.q('select seat, player, score from seats where run = $1', [id]);
-    await stars(id, r, L); if (r.status !== 'done' || r.spec.players.length < 4) return; const want = sum(r.result.scores);
+    const r = await one("select spec, result, extract(epoch from now() - ended) as ago from runs where id = $1 and status = 'done'", [id]); if (!r) return; const L = await db.q('select seat, player, score from seats where run = $1', [id]), want = sum(r.result.scores);
+    await stars(id, r, L, want); if (r.spec.players.length < 4) return;
     for (const t of [0, 1]) { const [p, q] = [0, 1].map(k => L.find(s => s.seat === t * 2 + k && s.score === want)); if (!p || !q || !r.result.scores[t]) continue; const [a, b] = [p.player, q.player].sort(); await db.q("insert into scores (run, key, kind, map, score, a, b) values ($1, $2, 'team', $3, $4, $5, $6) on conflict do nothing", [id, a + '+' + b, CP.MAPS[r.spec.map].id, r.result.scores[t], a, b]); }
   }
   // ก่อนตั้งค่า Google ทุกบัญชีขึ้นกระดานได้ หลังตั้งแล้วขึ้นเฉพาะบัญชีที่ผูก Google (คะแนนเก่าเก็บไว้ ผูกเมื่อไรก็ขึ้น)
@@ -162,32 +155,42 @@ module.exports = function (db, env) {
   const starOf = async (run, me) => { const r = await one('select win, was, stars, why from matches where run = $1 and player = $2', [run, me]); return r || null; };
   // ดาวเท่ากัน ใครถึงก่อนอยู่บน
   const league = (season, me, top) => db.q('with list as (select r.player, p.name, r.stars, row_number() over (order by r.stars desc, r.at, r.player) n from ranks r join players p on p.id = r.player where r.season = $1 and (not $2::boolean or p.google_sub is not null)) select * from list where n <= $4 or player = $3::uuid order by n', [season, !!env.google, me || null, top]);
-  // นับดาวเมื่อคนจริงทุกที่นั่งมีบัญชี  คนที่อยู่จนจบต้องยืนยันผลตรงกับที่เซิร์ฟเวอร์คิดได้ คนที่ออกกลางเกมเสียดาว
-  async function stars(id, r, L) {
-    const P = r.spec.players, H = P.flatMap((p, i) => p.ctrl === 'bot' ? [] : [i]), res = obj(r.result), gone = obj(res.gone), at = i => L.find(s => s.seat === i); if (res.star || !H.length || !H.every(at)) return;
-    const host = H.find(i => at(i).player === r.player), rest = H.filter(i => i !== host), done = r.status === 'done', is = v => rest.filter(i => at(i).score === v), quiet = is(null), lost = is(LOST), want = done ? sum(res.scores) : 0, stay = is(want).filter(() => done); let all = null; if (host === undefined) return;
-    const mark = async () => (await db.q("update runs set result = coalesce(result, '{}') || '{\"star\":1}', status = case when status in ('open', 'check') then 'void' else status end where id = $1 and status = $2 and not jsonb_exists(coalesce(result, '{}'), 'star') returning id", [id, r.status])).length > 0; // หลายเครื่องส่งพร้อมกัน คิดครั้งเดียว
-    if (done && !(lost.length && !stay.length && lost.every(i => !gone[i]))) {
-      if (quiet.length && (!r.spec.leave || !quiet.every(i => r.past > (gone[i] ? 8 : 45)))) return; // รอเครื่องที่ยังไม่ตอบ
-      if (lost.length || rest.some(i => at(i).score !== null && at(i).score >= 0 && at(i).score !== want)) { await mark(); return; } // ต่างฝ่ายต่างว่าอีกฝ่ายหลุด หรือเห็นผลไม่ตรงกัน ไม่นับทั้งตา
-      const S = res.scores, pts = res.pts || [], best = Math.max(...pts), off = i => i !== host && !stay.includes(i);
-      all = H.map(i => { const t = P[i].team; return { seat: i, win: off(i) ? -1 : Math.sign(S[t] - S[1 - t]), left: off(i), top: P.length === 4 && best > 0 && pts[i] === best, mate: H.some(k => k !== i && P[k].team === t && off(k)) }; });
-    } else { // หัวห้องออก เกมจบกลางคัน
-      if (!done && (!r.spec.leave || !res.on || !(r.status === 'void' || (r.status === 'bad' && res.bad === 'late' && rest.length) || (['open', 'check'].includes(r.status) && r.age > r.spec.duration + PAUSE / 1000 + 180)))) return;
-      const off = rest.filter(i => at(i).score === QUIT || (at(i).score === null && gone[i])), here = rest.filter(i => !off.includes(i) && !(at(i).score === LOST && gone[i])), blame = !rest.length || here.length > 0;
-      all = [...(blame ? [host] : []), ...off].map(seat => ({ seat, win: -1, left: true })); if (blame) all.push(...here.filter(i => P[i].team !== P[host].team).map(seat => ({ seat, win: 1, forfeit: true })));
-    }
-    if (!(await mark())) return; for (const p of all) Object.assign(p, { me: at(p.seat).player, team: P[p.seat].team });
-    const bot = H.every(i => P[i].team === P[H[0]].team), season = CP.seasonOf(Date.now()), who = H.map(i => ({ me: at(i).player, team: P[i].team })); let same = false;
-    if (!bot) for (const x of who.filter(p => !p.team)) for (const y of who.filter(p => p.team)) { const n = await one("select count(*)::int n from matches a join matches b on b.run = a.run and b.team <> a.team where a.player = $1 and b.player = $2 and a.why <> 'pair' and a.at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'", [x.me, y.me]); if (n.n >= CP.STAR.pair) same = true; }
+  // เลขในช่อง seats.score: null = ยังไม่บอกผล, -1 = แจ้งว่าหัวห้องหาย, -2 = กดออกกลางเกม (คิดดาวไปแล้ว), นอกนั้นคือผลที่เครื่องนั้นเห็น
+  // นับดาวเมื่อคนจริงทุกที่นั่งมีบัญชี และแต่ละคนยืนยันผลตรงกับที่เซิร์ฟเวอร์คิดได้ หรือออกกลางเกมไปแล้ว
+  async function stars(id, r, L, want) {
+    const P = r.spec.players, H = humans(P), S = r.result.scores, pts = r.result.pts || [], gone = r.result.left || [];
+    const how = i => { const s = L.find(s => s.seat === i); return !s ? '' : s.score === want ? 'ok' : s.score === -2 ? 'quit' : s.score === null && (gone[i] ?? null) !== null && gone[i] + Number(r.ago) >= 12 ? 'lost' : ''; }; // หายเงียบ ๆ รอ 12 วินาทีเผื่อเขาแจ้งว่ายังอยู่
+    if (!H.length || !H.every(how)) return;
+    if (!(await db.q("update runs set result = result || '{\"star\":1}' where id = $1 and jsonb_exists(result, 'star') = false returning id", [id])).length) return; // สองเครื่องส่งพร้อมกัน คิดครั้งเดียว
+    const all = H.map(i => ({ seat: i, me: L.find(s => s.seat === i).player, team: P[i].team, how: how(i) })), k = await terms(all);
     for (const p of all) {
-      const win = p.win; let was = 0, to = null;
-      for (let k = 0; k < 5 && !to; k++) { // อ่าน คิด แล้วเขียนเมื่อยังไม่มีตาอื่นแทรก
-        const had = await ladderOf(p.me, season), next = same ? { stars: had.stars, streak: had.streak, why: 'pair' } : CP.rankStep(had, { ...p, bot }); if (p.forfeit && !next.why) next.why = 'forfeit'; was = had.stars; if (['pair', 'bot'].includes(next.why)) { to = next; break; }
-        if ((await db.q('insert into ranks (player, season, stars, streak, games, wins) values ($1, $2, $3, $4, $5, $6) on conflict (player, season) do update set stars = excluded.stars, streak = excluded.streak, games = excluded.games, wins = excluded.wins, at = case when ranks.stars = excluded.stars then ranks.at else now() end where ranks.games = $5 - 1 returning season', [p.me, season, next.stars, next.streak, had.games + 1, had.wins + (win > 0 ? 1 : 0)])).length) to = next;
-      }
-      if (to) await db.q('insert into matches (run, player, team, win, was, stars, why, bot) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [id, p.me, p.team, win, was, to.stars, to.why, bot]);
+      if (p.how === 'quit') continue; if (p.how === 'lost') { await charge(id, p, k, { win: -1, quit: true }); continue; }
+      const best = Math.max(...pts); await charge(id, p, k, { win: Math.sign(S[p.team] - S[1 - p.team]), top: P.length === 4 && best > 0 && pts[p.seat] === best, mate: all.some(q => q !== p && q.team === p.team && q.how !== 'ok') });
     }
+  }
+  const humans = P => P.flatMap((p, i) => p.ctrl === 'bot' ? [] : [i]);
+  // อีกฝั่งเป็นบอทล้วนไหม และคู่นี้แข่งครบโควตาวันนี้หรือยัง
+  async function terms(all) {
+    const bot = all.every(p => p.team === all[0].team); let same = false;
+    if (!bot) for (const x of all.filter(p => !p.team)) for (const y of all.filter(p => p.team)) { const n = await one("select count(*)::int n from matches a join matches b on b.run = a.run and b.team <> a.team where a.player = $1 and b.player = $2 and a.why <> 'pair' and a.at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'", [x.me, y.me]); if (n.n >= CP.STAR.pair) same = true; }
+    return { bot, same };
+  }
+  async function charge(id, p, { bot, same }, o) { // คิดดาวของหนึ่งคน
+    const season = CP.seasonOf(Date.now()); let was = 0, to = null;
+    for (let k = 0; k < 5 && !to; k++) { // อ่าน คิด แล้วเขียนเมื่อยังไม่มีตาอื่นแทรก
+      const had = await ladderOf(p.me, season), next = same ? { stars: had.stars, streak: had.streak, why: 'pair' } : CP.rankStep(had, { ...o, bot }); was = had.stars; if (['pair', 'bot'].includes(next.why)) { to = next; break; }
+      if ((await db.q('insert into ranks (player, season, stars, streak, games, wins) values ($1, $2, $3, $4, $5, $6) on conflict (player, season) do update set stars = excluded.stars, streak = excluded.streak, games = excluded.games, wins = excluded.wins, at = case when ranks.stars = excluded.stars then ranks.at else now() end where ranks.games = $5 - 1 returning season', [p.me, season, next.stars, next.streak, had.games + 1, had.wins + (o.win > 0 ? 1 : 0)])).length) to = next;
+    }
+    if (to) await db.q('insert into matches (run, player, team, win, was, stars, why, bot) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [id, p.me, p.team, o.win, was, to.stars, to.why, bot]);
+  }
+  // ออกกลางเกม  หัวห้องออก = เกมจบทั้งห้อง ฝั่งตรงข้ามชนะบายถ้าเล่นมานานพอ
+  async function walk(id, me) {
+    const r = await one("select player, spec, extract(epoch from now() - started) as age from runs where id = $1 and kind = 'team' and status = 'open'", [id]); if (!r) return; const host = r.player === me, age = Number(r.age), P = r.spec.players;
+    const L = await db.q('select seat, player, score from seats where run = $1', [id]), H = humans(P), mine = L.find(s => s.player === me), real = age >= CP.STAR.grace && H.every(i => L.some(s => s.seat === i)); if (!mine) return;
+    if (host && !(await db.q("update runs set status = 'void', ended = now() where id = $1 and status = 'open' returning id", [id])).length) return;
+    if (!(await db.q('update seats set score = $3 where run = $1 and player = $2 and score is null returning seat', [id, me, real ? -2 : -1])).length || !real) return;
+    const all = H.map(i => { const s = L.find(s => s.seat === i); return { seat: i, me: s.player, team: P[i].team, out: s.score === -2 }; }), k = await terms(all), my = all.find(p => p.me === me); await charge(id, my, k, { win: -1, quit: true });
+    if (host && age >= CP.STAR.walk) for (const p of all) if (p.team !== my.team && !p.out) await charge(id, p, k, { win: 1 });
   }
 
   // req = { op, body, token, ip } → { status, body, token: ค่าใหม่ของคุกกี้ (undefined = ไม่เปลี่ยน) }

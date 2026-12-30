@@ -21,7 +21,7 @@ globalThis.CP = globalThis.CP || {};
     function pop(i, k) { const a = view.actors[i], q = B[i], m = CP.EMOTES[k]; if (!a || !q || !m) return; q.until = performance.now() + SHOW; q.b.textContent = m[0]; q.e.classList.remove('pop'); void q.e.offsetWidth; q.e.classList.add('pop'); view.feel({ i }, m[2], 2.6); a.pop = Math.max(a.pop || 0, 0.5); S.play('vo_' + CP.ANIMALS[c.seats()[i].animal].id, { gain: 0.8 }); }
     let last = -1e9; A.send = k => { const i = c.mine(), now = performance.now(); A.menu(false); if (i < 0 || !CP.EMOTES[k] || now - last < GAP || !c.show()) return; last = now; A.me = [A.me[0] + 1, k]; pop(i, k); c.sent(); };
     A.hear = (key, e, i) => { let r = heard.get(key); if (!r) heard.set(key, r = {}); const k = CP.emoteNew(r, e, performance.now()); if (k >= 0 && ctl.emo !== 'off') pop(i, k); };
-    $('emo').innerHTML = CP.EMOTES.map(([e, t], i) => `<button data-e="${i}" aria-label="${t}"><b>${e}</b><small>${t}</small></button>`).join('');
+    $('emo').innerHTML = CP.EMOTES.map(([e, t], i) => `<button data-e="${i}" aria-label="${t}"><b>${e}</b><small>${i + 1}</small></button>`).join('');
     A.menu = yes => { yes = yes && c.show() && c.mine() >= 0; if (A.open === yes) return; A.open = yes; $('emo').hidden = !yes; for (const b of document.querySelectorAll('[data-emo]')) b.setAttribute('aria-expanded', yes); };
     $('emo').onclick = e => { const b = e.target.closest('button'); if (b) { A.send(+b.dataset.e); b.blur(); } };
     addEventListener('pointerdown', e => { if (A.open && !e.target.closest('#emo, [data-emo]')) A.menu(false); }, true);

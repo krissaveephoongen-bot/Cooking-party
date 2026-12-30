@@ -725,6 +725,16 @@ globalThis.CP = globalThis.CP || {};
   }
 
   /* ---------- ฉาก ---------- */
+  // ช่องลูกบาศก์ที่มีของสูงอยู่ (หลังคา เสา ต้นไม้) ให้กล้องหลบ
+  CP.cell = (x, y, z) => (Math.round(x * 2.5) + 200) * 1e6 + (Math.round(y * 2.5) + 200) * 1e3 + Math.round(z * 2.5) + 200;
+  function tall(geo) {
+    const P = geo.attributes.position, I = geo.index, n = I ? I.count : P.count, out = new Set(), at = i => { const k = I ? I.getX(i) : i; return [P.getX(k), P.getY(k), P.getZ(k)]; }, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    for (let i = 0; i < n; i += 3) {
+      const a = at(i), b = at(i + 1), c = at(i + 2); if (Math.max(a[1], b[1], c[1]) < 1.5 || Math.min(a[1], b[1], c[1]) > 7 || Math.max(a[0], b[0], c[0]) < -8 || Math.min(a[0], b[0], c[0]) > 24 || Math.min(a[2], b[2], c[2]) > 20 || Math.max(a[2], b[2], c[2]) < -8) continue;
+      const m = Math.min(24, Math.ceil(Math.max(len(a, b), len(b, c), len(c, a)) / 0.3)); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const p = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * u / m + (c[k] - a[k]) * v / m); if (p[1] > 1.5) out.add(CP.cell(...p)); }
+    }
+    return out;
+  }
   CP.makeMap = function (map) {
     const th = THEME[map.id], g = new T.Group(), w = new CP.World({ map, players: [] });
     const floor = b => map.grid.forEach((row, z) => [...row].forEach((c, x) => {
@@ -742,7 +752,7 @@ globalThis.CP = globalThis.CP || {};
     const b = new Builder(); floor(b); props(b); const full = mesh(map.id === 'yacht' ? CP.boatShell(b.cull()) : b.cull(), false); if (b.glass && !full.children.length) full.add(pane(b.glass.geo())); g.add(full);
     // ตัวแทนแบบหยาบ: วาดเงาและภาพสะท้อนแทนฉากจริง
     low = true; const lp = new Builder(), lf = new Builder(); props(lp); floor(lf); low = false;
-    const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base);
+    const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; g.add(cast, base); g.userData.block = tall(cast.geometry);
     const view = CP.scenery(map.look, map.id); if (view) g.add(view);
     g.traverse(o => { if (o.isMesh && o.material === solid) o.userData.real = true; });
     g.userData.swap = on => { full.visible = !on; for (const r of g.children) if (r.userData.rack) r.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
