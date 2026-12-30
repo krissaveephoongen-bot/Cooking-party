@@ -12,7 +12,7 @@ CP.AMBIENT = {
 };
 CP.SHOPSOUND = [{ birds: 0.6, breeze: 0.35 }, { river: 0.6, birds: 0.4, crowd: 0.2 }]; // หน้าร้านแต่ละสาขา
 CP.COOKSOUND = { boil: 'cook_boil', curry: 'cook_boil', steam: 'cook_boil', stir: 'cook_fry', fry: 'cook_fry', grill: 'cook_fire', bake: 'cook_fire' };
-CP.VOICERATE = { shiba: 1.05, cat: 1.18, duck: 1.12, panda: 0.86, rabbit: 1.4, elephant: 0.72, croc: 0.78, capy: 0.94 }; // เสียงพูดของแต่ละตัว
+CP.VOICERATE = { shiba: 1.05, cat: 1.18, duck: 1.12, panda: 0.86, rabbit: 1.4, elephant: 0.72, croc: 0.78, capy: 0.94, fox: 1.22, redpanda: 1.28, koala: 0.9, tiger: 0.8, penguin: 1.3, pig: 0.95, cow: 0.74, monkey: 1.34 }; // เสียงพูดของแต่ละตัว
 CP.Soundscape = function ({ S, view, flash }) {
   let next = [], on = '', burn = 0, sky = 0, warned = false, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; const feet = [];
   const wait = ([, a, b]) => a + Math.random() * (b - a);

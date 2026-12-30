@@ -51,6 +51,10 @@ test('แข่งกับบอท: นับถึงขั้นกุ๊ก
   const m = await match(S, [a, b, c, d], [0, 2, 3]), lose = m.score[0] > m.score[1] ? 1 : 0; assert.notEqual(m.score[0], m.score[1]);
   m.star.forEach((s, i) => { if (i >> 1 !== lose) assert.equal(s.stars, 31); else assert.equal(s.stars, s.why === 'top' ? 30 : 29); });
 });
+test('โล่กันดาว: กันได้วันละหนึ่งใบ ใบที่เหลือไม่ถูกใช้', async () => {
+  const S = await boot(), a = await S.user('มะลิ'), b = await S.user('โข่ง'); await set(S, a, 12); await set(S, b, 12); await S.db.q(`insert into wallets (player, own) values ($1, '{"guard":2}') on conflict (player) do update set own = excluded.own`, [b.id]);
+  const m = await match(S, [a, b], [0]), n = await match(S, [a, b], [0]); assert.deepEqual([m, n].map(x => [x.star[1].stars, x.star[1].why]), [[12, 'guard'], [11, '']]); assert.equal((await b.call('wallet')).body.wallet.own.guard, 1);
+});
 test('ซีซันใหม่ลดหนึ่งขั้นใหญ่ ซีซันก่อนยังดูได้ และกรองบัญชีที่ไม่ผูก Google', async () => {
   const S = await boot('x'), a = await S.user('มะลิ'), b = await S.user('โข่ง'); await set(S, a, 40, 1); await set(S, b, 60, 1); await S.db.q("update players set google_sub = 's' where id = $1", [a.id]);
   const now = (await a.call('board', { kind: 'rank', week: true })).body, old = (await a.call('board', { kind: 'rank', week: false })).body; assert.deepEqual([now.rows.length, now.mine.stars, now.mine.n], [0, 31, null]); assert.deepEqual(old.rows.map(r => [r.name, r.stars, r.me]), [['มะลิ', 40, true]]);

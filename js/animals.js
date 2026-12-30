@@ -1,4 +1,4 @@
-// ตัวละคร 8 ตัว: ปั้นจากก้อนที่หลอมเข้าหากัน (SDF) ขนสั้นเป็นชั้นบาง ๆ ซ้อนกัน ตาลูกปัด และผ้าพันคอผืนพับ
+// ตัวละคร 16 ตัว (ชุดแรก 8 ชุดสอง 8): ปั้นจากก้อนที่หลอมเข้าหากัน (SDF) ขนสั้นเป็นชั้นบาง ๆ ซ้อนกัน ตาลูกปัด และผ้าพันคอผืนพับ
 // ทุกอย่างคำนวณในโค้ด ไม่ใช้ไฟล์โมเดลหรือไฟล์ภาพ  สีและความยาวขนของแต่ละส่วนวาดลงแผนที่เล็ก ๆ ครั้งเดียวแล้วเก็บไว้ใช้ซ้ำ
 globalThis.CP = globalThis.CP || {};
 {
@@ -186,6 +186,90 @@ globalThis.CP = globalThis.CP || {};
       face(f) { for (const s of [-1, 1]) f.w.add(tubeGeo([[s * 0.15, -0.2, 0.32], [s * 0.185, -0.205, 0.43], [s * 0.225, -0.125, 0.475]], t => 0.05 * (1 - 0.45 * t) * sqrt(1 - max(0, (t - 0.8) / 0.2) ** 2)), '#fffaf0'); f.k = new CP.Builder().as('wet'); for (const s of [-1, 1]) f.k.ball('#7a3f3c', -0.02 + s * 0.024, -0.436, 0.722, 0.0135, 0.017, 0.012, [0.7, 0, 0]); },
       trunk: true,
     },
+    /* ----- ชุด 2 ----- */
+    fox: {
+      fur: 0.041, iris: '#a8611c',
+      head: [...skull(0.47), ...both([E, 0.28, -0.16, 0.08, 0.19, 0.14, 0.22]), E(0, -0.1, 0.38, 0.1, 0.085, 0.15), ...both([E, 0.05, -0.15, 0.4, 0.07, 0.05, 0.09])],
+      coat(x, y, z) { const w = pale(x, y, z) * 0.12, a = abs(x), edge = -0.045 + 0.16 * sm(0.13, 0.42, a) - 0.06 * sm(0.14, 0, a), low = z > -0.2 ? sm(0.03, -0.04, y - edge + w * 0.6) : 0; return [mix(mix('#d9541f', '#ea6c2c', n3(x * 5, y * 5, z * 5)), '#fff4e6', low), bald(x, y, [[0.165, 0.075, 0.045, 0.04]]) * (z > 0.34 ? 0.45 : 1) * sm(0.05, 0.085, hypot(x, y + 0.04, max(0, 0.42 - z)))]; },
+      ears: { at: [0.29, 0.33, -0.02], tilt: 0.24, f: [S([0, -0.1, 0], [0, 0.24, 0], 0.18, 0.028), E(0, -0.05, 0, 0.18, 0.13, 0.07)], flat: 0.27, inner: ['#fbe6d2', 0.12, 0.2], out: ['#d9541f', '#bf4517'], tip: ['#33211f', 0.12] },
+      body: { main: '#dc5a22', low: '#c94c19', belly: '#fff4e6' }, arm: { main: '#dc5a22', paw: '#3a2624' }, leg: { main: '#cf5019', paw: '#3a2624' },
+      tail() { return [[[0, 0.45, -0.28], [0.02, 0.42, -0.5], [0.12, 0.5, -0.72], [0.24, 0.72, -0.78], [0.28, 0.93, -0.66]], 0.15, t => t > 0.72 ? '#fff4e6' : '#dc5a22', 0.1]; },
+      tailLow: [[0, 0.26, -0.36], [0.05, 0.2, -0.56], [0.17, 0.24, -0.74], [0.27, 0.4, -0.8]],
+      face(f) { nose(f, '#1d1717', 0, -0.045, 0.05, 0.038, 1.05); },
+    },
+    redpanda: {
+      fur: 0.041,
+      head: [...skull(0.485), ...both([E, 0.075, -0.14, 0.34, 0.11, 0.08, 0.11]), E(0, -0.1, 0.35, 0.11, 0.09, 0.12)],
+      coat(x, y, z) {
+        const w = pale(x, y, z) * 0.12, a = abs(x), F = z > 0.02 ? 1 : 0, muz = sm(1.12, 0.75, hypot(x / 0.19, (y + 0.13) / 0.12) + w), brow = sm(1.15, 0.8, hypot((a - 0.15) / 0.07, (y - 0.205) / 0.045) + w), cheek = sm(1.12, 0.78, hypot((a - 0.36) / 0.1, (y + 0.03) / 0.13) + w), tear = sm(0.05, 0.02, abs(a - 0.2 - (0.02 - y) * 0.32) + w * 0.06) * sm(0.04, -0.02, y) * sm(-0.34, -0.26, y);
+        return [mix(mix(mix(mix('#b9461d', '#cc5a28', n3(x * 5, y * 5, z * 5)), '#5b2417', sm(-0.18, -0.34, y) * 0.9), '#fff3e2', F * max(muz, brow, cheek)), '#7d2f17', F * tear * (1 - muz) * 0.85), bald(x, y, [[0.165, 0.07, 0.045, 0.04]]) * (z > 0.34 ? 0.5 : 1) * sm(0.04, 0.075, hypot(x, y + 0.04, max(0, 0.42 - z)))];
+      },
+      ears: { at: [0.32, 0.31, -0.03], tilt: 0.52, f: [S([0, -0.07, 0], [0, 0.1, 0], 0.15, 0.07)], flat: 0.4, inner: ['#5b2417', 0.09, 0.13], out: ['#fff3e2', '#f3dcc4'] },
+      body: { main: '#c4501f', low: '#8a3115', belly: '#4b211a' }, arm: { main: '#7d2f17', paw: '#4b211a', fade: true }, leg: { main: '#5b2417', paw: '#3f1b15' },
+      tail() { return [[[0, 0.45, -0.28], [0.02, 0.4, -0.52], [0.15, 0.4, -0.72], [0.34, 0.52, -0.76], [0.44, 0.72, -0.66]], 0.135, t => sin(t * 27) > 0.1 ? '#e79a5e' : '#b9461d', 0.09]; },
+      tailLow: [[0, 0.26, -0.36], [0.05, 0.19, -0.55], [0.18, 0.2, -0.7], [0.32, 0.3, -0.72]],
+      face(f) { nose(f, '#1d1717', 0, -0.045, 0.05, 0.035, 1.03); },
+    },
+    koala: {
+      fur: 0.041,
+      head: [...skull(0.475), E(0, -0.12, 0.35, 0.13, 0.08, 0.1)],
+      coat(x, y, z) { const w = pale(x, y, z) * 0.1, chin = sm(-0.16, -0.3, y + w * 0.4) * 0.85; return [mix(mix('#98a0aa', '#aeb5be', n3(x * 5, y * 5, z * 5)), '#f6f3ee', chin), bald(x, y, [[0.19, 0.075, 0.045, 0.035]]) * sm(0.075, 0.12, hypot(x * 1.2, (y + 0.01) * 0.85, max(0, 0.4 - z)))]; },
+      ears: { at: [0.44, 0.22, -0.05], tilt: 0.75, f: [E(0, 0.05, 0, 0.2, 0.19, 0.11)], flat: 0.6, round: true, inner: ['#f4eae6', 0.13, 0.135], out: ['#98a0aa', '#868e99'] },
+      body: { main: '#9aa2ac', low: '#8a929d', belly: '#f6f3ee' }, arm: { main: '#9aa2ac', paw: '#868e99', claw: '#3b3f46' }, leg: { main: '#949ca7', paw: '#868e99', claw: '#3b3f46' },
+      tail() { return [[[0, 0.44, -0.33], [0, 0.445, -0.42], [0, 0.45, -0.44], [0, 0.46, -0.45]], 0.07, () => '#e9e6e2']; },
+      tailLow: [[0, 0.3, -0.36], [0, 0.32, -0.44], [0, 0.33, -0.46], [0, 0.34, -0.47]],
+      face(f) { nose(f, '#26252b', 0, 0.0, 0.075, 0.1, 1.5); },
+    },
+    tiger: {
+      fur: 0.042, iris: '#3f8fd0',
+      head: [...skull(0.49), ...both([E, 0.085, -0.135, 0.34, 0.125, 0.09, 0.12]), E(0, -0.05, 0.34, 0.085, 0.1, 0.11), E(0, -0.23, 0.3, 0.12, 0.07, 0.1)],
+      coat(x, y, z) {
+        const w = pale(x, y, z) * 0.1, a = abs(x), top = y > 0.13 && z > -0.3 ? max(...[0.16, 0.235, 0.31].map((h, i) => sm(0.02, 0.008, abs(y - h - a * (0.42 - i * 0.05) + w * 0.05)) * sm(0.2 + i * 0.03, 0.13 + i * 0.03, a)), sm(0.016, 0.007, a + w * 0.04) * sm(0.13, 0.17, y)) : 0, side = a > 0.27 ? max(...[0.09, -0.01, -0.11, -0.2].map(h => sm(0.026, 0.01, abs(y - h - (a - 0.35) * 0.3 + w * 0.05)))) * sm(0.29, 0.36, a) : 0, back = z < -0.08 ? sm(0.35, 0.7, sin(y * 34 + sin(x * 9) * 0.8)) * sm(-0.05, -0.18, z) * 0.95 : 0;
+        return [mix(mix('#ffffff', '#efeef0', n3(x * 5, y * 5, z * 5)), '#2a2830', max(top, side, back) * 0.95), bald(x, y, [[0.175, 0.07, 0.05, 0.04]]) * (z > 0.36 ? 0.55 : 1) * sm(0.03, 0.07, hypot(x, y + 0.04))];
+      },
+      ears: { at: [0.33, 0.31, -0.03], tilt: 0.5, f: [E(0, 0.03, 0, 0.13, 0.125, 0.09)], flat: 0.55, round: true, inner: ['#f3c5c0', 0.075, 0.08], out: ['#3a3740', '#2a2830'] },
+      body: { main: '#fbfafa', low: '#ebe9ec', belly: '#ffffff', band: '#2a2830' }, arm: { main: '#fbfafa', band: '#2a2830', paw: '#ffffff' }, leg: { main: '#f4f2f4', paw: '#ffffff' },
+      tail() { return [[[0, 0.44, -0.28], [0.01, 0.43, -0.48], [0.14, 0.44, -0.63], [0.3, 0.54, -0.64], [0.36, 0.72, -0.58]], 0.075, t => t > 0.88 || sin(t * 24) > 0.45 ? '#2a2830' : '#fbfafa']; },
+      tailLow: [[0, 0.27, -0.3], [0.05, 0.15, -0.44], [0.14, 0.13, -0.54], [0.2, 0.22, -0.56]],
+      face(f) { nose(f, '#dd8a86', 0, -0.045, 0.05, 0.034); whisk(f); },
+    },
+    penguin: {
+      fur: 0.036, plump: true,
+      head: [E(0, 0.02, -0.01, 0.455, 0.41, 0.415), E(0, -0.09, 0.01, 0.46, 0.3, 0.4)],
+      coat(x, y, z) { const w = pale(x, y, z) * 0.1, a = abs(x), heart = z > 0.02 ? sm(1.05, 0.9, min(hypot((a - 0.165) / 0.2, (y - 0.03) / 0.235), hypot(x / 0.31, (y + 0.16) / 0.21)) + w * 0.7) : 0, blush = z > 0 ? gau(hypot(a - 0.3, y + 0.09), 0.055) * 0.55 : 0; return [mix(mix(mix('#2c3a5e', '#3a4a74', n3(x * 4, y * 4, z * 4)), '#ffffff', heart), '#ffb0a4', blush), bald(x, y, [[0.185, 0.05, 0.045, 0.035]]) * (z > 0 ? sm(0.75, 1.15, hypot(x / 0.13, (y + 0.09) / 0.09)) : 1)]; },
+      body: { main: '#324168', low: '#2a3757', belly: '#ffffff' }, arm: { main: '#324168', paw: '#2a3757', wing: true }, leg: { bird: true },
+      face(f) { beak(f); },
+    },
+    pig: {
+      fur: 0.032, iris: '#5d3a2a',
+      head: [...skull(0.485), S([0, -0.105, 0.31], [0, -0.105, 0.44], 0.125, 0.12)],
+      coat(x, y, z) { const a = abs(x), blush = z > 0 ? gau(hypot(a - 0.31, y + 0.07), 0.07) * 0.6 : 0, disc = z > 0.44 ? sm(1.1, 0.9, hypot(x / 0.125, (y + 0.105) / 0.112)) : 0, hole = z > 0.47 ? sm(1.15, 0.8, hypot((a - 0.045) / 0.021, (y + 0.105) / 0.034)) : 0; return [mix(mix(mix(mix('#f8b3b8', '#fdc6c9', n3(x * 5, y * 5, z * 5)), '#f2818d', blush), '#ee929d', disc), '#8d3a4a', hole), bald(x, y, [[0.19, 0.08, 0.045, 0.035]]) * (z > 0.36 ? 0.1 : 1)]; },
+      ears: { at: [0.335, 0.31, 0.0], tilt: 0.68, f: [S([0, -0.08, 0], [0, 0.13, 0.05], 0.15, 0.035), E(0, -0.05, 0, 0.15, 0.11, 0.07)], flat: 0.32, inner: ['#ee929d', 0.1, 0.14], out: ['#f8b3b8', '#f2a3ab'] },
+      body: { main: '#f8b3b8', low: '#f2a0a8', belly: '#fdd3d3' }, arm: { main: '#f8b3b8', paw: '#e58a96' }, leg: { main: '#f4a8b0', paw: '#d9778a' },
+      tail() { return [[[0, 0.45, -0.3], [0.0, 0.47, -0.46], [0.075, 0.5, -0.52], [0.06, 0.58, -0.5], [-0.02, 0.56, -0.52], [0.0, 0.49, -0.58], [0.08, 0.5, -0.62]], 0.034, () => '#f2a0a8']; },
+      tailLow: [[0, 0.3, -0.36], [0, 0.27, -0.46], [0.04, 0.24, -0.5], [0.07, 0.28, -0.52]],
+      face() {},
+    },
+    cow: {
+      fur: 0.038,
+      head: [...skull(0.47), E(0, -0.14, 0.28, 0.25, 0.155, 0.2)],
+      coat(x, y, z) { const w = pale(x, y, z) * 0.1, a = abs(x), patch = sm(0.0, 0.05, n3(x * 3.1 + 7.3, y * 3.1 + 1.7, z * 3.1 + 4.1) - 0.56 + w * 0.3 + (z > 0 ? gau(hypot(x - 0.2, y - 0.13), 0.15) * 0.5 - gau(hypot(x + 0.17, y - 0.08), 0.13) * 0.5 : 0)), muz = z > 0.05 ? sm(1.08, 0.92, hypot(x / 0.255, (y + 0.155) / 0.15) + w * 0.5) : 0, hole = z > 0.35 ? sm(1.15, 0.8, hypot((a - 0.09) / 0.026, (y + 0.09) / 0.018)) : 0; return [mix(mix(mix('#fffdf9', '#f1ece4', n3(x * 5, y * 5, z * 5)), '#3a2c2b', patch * (1 - muz)), hole > 0.02 ? mix('#f3b4ac', '#7e3b3e', hole) : '#f3b4ac', max(muz, hole)), bald(x, y, [[0.18, 0.09, 0.045, 0.035]]) * (1 - 0.85 * muz)]; },
+      ears: { at: [0.44, 0.17, -0.04], tilt: 1.35, f: [E(0, 0.08, 0, 0.1, 0.165, 0.07)], flat: 0.55, round: true, inner: ['#f3b4ac', 0.055, 0.12], out: ['#3a2c2b', '#2e2322'] },
+      body: { main: '#fffdf9', low: '#f1ece4', belly: '#ffffff', patch: '#3a2c2b' }, arm: { main: '#fffdf9', paw: '#4b3a36' }, leg: { main: '#fffdf9', paw: '#4b3a36' },
+      tail() { return [[[0, 0.46, -0.3], [0, 0.455, -0.44], [0.02, 0.35, -0.53], [0.03, 0.19, -0.55]], 0.036, t => t > 0.72 ? '#3a2c2b' : '#f6f1ea']; },
+      tailLow: [[0, 0.34, -0.36], [0, 0.28, -0.47], [0.02, 0.2, -0.52], [0.03, 0.12, -0.53]],
+      face(f) { for (const s of [-1, 1]) f.w.add(tubeGeo([[s * 0.25, 0.3, -0.03], [s * 0.315, 0.4, -0.02], [s * 0.3, 0.505, 0.0]], t => 0.05 * (1 - 0.62 * t) * sqrt(max(0, 1 - max(0, (t - 0.85) / 0.15) ** 2))), '#ecd9b4'); },
+    },
+    monkey: {
+      fur: 0.042,
+      head: [...skull(0.465), E(0, -0.12, 0.27, 0.23, 0.16, 0.17)],
+      coat(x, y, z) { const w = pale(x, y, z) * 0.12, a = abs(x), F = z > 0.04 ? 1 : 0, mask = F * sm(1.06, 0.88, min(hypot((a - 0.135) / 0.17, (y - 0.075) / 0.16), hypot(x / 0.285, (y + 0.13) / 0.175)) + w * 0.6), hole = z > 0.3 ? sm(1.2, 0.8, hypot((a - 0.028) / 0.014, (y + 0.05) / 0.011)) : 0, blush = F * gau(hypot(a - 0.25, y + 0.07), 0.05) * 0.4; return [mix(mix(mix(mix('#7a4a2c', '#8f5a37', n3(x * 5, y * 5, z * 5)), '#f6cfa4', mask), '#f2947f', blush), '#6b3a26', hole), bald(x, y, [[0.16, 0.075, 0.045, 0.035]]) * (1 - 0.88 * mask)]; },
+      ears: { at: [0.485, 0.03, -0.03], tilt: 1.2, f: [E(0, 0.03, 0, 0.13, 0.12, 0.08)], flat: 0.5, round: true, inner: ['#f6cfa4', 0.085, 0.09], out: ['#7a4a2c', '#6a3f25'] },
+      body: { main: '#7f4e2f', low: '#6c4027', belly: '#f0c799' }, arm: { main: '#7f4e2f', paw: '#eabd90' }, leg: { main: '#744628', paw: '#eabd90' },
+      tail() { return [[[0, 0.44, -0.28], [0.02, 0.4, -0.5], [0.17, 0.4, -0.68], [0.36, 0.56, -0.7], [0.36, 0.78, -0.62], [0.22, 0.84, -0.58], [0.17, 0.74, -0.6]], 0.045, () => '#7f4e2f']; },
+      tailLow: [[0, 0.27, -0.32], [0.05, 0.16, -0.46], [0.16, 0.14, -0.56], [0.25, 0.24, -0.58]],
+      face() {},
+    },
   };
   const tubeGeo = (pts, R, seg = 24, round = 14) => { const m = pipe(pts, R, round, seg); const g = new T.BufferGeometry(); g.setIndex(m.I); g.setAttribute('position', new T.Float32BufferAttribute(m.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(m.n, 3)); return g; };
   // ท่อเรียว ปลายปิดมน
@@ -203,6 +287,10 @@ globalThis.CP = globalThis.CP || {};
     f.as('wet').add(g, (X, Y) => { const k = gau(hypot((abs(X - x) - w * 0.42), Y - y + h * 0.05), w * 0.16); return '#' + mix(c, '#120a0a', k * 0.65).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }, { p: [x, y, z + 0.014], r: [-0.12, 0, 0] });
   }
   function whisk(f) { f.as('plain'); for (const s of [-1, 1]) for (const k of [-1, 0, 1]) f.add(tubeGeo([[s * 0.21, -0.12 + k * 0.035, at(f.who, 0.21, -0.12 + k * 0.035)], [s * 0.4, -0.1 + k * 0.05, 0.39], [s * 0.57, -0.125 + k * 0.08, 0.34]], t => 0.0045 * (1 - t * 0.75), 12, 6), '#fffdf8'); }
+  function beak(f) { // จะงอยเพนกวิน: สั้นมน ปลายงุ้มนิด ๆ
+    const up = melt([E(0, -0.085, 0.4, 0.1, 0.052, 0.13), E(0, -0.1, 0.5, 0.05, 0.036, 0.075)], 0.07), lo = melt([E(0, -0.135, 0.39, 0.078, 0.03, 0.12)], 0.03), strip = m => { const g = geoOf(m); g.deleteAttribute('uv'); g.deleteAttribute('aFur'); return g; };
+    f.as('juicy').add(strip(hull(up, [0, -0.085, 0.42], [0, 0, 1], 48, 32, () => [0, -1, 0], 1)), (x, y) => mix2('#f28a1e', '#ffb347', sm(-0.11, -0.05, y))); f.j = new CP.Builder(); f.j.ball('#8a2432', 0, -0.118, 0.4, 0.06, 0.018, 0.09); f.j.as('juicy').add(strip(hull(lo, [0, -0.135, 0.39], [0, 0, 1], 32, 20, () => [0, -1, 0], 1)), '#e87f12');
+  }
   function bill(f) { // ปากเป็ด: แผ่นบนโค้งงอนที่ริม กับริมฝีปากล่าง
     const up = melt([E(0, -0.115, 0.43, 0.225, 0.058, 0.19), E(0, -0.06, 0.4, 0.1, 0.1, 0.17), ...both([E, 0.2, -0.115, 0.41, 0.06, 0.036, 0.09, 0.25])], 0.09), lo = melt([E(0, -0.185, 0.39, 0.15, 0.036, 0.16), ...both([E, 0.12, -0.17, 0.39, 0.07, 0.03, 0.1, 0.3])], 0.05), strip = m => { const g = geoOf(m); g.deleteAttribute('uv'); g.deleteAttribute('aFur'); return g; }, hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
     f.as('juicy').add(strip(hull(up, [0, -0.1, 0.44], [0, 0.1, 1], 64, 40, () => [0, -1, 0], 1)), (x, y, z) => hex(mix(mix('#ea8f28', '#f0a43f', sm(-0.12, 0, y)), '#8a3d08', max(gau(hypot((abs(x) - 0.037) * 1.4, y + 0.005), 0.0105) * (z > 0.45 ? 0.75 : 0), sm(-0.15, -0.168, y) * 0.5)))); f.j = new CP.Builder(); f.j.ball('#7c1f2b', 0, -0.158, 0.4, 0.15, 0.03, 0.135); f.j.ball('#ff8585', 0, -0.142, 0.43, 0.075, 0.022, 0.09); f.j.as('juicy').add(strip(hull(lo, [0, -0.185, 0.4], [0, -0.1, 1], 40, 24, () => [0, -1, 0], 1)), (x, y) => hex(mix('#e87f12', '#a94c08', sm(-0.17, -0.15, y))));
@@ -225,22 +313,23 @@ globalThis.CP = globalThis.CP || {};
   function earPart(who) {
     const L = ANIMAL[who], e = L.ears; return part(who + ':ears', L.fur * (who === 'elephant' ? 0.8 : 0.6), () => {
       const g = melt(e.f, 0.06), f = (x, y, z) => g(x, y, z / e.flat) * e.flat, o = e.f.length > 2 ? [0, 0, 0] : [0, who === 'rabbit' ? 0.2 : 0, 0], m = hull(f, o, [0, 0, 1], e.big ? 56 : 40, e.big ? 36 : 28, (x, y) => [x * 2, y > 0 ? 1 : -0.4, -0.2], 1), [c, w, h, y0 = 0] = e.inner;
-      const paint = (x, y, z, nx, ny, nz) => { const base = mix(e.out[0], e.out[1], n3(x * 9, y * 9, z * 9)); let q; if (e.big) q = sm(-0.045, -0.075, melt(e.f, 0.06)(x, y, 0)); else if (who === 'rabbit') q = sm(1.05, 0.8, hypot(x / w, (y - 0.25) / 0.27)); else if (who === 'panda' || who === 'capy') q = sm(1.1, 0.7, hypot(x / w, (y - 0.015) / h)); else q = sm(0.012, -0.018, abs(x) - w * sat((h - y) / (h + 0.1)) ** 0.85) * sm(-0.15, -0.09, y); q *= nz > 0.1 ? 1 : 0; const deep = e.big ? 0.25 * n3(x * 7, y * 7, 1) : sm(0.1, -0.08, y) * 0.45; return [mix(base, mix(c, '#b06a62', who === 'panda' || who === 'capy' ? 0 : deep), q), 1 - q * (e.big ? 0.94 : 0.97)]; };
+      const paint = (x, y, z, nx, ny, nz) => { const base = mix(e.out[0], e.out[1], n3(x * 9, y * 9, z * 9)); let q; if (e.big) q = sm(-0.045, -0.075, melt(e.f, 0.06)(x, y, 0)); else if (who === 'rabbit') q = sm(1.05, 0.8, hypot(x / w, (y - 0.25) / 0.27)); else if (who === 'panda' || who === 'capy' || e.round) q = sm(1.1, 0.7, hypot(x / w, (y - 0.015) / h)); else q = sm(0.012, -0.018, abs(x) - w * sat((h - y) / (h + 0.1)) ** 0.85) * sm(-0.15, -0.09, y); q *= nz > 0.1 ? 1 : 0; const deep = e.big ? 0.25 * n3(x * 7, y * 7, 1) : sm(0.1, -0.08, y) * 0.45; return [mix(e.tip ? mix(base, e.tip[0], sm(e.tip[1] - 0.02, e.tip[1] + 0.02, y)) : base, mix(c, '#b06a62', who === 'panda' || who === 'capy' || who === 'redpanda' || who === 'fox' ? 0 : deep), q), 1 - q * (e.big ? 0.94 : 0.97)]; };
       const put = m => { const M = earM(L), v = new T.Vector3(), o = { ...m, p: [...m.p], n: [...m.n], q: [...m.q] }; for (let i = 0; i < m.p.length / 3; i++) { v.set(m.p[i * 3], m.p[i * 3 + 1], m.p[i * 3 + 2]).applyMatrix4(M); o.p.splice(i * 3, 3, v.x, v.y, v.z); for (const [A, s] of [['n', 3], ['q', 4]]) { v.set(m[A][i * s], m[A][i * s + 1], m[A][i * s + 2]).transformDirection(M).multiplyScalar(hypot(m[A][i * s], m[A][i * s + 1], m[A][i * s + 2])); o[A][i * s] = v.x; o[A][i * s + 1] = v.y; o[A][i * s + 2] = v.z; } } return o; };
       const map = put(m); return { m: [map, flip(map)], src: m, w: 192, h: 128, paint }; // แผนที่หูคิดจากรูปหูก่อนเอียงไปติดหัว
     });
   }
   // ลำตัวลูกแพร์กับแก้มก้นสองลูก รอยต่อระหว่างแก้มแคบกว่ารอยต่อกับตัว ร่องกลางจึงยังเห็น
-  const BUM = [0.142, 0.325, -0.235, 0.19, 0.178, 0.19], bum = who => who === 'duck' ? melt([S([0, 0.37, -0.18], [0, 0.44, -0.36], 0.235, 0.13), S([0, 0.42, -0.32], [0, 0.515, -0.425], 0.12, 0.045)], 0.08) : who === 'croc' ? S([0, 0.33, -0.1], [0.02, 0.215, -0.36], 0.27, 0.165) : melt(both([E, ...BUM, 0.12]), 0.022); // เป็ดไม่มีหาง เป็นก้นฟูก้อนเดียวปลายงอนเชิด จระเข้มีแต่โคนหางใหญ่
-  const torso = who => { const base = trunk(who), seat = bum(who); return (x, y, z) => { const a = base(x, y, z), b = z < 0.1 ? seat(x, y, z) : 9, K = who === 'duck' || who === 'croc' ? 0.14 : 0.07, h = max(K - abs(a - b), 0) / K; return min(a, b) - h * h * K / 4; }; };
-  const trunk = who => { return melt(who === 'duck' ? [E(0, 0.41, 0, 0.42, 0.34, 0.4), E(0, 0.7, 0, 0.33, 0.29, 0.29)] : [E(0, 0.44, 0.02, 0.405, 0.325, 0.375), E(0, 0.71, 0, 0.34, 0.29, 0.29)], 0.1); };
+  const BUM = [0.142, 0.325, -0.235, 0.19, 0.178, 0.19], bum = who => who === 'duck' || who === 'penguin' ? melt([S([0, 0.37, -0.18], [0, 0.44, -0.36], 0.235, 0.13), S([0, 0.42, -0.32], [0, 0.515, -0.425], 0.12, 0.045)], 0.08) : who === 'croc' ? S([0, 0.33, -0.1], [0.02, 0.215, -0.36], 0.27, 0.165) : melt(both([E, ...BUM, 0.12]), 0.022); // เป็ดไม่มีหาง เป็นก้นฟูก้อนเดียวปลายงอนเชิด จระเข้มีแต่โคนหางใหญ่
+  const torso = who => { const base = trunk(who), seat = bum(who); return (x, y, z) => { const a = base(x, y, z), b = z < 0.1 ? seat(x, y, z) : 9, K = who === 'duck' || who === 'penguin' || who === 'croc' ? 0.14 : 0.07, h = max(K - abs(a - b), 0) / K; return min(a, b) - h * h * K / 4; }; };
+  const trunk = who => { return melt(who === 'duck' || who === 'penguin' ? [E(0, 0.41, 0, 0.42, 0.34, 0.4), E(0, 0.7, 0, 0.33, 0.29, 0.29)] : [E(0, 0.44, 0.02, 0.405, 0.325, 0.375), E(0, 0.71, 0, 0.34, 0.29, 0.29)], 0.1); };
   const TORSO = {}, torsoF = who => TORSO[who] || (TORSO[who] = torso(who));
   function bodyPart(who, dressed) {
     const L = ANIMAL[who], B = L.body; return part(who + ':body' + (dressed ? 1 : 0), L.fur * (dressed ? 0.35 : 1.05), () => ({
       m: [hull(torsoF(who), [0, 0.5, 0], [0, -0.05, 1], 76, 60, down, 1.0)], w: 384, h: 256, hide: L.hide,
       paint(x, y, z) {
-        const w = pale(x, y, z, 24) * 0.16, cheek = z < -0.2 && who !== 'duck' && who !== 'croc' ? sm(0.17, 0.02, hypot(abs(x) - 0.16, y - 0.33)) * sm(-0.2, -0.32, z) * 0.34 : 0, cleft = z < -0.2 && who !== 'duck' && who !== 'croc' ? gau(x, 0.011) * sm(0.5, 0.42, y) * 0.3 : 0, base = mix(mix(mix(B.main, B.low, sm(0.62, 0.12, y) * (B.panda ? 0 : 1)), B.rings ? '#b6dc7e' : '#ffc2ab', cheek), '#8a4a3a', cleft); if (B.panda) return [mix('#322e31', '#fbf6ef', sm(0.03, -0.03, y - 0.69 + 0.7 * x * x + (z > 0 ? 0 : 0.1) + w * 0.4)).map((v, i) => v + ([255, 194, 171][i] - v) * cheek * 0.9), sm(0.9, 0.78, y)];
+        const round = who !== 'duck' && who !== 'croc' && who !== 'penguin', w = pale(x, y, z, 24) * 0.16, cheek = z < -0.2 && round ? sm(0.17, 0.02, hypot(abs(x) - 0.16, y - 0.33)) * sm(-0.2, -0.32, z) * 0.34 : 0, cleft = z < -0.2 && round ? gau(x, 0.011) * sm(0.5, 0.42, y) * 0.3 : 0, base = mix(mix(mix(B.main, B.low, sm(0.62, 0.12, y) * (B.panda ? 0 : 1)), B.rings ? '#b6dc7e' : '#ffc2ab', cheek), '#8a4a3a', cleft); if (B.panda) return [mix('#322e31', '#fbf6ef', sm(0.03, -0.03, y - 0.69 + 0.7 * x * x + (z > 0 ? 0 : 0.1) + w * 0.4)).map((v, i) => v + ([255, 194, 171][i] - v) * cheek * 0.9), sm(0.9, 0.78, y)];
         const e = hypot(x / 0.3, (y - 0.47) / 0.36), t = z > 0 ? sm(1.06, 0.78, e + w) : 0; if (B.rings) { const T2 = z > 0 ? sm(1.0, 0.96, e) : 0, r = max(...[0.22, 0.36, 0.5, 0.64].map(h => gau(y - h + x * x * 0.3, 0.007))) * T2 * 0.3; return [mix(mix(mix(base, '#549440', sm(0.6, 0.72, n3(x * 8, y * 8, z * 8)) * 0.4), B.belly, T2), '#8f9c4a', r), 0]; }
+        if (B.band || B.patch) { const k = B.patch ? sm(0, 0.05, n3(x * 3.4 + 2.2, y * 3.4 + 5.1, z * 3.4 + 8.3) - 0.57 + w * 0.3) : sm(0.45, 0.75, sin(y * 36 + sin(x * 7) * 0.9)) * sm(0.16, 0.3, z > 0 ? abs(x) : 0.4); return [mix(mix(base, B.belly, t), B.band || B.patch, k * (1 - t) * 0.95), sm(0.9, 0.78, y)]; }
         return [mix(base, B.belly, t * (who === 'capy' || who === 'elephant' || who === 'duck' ? 0.55 : 1)), sm(0.9, 0.78, y)];
       },
     }));

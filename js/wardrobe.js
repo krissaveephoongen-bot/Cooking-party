@@ -73,8 +73,8 @@
 
   /* ---------- หมวก ----------
      at = [เลื่อนหน้าหลัง, ขนาด, เอนไปหลัง(องศา)] ให้หมวกอยู่ระหว่างหูและไม่บังตา */
-  const EARS = { elephant: 0.13, panda: 0.2, capy: 0.24 }, short = (q, a) => q.who === 'croc' ? 1 - 0.3 * max(0, cos(a)) ** 0.6 : 1; // ปีกหมวกแคบลงตรงที่หูตั้งอยู่
-  const HATS = { cat: [-0.03, 1, 12], shiba: [-0.03, 1, 12], panda: [-0.03, 1, 12], rabbit: [0.02, 0.86, 14], duck: [-0.02, 1.02, 13], croc: [-0.185, 0.8, 44], capy: [-0.04, 0.95, 12], elephant: [-0.03, 1.02, 13] };
+  const EARS = { elephant: 0.13, panda: 0.2, capy: 0.24, redpanda: 0.12, koala: 0.13, tiger: 0.2 }, short = (q, a) => q.who === 'croc' ? 1 - 0.3 * max(0, cos(a)) ** 0.6 : 1; // ปีกหมวกแคบลงตรงที่หูตั้งอยู่
+  const HATS = { cat: [-0.03, 1, 12], shiba: [-0.03, 1, 12], panda: [-0.03, 1, 12], rabbit: [0.02, 0.86, 14], duck: [-0.02, 1.02, 13], croc: [-0.185, 0.8, 44], capy: [-0.04, 0.95, 12], elephant: [-0.03, 1.02, 13], fox: [-0.03, 1, 12], redpanda: [-0.03, 1, 12], koala: [-0.03, 1, 12], tiger: [-0.03, 1, 12], penguin: [-0.02, 1.02, 13], pig: [-0.03, 0.98, 12], cow: [-0.03, 0.98, 12], monkey: [-0.03, 1, 12] };
   // วงบนหัว: รัศมี r สูง h  k = 1 แนบผิวหัวพอดี, 0 = อยู่บนระนาบเรียบเหนือหัว
   function perch(q, r0 = 0.25) {
     const [Z, S] = HATS[q.who]; let y0 = 0; for (let i = 0; i < 24; i++) y0 += headTop(q, sin(i / 24 * TAU) * r0 * S, Z + cos(i / 24 * TAU) * r0 * S) / 24; const f = q.fur.head * 0.35;
@@ -96,7 +96,7 @@
   function cover(q) {
     if (q.who !== 'croc') return shell(q); const E = EDGE.croc, R = 0.27, at = perch(q, R); return (a, t, g = 0) => { const k = t / E, w = sin(min(1.12, k) * PI / 2); return at(a, R * w + g * 1.1, 0.012 + 0.25 * cos(min(1, k) * PI / 2) + g * cos(min(1, k) * PI / 2) - (k > 1 ? 0.1 * (k - 1) : 0), sm(0.72, 1, k) ** 2); };
   }
-  const EDGE = { croc: 1.05, duck: 1.12 }, edge = q => EDGE[q.who] || 1.1; // ขอบหมวกครอบอยู่ห่างยอดหัวเท่าไร (เรเดียน)
+  const EDGE = { croc: 1.05, duck: 1.12, penguin: 1.12 }, edge = q => EDGE[q.who] || 1.1; // ขอบหมวกครอบอยู่ห่างยอดหัวเท่าไร (เรเดียน)
   const ribbon = (b, at, r, h, w, c, k = 0.5) => crownOf(b.as('cloth'), at, [[r + 0.012, h, k], [r + 0.02, h + w * 0.5, k * 0.6], [r + 0.012, h + w, k * 0.3]], c, { nv: 6, th: 0.01 });
   const pom = (b, x, y, z, r, c) => b.as('cloth').skin(34, 24, (u, v) => { const a = u * TAU, t = v * PI, k = 1 + 0.16 * sin(a * 11 + t * 7) * sin(t * 13 + a * 3) * sin(t), n = sin(a * 17 + t * 23); return [x + sin(t) * cos(a) * r * k, y + cos(t) * r * k, z + sin(t) * sin(a) * r * k, shade(c, 0.93 + 0.07 * n)]; }, { c: [x, y, z] });
 

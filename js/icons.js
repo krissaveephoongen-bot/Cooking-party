@@ -16,7 +16,7 @@ globalThis.CP = globalThis.CP || {};
   };
   CP.PICS = ['grab', 'put', 'knife', 'pan', 'dash', 'throw', 'cam', 'cup', 'me', 'page', 'lock', 'hammer', 'gear', 'dice', 'copy', 'exit', 'home', 'shop', 'wear', 'wave', 'help', 'star', 'stud', 'mail', 'gift',
     'boil', 'stir', 'curry', 'fry', 'grill', 'dessert', 'set', 'steam', 'bake', 'blend', // วิธีทำอาหาร
-    'fast', 'many', 'queue', 'clean', 'batch', 'hurry', 'storm', 'feast', 'recipe', 'up']; // ป้ายโจทย์
+    'paw', 'rename', 'guard', 'pouch', 'fast', 'many', 'queue', 'clean', 'batch', 'hurry', 'storm', 'feast', 'recipe', 'up']; // ป้ายโจทย์
   CP.DISHPICS = ['tomyum', 'clearsoup', 'friedrice', 'kale', 'teppan', 'redcurry', 'greencurry', 'porkfry', 'tempura', 'takoyaki', 'mooping', 'bbqshrimp', 'pizza', 'mangorice', 'pudding', 'sushi', 'somtam', 'baopork', 'hakao', 'steamegg', 'steamfish', 'shrimppizza', 'eggtart', 'berrycake', 'mangoshake', 'berryshake', 'cocoshake', 'twinshake', 'ramen', 'padthai', 'spaghetti', 'bibimbap', 'okonomiyaki', 'omeletrice', 'grillsquid', 'grillfish', 'homok', 'khaosoi', 'crepe', 'donburi', 'drunken', 'macaroni', 'seastew']; // จานที่มีภาพปั้นพิเศษใน art/ui/food (tools/food3d.py) จานอื่นใช้ภาพจากโมเดลในเกม
   CP.dishPic = key => key.startsWith('plate:') && CP.DISHPICS.includes(key.slice(6)) ? `art/ui/food/${key.slice(6)}.webp` : '';
   for (const n of CP.PICS) I[n] = `<image href="art/ui/ico/${n}.webp" width="32" height="32"/>`;

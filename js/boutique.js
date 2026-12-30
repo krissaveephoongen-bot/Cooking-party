@@ -12,7 +12,7 @@
     for (const s of [-1, 1]) k.skin(9, 16, (u, v) => { const w = (u - 0.5) * (0.03 + 0.1 * v) * (v > 0.85 ? 1 - (v - 0.85) * 1.6 : 1); return [s * (0.02 + 0.09 * v) + w, -0.17 * v + w * s * 0.5, 0.012 + 0.03 * sin(v * 3.4 + s), dot(w * 3 + s, v) ? WHITE : c]; }, { th: 0.01 }); stick(b, k, p, [0, 0.1, -1]);
   };
   HAT.ngob = (b, q, c, tc) => {
-    const at = perch(q, 0.26), side = { elephant: 0.22, cat: 0.16, shiba: 0.12, panda: 0.3, capy: 0.36 }[q.who] || 0, S = at.S; b.as('grain');
+    const at = perch(q, 0.26), side = { elephant: 0.22, cat: 0.16, shiba: 0.12, panda: 0.3, capy: 0.36, fox: 0.16, redpanda: 0.22, koala: 0.24, tiger: 0.3, pig: 0.14, cow: 0.2, monkey: 0.12 }[q.who] || 0, S = at.S; b.as('grain');
     crownOf(b, at, q.who === 'croc' ? [[0.262, 0, 1], [0.262, 0.06, 0.6], [0.24, 0.12, 0.1]] : [[0.262, 0, 1], [0.264, 0.03, 0.95], [0.25, 0.05, 0.85]], shade(c, 0.8), { nu: 72, nv: 8 }); // รังงอบรัดหัว
     b.skin(120, 40, (u, v) => { const a = u * TAU - PI, R = (q.who === 'croc' ? 0.46 : 0.52) * short(q, a) * (1 - side * abs(sin(a)) ** 3), r = max(0.0004, v * R), e = at(a, r, 0.004 + 0.285 * (1 - v) ** 1.12 + 0.016 * sm(0.9, 1, v) + (q.who === 'croc' ? 0.09 : 0)), rib = abs(sin(a * 14)) > 0.985 ? 0.72 : 1; return [e[0], e[1], e[2], v > 0.955 ? shade(tc, 0.9) : abs(v - 0.62) < 0.018 || abs(v - 0.3) < 0.016 ? shade(c, 0.62) : shade(c, rib * (0.9 + 0.1 * sin(v * 90)))]; }, { th: 0.014 });
     const p = at(0, 0, 0.285 + (q.who === 'croc' ? 0.09 : 0)); b.ball(shade(c, 0.7), p[0], p[1], p[2], 0.03 * S, 0.026 * S, 0.03 * S);
