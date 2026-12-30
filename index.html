@@ -26,7 +26,7 @@
 <main id="ui">
 <section class="scr" id="home" hidden>
   <h1 class="logo" lang="en">Cooking <em>Party</em></h1>
-  <div class="tr"><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button class="ic net" data-go="acc" aria-label="บัญชี" hidden><svg><use href="#i-me"/></svg></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
+  <div class="tr"><button id="evbtn" data-go="event" hidden></button><button class="ic net" data-go="rank" aria-label="อันดับ" hidden><svg><use href="#i-cup"/></svg></button><button class="ic net" data-go="acc" aria-label="บัญชี" hidden><svg><use href="#i-me"/></svg></button><button class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button class="ic" data-go="opts" aria-label="ตั้งค่า"><svg><use href="#i-gear"/></svg></button></div>
   <nav class="side" id="homenav" aria-label="ของฉัน"></nav>
   <div class="hero"><i class="spot" data-i="0"></i><button class="plate0" id="heroname" data-pick="0"></button></div>
   <div class="tiles">
@@ -73,15 +73,32 @@
 </section>
 
 <section class="scr" id="wear" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ห้องแต่งตัว</h2><p class="medals"><i class="coin got"></i><b data-medals>0</b><span>/<span data-medalmax>21</span></span></p></header>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ห้องแต่งตัว</h2><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
   <div id="wstage"><div class="wcol"><button id="wslot0" data-s="0"></button><button id="wslot1" data-s="1"></button></div><i class="spot" data-i="me"></i><div class="wcol"><button id="wslot2" data-s="2"></button><button id="wslot3" data-s="3"></button></div></div>
   <div class="card" id="wbag"><div class="chips" id="wtabs" role="group" aria-label="ช่องแต่งตัว"></div><div id="wgrid"></div><p id="wmsg" role="status"></p></div>
   <div class="bar"><div id="wdye" role="group" aria-label="สี"></div><button id="wbare">ถอดหมด</button><button id="wroll" class="ic" aria-label="สุ่มชุด"><svg><use href="#i-dice"/></svg></button><button id="wok" class="cta">ใส่ชุดนี้</button></div>
 </section>
 
 <section class="scr" id="menu" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เมนูอาหาร</h2><p class="medals"><b id="mcount"></b><span>เมนูที่ทำแล้ว</span></p></header>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>สารานุกรม</h2><div class="seg dex" role="group" aria-label="สารานุกรม"><button data-dex="menu" aria-pressed="true">อาหาร</button><button data-dex="fash" aria-pressed="false">แฟชั่น</button></div><span class="tag" id="mcount"></span><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
   <div class="card picks full"><div class="chips" id="mfilter" role="group" aria-label="วิธีทำ"></div><div id="mgrid"></div></div>
+</section>
+
+<section class="scr" id="fash" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>สารานุกรม</h2><div class="seg dex" role="group" aria-label="สารานุกรม"><button data-dex="menu" aria-pressed="false">อาหาร</button><button data-dex="fash" aria-pressed="true">แฟชั่น</button></div><span class="tag" id="fcount"></span><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
+  <div class="card picks" id="fbox"><div class="chips" id="ftabs" role="group" aria-label="ช่องแต่งตัว"></div><div id="fgrid"></div></div><div class="card pad" id="fcard" aria-live="polite"></div>
+</section>
+
+<section class="scr" id="event" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>อีเวนต์</h2><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
+  <div id="evlist"></div>
+  <div class="bar"><p id="evend"></p><button data-go="mail"><svg><use href="#i-mail"/></svg>จดหมาย</button><button class="cta" id="evplay">ไปเล่น</button></div>
+</section>
+
+<section class="scr" id="mail" hidden>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>จดหมาย</h2><p class="medals"><i class="stud"></i><b data-studs>0</b></p></header>
+  <ul id="mlist"></ul>
+  <div class="bar"><p id="mnote"></p><button id="mall" class="cta"></button></div>
 </section>
 
 <section class="scr" id="book" hidden>
@@ -157,7 +174,7 @@
 <div id="pause" hidden><div class="card pad"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="optbtn2"><svg><use href="#i-gear"/></svg>ตั้งค่า</button><button id="restart" data-start><svg><use href="#i-redo"/></svg>เริ่มใหม่</button><button id="quit"><svg><use href="#i-exit"/></svg>ออกจากเกม</button><p id="camtip"></p></div></div>
 
 <section class="scr" id="opts" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งค่า</h2></header>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งค่า</h2><button id="opthelp"><svg><use href="#i-help"/></svg>วิธีเล่น</button></header>
   <div class="optcols"><div class="card pad"><div id="optrows"></div><p id="fulltip" hidden>เล่นเต็มจอบน iPhone: กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p></div><div class="card" id="optshow"><div class="opthead"><p>ตัวอย่างบนจอ</p><p id="optres"></p></div><div id="optpic"><i class="k"></i><i class="g"></i><i class="a"></i><i class="d"></i></div></div></div>
 </section>
 <div id="update" role="alertdialog" aria-labelledby="updh" aria-describedby="updp" hidden><div class="card pad"><h2 id="updh">มีเวอร์ชันใหม่</h2><p id="updp">กำลังอัปเดตเกม ที่เล่นไว้ยังอยู่ครบ</p><div class="prog"><i></i></div><button id="updnow" class="cta">อัปเดตเลย</button></div></div>
@@ -182,6 +199,7 @@
 <script src="js/fashion.js"></script>
 <script src="js/animals.js"></script>
 <script src="js/wardrobe.js"></script>
+<script src="js/boutique.js"></script>
   <script src="js/seasoning.js"></script>
   <script src="js/coach.js"></script>
 <script src="js/boat.js"></script>
@@ -204,6 +222,8 @@
 <script src="js/storyui.js"></script>
 <script src="js/orbit.js"></script>
 <script src="js/minimap.js"></script>
+<script src="js/bag.js"></script>
+<script src="js/club.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -250,13 +250,16 @@
     },
   };
 
+  // เครื่องมือตัดเย็บ ให้ js/boutique.js ใช้เพิ่มชิ้นใหม่
+  CP.CUT = { HAT, FACE, BODY, BACK, HATS, EARS, New, pts, girth, onBody, headTop, stick, sew, wrap, sleeve, trouser, strap, button, bow, flower, leaf, outline, STAR, HEART, perch, crownOf, cap, cover, edge, short, ribbon, pom, lens, oval, wide, rim, pane, temple, pale, harness, sat, sm, gau, lerp, hex, shade };
+
   /* ---------- ประกอบ ---------- */
   const FIT = CP.WEAR_FIT = { lens, perch, shell, girth }, MEMO = new Map(); // ใช้ในเทสต์ความพอดี
   CP.dress = (who, code, tc) => {
     const v = CP.wearParse(code), key = who + v.join() + tc, old = MEMO.get(key); if (old) { MEMO.delete(key); MEMO.set(key, old); return old; }
     const q = CP.shape(who), it = CP.WEAR.map((c, i) => c.items[v[i]]), col = it.map((x, i) => v[4 + i] ? CP.TINTS[v[4 + i]][0] : x.c), B = BODY[it[2].id], out = { own: v[0] === 0, sway: it[3].id, lift: B ? B.lift : 0, sleeve: B && B.sleeve || 0, cuff: B && B.cuff || 0 }, mk = (f, ...a) => { const b = New(); f(b, q, ...a); return b; };
     if (HAT[it[0].id]) out.hat = mk(HAT[it[0].id], col[0], tc); if (FACE[it[1].id]) out.face = mk(FACE[it[1].id], col[1], tc);
-    if (B) { out.body = mk(B.body, col[2], tc); if (B.arm) out.arm = mk(B.arm, col[2], tc); if (B.leg) out.leg = mk(B.leg, col[2], tc); }
+    if (B) { out.body = mk(B.body, col[2], tc); out.bare = !!B.bare; if (B.arm) out.arm = mk(B.arm, col[2], tc); if (B.leg) out.leg = mk(B.leg, col[2], tc); }
     if (BACK[it[3].id]) { out.back = mk(BACK[it[3].id], col[3], tc, B ? 0.024 : 0); out.lift += 0.016; } MEMO.set(key, out); if (MEMO.size > 40) MEMO.delete(MEMO.keys().next().value); return out;
   };
   // ภาพไอคอนในตู้เสื้อผ้า คีย์ wear:ช่อง:ลำดับ:สี (หมวกประจำตัวใช้ wear:0:0:ตัวละคร)

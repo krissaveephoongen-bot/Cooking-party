@@ -322,7 +322,7 @@ globalThis.CP = globalThis.CP || {};
     if (fb.j) { jaw = new T.Group(); const m = CP.solidMesh(fb.j), P = [0, -0.15, 0.27]; m.material = CP.edible; m.castShadow = false; m.position.set(-P[0], -P[1], -P[2]); jaw.position.set(...P); jaw.add(m); head.add(jaw); }
     if (fb.w.p.length) { const m = CP.solidMesh(fb.w); m.material = TOOTH; m.castShadow = false; head.add(m); }
     head.add(headPart(who), fm, face, ...eyes); if (L.ears) head.add(earPart(who)); if (L.trunk) { trunk = new T.Group(); const m = trunkPart(); trunk.position.set(0, 0, 0.36); m.position.z -= 0.36; trunk.add(m); if (fb.k) { const n = CP.solidMesh(fb.k); n.material = CP.edible; n.castShadow = false; n.position.z = -0.36; trunk.add(n); } head.add(trunk); } if (hat && hat.p.length) { const m = cloth(hat); if (D.own && !L.own) m.material = LINEN; head.add(m); } if (D.face) head.add(cloth(D.face)); head.position.y = HEAD;
-    const tb = new CP.Builder(); scarf(tb, who, tc.color, D.lift); body.add(bodyPart(who, !!D.body), cloth(tb), head);
+    const tb = new CP.Builder(); if (!D.bare) scarf(tb, who, tc.color, D.lift); body.add(bodyPart(who, !!D.body), head); if (tb.p.length) body.add(cloth(tb));
     if (D.body) body.add(cloth(D.body));
     if (L.tail) { const [, r, c, tip = 0.05] = L.tail(), low = !!D.back && !!L.tailLow, pts = tailPts(L, low); body.add(part(who + ':tail' + low, L.fur * 0.8, () => { let k = 0; return { m: [pipe(pts, t => (r + (tip - r) * t * (tip < 0.05 ? 1 : 0.3)) * sqrt(max(0, 1 - max(0, (t - 0.86) / 0.14) ** 2)), 22, 36)], w: 32, h: 128, hide: L.hide, paint: () => [c(Math.floor(k++ / 32) / 128), 1] }; })); }
     let back = D.back && cloth(D.back); if (back && D.sway === 'cape') { back.position.y = -0.88; const g = new T.Group(); g.position.y = 0.88; g.add(back); back.traverse(o => { if (o.material === CP.fabric) o.material = root.wind = capeMat(); }); back = g; } if (back) body.add(back); // ผ้าคลุมแกว่งจากคอ
@@ -337,8 +337,12 @@ globalThis.CP = globalThis.CP || {};
     root.userData = { inner, body, head, face, arms, legs, stars: st, back, sway: D.sway, wind: root.wind && root.wind.userData.wind }; return root;
   };
   CP.ARM = 0.3; // มุมแขนตอนยืนเฉย
-  function webbed(b) { // ตีนเป็ด: ขาสั้นกับพังผืดสามนิ้ว
-    b.as('juicy').cyl('#f39a1d', 0, -0.1, -0.01, 0.05, 0.055, 0.26, [0, 0, 0], 20); b.skin(48, 14, (u, v) => { const a = u * 2 * PI, f = max(0, cos(a)), toe = 0.5 + 0.5 * cos(a * 7.2), R = (0.07 + 0.1 * f ** 0.6 + 0.1 * toe * f ** 0.5) * sin(v * PI / 2 + 0.0001), h = 0.045 * cos(v * PI / 2) + 0.012 + 0.012 * toe * f * v; return [sin(a) * R * (0.85 + 0.4 * f), -0.242 + h * (1 - v ** 6), cos(a) * R, mix2('#ffae2e', '#ee8c14', toe * 0.5 * v)]; }, { c: [0, -0.3, 0.05] });
+  function webbed(b) { // เท้าเป็ด: แข้งเป็นปล้อง นิ้วหน้าสามนิ้วมีข้อกับเล็บ พังผืดบางเว้าระหว่างนิ้ว นิ้วหลังจิ๋วหนึ่งนิ้ว
+    const TOE = [[-0.62, 0.3], [0, 0.345], [0.62, 0.3]], G = (v, w) => Math.exp(-((v / w) ** 2)), S = (a, c, t) => { t = max(0, min(1, (t - a) / (c - a))); return t * t * (3 - 2 * t); }, near = a => { let d = 9; for (const [t] of TOE) d = min(d, abs(a - t)); return d; };
+    const edge = a => { let r = 0.225; for (const [t, l] of TOE) r = max(r, 0.225 + (l - 0.225) * G(a - t, 0.17)); const k = S(1.2, 0.78, abs(a)); return 0.075 + (r - 0.075) * k + 0.018 * G(PI - abs(a), 0.35); };
+    b.as('juicy').skin(120, 30, (u, v) => { const a = (u * 2 - 1) * PI, r = edge(a) * sin(v * PI / 2) + 0.0002, d = near(a) * r, front = S(1.1, 0.8, abs(a)), bone = G(d, 0.027) * front * S(0.03, 0.1, r), joint = 1 + 0.16 * Math.cos(r * 58), boss = 0.075 * G(r, 0.068), rim = Math.sqrt(max(0, 1 - v ** 8)), h = (0.014 + 0.036 * bone * joint * (1 - 0.35 * v) + boss) * rim; return [sin(a) * r, -0.242 + h, cos(a) * r - 0.02, mix2(mix2('#ffb63c', '#e87f12', bone * 0.55), '#f7921c', (1 - front) * 0.6)]; }, { c: [0, -0.3, 0.05] });
+    b.skin(20, 26, (u, v) => { const a = u * 2 * PI, y = 0.03 - 0.25 * v, r = 0.05 + 0.006 * Math.cos(v * 34) + 0.02 * S(0.75, 1, v); return [sin(a) * r, y, cos(a) * r - 0.02, mix2('#ffa62c', '#e27c12', 0.5 - 0.5 * Math.cos(v * 34))]; }, { c: [0, -0.1, -0.02] }); // ปล้องแข้ง
+    b.as('gloss'); for (const [t, l] of TOE) b.ball('#8a4a14', sin(t) * (l - 0.012), -0.226, cos(t) * (l - 0.012) - 0.02, 0.014, 0.013, 0.02); b.ball('#8a4a14', 0, -0.226, -0.108, 0.01, 0.01, 0.014);
   }
   const mix2 = (a, b, t) => '#' + mix(a, b, t).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 }

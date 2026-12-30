@@ -10,7 +10,7 @@ globalThis.CP = globalThis.CP || {};
     swap: L('M6 11.500h14M26 21.500H12', CUR, 4) + P('M20 6.500l6.500 5-6.500 5zM12 16.500l-6.500 5 6.500 5z', CUR, 2),
     prank: '<circle cx="16" cy="16" r="12.500" fill="#ffd23c" stroke="#7a4a12" stroke-width="1.600"/>' + L('M8.500 12.500q3-3 6 0', '#4a2a1e', 2.4) + '<circle cx="21" cy="12.500" r="2.100" fill="#4a2a1e"/>' + P('M9 18q7 3.500 14 0q-1 7.500-7 7.500t-7-7.500z', '#8a2430', 1) + P('M13.500 22q3-1.500 5.500 0v4q-2.700 3-5.500 0z', '#ff8585', 1), // หน้าทะเล้นแลบลิ้น
   };
-  CP.PICS = ['grab', 'put', 'knife', 'pan', 'dash', 'throw', 'cam', 'cup', 'me', 'page', 'lock', 'hammer', 'gear', 'dice', 'copy', 'exit', 'home', 'shop', 'wear', 'wave', 'help', 'star',
+  CP.PICS = ['grab', 'put', 'knife', 'pan', 'dash', 'throw', 'cam', 'cup', 'me', 'page', 'lock', 'hammer', 'gear', 'dice', 'copy', 'exit', 'home', 'shop', 'wear', 'wave', 'help', 'star', 'stud', 'mail', 'gift',
     'boil', 'stir', 'curry', 'fry', 'grill', 'dessert', 'set', 'steam', 'bake', 'blend', // วิธีทำอาหาร
     'fast', 'many', 'queue', 'clean', 'batch', 'hurry', 'storm', 'feast', 'recipe', 'up']; // ป้ายโจทย์
   CP.DISHPICS = ['tomyum', 'clearsoup', 'friedrice', 'kale', 'teppan', 'redcurry', 'greencurry', 'porkfry', 'tempura', 'takoyaki', 'mooping', 'bbqshrimp', 'pizza', 'mangorice', 'pudding', 'sushi', 'somtam', 'baopork', 'hakao', 'steamegg', 'steamfish', 'shrimppizza', 'eggtart', 'berrycake', 'mangoshake', 'berryshake', 'cocoshake', 'twinshake', 'ramen', 'padthai', 'spaghetti', 'bibimbap', 'okonomiyaki', 'omeletrice', 'grillsquid', 'grillfish', 'homok', 'khaosoi', 'crepe', 'donburi', 'drunken', 'macaroni', 'seastew']; // จานที่มีภาพปั้นพิเศษใน art/ui/food (tools/food3d.py) จานอื่นใช้ภาพจากโมเดลในเกม

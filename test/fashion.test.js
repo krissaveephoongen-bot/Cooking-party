@@ -12,6 +12,6 @@ test('ทุกช่องมีไม่ใส่ ชื่อไม่ซ้�
   for (const c of CP.WEAR) { assert.ok(c.items.some(i => i.id === 'none')); assert.equal(new Set(c.items.map(i => i.id)).size, c.items.length); assert.ok(c.items.every(i => !i.need || i.need <= max)); assert.ok(c.items.every(i => i.fixed || /^#/.test(i.c))); }
 });
 
-test('สุ่มชุดไม่หยิบของที่ยังล็อก', () => {
-  for (let n = 0; n < 400; n++) CP.wearParse(CP.wearRoll(2)).slice(0, 4).forEach((i, c) => assert.ok((CP.WEAR[c].items[i].need || 0) <= 2));
+test('สุ่มชุดไม่หยิบของที่ยังไม่มี', () => {
+  for (let n = 0; n < 400; n++) CP.wearParse(CP.wearRoll()).slice(0, 4).forEach((i, c) => { const it = CP.WEAR[c].items[i]; assert.ok(!it.need && !it.cost && !it.by); });
 });
