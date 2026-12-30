@@ -5,6 +5,7 @@ create table if not exists stories (player uuid primary key references players o
 create table if not exists runs (id uuid primary key, player uuid not null references players on delete cascade, kind text not null, spec jsonb not null, status text not null default 'open', result jsonb, started timestamptz not null default now(), ended timestamptz);
 create index if not exists runs_player on runs (player, status);
 create table if not exists seats (run uuid not null references runs on delete cascade, seat int not null, player uuid not null references players on delete cascade, score int, primary key (run, seat), unique (run, player));
+create index if not exists seats_player on seats (player);
 create table if not exists scores (run uuid not null, key text not null, kind text not null, map text not null, score int not null, a uuid not null references players on delete cascade, b uuid references players on delete cascade, at timestamptz not null default now(), primary key (run, key));
 create index if not exists scores_board on scores (kind, map, score desc);
 create index if not exists scores_a on scores (a);

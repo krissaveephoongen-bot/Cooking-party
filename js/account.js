@@ -19,20 +19,29 @@ CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเ
   /* ---------- รอบเล่น ---------- */
   let run = null; Object.defineProperty(A, 'run', { get: () => run && run.id });
   A.ticket = async (spec, seats) => { // seats = ที่นั่งไหนเป็นบอท
-    run = null; await A.ensure(); if (!A.on) { if (A.lost) throw new Error('net'); return null; }
-    const t = await api('start', { ...spec, sim: CP.SIM }); run = { id: t.id, logs: seats.map(bot => bot ? null : []) }; return t;
+    run = null; await A.ensure(); if (LS.get('kuanpui-send')) await resend(); if (!A.on) { if (A.lost) throw new Error('net'); return null; }
+    const t = await api('start', { ...spec, sim: CP.SIM }); run = { id: t.id, team: spec.kind === 'team', n: 0, swaps: [], logs: seats.map(bot => bot ? null : []) }; return t;
   };
-  A.put = inp => { if (run) run.logs.forEach((l, i) => { if (l) CP.logPut(l, inp[i]); }); };
-  A.drop = () => { run = null; };
+  A.put = (inp, w) => { if (!run) return; run.n++; run.logs.forEach((l, i) => { if (l && !(w && w.players[i].bot)) CP.logPut(l, inp[i]); }); };
+  // รายงานระหว่างตาที่นับดาว ส่งทันที พลาดแล้วลองอีกครั้งเดียว ช้ากว่านั้นไม่ส่ง
+  const tell = async (op, b, alive) => { for (let k = 0; k < 2; k++) try { return await api(op, b, 5000, alive); } catch (e) { if (e.message !== 'net' || alive) return null; await new Promise(ok => setTimeout(ok, 1200)); } return null; };
+  const bail = () => { if (run && run.team && run.live) tell('quit', { id: run.id }, true).then(r => { if (r && r.star && r.star.stars < r.star.was) c.toast('ออกกลางเกม เสีย 1 ดาว'); }); run = null; if (seat) tell('quit', { id: seat }, true); seat = null; }; // ออกกลางเกม
+  A.drop = () => { if (run) bail(); }; A.away = () => bail(); addEventListener('pagehide', bail);
+  A.live = () => { if (run && run.team && !run.live) { run.live = true; tell('begin', { id: run.id }); } };
+  A.has = i => !!(run && run.team && run.logs[i]); Object.defineProperty(A, 'risk', { get: () => !!(run && run.team) || !!seat });
+  A.swap = (i, bot) => { if (!A.has(i)) return; if (!run.live) { run = null; return; } // ยังนับถอยหลังอยู่ ไม่นับดาวทั้งตา
+    run.swaps.push([run.n, i, bot ? 1 : 0]); if (bot) tell('gone', { id: run.id, seat: i }); };
+  // หัวห้องหายไปกลางเกม คืนดาวที่ได้จากตานี้ (null = ไม่นับ)
+  A.lostHost = async () => { const id = seat; seat = null; if (!id) return null; const r = await tell('lost', { id }); return r ? r.star || await A.star(id).catch(() => null) : null; };
   // ส่งบันทึกไปตรวจ เน็ตหลุดจะเก็บไว้ส่งใหม่ตอนเปิดเกมครั้งหน้า
-  A.send = async score => { if (!run) return null; const b = { id: run.id, logs: run.logs, score }; run = null; LS.set('kuanpui-send', JSON.stringify(b)); return post(b); };
+  A.send = async score => { if (!run) return null; const b = { id: run.id, logs: run.logs, score, swaps: run.team ? run.swaps : undefined }; run = null; LS.set('kuanpui-send', JSON.stringify(b)); return post(b); };
   async function post(b) {
     for (let k = 0; ; k++) try { const r = await api('submit', b, 25000); LS.set('kuanpui-send', null); take(r.state); return r; } catch (e) { if (e.message !== 'net') { LS.set('kuanpui-send', null); try { take(await api('me')); } catch (_) { /* รอบหน้าค่อยซิงก์ */ } throw e; } if (k > 1) throw e; await new Promise(ok => setTimeout(ok, 1500 * (k + 1))); }
   }
   async function resend() { let b = null; try { b = JSON.parse(LS.get('kuanpui-send')); } catch (e) { /* บันทึกเสีย */ } if (b && b.id && A.me) try { await post(b); c.toast('ส่งผลรอบที่ค้างไว้แล้ว'); } catch (e) { /* ครั้งหน้าลองใหม่ */ } }
   // ผู้เข้าห้อง: บอกเซิร์ฟเวอร์ว่านั่งตรงไหน แล้วยืนยันผลตอนจบ
-  let seat = null; Object.defineProperty(A, 'seat', { get: () => seat }); A.join = async (id, at) => { seat = null; if (typeof id !== 'string' || at < 0) return; try { if (await A.ensure()) { await api('join', { id, seat: at }); seat = id; } } catch (e) { /* เล่นต่อได้ แค่ไม่นับอันดับ */ } };
-  A.confirm = async scores => { const id = seat; seat = null; if (id) try { return (await api('confirm', { id, scores })).star || await A.star(id); } catch (e) { /* ไม่นับอันดับ */ } return null; };
+  let seat = null; Object.defineProperty(A, 'seat', { get: () => seat }); A.join = async (id, at) => { if (seat === id) return; seat = null; if (typeof id !== 'string' || at < 0) return; try { if (await A.ensure()) { await api('join', { id, seat: at }); seat = id; } } catch (e) { /* เล่นต่อได้ แค่ไม่นับอันดับ */ } };
+  A.confirm = async scores => { const id = seat; seat = null; if (id) for (let k = 0; k < 4; k++) try { return (await api('confirm', { id, scores })).star || await A.star(id); } catch (e) { if (e.message !== 'net') break; await new Promise(ok => setTimeout(ok, 1500 * (k + 1))); } return null; };
   // ดาวของตาที่เพิ่งจบ ออกเมื่อทุกเครื่องยืนยันผลครบ
   A.star = async id => { for (let k = 0; k < 8; k++) { await new Promise(ok => setTimeout(ok, 1500)); const r = await api('match', { id }); if (r.star) return r.star; } return null; };
 

@@ -56,3 +56,48 @@ test('ซีซันใหม่ลดหนึ่งขั้นใหญ่ �
   const now = (await a.call('board', { kind: 'rank', week: true })).body, old = (await a.call('board', { kind: 'rank', week: false })).body; assert.deepEqual([now.rows.length, now.mine.stars, now.mine.n], [0, 31, null]); assert.deepEqual(old.rows.map(r => [r.name, r.stars, r.me]), [['มะลิ', 40, true]]);
   const m = await match(S, [a, b], [0]); assert.deepEqual(m.star.map(s => [s.was, s.stars]), [[31, 32], [45, 44]]);
 });
+
+// เล่นจริงแล้วมีคนออกกลางเกม: swaps ส่งต่อที่นั่งให้บอทตั้งแต่ก้าวที่กำหนด
+function cut(r, n, brains, swaps) {
+  const players = Array.from({ length: n }, (_, i) => ({ animal: i, team: n === 2 ? i : i >> 1, ctrl: 'net' })), w = new CP.World({ map: CP.buildStage(0, CP.cleanMenu(menu)), level: 0, players, seed: r.seed, duration: r.duration }), logs = players.map(() => []), mind = players.map(() => ({})); let dice = 7, t = 0, at = 0;
+  for (; !w.over; t++) { for (; at < swaps.length && swaps[at][0] === t; at++) CP.handOver(w, swaps[at][1], !!swaps[at][2]);
+    w.step(DT, w.players.map((p, i) => { if (p.bot) return CP.botInput(w, p, DT); let x = CP.tidy({ x: 0, z: 0 }); if (brains.includes(i)) { p.bot = mind[i]; w.rnd = () => (dice = dice * 16807 % 2147483647) / 2147483647; x = CP.tidy(CP.botInput(w, p, DT)); delete w.rnd; p.bot = null; } CP.logPut(logs[i], x); return x; })); }
+  return { score: w.score, logs };
+}
+const open = async (S, seats, on = true) => { const r = (await seats[0].call('start', { kind: 'team', map: 0, menu, level: 0, seat: 0, slots: seats.map((u, i) => ({ animal: i, human: true })), sim: CP.SIM })).body; for (let i = 1; i < seats.length; i++) assert.equal((await seats[i].call('join', { id: r.id, seat: i })).status, 200); if (on) await seats[0].call('begin', { id: r.id }); return r; };
+const old = (S, r, sec) => S.db.q("update runs set started = now() - $2 * interval '1 second' where id = $1", [r.id, sec]), past = (S, r, sec) => S.db.q("update runs set ended = now() - $2 * interval '1 second' where id = $1", [r.id, sec]);
+const got = async (S, r, L) => { const out = []; for (const u of L) { const s = (await u.call('match', { id: r.id })).body.star; out.push(s && [s.stars - s.was, s.why]); } return out; };
+const duo = async () => { const S = await boot(), a = await S.user('มะลิ'), b = await S.user('โข่ง'); await set(S, a, 30); await set(S, b, 30); return { S, a, b }; };
+
+test('เพื่อนออกกลางเกม: เสียดาว บอทเล่นแทน คนที่อยู่ต่อได้ดาวเมื่อชนะ', async () => {
+  const { S, a, b } = await duo(), r = await open(S, [a, b]), sw = [[2400, 1, 1]], g = cut(r, 2, [0], sw); assert.ok(g.score[0] > g.score[1]); await b.call('quit', { id: r.id }); await a.call('gone', { id: r.id, seat: 1 }); assert.deepEqual(await got(S, r, [a, b]), [null, null], 'ยังไม่จบเกม');
+  await old(S, r, 185); const o = await a.call('submit', { id: r.id, logs: g.logs, swaps: sw }); assert.deepEqual(o.body.scores, g.score, 'เดินซ้ำแล้วได้คะแนนเดียวกัน');
+  await past(S, r, 9); assert.deepEqual(await got(S, r, [a, b]), [[1, ''], [-1, 'left']]); assert.deepEqual(await got(S, r, [a, b]), [[1, ''], [-1, 'left']], 'คิดครั้งเดียว');
+});
+test('เน็ตเพื่อนหลุดเงียบ ๆ ก็เสียดาว แต่กลับมาทันและยืนยันผลแล้วไม่เสีย', async () => {
+  const { S, a, b } = await duo(); let r = await open(S, [a, b]), sw = [[2400, 1, 1]], g = cut(r, 2, [0], sw); await a.call('gone', { id: r.id, seat: 1 }); await old(S, r, 185); await a.call('submit', { id: r.id, logs: g.logs, swaps: sw }); assert.deepEqual(await got(S, r, [a, b]), [null, null], 'รอก่อน 8 วินาที'); await past(S, r, 9); assert.deepEqual(await got(S, r, [a, b]), [[1, ''], [-1, 'left']]);
+  r = await open(S, [a, b]); sw = [[2400, 1, 1], [3600, 1, 0]]; g = cut(r, 2, [1], sw); await b.call('quit', { id: r.id }); await a.call('gone', { id: r.id, seat: 1 }); assert.equal((await b.call('join', { id: r.id, seat: 1 })).status, 200); await old(S, r, 185); assert.deepEqual((await a.call('submit', { id: r.id, logs: g.logs, swaps: sw })).body.scores, g.score); await b.call('confirm', { id: r.id, scores: g.score });
+  const d = Math.sign(g.score[0] - g.score[1]), v = await got(S, r, [a, b]); assert.deepEqual(v.map(x => x[0]), [d, -d]); assert.ok(v.every(x => x[1] === ''));
+});
+test('หัวห้องออก: เสียดาว อีกฝ่ายชนะเลย ทั้งกดออก เริ่มตาใหม่ และหายไปเฉย ๆ', async () => {
+  const win = [[-1, 'left'], [1, 'forfeit']];
+  { const { S, a, b } = await duo(), r = await open(S, [a, b]); assert.deepEqual((await a.call('quit', { id: r.id })).body.star.why, 'left'); await b.call('lost', { id: r.id }); assert.deepEqual(await got(S, r, [a, b]), win); }
+  { const { S, a, b } = await duo(), r = await open(S, [a, b]); await b.call('lost', { id: r.id }); assert.deepEqual(await got(S, r, [a, b]), [null, null]); await a.call('start', { kind: 'team', map: 0, menu, level: 0, seat: 0, slots: [{ animal: 0, human: true }, { animal: 1 }], sim: CP.SIM }); assert.deepEqual(await got(S, r, [a, b]), win); }
+  { const { S, a, b } = await duo(), r = await open(S, [a, b]); await old(S, r, 1200); assert.equal((await b.call('board', { kind: 'rank', week: true })).body.mine.stars, 31, 'เปิดหน้าแรงก์แล้วคิดดาวที่ค้าง'); assert.deepEqual(await got(S, r, [a, b]), win); }
+});
+test('ออกกลางเกม: กรณีที่ไม่นับ และการลองโกง', async () => {
+  { const { S, a, b } = await duo(), r = await open(S, [a, b], false); await a.call('start', { kind: 'team', map: 0, menu, level: 0, seat: 0, slots: [{ animal: 0, human: true }, { animal: 1 }], sim: CP.SIM }); assert.deepEqual(await got(S, r, [a, b]), [null, null], 'ยังไม่เริ่มเล่น'); }
+  { const { S, a, b } = await duo(), r = await open(S, [a, b]), sw = [[2400, 1, 1]], g = cut(r, 2, [0], sw); await b.call('lost', { id: r.id }); await a.call('gone', { id: r.id, seat: 1 }); await old(S, r, 185); await a.call('submit', { id: r.id, logs: g.logs, swaps: sw }); await past(S, r, 99); assert.deepEqual(await got(S, r, [a, b]), [null, null], 'ต่างบอกว่าอีกฝ่ายหลุด'); }
+  { const { S, a, b } = await duo(), r = await open(S, [a, b]), g = cut(r, 2, [0], []); await a.call('gone', { id: r.id, seat: 1 }); await old(S, r, 185); await a.call('submit', { id: r.id, logs: g.logs }); await b.call('lost', { id: r.id }); await b.call('confirm', { id: r.id, scores: g.score }); assert.deepEqual(await got(S, r, [a, b]), [[1, ''], [-1, '']], 'อ้างว่าหัวห้องหายหลังเกมจบไม่ได้ และหัวห้องอ้างว่าเพื่อนหลุดไม่ได้'); }
+  { const { S, a, b } = await duo(), x = await S.user('ก้าบ'), r = await open(S, [a, b]); for (const op of ['quit', 'lost', 'gone', 'begin']) await x.call(op, { id: r.id, seat: 1 }); await b.call('gone', { id: r.id, seat: 0 }); const q = (await S.db.q('select status, result from runs where id = $1', [r.id]))[0]; assert.deepEqual([q.status, q.result], ['open', { on: 1 }], 'คนนอกและเพื่อนแก้แทนไม่ได้'); }
+  { const S = await boot(), a = await S.user('มะลิ'); await set(S, a, 12); const slots = [{ animal: 0, human: true }, { animal: 1 }], go = async () => { const r = (await a.call('start', { kind: 'team', map: 0, menu, level: 0, seat: 0, slots, sim: CP.SIM })).body; await a.call('begin', { id: r.id }); return (await a.call('quit', { id: r.id })).body.star; }; assert.deepEqual([(await go()).stars, (await go()).why], [11, 'left'], 'หนีบอทก็เสีย'); await set(S, a, 5); assert.equal((await go()).stars, 5, 'ขั้นลูกมือไม่เสีย'); }
+});
+test('2 ต่อ 2: คนออกเสียดาว เพื่อนร่วมทีมแพ้แล้วไม่เสีย', async () => {
+  const S = await boot(), U = []; for (const n of ['มะลิ', 'โข่ง', 'ก้าบ', 'ปุย']) { U.push(await S.user(n)); await set(S, U.at(-1), 30); }
+  const r = await open(S, U), sw = [[1200, 3, 1]], g = cut(r, 4, [0, 1], sw); assert.ok(g.score[0] > g.score[1], String(g.score)); await U[3].call('quit', { id: r.id }); await U[0].call('gone', { id: r.id, seat: 3 }); await old(S, r, 185); await U[0].call('submit', { id: r.id, logs: g.logs, swaps: sw }); for (const i of [1, 2]) await U[i].call('confirm', { id: r.id, scores: g.score }); await past(S, r, 9);
+  assert.deepEqual(await got(S, r, U), [[1, ''], [1, ''], [0, 'mate'], [-1, 'left']]);
+});
+test('เปลี่ยนมือที่นั่ง: ข้อมูลผิดรูปไม่ผ่าน', () => {
+  const spec = { map: 0, duration: 5, seed: 1, level: 0, players: [{ animal: 0, team: 0, ctrl: 'net' }, { animal: 1, team: 1, ctrl: 'bot' }] }, L = [[600, 0, 0, 0], null];
+  for (const sw of [{}, [[1, 1, 1]], [[-1, 0, 1]], [[5, 0, 2]], [[9, 0, 1], [3, 0, 0]], Array(61).fill([1, 0, 1]), [null]]) assert.equal(CP.replay(spec, L, sw).bad, 'shape');
+});

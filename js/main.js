@@ -225,6 +225,7 @@
       ['เริ่มกับบอท', 'ชนะบอทได้ดาวถึง<span class="nw">ขั้นกุ๊ก</span> <span class="nw">ลูกมือ</span>แพ้ไม่เสียดาว', rankPic(0, 1, 2)],
       ['ชนะรวด', 'ติดกัน 3 ตาขึ้นไป ได้เพิ่มอีกดาว <span class="nw">ถึงหัวหน้าเตา</span>', rankPic(3)],
       ['แข่งคนจริง', 'ส่งรหัสห้องให้เพื่อน คู่เดิมนับ<span class="nw">วันละ 3 ตา</span>', rankPic(4, 5)],
+      ['อยู่ให้จบ', 'ออกหรือเน็ตหลุดกลางเกม <span class="nw">เสีย 1 ดาว</span> <span class="nw">ลูกมือ</span>ไม่เสีย', bigIco('exit')],
       ['รีบไต่', 'ขึ้นเดือนใหม่ทุกคนลดหนึ่งขั้น <span class="nw">ไต่ให้สูง</span>ไว้ก่อน', rankPic(6)]]],
   };
   let topic = 'cook';
@@ -320,9 +321,9 @@
   function shop(play) { if (on.role) return; coach = null; mode = 'resto'; cfg.mode = 'story'; w = null; quest = null; cheer = null; trail.length = 0; I.active = false; view.clearWorld(); view.parts = []; view.closePreview(); noCards(); save(); show('resto'); ui.enter(play === true); }
   function cook(m) { quest = m; view.setMap(stage()); view.snap = true; start(); }
   function practice(id) { if (on.role) return; coach = { ...CP.practice(id), back: !!id }; quest = null; view.setMap(stage()); view.snap = true; start(); } // รอบฝึก ไม่นับคะแนนและไม่ส่งเซิร์ฟเวอร์
-  function lobby(id) { coach = null; if (mode === 'resto') view.snap = true; mode = 'lobby'; w = null; cheer = null; I.active = false; view.clearWorld(); enter(id || (on.role || cfg.mode === 'battle' ? 'room' : 'solo')); view.puff && (view.parts = []); }
+  function lobby(id) { acc.drop(); coach = null; if (mode === 'resto') view.snap = true; mode = 'lobby'; w = null; cheer = null; I.active = false; view.clearWorld(); enter(id || (on.role || cfg.mode === 'battle' ? 'room' : 'solo')); view.puff && (view.parts = []); }
   function pause() {
-    $('camtip').textContent = camTip();
+    $('camtip').textContent = camTip(); $('quitwarn').hidden = !acc.risk; $('quitwarn').textContent = guest() ? 'ออกตอนนี้เสีย 1 ดาว' : 'ออกหรือเริ่มใหม่ตอนนี้ เสีย 1 ดาว';
     if (mode === 'resto') { ui.back(); return; }
     if (w && !$('opts').hidden) { back(); return; }
     if (LOB.includes(mode)) { if (here() !== 'home' && !(here() === 'room' && on.role)) back(); return; }
@@ -363,14 +364,14 @@
     { const L = guest() ? [P[on.mine]] : P.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net'); S.play(alone ? got ? 'win' : 'draw' : win < 0 ? 'draw' : L.some(p => p && p.team === win) || !L.length ? 'win' : 'lose'); for (let i = 0; i < got; i++) setTimeout(() => S.play('coin'), 1700 + i * 260); }
     $('rstar').hidden = true; cheer = P.map(p => alone ? got > 0 : win < 0 || p.team === win); show('result'); if (!guest()) $(alone && got ? 'nextk' : 'again').focus(); acc.saved(); proof();
   }
-  const WHY = { streak: 'ชนะติดกัน รับดาวโบนัส', safe: 'ขั้นลูกมือแพ้ไม่เสียดาว', top: 'ทำคะแนนสูงสุดในเกม ไม่เสียดาว', cap: 'ถึงขั้นกุ๊กแล้ว ชวนคนจริงมาแข่งเพื่อไปต่อ', bot: 'ขั้นนี้ต้องแข่งกับคนจริงถึงได้ดาว', pair: 'แข่งคู่นี้ครบ 3 ตาแล้ว เปลี่ยนคู่เพื่อเก็บดาวต่อ' };
+  const WHY = { left: 'ออกกลางเกม เสียดาว', mate: 'เพื่อนร่วมทีมออก แพ้ไม่เสียดาว', forfeit: 'อีกฝ่ายออกกลางเกม นับว่าชนะ', streak: 'ชนะติดกัน รับดาวโบนัส', safe: 'ขั้นลูกมือแพ้ไม่เสียดาว', top: 'ทำคะแนนสูงสุดในเกม ไม่เสียดาว', cap: 'ถึงขั้นกุ๊กแล้ว ชวนคนจริงมาแข่งเพื่อไปต่อ', bot: 'ขั้นนี้ต้องแข่งกับคนจริงถึงได้ดาว', pair: 'แข่งคู่นี้ครบ 3 ตาแล้ว เปลี่ยนคู่เพื่อเก็บดาวต่อ' };
   function showLeague(q) { // ดาวที่ได้หรือเสียจากตานี้
     if (mode !== 'result') return; const A = CP.rankOf(q.was), R = CP.rankOf(q.stars), d = q.stars - q.was, up = R.t > A.t || (R.t === A.t && R.d < A.d), e = $('rstar');
     e.className = 'league' + (up ? ' up' : ''); e.innerHTML = `${badge(R)}<p><b>${up ? 'เลื่อนขั้น! ' : ''}${R.name}${stars3(R)}</b>${WHY[q.why] || (d ? '' : 'เสมอ ดาวเท่าเดิม')}</p><strong${d < 0 ? ' class="down"' : ''}>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} ดาว</strong>`; e.hidden = false; if (up) S.play('star');
   }
   // ส่งผลไปตรวจหลังขึ้นหน้าสรุป ถ้ามีอันดับจะเติมต่อท้ายป้ายสถิติ
   async function proof() {
-    const it = w, star = q => { if (it !== w || mode !== 'result') return; if (q) showLeague(q); else toast('เครื่องอื่นยังไม่ยืนยันผล ตานี้ไม่นับดาว'); }; if (guest()) { if (acc.seat) star(await acc.confirm([...w.score])); return; } const alone = solo() && !quest, tag = $('rcard').querySelector('.tag'); if (!acc.run) return;
+    const it = w, star = q => { if (it !== w || mode !== 'result') return; if (q) showLeague(q); else toast('ยังรอผลจากอีกเครื่อง ดูดาวได้ในหน้าแรงก์'); }; if (guest()) { if (acc.seat) star(await acc.confirm([...w.score])); return; } const alone = solo() && !quest, tag = $('rcard').querySelector('.tag'); if (!acc.run) return;
     const id = acc.run; try { const r = await acc.send(w.score[0]); if (r.kind === 'team') star(r.star || await acc.star(id)); if (alone && r.rank && tag.isConnected) tag.textContent += ` · อันดับ ${r.rank} สัปดาห์นี้`; if (r.kind === 'story' && r.won && !r.counted) toast('ภารกิจนี้นับไปแล้วจากอีกเครื่อง'); }
     catch (e) { toast(e.message === 'net' ? 'ยังส่งผลไม่ได้ จะลองใหม่ตอนเปิดเกมครั้งหน้า' : acc.say(e)); }
   }
@@ -473,11 +474,11 @@
     if (LOB.includes(mode) || mode === 'result') { const cast = lobbyCam(dt); view.lobby(cast, dt, mode === 'result' ? cheer : null); I.clear(); return; }
     if (mode === 'pause') { return; }
     if (mode === 'count' && brief) { count -= dt; $('brgo').textContent = `เริ่มเลย (${Math.max(1, Math.ceil(count - 3.6))})`; if (count <= 3.6) endBrief(); }
-    else if (mode === 'count') { const c = Math.ceil(count - 0.6); count -= dt; const n = Math.ceil(count - 0.6); if (n !== c || $('big').textContent === '') { if (n > 0) { big(n, 9); S.play('beep'); } else { big('ลุย!', 0.9); S.play('go'); mode = 'play'; I.clear(); } } }
+    else if (mode === 'count') { const c = Math.ceil(count - 0.6); count -= dt; const n = Math.ceil(count - 0.6); if (n !== c || $('big').textContent === '') { if (n > 0) { big(n, 9); S.play('beep'); } else { big('ลุย!', 0.9); S.play('go'); mode = 'play'; I.clear(); acc.live(); } } }
     if (mode === 'play') {
       late += dt * slow; const humans = seated().filter(s => s.ctrl !== 'bot'), locals = humans.filter(s => s.ctrl !== 'net'), only = locals.length === 1 && locals[0].ctrl === 'p1', left0 = w.left; let first = true;
       const read = w.players.map(p => p.bot || p.ctrl === 'net' ? null : I.read(p.ctrl, only, view.yaw));
-      while (late >= DT) { late -= DT; const inp = w.players.map((p, i) => p.bot ? CP.botInput(w, p, DT) : p.ctrl === 'net' ? N.remoteInput(on.peers.get(cfg.slots[i].peer) || {}) : first ? read[i] : { ...read[i], grab: false, act: false, dash: false, prank: false }); inp.forEach((o, i) => { if (!w.players[i].bot) inp[i] = CP.tidy(o); }); acc.put(inp); w.step(DT, inp); if (first) { first = false; I.clear(); } if (w.over) break; }
+      while (late >= DT) { late -= DT; const inp = w.players.map((p, i) => p.bot ? CP.botInput(w, p, DT) : p.ctrl === 'net' ? N.remoteInput(on.peers.get(cfg.slots[i].peer) || {}) : first ? read[i] : { ...read[i], grab: false, act: false, dash: false, prank: false }); inp.forEach((o, i) => { if (!w.players[i].bot) inp[i] = CP.tidy(o); }); acc.put(inp, w); w.step(DT, inp); if (first) { first = false; I.clear(); } if (w.over) break; }
       if (left0 <= 10.5 && Math.ceil(left0) !== Math.ceil(w.left) && w.left > 0 && Math.ceil(w.left) <= 10) S.play(w.left <= 3 ? 'beep' : 'tick');
       if (w.over && !overT) { overT = 1.8; big(w.won ? 'เสิร์ฟครบ!' : w.fail === 'late' ? 'ช้าไปแล้ว!' : w.fail ? 'ไหม้แล้ว!' : 'หมดเวลา!', 3); fx(); mode = 'over'; } hud();
     }
@@ -501,11 +502,11 @@
 
   /* ---------- ออนไลน์: ฝั่งโฮสต์ ---------- */
   function seats() { // จัดที่นั่งให้คนที่เข้ามา คืนให้บอทเมื่อหลุดเกิน 3 วินาที
-    const now = performance.now(); let dirty = false; const set = (i, s) => { const old = cfg.slots[i]; cfg.slots[i] = { animal: old.animal, ...s }; dirty = true; if (w) { acc.drop();  const p = w.players[i]; p.ctrl = s.ctrl; p.bot = s.ctrl === 'bot' ? {} : null; p.chopping = false; label(); } };
-    cfg.slots.forEach((s, i) => { if (s.ctrl !== 'net') return; if (on.peers.has(s.peer)) { s.gone = 0; return; } s.gone = s.gone || now; if (now - s.gone > 3000) { S.play('leave'); toast(s.name + ' หลุดออกไป บอทเล่นแทนแล้ว' + (acc.run ? ' ตานี้ไม่นับดาว' : '')); set(i, { ctrl: 'bot' }); } });
+    const now = performance.now(); let dirty = false; const set = (i, s) => { const old = cfg.slots[i]; cfg.slots[i] = { animal: old.animal, ...s }; dirty = true; if (w) { acc.swap(i, s.ctrl === 'bot'); CP.handOver(w, i, s.ctrl === 'bot'); label(); } };
+    cfg.slots.forEach((s, i) => { if (s.ctrl !== 'net') return; if (on.peers.has(s.peer)) { s.gone = 0; return; } s.gone = s.gone || now; if (now - s.gone > 3000) { S.play('leave'); const r = acc.run; set(i, { ctrl: 'bot' }); toast(s.name + ' หลุดออกไป บอทเล่นแทนแล้ว' + (r && !acc.run ? ' ตานี้ไม่นับดาว' : '')); } });
     for (const [id, r] of on.peers) {
       const nm = [...String(r.data.nm || 'เพื่อน')].slice(0, 12).join(''); let at = cfg.slots.findIndex(s => s.peer === id);
-      if (at < 0) { const c = t => cfg.slots.filter((s, i) => teamOf(i) === t && s.ctrl !== 'bot').length, free = [...cfg.slots.keys()].filter(i => cfg.slots[i].ctrl === 'bot').sort((a, b) => c(teamOf(a)) - c(teamOf(b)))[0]; if (free === undefined) continue; at = free; r.c = r.c ?? 0; r.w = r.w ?? 0; r.grab = r.act = r.dash = undefined; set(at, { ctrl: 'net', peer: id, name: nm }); S.play('join'); toast(nm + ' เข้าห้องแล้ว'); }
+      if (at < 0) { const c = t => cfg.slots.filter((s, i) => teamOf(i) === t && s.ctrl !== 'bot').length, free = [...cfg.slots.keys()].filter(i => cfg.slots[i].ctrl === 'bot' && (!w || !acc.risk || acc.has(i))).sort((a, b) => c(teamOf(a)) - c(teamOf(b)))[0]; if (free === undefined) continue; at = free; r.c = r.c ?? 0; r.w = r.w ?? 0; r.grab = r.act = r.dash = undefined; set(at, { ctrl: 'net', peer: id, name: nm }); S.play('join'); toast(nm + ' เข้าห้องแล้ว'); }
       if (cfg.slots[at].name !== nm) { cfg.slots[at].name = nm; dirty = true; if (w) label(); }
       if (mode === 'play' || mode === 'count' || mode === 'pause' || mode === 'over') continue;
       const f = Array.isArray(r.data.f) && r.data.f[0] === cfg.slots[at].animal ? CP.wearCode(CP.wearParse(r.data.f[1])) : CP.PLAIN; if (cfg.slots[at].wear !== f) { cfg.slots[at].wear = f; dirty = true; }
@@ -545,7 +546,7 @@
       if (w) { w.players.forEach((p, i) => { if (cfg.slots[i]) p.ctrl = cfg.slots[i].ctrl; }); label(); pads(); } else { drawLobby(); cfg.slots.forEach((s, i) => { if (s.animal !== old[i]) view.hop(i); }); }
     }
     const m = o.m;
-    if (m === 'lobby') { if (w) { on.menu = false; lobby(); } return; }
+    if (m === 'lobby') { if (w) { if (acc.seat) { if (on.hm === 'over') acc.confirm([...w.score]); else fell(); } on.menu = false; lobby(); } return; }
     if (!o.g || !o.g.p || o.g.p.length !== cfg.slots.length) return;
     if (!w || on.gid !== o.id) { // เริ่มเกมใหม่ หรือเพิ่งเข้ามากลางเกม
       on.gid = o.id; acc.join(o.r, on.mine); S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; on.menu = false; on.buf = []; on.hist = []; on.seen = m === 'count' ? 0 : Math.max(0, ...o.g.e.map(e => N.num(e[0]))); on.off = null; on.pred = null;
@@ -606,9 +607,11 @@
     } catch (e) { say(e.message); }
     busy = false; $('mkroom').disabled = false; drawCode();
   }
+  // หัวห้องหายไปกลางเกม: เซิร์ฟเวอร์ตัดสินว่าใครออก
+  async function fell() { const q = await acc.lostHost(); toast(q && q.stars > q.was ? `หัวห้องออกกลางเกม ได้ ${q.stars - q.was} ดาว` : 'หัวห้องหลุดกลางเกม ถ้าได้ดาวจะขึ้นในหน้าแรงก์'); }
   function leave(msg) {
-    if (!on.role) return; const g = guest(); clearTimeout(on.lost); on.role = null; if (on.link) on.link.close(); on.link = null; on.menu = false; setHash('');
-    if (g) { const { mute, ...k } = JSON.parse(on.keep); Object.assign(cfg, k); } else cfg.slots.forEach((s, i) => { if (s.ctrl === 'net') { cfg.slots[i] = { animal: s.animal, ctrl: 'bot' }; if (w) { w.players[i].ctrl = 'bot'; w.players[i].bot = {}; } } });
+    if (!on.role) return; const g = guest(); if (g && acc.seat) { if (msg) fell(); else acc.away(); } clearTimeout(on.lost); on.role = null; if (on.link) on.link.close(); on.link = null; on.menu = false; setHash('');
+    if (g) { const { mute, ...k } = JSON.parse(on.keep); Object.assign(cfg, k); } else cfg.slots.forEach((s, i) => { if (s.ctrl === 'net') { cfg.slots[i] = { animal: s.animal, ctrl: 'bot' }; if (w) { acc.swap(i, true); CP.handOver(w, i, true); } } });
     on.peers.clear(); if (g || !w) lobby('home'); if (msg) toast(msg);
   }
   const say = t => { $('onmsg').textContent = t || 'รหัสมี 5 ตัว ดูได้จากหน้าห้องของเพื่อน'; };
