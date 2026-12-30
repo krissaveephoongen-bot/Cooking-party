@@ -19,7 +19,7 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
     $('qbadge').textContent = can; $('qbadge').hidden = !can; $('qpages').textContent = story.pages; lastLeft = left; $('qday').innerHTML = CP.OPEN_ALL ? 'เปิดทุกด่าน' : m && left === Infinity ? `ผ่านแล้ว <b>${story.n}</b>` : m ? `วันนี้เหลือ <b>${left}</b>/${story.day.max}` : 'ทำครบทุกภารกิจแล้ว'; $('qday').hidden = left === Infinity && !!m; $('qjobs').classList.toggle('hot', can > 0);
     $('qcook').innerHTML = m ? story.gate ? '<span><small>งานในร้านยังไม่ครบ</small>ซ่อมให้เสร็จก่อนออกเดินทาง</span>' : left ? `${thumb(m)}<span><small>${m.up ? 'ภารกิจต่อเติม' : 'ทำภารกิจ'} ${m.n}</small>${m.title}</span>` : `<span><small>วันนี้ทำครบแล้ว</small>เปิดอีกใน ${wait()}</span>` : '<span>จัดงานเลี้ยง</span>';
     $('qpins').innerHTML = jobs.map(k => `<button data-job="${k.id}" class="${k.cost <= n ? 'ok' : ''}" aria-label="${k.name} ใช้ ${k.cost} ดาว"><svg aria-hidden="true"><use href="#i-hammer"/></svg><span>${k.name}<b>${CP.ico('star')} ${Math.min(n, k.cost)}/${k.cost}</b></span></button>`).join('');
-    const b = busy(); for (const e of [document.querySelector('.qfoot'), $('qpins'), $('qback')]) { e.classList.toggle('away', !!b); e.inert = !!b; } $('qpick').hidden = !pick; $('qsay').hidden = !talk;
+    const b = busy(); for (const e of [document.querySelector('.qfoot'), $('qpins'), $('qback')]) { e.classList.toggle('away', !!b); e.inert = !!b; } if (b && !$('qknob').hidden) CP.input.freeStick(); $('qknob').hidden = !!b; $('qpick').hidden = !pick; $('qsay').hidden = !talk;
   }
   function visit(sh) { if (sh === story.at) return; story.view = sh; shown = -1; R.focus = null; R.sync(story); R.snap = true; draw(); }
   const shopPic = i => `<img src="${c.view.icon('part:shop:' + i, 240)}" alt="">`;
@@ -57,7 +57,7 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
     const was = story.level; if (!story.build(id, 0)) return; save(); card(''); R.sync(story); R.focus = id; R.pop(id); c.S.play('hammer'); setTimeout(() => c.S.play('built'), 480); const up = story.level > was;
     if (k.styles) styles(id, true, up); else { pick = null; pending.push({ lines: [['b', 'Excited', k.say]], focus: id, up }); flow(); } draw();
   }
-  function styles(id, fresh, up) { const k = task(id); pick = { id, fresh, up }; R.focus = id; $('qpname').textContent = fresh ? `เลือกแบบ: ${k.name}` : `เปลี่ยนแบบ: ${k.name}`; swatch(); draw(); $('qstyles').children[story.built[id]].focus({ preventScroll: true }); }
+  function styles(id, fresh, up) { const k = task(id); pick = { id, fresh, up }; R.focus = id; $('qpname').textContent = fresh ? `เลือกแบบ: ${k.name}` : `เปลี่ยนแบบ: ${k.name}`; $('qphint').hidden = !fresh; swatch(); draw(); $('qstyles').children[story.built[id]].focus({ preventScroll: true }); }
   const swatch = () => { const k = task(pick.id); $('qstyles').innerHTML = k.styles.map((n, i) => `<button data-st="${i}" aria-pressed="${i === story.built[k.id]}">${img(k.id, i)}<span>${n}</span></button>`).join(''); };
   function chosen() { const p = pick, k = task(p.id); pick = null; R.focus = null; if (p.fresh) pending.push({ lines: [['b', 'Loved', k.say]], focus: p.id, up: p.up }); draw(); flow(); if (!busy()) $('qjobs').focus({ preventScroll: true }); }
 
@@ -83,27 +83,27 @@ CP.StoryUI = function (c) { // c = ของที่ main.js ให้มา: v
     else if (d.job) build(d.job); else if (d.re) { card(''); styles(d.re, false); } else if (d.st) { story.restyle(pick.id, +d.st); save(); R.sync(story); R.pop(pick.id); c.S.play('swap'); swatch(); $('qstyles').children[+d.st].focus({ preventScroll: true }); } else if (b.id === 'qpok') chosen();
     else if ('go' in d) { const m = sel; card(''); if (story.can(m)) c.cook(m); else draw(); } else if ('ok' in d) { card(''); flow(); if (!busy()) $('qcook').focus({ preventScroll: true }); }
   });
-  // ลากฉากเพื่อหมุนดูร้าน
-  let drag = null; const own = e => !$('resto').hidden && e.target.closest && !e.target.closest('button,.modal,#qsay,#qpick,.bar');
-  addEventListener('pointerdown', e => { if (own(e) && R) drag = { id: e.pointerId, x: e.clientX }; }); addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { R.yaw = Math.max(-0.55, Math.min(0.55, R.yaw - (e.clientX - drag.x) * 0.004)); drag.x = e.clientX; } }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; });
+  // ลากฉากเพื่อหมุนดูร้าน แตะพื้นเพื่อเดินไปตรงนั้น
+  let drag = null; const own = e => !$('resto').hidden && e.target.closest && !e.target.closest('button,.modal,#qsay,#qpick,.bar,#qknob');
+  addEventListener('pointerdown', e => { if (own(e) && R) drag = { id: e.pointerId, x: e.clientX, X: e.clientX, Y: e.clientY, t: performance.now(), far: false }; }); addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { if (!drag.far && Math.hypot(e.clientX - drag.X, e.clientY - drag.Y) < 8) return; drag.far = true; R.yaw = Math.max(-0.55, Math.min(0.55, R.yaw - (e.clientX - drag.x) * 0.004)); drag.x = e.clientX; } }); addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id && !drag.far && !e.button && performance.now() - drag.t < 500 && !busy()) R.goto(e.clientX, e.clientY); drag = null; }); addEventListener('pointercancel', () => { drag = null; });
 
   let tick = 0;
   function frame(dt) {
     if ((tick += dt) > 20 || story.left !== lastLeft) { tick = 0; if (!busy()) draw(); } // นับถอยหลังโควตา และเติมเองตอนขึ้นวันใหม่
     if (board.on) return; // หน้าการ์ตูนบังทั้งจอ
     const u = c.view.u, h = innerHeight, w = innerWidth, side = pick && w > h; let bottom = talk ? $('qsay').getBoundingClientRect().height + 10 * u : pick && !side ? $('qpick').offsetHeight + 10 * u : document.querySelector('.qfoot').offsetHeight; if (party > 0) { party -= dt; R.show = Math.max(R.show, 0.1); }
-    R.update(dt, [0, side ? Math.min(0.5, ($('qpick').offsetWidth + 16 * u) / w) : 0, Math.min(0.2, 60 * u / h), Math.min(0.5, bottom / h)], talk);
+    R.drive(busy() ? null : CP.input.read(R.camYaw || 0), dt); R.update(dt, [0, side ? Math.min(0.5, ($('qpick').offsetWidth + 16 * u) / w) : 0, Math.min(0.2, 60 * u / h), Math.min(0.5, bottom / h)], talk);
     if (!busy()) { // ป้ายงานซ่อมต้องไม่ทับกันเองและไม่ทับตัวละคร: ชนเมื่อไหร่ก็เลื่อนขึ้นไปเหนือของที่ชน
       const hit = [], top = 78 * u, low = h - document.querySelector('.qfoot').offsetHeight - 26 * u, put = (x, y, W, H) => ({ l: x - W / 2, r: x + W / 2, t: y - H / 2, b: y + H / 2 });
-      for (const k of ['me', 'pal']) { const a = R.cast[k]; if (!a) continue; const q = a.m.position, [x, y] = R.project([q.x, q.y, q.z]), [, t] = R.project([q.x, q.y + 2.1, q.z]); hit.push(put(x, (y + t) / 2, (y - t) * 0.8, y - t)); }
-      const pins = [...$('qpins').children].map(b => ({ b, p: R.project(R.spot(task(b.dataset.job))), W: b.offsetWidth + 8 * u, H: b.offsetHeight + 8 * u })).sort((a, b) => b.p[1] - a.p[1]);
+      for (const k of R.mine ? ['pal'] : ['me', 'pal']) { const a = R.cast[k]; if (!a) continue; const q = a.m.position, [x, y] = R.project([q.x, q.y, q.z]), [, t] = R.project([q.x, q.y + 2.1, q.z]); hit.push(put(x, (y + t) / 2, (y - t) * 0.8, y - t)); }
+      const mp = R.mine && R.cast.me.m.position, me = mp && (([x, y], [, t]) => [x, y, t])(R.project([mp.x, 0, mp.z]), R.project([mp.x, 2.1, mp.z])), pins = [...$('qpins').children].map(b => ({ b, p: R.project(R.spot(task(b.dataset.job))), W: b.offsetWidth + 8 * u, H: b.offsetHeight + 8 * u })).sort((a, b) => b.p[1] - a.p[1]);
       for (const { b, p, W, H } of pins) {
         const x = Math.max(W / 2, Math.min(w - W / 2, p[0])); let y = Math.max(top, Math.min(low, p[1])), r = put(x, y, W, H), side = 0;
         for (let n = 0; n < 12; n++) { const o = hit.find(o => r.l < o.r && r.r > o.l && r.t < o.b && r.b > o.t); if (!o) break; y = o.t - H / 2 - 1; if (y < top) { y = Math.max(top, Math.min(low, p[1])); side += W; } r = put(Math.max(W / 2, Math.min(w - W / 2, x + (x < w / 2 ? -side : side))), y, W, H); }
-        hit.push(r); const X = (r.l + r.r) / 2; b._x = b._x === undefined ? X : b._x + (X - b._x) * Math.min(1, dt * 6); b._y = b._y === undefined ? y : b._y + (y - b._y) * Math.min(1, dt * 6); b.style.transform = `translate(${b._x}px,${b._y}px) translate(-50%,-50%)`;
+        hit.push(r); const X = (r.l + r.r) / 2; b._x = b._x === undefined ? X : b._x + (X - b._x) * Math.min(1, dt * 6); b._y = b._y === undefined ? y : b._y + (y - b._y) * Math.min(1, dt * 6); b.style.transform = `translate(${b._x}px,${b._y}px) translate(-50%,-50%)`; b.classList.toggle('dim', !!me && Math.abs(me[0] - b._x) < W / 2 + 6 * u && me[2] < b._y + H / 2 && me[1] > b._y - H / 2); // ป้ายที่บังตัวเราจางลง
       }
     }
   }
   function back() { if (board.on) board.close(); else if (talk) next(true); else if (pick) chosen(); else if (!$('qcard').hidden) { card(''); flow(); } else c.home(); }
-  return { story, enter, frame, back, win(m) { const ok = story.win(m); save(); return ok; }, lose(m) { story.lose(m); save(); }, wait, redraw() { if (R && !busy()) { R.sync(story); draw(); } }, get resto() { return R; }, save, get talking() { return !!(talk || pick); } };
+  return { story, enter, frame, back, win(m) { const ok = story.win(m); save(); return ok; }, lose(m) { story.lose(m); save(); }, wait, redraw() { if (R && !busy()) { R.sync(story); draw(); } }, get resto() { return R; }, get free() { return !!R && !busy(); }, save, get talking() { return !!(talk || pick); } };
 };

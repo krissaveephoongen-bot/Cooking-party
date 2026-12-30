@@ -492,7 +492,7 @@
   function frame(now) {
     requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); orbit.tick(dt); view.adapt(dt); chat.frame(dt);
     if (on.role === 'host') pubHost(); hear(dt); if (guest() && w && ['count', 'play', 'over'].includes(mode)) { guestFrame(dt, now); return; }
-    if (mode === 'resto') { ui.frame(dt); I.clear(); return; }
+    I.walk = mode === 'resto' && ui.free; if (mode === 'resto') { ui.frame(dt); I.clear(); return; }
     if (mode === 'book') turnBook(dt);
     if (LOB.includes(mode) || mode === 'result') { const cast = lobbyCam(dt); view.lobby(cast, dt, mode === 'result' ? cheer : null); I.clear(); return; }
     if (mode === 'pause') { return; }
@@ -698,7 +698,7 @@
   const minimap = CP.Minimap($('map')), swap = () => { setLens(ctl.view === 'near' ? 'wide' : 'near'); toast(ctl.view === 'near' ? 'มุมบุคคลที่สาม' : 'มุมเห็นทั้งครัว'); }; $('viewbtn').onclick = swap;
   addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && w && !$('viewbtn').hidden && ['count', 'play'].includes(mode) && !on.menu && !brief) swap(); });
   const camTip = () => onPad() ? 'ลากบนฉากเพื่อหมุนรอบตัว กางหรือหุบสองนิ้วเพื่อซูม' : 'ขยับเมาส์หรือกด Q E เพื่อหมุนรอบตัว ล้อเมาส์ซูม กด C ให้กล้องกลับมาอยู่ข้างหลัง กด V สลับมุมเห็นทั้งครัว' + (w && !solo() && !quest ? `  T หรือ 1 ถึง 8 ส่งอีโมจิ${on.role ? '  B เปิดปิดไมค์' : ''}` : ''); $('camtip').textContent = camTip();
-  I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'), $('tgag'));
+  I.initTouch($('zone'), $('knob'), $('tgrab'), $('tact'), $('tdash'), $('tgag')); I.stick($('qknob'), $('qknob'));
   addEventListener('contextmenu', e => { if (I.active) e.preventDefault(); });
   /* ---------- บัญชีและอันดับ ---------- */
   let card = {}; try { card = CP.cardClean(JSON.parse(localStorage.getItem('kuanpui-card') || '{}')); } catch (e) { /* ยังไม่เคยตั้ง */ }

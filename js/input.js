@@ -4,10 +4,10 @@ globalThis.CP = globalThis.CP || {};
   const KEYS = {
     u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], grab: ['MouseL', 'KeyF', 'Space'], act: ['MouseR', 'KeyG'], prank: ['KeyR'],
   };
-  const down = new Set(), edge = new Set(), pad = { x: 0, z: 0 }, touch = { x: 0, z: 0, held: false, grab: false, act: false, dash: false, prank: false };
-  const all = new Set(Object.values(KEYS).flat());
+  const none = new Set(), down = new Set(), edge = new Set(), pad = { x: 0, z: 0 }, touch = { x: 0, z: 0, held: false, grab: false, act: false, dash: false, prank: false };
+  const all = new Set(Object.values(KEYS).flat()), dirs = new Set([...KEYS.u, ...KEYS.d, ...KEYS.l, ...KEYS.r]);
   const I = CP.input = {
-    look: [0, 0, false], pad: false, onPause: null, active: false, mouse: true, float: true, // pad: ใช้จอยเป็นอย่างล่าสุด, mouse: คลิกซ้ายขวาเป็นปุ่ม, float: วงล้อย้ายไปอยู่ใต้นิ้ว
+    look: [0, 0, false], pad: false, onPause: null, active: false, walk: false, mouse: true, float: true, // walk: เดินเล่นในร้าน รับเฉพาะปุ่มทิศ ปุ่มอื่นยังกดเมนูได้, pad: ใช้จอยเป็นอย่างล่าสุด, mouse: คลิกซ้ายขวาเป็นปุ่ม, float: วงล้อย้ายไปอยู่ใต้นิ้ว
     // ฉากที่กล้องเฉียง: หมุนทิศปุ่มให้ตรงกับจอ
     read(yaw = 0) { const o = I.raw(); if (yaw && (o.x || o.z)) { const s = Math.sin(yaw), c = Math.cos(yaw), { x, z } = o; o.x = x * c + z * s; o.z = z * c - x * s; } return o; },
     raw() {
@@ -29,7 +29,7 @@ globalThis.CP = globalThis.CP || {};
   };
   addEventListener('keydown', e => {
     if (e.code === 'Escape' || e.code === 'KeyP') { if (I.onPause) I.onPause(); return; }
-    if (!I.active || !all.has(e.code)) return; e.preventDefault(); I.pad = false; if (!e.repeat) { down.add(e.code); edge.add(e.code); }
+    if (!(I.active ? all : I.walk && !e.ctrlKey && !e.metaKey && !e.altKey ? dirs : none).has(e.code)) return; e.preventDefault(); I.pad = false; if (!e.repeat) { down.add(e.code); edge.add(e.code); }
   });
   addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => { down.clear(); touch.x = touch.z = 0; touch.held = false; });
   // คลิกซ้าย = หยิบ/วาง คลิกขวา = สับ/ขว้าง/พุ่งชน กดค้างได้ ไม่นับคลิกบนปุ่มหน้าจอ และไม่นับการแตะที่เบราว์เซอร์แปลงเป็นคลิก
@@ -37,17 +37,21 @@ globalThis.CP = globalThis.CP || {};
   addEventListener('pointerdown', e => { kind = e.pointerType; }, true);
   addEventListener('mousedown', e => { const c = BTN[e.button]; if (!c || !I.active || !I.mouse || kind !== 'mouse' || (e.target.closest && e.target.closest('button, .modal, #touch'))) return; e.preventDefault(); I.pad = false; down.add(c); edge.add(c); });
   addEventListener('mouseup', e => down.delete(BTN[e.button]));
-  I.initTouch = (zone, knob, grab, act, dash, prank) => {
+  const frees = []; I.freeStick = () => { for (const f of frees) f(); };
+  I.stick = (zone, knob) => {
     let id = null, ox = 0, oy = 0, R = 46; const nub = knob.firstElementChild;
     const mv = e => { const dx = e.clientX - ox, dy = e.clientY - oy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / R), dead = d < 9; touch.x = dead ? 0 : dx / d * k; touch.z = dead ? 0 : dy / d * k; nub.style.transform = `translate(${dx / d * Math.min(d, R)}px,${dy / d * Math.min(d, R)}px)`; };
     zone.addEventListener('pointerdown', e => {
       if (id !== null) return; e.preventDefault(); id = e.pointerId; zone.setPointerCapture(id); const b = knob.getBoundingClientRect(); R = b.width * 0.38; ox = b.left + b.width / 2; oy = b.top + b.height / 2;
-      if (I.float && Math.hypot(e.clientX - ox, e.clientY - oy) > b.width / 2) { knob.style.translate = `${e.clientX - ox}px ${e.clientY - oy}px`; ox = e.clientX; oy = e.clientY; } // แตะนอกวงล้อ: วงล้อมาหานิ้ว
+      if (I.float && zone !== knob && Math.hypot(e.clientX - ox, e.clientY - oy) > b.width / 2) { knob.style.translate = `${e.clientX - ox}px ${e.clientY - oy}px`; ox = e.clientX; oy = e.clientY; } // แตะนอกวงล้อ: วงล้อมาหานิ้ว
       knob.classList.add('on'); mv(e);
     });
     zone.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); });
-    I.freeStick = () => { id = null; touch.x = touch.z = 0; knob.classList.remove('on'); knob.style.translate = nub.style.transform = ''; };
-    const end = e => { if (e.pointerId === id) I.freeStick(); }; zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end); addEventListener('blur', I.freeStick);
+    const free = () => { id = null; touch.x = touch.z = 0; knob.classList.remove('on'); knob.style.translate = nub.style.transform = ''; };
+    const end = e => { if (e.pointerId === id) free(); }; frees.push(free); zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end); addEventListener('blur', free);
+  };
+  I.initTouch = (zone, knob, grab, act, dash, prank) => {
+    I.stick(zone, knob);
     const press = (b, on, off) => { b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('press'); on(); }); const up = () => { b.classList.remove('press'); if (off) off(); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); };
     press(grab, () => { touch.grab = true; }); press(dash, () => { touch.dash = true; }); press(prank, () => { touch.prank = true; });
     press(act, () => { touch.held = true; if (!act.classList.contains('idle')) touch.act = true; }, () => { touch.held = false; });
