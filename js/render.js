@@ -191,7 +191,7 @@ globalThis.CP = globalThis.CP || {};
     }
 
     /* ---------- ตัวละคร ---------- */
-    pose(a, p, dt, extra = {}) {
+    pose(a, p, dt, extra = {}) { // extra.now = อารมณ์จากสถานการณ์ มาก่อนการยืนเฉย
       const u = a.m.userData, t = this.t, sp = Math.hypot(p.vx, p.vz), down = p.stun > 0 || p.heldBy, mv = p.y < 0.05 ? Math.min(1, sp / 3) : 0;
       a.m.visible = !(p.gone > 0 && p.y < -2.2); a.m.position.set(p.x, p.y, p.z);
       const want = Math.atan2(p.fx, p.fz); a.ry += Math.atan2(Math.sin(want - a.ry), Math.cos(want - a.ry)) * Math.min(1, dt * 16); a.m.rotation.y = a.ry;
@@ -228,7 +228,7 @@ globalThis.CP = globalThis.CP || {};
         const k = Math.min(1, dt * 18); if (free) { m.rotation.x = sp1('ax' + i, m.rotation.x, x, 170, 11); m.rotation.z = sp1('az' + i, m.rotation.z, z, 170, 11); } else { sv['ax' + i] = sv['az' + i] = 0; m.rotation.x = p.chopping ? x : lerp(m.rotation.x, x, k); m.rotation.z = lerp(m.rotation.z, z, k); }
       });
       a.blink += dt; const shut = a.blink % 3.4 < 0.12;
-      const dz = !!(p.ko || p.heldBy || p.woozy > 0), eek = this.scare && !extra.noRing && !down && !(p.gone > 0); if (a.mood) a.mood.t -= dt; a.still = mv > 0.1 || p.hold || p.chopping || p.stirring || extra.noRing ? 0 : (a.still || 0) + dt; u.face.userData.set(CP.mood(p, a, { tilt: eek ? this.scare : null, shut, base: extra.face }));
+      const dz = !!(p.ko || p.heldBy || p.woozy > 0), eek = this.scare && !extra.noRing && !down && !(p.gone > 0); if (a.mood && (a.mood.t -= dt) <= 0) a.mood = a.mood.then || null; a.still = mv > 0.1 || p.hold || p.chopping || p.stirring || extra.noRing ? 0 : (a.still || 0) + dt; u.face.userData.set(CP.mood(p, a, { tilt: eek ? this.scare : null, shut, base: extra.face, now: extra.now }));
       if (eek) { u.head.rotation.z += Math.sin(t * 26 + a.blink) * 0.05; if (Math.random() < dt * 5) this.fx.add({ x: p.x + (Math.random() - 0.5) * 0.7, y: p.y + 1.5, z: p.z + 0.2, vx: (Math.random() - 0.5) * 1.6, vy: 1.6, g: 6, s: 0.055, c: '#9fe8ff', a: 1, life: 0.6 }); } u.stars.visible = dz; u.stars.rotation.y = t * 4; u.stars.position.y = p.heldBy ? 1 : 0.95;
       u.ring.visible = !extra.noRing && !(p.gone > 0); u.ring.position.set(p.x, 0.02, p.z);
       if (!(p.gone > 0)) { const up = Math.max(0, p.y); if (p.y > -0.2) this.fx.put(p.x, 0.03 + (extra.noRing ? 0.02 : 0), p.z, 0.62 / (1 + up * 0.5), '#1a0c1e', 0.6 / (1 + up * 1.5), 0, 'floor'); }
@@ -248,18 +248,18 @@ globalThis.CP = globalThis.CP || {};
       this.finish(dt);
     }
     rock(w) { this.scare = w ? CP.sweep(w) : null; this.roll = this.mid === 'yacht' ? CP.boatRock(this.water, w, this.t, !!w) : 0; this.sun.intensity = 3.1 * (1 - (this.gloom || 0)) * (1 - 0.32 * (this.mid === 'yacht' ? this.water.material.uniforms.gloom.value : 0)); } // ฟ้าครึ้มตอนคลื่นมา
-    feel(p, n, t = 1.6) { const a = p && this.actors[p.i]; if (a) a.mood = { n, t }; }
+    feel(p, n, t = 1.6, then) { const a = p && this.actors[p.i]; if (a) a.mood = { n, t, then: then && { n: then, t: 1.6 } }; } // then = อารมณ์ที่ตามมา
     // หน้าเลือกตัว: หาตัวที่อยู่ใต้นิ้ว/เมาส์ แล้วหมุนตามการลาก
     pick(x, y) { let hit = -1, d = 1e9; this.actors.forEach((a, i) => { if (!a || !a.m.visible || !this.lobbyX || !(i in this.lobbyX)) return; const [cx, foot] = this.project(this.lobbyX[i], 0, 17.4), [, top] = this.project(this.lobbyX[i], 2, 17.4), r = Math.max(48, (foot - top) * 0.45), q = Math.abs(x - cx); if (q < r && q < d && y > top - 20 && y < foot + 30) { d = q; hit = i; } }); return hit; }
     turn(i, by, spin) { const a = this.actors[i]; if (!a) return; a.turn = (a.turn || 0) + by; a.spin = spin; }
-    hop(i) { if (this.actors[i]) { this.actors[i].hop = 0.45; this.actors[i].pop = 0.8; } }
+    hop(i) { const a = this.actors[i]; if (!a) return; a.hop = 0.45; a.pop = 0.8; const L = Object.keys(CP.FACES).filter(n => !['Neutral', 'Blink', 'Happy'].includes(n)); this.act = ((this.act ?? -1) + 7) % L.length; a.mood = { n: L[this.act], t: 1.9 }; } // แตะตัวละครแล้วแสดงอารมณ์ไม่ซ้ำกัน
 
     /* ---------- เกม ---------- */
     game(w, dt, keys) {
       this.t += dt; this.map.userData.stage.visible = false; this.rock(w); this.camGame(w, dt);
       const g = this.g; g.clearRect(0, 0, this.w, this.h); const dim = this.flying && this.fly > 0.12 ? 0 : 1; if (dim !== this.dim) { this.dim = dim; g.canvas.style.opacity = dim; } // กล้องบินอยู่ ซ่อนป้าย
       this.gloom = this.haz.update(w, dt, this);
-      w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.actors[i].m.scale.setScalar(S); this.pose(this.actors[i], p, dt); }); if (w.prankOk) this.gags(w, dt);
+      w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.actors[i].m.scale.setScalar(S); const n = CP.moodNow(w, p, this.actors[i].still || 0, this.mid); this.pose(this.actors[i], p, dt, n ? { face: n, now: true } : undefined); }); if (w.prankOk) this.gags(w, dt);
       const seen = new Set(), put = (it, x, y, z, ry = 0, s = 1, frying = false) => {
         const key = frying ? 'ing:egg:chop' : CP.itemKey(it); let e = this.items.get(it.id);
         if (!e || e.key !== key) { const old = e; if (e) this.scene.remove(e.m); e = { key, m: CP.makeFood(key), x: old ? old.x : x, y: old ? old.y : y, z: old ? old.z : z, pop: 0 }; this.items.set(it.id, e); this.scene.add(e.m); }

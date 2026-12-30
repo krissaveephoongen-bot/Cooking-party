@@ -335,7 +335,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.dizzy = Math.max(0, p.dizzy - dt * 0.18 * p.a.tough); p.woozy = Math.max(0, (p.woozy || 0) - dt);
       if (p.gone > 0) {
         p.y -= dt * 3;
-        if ((p.gone -= dt) <= 0) { Object.assign(p, { gone: 0, x: this.map.wave ? [6, 7, 10, 9][p.i] : p.home[0], z: this.map.wave ? 7 : p.home[1], woozy: this.map.wave ? 1.8 : 0, y: 4, vy: 0, vx: 0, vz: 0, stun: 0, ko: false, dizzy: 0, inv: 2 }); this.emit('respawn', { p }); }
+        if ((p.gone -= dt) <= 0) { Object.assign(p, { gone: 0, x: this.map.wave ? [6, 7, 10, 9][this.players.length === 2 ? p.i * 2 : p.i] : p.home[0], z: this.map.wave ? 7 : p.home[1], woozy: this.map.wave ? 1.8 : 0, y: 4, vy: 0, vx: 0, vz: 0, stun: 0, ko: false, dizzy: 0, inv: 2 }); this.emit('respawn', { p }); }
         return;
       }
       if (p.stun > 0) {

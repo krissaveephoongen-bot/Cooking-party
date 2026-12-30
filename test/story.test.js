@@ -82,7 +82,7 @@ for (const part of [0, 1, 2, 3]) if (!process.env.PART || +process.env.PART === 
 
 test('ทุกภารกิจมีคำขอกับคำขอบคุณ ทุกบทมีสตอรี่บอร์ดกับบทกลางเรื่อง และอ้างคนกับจานที่มีจริง', () => {
   assert.equal(CP.SAY.length, 200); for (const m of M) assert.ok(m.ask.length > 8 && m.thanks.length > 5, m.n); assert.equal(new Set(CP.SAY.flat()).size, 400);
-  const ok = k => k === 'me' || k === 'b' || CP.CAST[k], moods = ['Neutral', 'Blink', 'Focus', 'Laugh', 'Happy', 'Angry', 'Sad', 'Excited', 'Shocked', 'Sleepy', 'Confused', 'Cheeky', 'Scared', 'Proud', 'Crying', 'Disgusted', 'Panicked', 'Loved', 'Tired']; assert.equal(CP.BOARDS.length, 14); assert.equal(CP.BEATS.length, 14);
+  const ok = k => k === 'me' || k === 'b' || CP.CAST[k], moods = [...require('fs').readFileSync(__dirname + '/../js/faces.js', 'utf8').matchAll(/^    ([A-Z][A-Za-z]+): \[/gm)].map(m => m[1]); assert.ok(moods.length >= 36); assert.equal(CP.BOARDS.length, 14); assert.equal(CP.BEATS.length, 14);
   for (const [k, mood, text] of [...CP.CHAPTERS.flatMap(c => [...c.open, ...c.close]), ...CP.BEATS.flat(), ...CP.FINALE, ...CP.PART2.finale]) { assert.ok(ok(k) && moods.includes(mood) && text, text); }
   for (const p of [...CP.BOARDS.flat(2), ...CP.BOARD_END.flat(), ...CP.BOARD_LAST.flat()]) { assert.ok(p.cap || p.say); assert.ok(p.at === 'shop' || CP.MAPS[p.c]); for (const [k, , , , mood] of p.cast || []) assert.ok(ok(k) && moods.includes(mood)); if (p.say) assert.ok(ok(p.say[0])); for (const [k] of p.props || []) if (k.startsWith('plate:')) assert.ok(CP.RECIPES.some(r => r.id === k.slice(6)), k); }
 });

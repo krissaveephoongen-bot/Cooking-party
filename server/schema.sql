@@ -10,3 +10,7 @@ create index if not exists scores_board on scores (kind, map, score desc);
 create index if not exists scores_a on scores (a);
 create index if not exists scores_b on scores (b);
 create table if not exists hits (k text not null, win bigint not null, n int not null, primary key (k, win));
+create table if not exists ranks (player uuid not null references players on delete cascade, season int not null, stars int not null, streak int not null default 0, games int not null default 0, wins int not null default 0, at timestamptz not null default now(), primary key (player, season));
+create index if not exists ranks_board on ranks (season, stars desc, at);
+create table if not exists matches (run uuid not null, player uuid not null references players on delete cascade, team int not null, win int not null, was int not null, stars int not null, why text not null default '', bot boolean not null default false, at timestamptz not null default now(), primary key (run, player));
+create index if not exists matches_player on matches (player, at);

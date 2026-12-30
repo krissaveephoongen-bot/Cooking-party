@@ -12,3 +12,11 @@ test('ทุกอารมณ์ที่เกมเรียกใช้ม�
 test('มีภาพ PNG ครบทุกตัวทุกอารมณ์', () => {
   for (const a of CP.ANIMALS) for (const n of Object.keys(CP.FACES)) assert.ok(fs.existsSync(`${__dirname}/../art/faces/${a.id}/${n}.png`), a.id + n);
 });
+
+test('อารมณ์ตอนเล่นมาจากสถานการณ์จริง และทุกอารมณ์มีที่ใช้', () => {
+  const p = P({ i: 0, team: 0, x: 3, z: 3, hold: null }), w = o => ({ over: false, left: 90, orders: [{ t: 60 }], players: [p], st: [], ...o }), now = (o, still = 0, mid = 'island', q = p) => { const n = CP.moodNow(w(o), q, still, mid); assert.ok(n === null || CP.FACES[n], n); return n; };
+  assert.equal(now({}), null); assert.equal(now({}, 0, 'island', { ...p, hold: { burnt: true } }), 'Disgusted'); assert.equal(now({}, 0, 'island', { ...p, hold: { kind: 'plate', dish: 'pizza' } }), 'Drool'); assert.equal(now({ left: 5 }), 'Determined'); assert.equal(now({ orders: [{ t: 4 }] }), 'Worried');
+  assert.equal(now({ players: [p, { ...p, team: 1, x: 4 }] }), 'Suspicious'); assert.equal(now({ players: [p, { ...p, x: 4 }] }), null); assert.equal(now({ st: [{ type: 'cook', dish: {}, x: 3, z: 2 }] }, 2), 'Hot'); assert.equal(now({}, 3, 'snow'), 'Cold');
+  assert.equal(CP.mood(p, { still: 5 }, {}), 'Bored'); assert.equal(CP.mood(p, { still: 3 }, { base: 'Cold', now: true }), 'Cold'); assert.equal(CP.mood(P({ stun: 1 }), {}, {}), 'Ouch'); assert.equal(CP.mood(P({ team: 0, heldBy: { team: 0 } }), {}, {}), 'Pleading');
+  const used = ['main', 'render', 'faces', 'resto', 'storyui', 'tale', 'tale2'].map(f => fs.readFileSync(`${__dirname}/../js/${f}.js`, 'utf8').replace(/^    [A-Z]\w+: \[k =>/gm, '')).join(''); for (const n of Object.keys(CP.FACES)) assert.ok(used.includes(`'${n}'`), 'ไม่มีที่ใช้ ' + n);
+});

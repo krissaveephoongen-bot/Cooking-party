@@ -183,7 +183,7 @@ globalThis.CP = globalThis.CP || {};
       body: { main: '#9cb0d0', low: '#8ca3ca', belly: '#b4c4da' }, arm: { main: '#9cb0d0', paw: '#9cb0d0', claw: '#fffdf8' }, leg: { main: '#9db1cd', paw: '#9cb0d0', claw: '#fffdf8' },
       tail() { return [[[0, 0.46, -0.3], [0, 0.455, -0.43], [0.01, 0.36, -0.505], [0.02, 0.22, -0.52]], 0.03, t => t > 0.8 ? '#6f83a3' : '#8ca3ca']; },
       tailLow: [[0, 0.34, -0.36], [0, 0.28, -0.47], [0.02, 0.2, -0.52], [0.03, 0.12, -0.53]],
-      face(f) { for (const s of [-1, 1]) f.w.add(tubeGeo([[s * 0.15, -0.2, 0.32], [s * 0.185, -0.205, 0.43], [s * 0.225, -0.125, 0.475]], t => 0.05 * (1 - 0.45 * t) * sqrt(1 - max(0, (t - 0.8) / 0.2) ** 2)), '#fffaf0'); for (const s of [-1, 1]) f.ball('#7a3f3c', -0.02 + s * 0.024, -0.436, 0.722, 0.0135, 0.017, 0.012, [0.7, 0, 0]); },
+      face(f) { for (const s of [-1, 1]) f.w.add(tubeGeo([[s * 0.15, -0.2, 0.32], [s * 0.185, -0.205, 0.43], [s * 0.225, -0.125, 0.475]], t => 0.05 * (1 - 0.45 * t) * sqrt(1 - max(0, (t - 0.8) / 0.2) ** 2)), '#fffaf0'); f.k = new CP.Builder().as('wet'); for (const s of [-1, 1]) f.k.ball('#7a3f3c', -0.02 + s * 0.024, -0.436, 0.722, 0.0135, 0.017, 0.012, [0.7, 0, 0]); },
       trunk: true,
     },
   };
@@ -205,7 +205,7 @@ globalThis.CP = globalThis.CP || {};
   function whisk(f) { f.as('plain'); for (const s of [-1, 1]) for (const k of [-1, 0, 1]) f.add(tubeGeo([[s * 0.21, -0.12 + k * 0.035, at(f.who, 0.21, -0.12 + k * 0.035)], [s * 0.4, -0.1 + k * 0.05, 0.39], [s * 0.57, -0.125 + k * 0.08, 0.34]], t => 0.0045 * (1 - t * 0.75), 12, 6), '#fffdf8'); }
   function bill(f) { // ปากเป็ด: แผ่นบนโค้งงอนที่ริม กับริมฝีปากล่าง
     const up = melt([E(0, -0.115, 0.43, 0.225, 0.058, 0.19), E(0, -0.06, 0.4, 0.1, 0.1, 0.17), ...both([E, 0.2, -0.115, 0.41, 0.06, 0.036, 0.09, 0.25])], 0.09), lo = melt([E(0, -0.185, 0.39, 0.15, 0.036, 0.16), ...both([E, 0.12, -0.17, 0.39, 0.07, 0.03, 0.1, 0.3])], 0.05), strip = m => { const g = geoOf(m); g.deleteAttribute('uv'); g.deleteAttribute('aFur'); return g; }, hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-    f.as('juicy').add(strip(hull(up, [0, -0.1, 0.44], [0, 0.1, 1], 64, 40, () => [0, -1, 0], 1)), (x, y, z) => hex(mix(mix('#ea8f28', '#f0a43f', sm(-0.12, 0, y)), '#8a3d08', max(gau(hypot((abs(x) - 0.037) * 1.4, y + 0.005), 0.0105) * (z > 0.45 ? 0.75 : 0), sm(-0.15, -0.168, y) * 0.5)))); f.add(strip(hull(lo, [0, -0.185, 0.4], [0, -0.1, 1], 40, 24, () => [0, -1, 0], 1)), (x, y) => hex(mix('#e87f12', '#a94c08', sm(-0.17, -0.15, y))));
+    f.as('juicy').add(strip(hull(up, [0, -0.1, 0.44], [0, 0.1, 1], 64, 40, () => [0, -1, 0], 1)), (x, y, z) => hex(mix(mix('#ea8f28', '#f0a43f', sm(-0.12, 0, y)), '#8a3d08', max(gau(hypot((abs(x) - 0.037) * 1.4, y + 0.005), 0.0105) * (z > 0.45 ? 0.75 : 0), sm(-0.15, -0.168, y) * 0.5)))); f.j = new CP.Builder(); f.j.ball('#7c1f2b', 0, -0.158, 0.4, 0.15, 0.03, 0.135); f.j.ball('#ff8585', 0, -0.142, 0.43, 0.075, 0.022, 0.09); f.j.as('juicy').add(strip(hull(lo, [0, -0.185, 0.4], [0, -0.1, 1], 40, 24, () => [0, -1, 0], 1)), (x, y) => hex(mix('#e87f12', '#a94c08', sm(-0.17, -0.15, y))));
   }
 
   // หูในพิกัดหัว (ทั้งสองข้าง) และปลายหู
@@ -317,10 +317,11 @@ globalThis.CP = globalThis.CP || {};
   CP.makeAnimal = function (idx, team, wear) {
     const who = CP.ANIMALS[idx].id, L = ANIMAL[who], tc = CP.TEAMS[team], D = CP.dress(who, wear, tc.color), root = new T.Group(), body = new T.Group(), head = new T.Group(), inner = new T.Group();
     const fb = new CP.Builder().as('wet'); fb.who = who; fb.w = new CP.Builder(); L.face(fb); const fm = fb.p.length ? CP.solidMesh(fb) : new T.Group(); if (fb.p.length) { fm.material = CP.edible; fm.castShadow = false; }
-    const hat = D.own ? CP.ownHat(idx, tc.color) : D.hat, face = CP.makeFace(who), eyes = [-1, 1].map(s => bead(who, s)), set = face.userData.set;
-    face.userData.set = n => { set(n); const o = (CP.FACE_PNG[who] || {})[n] ? 0 : n in CP.EYE_OPEN ? CP.EYE_OPEN[n] : [1, 1, 1]; eyes.forEach((e, i) => { const k = o && o[i]; e.visible = !!k; if (k) e.scale.set(o[2], o[2] * k, 1); }); };
+    const hat = D.own ? CP.ownHat(idx, tc.color) : D.hat, face = CP.makeFace(who), eyes = [-1, 1].map(s => bead(who, s)), set = face.userData.set; let jaw = null, trunk = null;
+    face.userData.set = n => { set(n); const o = (CP.FACE_PNG[who] || {})[n] ? 0 : n in CP.EYE_OPEN ? CP.EYE_OPEN[n] : [1, 1, 1]; eyes.forEach((e, i) => { const k = o && o[i]; e.visible = !!k; if (k) e.scale.set(o[2], o[2] * k, 1); }); const J = CP.JAW[n] || 0; if (jaw) jaw.rotation.x = J * 0.62; if (trunk) trunk.rotation.x = -J * 1.05; };
+    if (fb.j) { jaw = new T.Group(); const m = CP.solidMesh(fb.j), P = [0, -0.15, 0.27]; m.material = CP.edible; m.castShadow = false; m.position.set(-P[0], -P[1], -P[2]); jaw.position.set(...P); jaw.add(m); head.add(jaw); }
     if (fb.w.p.length) { const m = CP.solidMesh(fb.w); m.material = TOOTH; m.castShadow = false; head.add(m); }
-    head.add(headPart(who), fm, face, ...eyes); if (L.ears) head.add(earPart(who)); if (L.trunk) head.add(trunkPart()); if (hat && hat.p.length) { const m = cloth(hat); if (D.own && !L.own) m.material = LINEN; head.add(m); } if (D.face) head.add(cloth(D.face)); head.position.y = HEAD;
+    head.add(headPart(who), fm, face, ...eyes); if (L.ears) head.add(earPart(who)); if (L.trunk) { trunk = new T.Group(); const m = trunkPart(); trunk.position.set(0, 0, 0.36); m.position.z -= 0.36; trunk.add(m); if (fb.k) { const n = CP.solidMesh(fb.k); n.material = CP.edible; n.castShadow = false; n.position.z = -0.36; trunk.add(n); } head.add(trunk); } if (hat && hat.p.length) { const m = cloth(hat); if (D.own && !L.own) m.material = LINEN; head.add(m); } if (D.face) head.add(cloth(D.face)); head.position.y = HEAD;
     const tb = new CP.Builder(); if (!D.bare) scarf(tb, who, tc.color, D.lift); body.add(bodyPart(who, !!D.body), head); if (tb.p.length) body.add(cloth(tb));
     if (D.body) body.add(cloth(D.body));
     if (L.tail) { const [, r, c, tip = 0.05] = L.tail(), low = !!D.back && !!L.tailLow, pts = tailPts(L, low); body.add(part(who + ':tail' + low, L.fur * 0.8, () => { let k = 0; return { m: [pipe(pts, t => (r + (tip - r) * t * (tip < 0.05 ? 1 : 0.3)) * sqrt(max(0, 1 - max(0, (t - 0.86) / 0.14) ** 2)), 22, 36)], w: 32, h: 128, hide: L.hide, paint: () => [c(Math.floor(k++ / 32) / 128), 1] }; })); }
