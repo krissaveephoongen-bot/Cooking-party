@@ -25,6 +25,7 @@ globalThis.CP = globalThis.CP || {};
     fish: { name: 'ปลา' },
     milk: { name: 'นม' },
     berry: { name: 'สตรอว์เบอร์รี' },
+    chicken: { name: 'น่องไก่' },
   };
 
   // ขั้นเตรียมของวัตถุดิบ i ก่อนใส่เตาวิธี m คืนชื่อท่า ('' = ใส่ได้เลย)
@@ -119,6 +120,9 @@ globalThis.CP = globalThis.CP || {};
     { id: 'drunken', m: 'stir', name: 'เส้นผัดขี้เมาหมึก', need: ['noodle', 'octopus', 'lettuce'], sea: 'oyster', pts: 110, guest: true },
     { id: 'macaroni', m: 'bake', name: 'มักกะโรนีอบชีส', need: ['noodle', 'cheese', 'milk'], sea: 'salt', pts: 85, guest: true },
     { id: 'seastew', m: 'boil', name: 'ซุปทะเลกัปตัน', need: ['fish', 'octopus', 'tomato'], sea: 'pepper', pts: 95, sauce: '#e0622c', guest: true },
+    // จานหัดทำของสองภารกิจแรก: ของอย่างเดียว ไม่ต้องสับ ไม่ต้องปรุงรส
+    { id: 'friedeggs', m: 'fry', name: 'ไข่ดาว', need: ['egg'], pts: 30, guest: true },
+    { id: 'friedchicken', m: 'fry', name: 'ไก่ทอด', need: ['chicken'], pts: 35, guest: true },
   ];
 
   // ค่าห้าด้าน (1 = กลาง): วิ่งเร็ว ชนแรง หั่นไว คนเตาไว อึด (โดนชนแล้วลุกไว หายมึนไว)
@@ -153,7 +157,7 @@ globalThis.CP = globalThis.CP || {};
   // l ผัก  t มะเขือเทศ  m หมู  s กุ้ง  r ข้าว  c มะพร้าว  g มะม่วง
   // d แป้ง  e ชีส  o ปลาหมึก  n สาหร่าย  p มะละกอ
   // x ไข่  w เส้น  f ปลา  k นม  b สตรอว์เบอร์รี
-  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya', x: 'egg', w: 'noodle', f: 'fish', k: 'milk', b: 'berry' };
+  CP.CRATES = { l: 'lettuce', t: 'tomato', m: 'meat', s: 'shrimp', r: 'rice', c: 'coconut', g: 'mango', d: 'dough', e: 'cheese', o: 'octopus', n: 'nori', p: 'papaya', x: 'egg', w: 'noodle', f: 'fish', k: 'milk', b: 'berry', h: 'chicken' };
   // ภาชนะ: จานไหนใส่อะไร ไม่ระบุ = จาน
   CP.WARES = { plate: 'จาน', bowl: 'ชาม', glass: 'แก้ว', basket: 'เข่ง', board: 'ถาดไม้' };
   const WARE = { bowl: ['tomyum', 'clearsoup', 'redcurry', 'greencurry', 'ramen', 'bibimbap', 'steamegg', 'khaosoi', 'donburi', 'seastew'], glass: ['mangoshake', 'berryshake', 'cocoshake', 'twinshake'], basket: ['baopork', 'hakao'], board: ['pizza', 'shrimppizza', 'sushi', 'teppan'] };
@@ -349,7 +353,9 @@ globalThis.CP = globalThis.CP || {};
   CP.ROUND = 3; // เล่นอิสระ: เมนูต่อรอบ น้อยไว้ให้จำง่าย ที่เหลือสลับมารอบหน้า
   const uniq = a => [...new Set(a)], METH = Object.keys(CP.METHODS), INGK = Object.keys(CP.INGS);
   // คืนเหตุผลที่เมนูชุดนี้ใส่ในครัวเดียวไม่ได้ ('' = ได้)
-  CP.menuOver = menu => menu.length > CP.LIMIT.dishes ? `เลือกได้ไม่เกิน ${CP.LIMIT.dishes} จาน` : uniq(menu.map(r => r.m)).length > CP.LIMIT.cookers ? `ใช้เตาได้ไม่เกิน ${CP.LIMIT.cookers} แบบ ลองเลือกจานที่ใช้เตาซ้ำกัน` : uniq(menu.flatMap(r => r.need)).length > CP.LIMIT.ings ? `ใช้วัตถุดิบได้ไม่เกิน ${CP.LIMIT.ings} อย่าง ลองเลือกจานที่ใช้ของซ้ำกัน` : '';
+  // จานที่ของครบก่อนอีกจานในเตาเดียวกัน (ไข่ดาวกับข้าวไข่เจียว) อยู่เมนูเดียวกันไม่ได้ ใส่ไข่ก่อนแล้วเตาจะเริ่มทำไข่ดาวเลย
+  CP.clash = menu => { for (const a of menu) for (const b of menu) if (a !== b && a.m === b.m && a.need.every(i => b.need.includes(i))) return [a, b]; return null; };
+  CP.menuOver = menu => CP.clash(menu) ? `${CP.clash(menu)[0].name}กับ${CP.clash(menu)[1].name}ใช้ของซ้ำกันในเตาเดียว เลือกได้จานเดียว` : menu.length > CP.LIMIT.dishes ? `เลือกได้ไม่เกิน ${CP.LIMIT.dishes} จาน` : uniq(menu.map(r => r.m)).length > CP.LIMIT.cookers ? `ใช้เตาได้ไม่เกิน ${CP.LIMIT.cookers} แบบ ลองเลือกจานที่ใช้เตาซ้ำกัน` : uniq(menu.flatMap(r => r.need)).length > CP.LIMIT.ings ? `ใช้วัตถุดิบได้ไม่เกิน ${CP.LIMIT.ings} อย่าง ลองเลือกจานที่ใช้ของซ้ำกัน` : '';
   // รับรายการลำดับเมนูจากที่ไหนก็ได้ (ที่บันทึกไว้หรือจากเน็ต) คืนชุดที่เล่นได้แน่ ๆ
   CP.cleanMenu = list => {
     const out = []; for (const r of (Array.isArray(list) ? list.slice(0, 12) : []).map(i => CP.RECIPES[i])) if (r && !out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
@@ -357,7 +363,7 @@ globalThis.CP = globalThis.CP || {};
   };
   CP.houseMenu = (menu, m) => menu.length === Math.min(CP.LIMIT.dishes, m.menu.length) && menu.every(r => m.menu.includes(r)); // เมนูประจำครัว ใช้นับอันดับทีม
   CP.rollMenu = (rnd = Math.random, pool = CP.RECIPES) => { // pool = จานที่หัวห้องเปิดสูตรแล้ว
-    const all = pool.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).map(a => a[1]), out = all.filter(r => r.pts <= 60).slice(0, 2); // จานง่ายอย่างน้อย 2 จานไว้เปิดเกม
+    const all = pool.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).map(a => a[1]), out = []; for (const r of all) if (r.pts <= 60 && out.length < 2 && !CP.clash([...out, r])) out.push(r); // จานง่ายอย่างน้อย 2 จานไว้เปิดเกม
     for (const r of all) if (!out.includes(r) && !CP.menuOver([...out, r])) out.push(r);
     return out;
   };

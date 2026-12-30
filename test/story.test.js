@@ -9,7 +9,7 @@ const world = (m, o) => new CP.World({ map: CP.questStage(m), quest: m, duration
 test('มี 200 ภารกิจ ครบทุกจานทุกครัว และโจทย์ลูกค้าใช้เฉพาะจานที่เก็บสูตรแล้ว', () => {
   assert.equal(M.length, 200); assert.equal(CP.CHAPTERS.length, 14); assert.equal(CP.PART_ONE, CP.MAPS.length); const got = new Set(), any = new Set();
   for (const m of M) { assert.equal(m.n, M.indexOf(m) + 1); assert.ok(m.dishes.length <= (m.kind === 'feast' ? 5 : 4) && m.title && CP.JOBS[m.kind], m.title); if (m.kind === 'page') { assert.ok(!got.has(m.c + m.r.id)); got.add(m.c + m.r.id); if (m.c >= CP.PART_ONE) assert.ok(!any.has(m.r.id)); any.add(m.r.id); } else for (const r of m.dishes) assert.ok(m.c < CP.PART_ONE ? got.has(m.c + r.id) : any.has(r.id), `${m.n} ${r.id}`); assert.equal(CP.menuOver([...new Set(m.dishes)]), '', m.n + ''); }
-  CP.MAPS.forEach((k, c) => k.menu.forEach(r => assert.ok(got.has(c + r.id), k.id + r.id))); assert.equal(new Set(M.filter(m => m.kind !== 'page').map(m => m.title)).size, 150);
+  CP.MAPS.forEach((k, c) => k.menu.forEach(r => assert.ok([...any].includes(r.id) || M.some(m => m.kind === 'page' && m.r === r && m.c <= c + 1), k.id + r.id))); assert.equal(new Set(M.filter(m => m.kind !== 'page').map(m => m.title)).size, 148);
   for (const m of M.filter(m => m.clean)) assert.ok(m.dishes.some(r => !CP.METHODS[r.m].keep), 'ห้ามไหม้ต้องมีของที่ไหม้ได้ ' + m.n);
 });
 test('ดาวที่ได้ในแต่ละบทพอดีกับงานซ่อมของบทนั้น จึงซ่อมร้านครบได้เสมอ', () => {

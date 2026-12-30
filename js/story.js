@@ -89,8 +89,8 @@ globalThis.CP = globalThis.CP || {};
     storm: ['พายุเข้า', 'อุปสรรคของครัวนี้มาถี่กว่าปกติ'], feast: ['งานใหญ่', 'ห้าจาน บนรางมีได้ครั้งละสามใบ เสิร์ฟหนึ่งใบใบใหม่ก็มา'],
   };
   const PLAN = [
-    ['grillfish', 'grillsquid', 'cocoshake', 'fast:grillsquid|ชาวประมงรีบออกเรือ', 'set:grillfish+cocoshake|คู่รักริมหาด', 'bbqshrimp', 'clean:grillsquid+bbqshrimp|ย่างให้หอม อย่าให้ดำ', 'somtam', 'steamfish', 'set:grillfish+bbqshrimp+cocoshake|โต๊ะใหญ่ของกำนันเกาะ'],
-    ['tomyum', 'mangorice', 'pudding', 'queue:mangorice+pudding|ของหวานทีละลำเรือ', 'clearsoup', 'set:clearsoup+clearsoup|ซุปอุ่น ๆ ให้ฝาแฝด', 'fast:tomyum|แม่ค้าเรือเร่จะออกแล้ว', 'redcurry', 'clean:clearsoup+redcurry|แกงห้ามติดก้นหม้อ', 'greencurry', 'queue:tomyum+clearsoup+mangorice|สำรับพระฉันเพล', 'set:tomyum+greencurry+mangorice|งานบุญตลาดน้ำ'],
+    ['friedeggs', 'friedchicken', 'grillfish', 'set:friedeggs+friedchicken|มื้อเช้าคนออกเรือ', 'cocoshake', 'grillsquid', 'set:grillfish+cocoshake|คู่รักริมหาด', 'bbqshrimp', 'set:grillfish+friedchicken+cocoshake|โต๊ะใหญ่ของกำนันเกาะ', 'steamfish'],
+    ['tomyum', 'mangorice', 'pudding', 'queue:mangorice+pudding|ของหวานทีละลำเรือ', 'clearsoup', 'set:clearsoup+clearsoup|ซุปอุ่น ๆ ให้ฝาแฝด', 'fast:tomyum|แม่ค้าเรือเร่จะออกแล้ว', 'redcurry', 'somtam', 'greencurry', 'queue:tomyum+clearsoup+mangorice|สำรับพระฉันเพล', 'set:tomyum+greencurry+mangorice|งานบุญตลาดน้ำ'],
     ['berryshake', 'mangoshake', 'set:berryshake+mangoshake|เด็กสเกตหิวน้ำ', 'twinshake', 'fast:twinshake|พักครึ่งฮอกกี้', 'eggtart', 'clean:eggtart+eggtart|ทาร์ตหน้าเนียน', 'queue:twinshake+eggtart+berryshake|กรรมการสามคน', 'berrycake', 'set:eggtart+berrycake+mangoshake|วันเกิดเพนกวิน', 'shrimppizza', 'pizza', 'clean:pizza+shrimppizza|เตาอบใบเก่าของยาย', 'set:pizza+eggtart+twinshake|ปาร์ตี้ปิดลานน้ำแข็ง'],
     ['sushi', 'set:sushi+sushi|นักดำน้ำสองคน', 'tempura', 'fast:tempura|ทันก่อนพระอาทิตย์ตก', 'takoyaki', 'fast:takoyaki|เรือเที่ยวสุดท้าย', 'queue:takoyaki+sushi|คู่รักสั่งเพิ่ม', 'clean:tempura+takoyaki|กรอบทองไม่มีดำ', 'bibimbap', 'ramen', 'set:ramen+sushi+tempura|ช่างภาพแสงเย็น', 'okonomiyaki', 'queue:sushi+okonomiyaki+tempura|นักชิมปลอมตัว', 'clean:ramen+bibimbap|ข้าวก้นหม้อต้องพอดี', 'set:sushi+takoyaki+ramen+bibimbap|เทศกาลโคมลอยน้ำ'],
     ['mooping', 'porkfry', 'fast:mooping|วินมอเตอร์ไซค์รอหน้าร้าน', 'friedrice', 'omeletrice', 'clean:friedrice+omeletrice|ไข่ต้องเหลืองนวล', 'set:porkfry+friedrice+mooping|กะดึกโรงพยาบาล', 'kale', 'fast:kale|ลูกค้าจอดรถรอ', 'queue:mooping+mooping+kale|แถวยาวหน้าเตา', 'padthai', 'queue:friedrice+padthai+omeletrice|ดารามากินเงียบ ๆ', 'set:padthai+padthai+mooping|ทัวร์ลงสองโต๊ะ', 'clean:kale+padthai+porkfry|กระทะร้อนแต่ห้ามไหม้', 'set:padthai+kale+omeletrice+mooping|คืนปิดถนนคนเดิน'],
@@ -106,7 +106,7 @@ globalThis.CP = globalThis.CP || {};
   // บทแรก ๆ อาหารไหม้ช้าและอุปสรรคมาห่างกว่าปกติ แล้วค่อย ๆ กลับมาเต็มที่ในบทสี่ calm = จำนวนข้อต้นบทที่ยังไม่มีอุปสรรค
   const SOFT = [{ burn: 1.8, gap: 1.6, calm: 4 }, { burn: 1.5, gap: 1.4, calm: 3 }, { burn: 1.25, gap: 1.2, calm: 2 }, { calm: 1 }, { calm: 1 }, { calm: 1 }, {}, ...Array(6).fill({ calm: 1 })];
   CP.MISSIONS = [...PLAN, ...P2.plan].flatMap((list, c) => list.map((line, at) => {
-    const [body, title, up = ''] = line.split('|'), [a, b] = body.split(':'), kind = b ? a : 'page', map = mapOf(c), dishes = (b || a).split('+').map(id => (c < ONE ? CP.MAPS[map].menu : CP.RECIPES).find(r => r.id === id)); // up = ของต่อเติมที่ภารกิจนี้ปลดล็อก
+    const [body, title, up = ''] = line.split('|'), [a, b] = body.split(':'), kind = b ? a : 'page', map = mapOf(c), dishes = (b || a).split('+').map(id => CP.RECIPES.find(r => r.id === id)); // up = ของต่อเติมที่ภารกิจนี้ปลดล็อก
     if (dishes.some(r => !r)) throw new Error('ภารกิจอ้างจานที่ไม่มีในครัว: ' + line);
     const job = r => (WORK[r.star] + (SLOW[r.m] || 0) + (r.need.includes('rice') ? RICE : 0)) * (PACE[CP.MAPS[map].id] || 1), work = dishes.reduce((n, r) => n + job(r), 0), loose = c < ONE ? LOOSE[c] : (EASE[kind] || 1.25) * (LOOSE[c] || 1), soft = SOFT[c] || {}; // ภาคสองคิดเวลาตามชนิดโจทย์
     const time = kind === 'page' ? CP.QUEST_TIME[dishes[0].star] : kind === 'fast' ? 25 + work * loose : 40 + work * loose;
@@ -140,7 +140,7 @@ globalThis.CP = globalThis.CP || {};
     get left() { if (CP.OPEN_ALL || !CP.DAILY.on) return Infinity; if (today() > this.day.d) this.day = { d: today(), used: 0, max: CP.DAILY.each }; return Math.max(0, this.day.max - this.day.used); }
     get wait() { return Math.ceil((864e5 - local() % 864e5) / 6e4) + Math.max(0, this.day.d - today()) * 1440; } // นาทีจนกว่าจะเติม
     list(c) { return CP.MISSIONS.filter(m => m.c === c); }
-    has(c, r) { return CP.MISSIONS.some(m => m.c === c && m.kind === 'page' && m.r === r && m.n <= this.n); }
+    has(c, r) { const L = CP.MISSIONS.filter(m => m.kind === 'page' && m.r === r), own = L.filter(m => m.c === c); return (own.length ? own : L).some(m => m.n <= this.n); } // บางจานของครัวนี้ได้สูตรจากบทอื่น
     count(c) { return this.list(c).filter(m => m.n <= this.n).length; }
     full(c) { return this.count(c) === this.list(c).length; }
     open(c) { return c === 0 || this.full(c - 1); } // ทำภารกิจครัวก่อนหน้าครบแล้วจึงเข้าได้

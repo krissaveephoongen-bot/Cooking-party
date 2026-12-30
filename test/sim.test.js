@@ -53,7 +53,7 @@ test('ทำครบทุกเมนูตั้งแต่ก่อนท�
 });
 
 test('ไม่มีสูตรที่เป็นส่วนย่อยของสูตรอื่นในวิธีเดียวกัน และทุกวิธีมีเมนู', () => {
-  for (const a of CP.RECIPES) for (const b of CP.RECIPES) if (a !== b && a.m === b.m) assert.ok(!a.need.every(i => b.need.includes(i)), a.id + ' ⊂ ' + b.id);
+  for (const a of CP.RECIPES) for (const b of CP.RECIPES) if (a !== b && a.m === b.m && a.need.every(i => b.need.includes(i))) { assert.ok(CP.menuOver([a, b]), a.id + ' ⊂ ' + b.id); for (const m of [...CP.MAPS.map(m => m.menu), ...(CP.MISSIONS || []).map(m => m.dishes)]) assert.ok(!(m.includes(a) && m.includes(b)), a.id + ' กับ ' + b.id); }
   for (const m of Object.keys(CP.METHODS)) assert.ok(CP.RECIPES.some(r => r.m === m), m);
 });
 

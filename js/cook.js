@@ -7,7 +7,7 @@ globalThis.CP = globalThis.CP || {};
   const LIQ = { boil: 0.33, curry: 0.335, dessert: 0.318 };
   const TINT = { // สีของแต่ละชิ้นตอนสุก
     boil: { meat: '#b98a6a', shrimp: '#ff8a4c', lettuce: '#4b9a38', tomato: '#d8402a' }, stir: { meat: '#8a4a22', shrimp: '#ff8a4c', lettuce: '#3a8a30', rice: '#f0c566', tomato: '#cf3a22' },
-    curry: { meat: '#a8653a', shrimp: '#ff7d3e', lettuce: '#3f8a34', tomato: '#cf3a22' }, fry: { meat: '#cf8230', shrimp: '#eeb850', lettuce: '#b5a040', dough: '#d9963f', octopus: '#c2405e' },
+    curry: { meat: '#a8653a', shrimp: '#ff7d3e', lettuce: '#3f8a34', tomato: '#cf3a22' }, fry: { meat: '#cf8230', shrimp: '#eeb850', lettuce: '#b5a040', dough: '#d9963f', octopus: '#c2405e', chicken: '#c47a24' },
     grill: { meat: '#8a4520', shrimp: '#ff7a35', tomato: '#c8321f', dough: '#dd9c48', cheese: '#ffb03a' }, dessert: {}, set: { shrimp: '#ff8a4c' }, blend: {},
     steam: { meat: '#b98a6a', shrimp: '#ff8a4c', lettuce: '#4b9a38', tomato: '#d8402a', dough: '#fffaf0', fish: '#f3dcc0' }, bake: { shrimp: '#ff8a4c', tomato: '#c8321f', dough: '#dd9c48', cheese: '#ffb03a', egg: '#ffc02e' },
   };

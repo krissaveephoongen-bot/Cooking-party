@@ -660,6 +660,26 @@ def crepe():
     ch = mat('#2c0f05', .05, coat=1); [tube([(-.95 + i * .15, -1.02 + q * .0 + .11 * (1 if i % 2 else -1) + .10 * abs(i - 6.5) * .35, .145) for i in range(14)], .030, ch, taper=[.6 + .5 * (i % 3) for i in range(14)]) for q in (0,)]; basil((.16, .14, .84), (0, -24, 40), .95, ('#3f8f22', '#8ccf4a')); basil((-.02, .24, .84), (0, -24, 140), .8, ('#3f8f22', '#8ccf4a')); su = mat('#ffffff', .8)
     scatter(150, lambda: (lambda a, q: (math.cos(a) * q, math.sin(a) * q, .125 + max(0, q - 1.1) * .3))(U(0, 6.28), U(1.0, 1.32)), su, (.012, .012, .008)); [ball(.10, mat('#3a3f8a', .3, 0, .1, 14, c2='#5a62b4', mix=5, coat=.3), at=q) for q in ((.92, .52, .24), (1.08, .34, .24), (.98, -.70, .24))]
 
+# ---------- ชุดห้า: จานแรกของเกม ----------
+@dish(48)
+def friedeggs():
+    random.seed(71); plate(1.6); friedegg((-.34, .16, .16), 1.55, (3, -3, 20), crisp=1); friedegg((.52, -.30, .27), 1.35, (-4, 5, 200), crisp=1)
+    scatter(46, lambda: (lambda a, q: (math.cos(a) * q, math.sin(a) * q, .40))(U(0, 6.28), .8 * math.sqrt(random.random())), mat('#1c120c', .5), (.014, .012, .010))
+    herbs(16, .85, .42); basil((.70, .74, .30), (0, -14, 60), 1.0, ('#3f8f22', '#8ccf4a')); basil((.92, .56, .28), (0, -12, 10), .8, ('#3f8f22', '#8ccf4a'))
+    wedge((-1.04, -.62, .30), (72, 0, 30), .95); wedge((-.72, -.92, .30), (72, 0, -20), .9)
+def drumstick(at, rot, s, k): # น่องไก่ทอด แป้งเกล็ดกรอบ ปลายกระดูกโผล่
+    g = ramp([(.24, '#7a3408'), (.40, '#c4701a'), (.58, '#e9a23c'), (.78, '#f9d488')], 3.2, .34, .9, 20, coat=.5, sss=.1)
+    def d(x, y, z): return (1 - .62 * sm(-.15, .95, x)) * (1 + .13 * N(x * 3 + k, y * 3, z * 3) + .09 * abs(N(x * 8 + k, y * 8, z * 8)) + .05 * N(x * 17 + k, y * 17, z * 17)) if x > -.98 else 1
+    b = blob((.78, .50, .46), g, lambda x, y, z: d(x, y, z) if x < .2 else d(x, y, z) + .62 * sm(-.15, .95, x) * abs(x), None, n=54)
+    bone = mat('#f3e6cc', .35, 0, .1, 12, coat=.5, sss=.3)
+    return grp([b, cyl(.085, .42, bone, at=(.86, 0, 0), rot=(0, 90, 0), bev=.02), ball(.115, bone, at=(1.07, .06, 0)), ball(.115, bone, at=(1.07, -.06, 0))], at=at, rot=rot, scale=s)
+@dish(46)
+def friedchicken():
+    random.seed(72); plate(1.6); grp([grid(lambda u, v: ((u - .5) * 2.1, (v - .5) * 1.9, .02 * N(u * 4, v * 4) + .10 * (abs(u - .5) * 2) ** 6), 30, 30, paper('#f7efdf'), thick=.01)], at=(-.04, .08, .15), rot=(0, 0, 9))
+    for i, (x, y, z, a, t) in enumerate(((-.46, .52, .52, 28, 6), (-.42, -.34, .54, -22, 4), (.10, .10, .98, 8, -8))): drumstick((x, y, z), (U(-20, 20), t, a), .98, i * 13)
+    cup((1.02, -.72, .12), mat('#d02a10', .06, 0, .1, 10, c2='#ee5a20', mix=4, coat=1), '#f8dc9a', .32)
+    cabbage((-1.10, .10, .22), (0, -12, 180), .8); cabbage((-1.02, -.84, .22), (0, -12, 215), .8); lime((.98, .86, .30), (0, 0, 30), .28); scatter(40, lambda: (U(-.9, .8), U(-.8, .9), .20), g_ := ramp([(.35, '#b9681a'), (.6, '#f4c25a')], 9, .35, .5, 30, coat=.4), (.03, .022, .016))
+
 if __name__ == '__main__':
     A = sys.argv[1:]; names = []
     for a in A:

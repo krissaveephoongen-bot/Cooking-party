@@ -30,7 +30,7 @@
   const icon = (k, alt = '') => `<img src="${view.icon(k)}" alt="${alt}" draggable="false">`, need = (i, m) => `ing:${i}:${CP.prepOf(i, m) ? 'chop' : 'raw'}`, svg = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const how = (i, m) => CP.prepOf(i, m) || 'หยิบ', chip = m => `<b class="chip" style="background:${CP.METHODS[m].color}">${CP.ico(m)}${CP.METHODS[m].name}</b>`;
   // PAGES = ทุกจานในสารานุกรม รวมเมนูรับเชิญจากเนื้อเรื่อง  MENU = จานที่มีครัวประจำ ใช้ตั้งด่านแบทเทิล  เรียงจากง่ายไปยาก: ดาวก่อน แล้วจำนวนขั้นตอนกับเวลาทำ
-  const PAGES = [...CP.RECIPES].sort((a, b) => a.star - b.star || CP.effort(a) - CP.effort(b) || a.pts - b.pts), MENU = PAGES.filter(r => CP.MAPS.some(m => m.menu.includes(r)));
+  const PAGES = [...CP.RECIPES].sort((a, b) => a.star - b.star || CP.effort(a) - CP.effort(b) || a.pts - b.pts), MENU = PAGES.filter(r => CP.STARTERS.includes(r) || CP.MAPS.some(m => m.menu.includes(r)));
   const pic = id => `art/ui/map-${id}.jpg`, bird = (a, t, w = CP.PLAIN) => icon(`animal:${a}:${t}:${w}`);
 
   const bag = new CP.Bag((() => { try { return JSON.parse(localStorage.getItem('kuanpui-bag') || '{}'); } catch (e) { return {}; } })()); let club; // กระดุม ชุดที่ตัด อีเวนต์
@@ -301,7 +301,7 @@
   $('brcards').onclick = e => { const b = e.target.closest('button[data-tr]'); if (b) practice(b.dataset.tr); };
   // ตัวช่วยชี้ทาง: ครั้งแรกชี้ตลอด หลังจากนั้นช่วยเมื่อค้าง พอเล่นเป็นแล้วก็เงียบไป
   let bouts = 0; try { bouts = +localStorage.getItem('kuanpui-bouts') || 0; } catch (e) { /* นับใหม่ */ }
-  const tipLevel = () => { if (mode !== 'play' || coach || ctl.tip === 'off') return 0; if (ctl.tip === 'on') return 2; if (quest) return quest.n === 1 ? 2 : quest.n <= 22 ? 1 : 0; return solo() ? (medals() < 3 ? 1 : 0) : bouts < 1 ? 2 : bouts < 4 ? 1 : 0; };
+  const tipLevel = () => { if (mode !== 'play' || coach || ctl.tip === 'off') return 0; if (ctl.tip === 'on') return 2; if (quest) return quest.n <= 7 ? 2 : 1; return solo() ? (medals() < 1 ? 2 : 1) : bouts < 2 ? 2 : 1; }; // ทุกด่านมีแถบบอกขั้นถัดไป ช่วงหัดเล่นเป็นแถบใหญ่
 
   /* ---------- เริ่ม/จบ ---------- */
   // มือถือ: ขอเต็มจอและล็อกแนวนอน ถ้าเบราว์เซอร์ไม่ยอมก็ชวนหมุนเครื่องเอง
@@ -708,7 +708,7 @@
   acc = CP.Account({ toast, local: () => ({ save: ui.story.save(), extra: { wear: closet, stars, bag: bag.save(), card: { ...card, pal: CP.ANIMALS[pal()].id } } }), apply: applyState });
   const keepBag = () => { keep('kuanpui-bag', bag.save()); acc.saved(); };
   club = CP.Club({ page: i => tome.open('fash', i), bag, icon, S, toast, medals, done: () => ui.story.next ? ui.story.next.c : CP.CHAPTERS.length, saved: keepBag, wear: (k, i) => { const v = CP.wearParse(mineWear(cfg.slots[wi].animal)); v[k] = i; closet[CP.ANIMALS[cfg.slots[wi].animal].id] = CP.wearCode(v); keep('kuanpui-wear', closet); openWear(canWear(wi) ? wi : 0, k); } });
-  const homes = r => { const q = !MENU.includes(r) && CP.MISSIONS.find(x => x.kind === 'page' && x.r === r); return q ? [[pic(CP.MAPS[q.map].id), `ภารกิจ ${q.n} ในเนื้อเรื่อง`]] : CP.MAPS.filter(m => m.menu.includes(r)).map(m => [pic(m.id), m.name]); };
+  const homes = r => { const q = !CP.MAPS.some(m => m.menu.includes(r)) && CP.MISSIONS.find(x => x.kind === 'page' && x.r === r); return q ? [[pic(CP.MAPS[q.map].id), `ภารกิจ ${q.n} ในเนื้อเรื่อง`]] : CP.MAPS.filter(m => m.menu.includes(r)).map(m => [pic(m.id), m.name]); };
   const tome = CP.Tome({ $, icon: (k, n) => view.icon(k, n), view, club, dishes: PAGES, cooked: r => cooked(r.id), fresh: newDish, steps, chip, rate, homes, animal: () => cfg.slots[0].animal, on: () => mode === 'book', flip: () => S.play('page'), index: k => go(k), open: () => { if (mode === 'menu' || mode === 'fash') back(); else if (mode === 'book') tome.draw(); else go('book'); } });
   const openBook = i => tome.open('menu', i);
   // จบเกมหนึ่งตา นับให้อีเวนต์
