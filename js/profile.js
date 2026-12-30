@@ -6,12 +6,11 @@ globalThis.CP = globalThis.CP || {};
   CP.TITLES = [
     ['new', 'เชฟมือใหม่', 'n', 0, 'มีตั้งแต่วันแรก'],
     ['kid', 'ลูกมือคุณยาย', 'n', 10, 'ทำภารกิจ 10 ด่าน'], ['hand', 'มือขวาคุณยาย', 'n', 50, 'ทำภารกิจ 50 ด่าน'], ['boss', 'เจ้าของร้าน', 'n', 100, 'ทำภารกิจ 100 ด่าน'], ['twin', 'เถ้าแก่สองสาขา', 'n', 200, 'ทำภารกิจ 200 ด่าน'],
-    ['taste', 'นักชิม', 'dish', 12, 'มีสูตร 12 จาน'], ['page', 'ตำราเดินได้', 'dish', 36, 'มีสูตรครบ 36 จาน'],
+    ['taste', 'นักชิม', 'dish', 12, 'มีสูตร 12 จาน'], ['page', 'ตำราเดินได้', 'dish', 43, 'มีสูตรครบ 43 จาน'],
     ['chic', 'สายแฟ', 'wear', 30, 'มีชุด 30 ชิ้น'], ['closet', 'ตู้เสื้อผ้าแตก', 'wear', 40, 'มีชุด 40 ชิ้น'],
     ['every', 'ขาประจำทุกครัว', 'medal', 7, 'เก็บ 7 เหรียญ'], ['gold', 'เหรียญล้นมือ', 'medal', 21, 'เก็บครบ 21 เหรียญ'],
     ['fight', 'ขาบู๊', 'games', 10, 'แข่งนับดาว 10 ตา'], ['champ', 'แชมป์ครัว', 'wins', 50, 'ชนะนับดาว 50 ตา'], ['sous', 'มือรองเชฟใหญ่', 'best', 36, 'ไต่ถึงขั้นซูเชฟ'], ['myth', 'ตำนานมีชีวิต', 'best', 54, 'ไต่ถึงขั้นเชฟตำนาน'],
   ];
-  CP.BOOK = [...new Set(CP.MAPS.flatMap(m => m.menu))]; // จานที่มีหน้าในสารานุกรม
   CP.titleOk = (t, f) => (f[t[2]] || 0) >= t[3];
   CP.titleOf = (id, f) => CP.TITLES.find(t => t[0] === id && CP.titleOk(t, f)) || CP.TITLES[0]; // ยังไม่ถึงเกณฑ์ใช้ฉายาแรกแทน
   CP.cardClean = c => { c = obj(c); const fav = (Array.isArray(c.fav) ? c.fav : []).filter((id, i, a) => CP.RECIPES.some(r => r.id === id) && a.indexOf(id) === i).slice(0, 3); return { title: CP.TITLES.some(t => t[0] === c.title) ? c.title : 'new', fav, pal: CP.ANIMALS.some(a => a.id === c.pal) ? c.pal : CP.ANIMALS[0].id, at: Number.isFinite(c.at) && c.at > 0 && c.at < 1e14 ? Math.floor(c.at) : 0 }; };
@@ -19,7 +18,7 @@ globalThis.CP = globalThis.CP || {};
   // สถิติรวมจากเซฟ: n = ภารกิจที่จบ, extra = { bag, stars }, rank = ยอดรวมทุกซีซัน, made = จานที่เคยทำ (มีเฉพาะในเครื่อง)
   CP.factsOf = ({ n = 0, extra = {}, rank = {}, made = null }) => {
     const b = new CP.Bag(extra.bag), medal = CP.MAPS.reduce((s, m) => s + (+obj(extra.stars)[m.id] || 0), 0);
-    return { n, medal, dish: CP.BOOK.filter(r => CP.STARTERS.includes(r) || b.got['f:' + r.id] || (made && made.has(r.id)) || CP.MISSIONS.some(m => m.kind === 'page' && m.r.id === r.id && m.n <= n)).length, wear: CP.wearList().filter(x => b.has(x.k, x.i, medal)).length, best: rank.best || 0, games: rank.games || 0, wins: rank.wins || 0 };
+    return { n, medal, dish: CP.RECIPES.filter(r => CP.STARTERS.includes(r) || b.got['f:' + r.id] || (made && made.has(r.id)) || CP.MISSIONS.some(m => m.kind === 'page' && m.r.id === r.id && m.n <= n)).length, wear: CP.wearList().filter(x => b.has(x.k, x.i, medal)).length, best: rank.best || 0, games: rank.games || 0, wins: rank.wins || 0 };
   };
 
   CP.Profile = function (c) { // c = { $, icon, badge, stars3, esc, S, acc(), extra(), n(), made, card(), keep(card), dishes(): สูตรที่มี, animal(), wear(), name() }
@@ -33,7 +32,7 @@ globalThis.CP = globalThis.CP || {};
     function body(d) {
       const f = d.facts, R = CP.rankOf(d.rank ? d.rank.stars : 0), tile = (pic, v, max, name) => `<li>${pic}<span><b>${v}<small>/${max}</small></b>${name}</span></li>`, fav = [0, 1, 2].map(i => CP.RECIPES.find(r => r.id === d.card.fav[i]));
       const rank = !d.rank ? '' : `<div class="pfrank">${c.badge(R, 'big')}<div><h3>${R.name}${c.stars3(R)}</h3><p>${f.games ? `ชนะ ${f.wins} จาก ${f.games} ตา (${Math.round(f.wins / f.games * 100)}%)${d.rank.streak > 1 ? ` <span>ชนะติดกัน ${d.rank.streak}</span>` : ''}` : 'ยังไม่เคยแข่งนับดาว'}</p>${d.last.length ? `<p class="last" role="img" aria-label="${d.last.length} ตาล่าสุด ชนะ ${d.last.filter(x => x > 0).length}">${d.last.map(x => `<i class="${x > 0 ? 'w' : x < 0 ? 'l' : ''}">${x > 0 ? 'ช' : x < 0 ? 'พ' : 'ส'}</i>`).join('')}<small>ล่าสุด</small></p>` : ''}</div></div>`;
-      $('pfmain').innerHTML = `${rank}<ul class="pfstat">${tile(CP.ico('recipe'), f.n, CP.MISSIONS.length, 'ภารกิจ')}${tile(CP.ico('page'), f.dish, CP.BOOK.length, 'สูตรอาหาร')}${tile(CP.ico('wear'), f.wear, CP.wearList().length, 'ชุด')}${tile('<i class="coin got"></i>', f.medal, CP.MAPS.length * 3, 'เหรียญ')}</ul>
+      $('pfmain').innerHTML = `${rank}<ul class="pfstat">${tile(CP.ico('recipe'), f.n, CP.MISSIONS.length, 'ภารกิจ')}${tile(CP.ico('page'), f.dish, CP.RECIPES.length, 'สูตรอาหาร')}${tile(CP.ico('wear'), f.wear, CP.wearList().length, 'ชุด')}${tile('<i class="coin got"></i>', f.medal, CP.MAPS.length * 3, 'เหรียญ')}</ul>
         ${own() || d.card.fav.length ? `<div class="pffav"><h4>จานโปรด</h4>${fav.map((r, i) => own() ? `<button data-pf="fav" data-n="${i}" aria-label="${r ? r.name + ' เปลี่ยนจานโปรด' : 'เลือกจานโปรด'}">${r ? c.icon('plate:' + r.id) + `<span>${r.name}</span>` : '<b>+</b><span>เลือกจาน</span>'}</button>` : r ? `<div>${c.icon('plate:' + r.id)}<span>${r.name}</span></div>` : '').join('')}</div>` : ''}`;
     }
     function titles(d) {

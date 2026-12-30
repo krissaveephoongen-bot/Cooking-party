@@ -22,3 +22,8 @@ test('รวมเซฟสองเครื่อง: รางวัลเด
   for (const bad of [null, 5, 'x', [], { got: 7, buy: [1], ev: 'q' }, { got: { '<b>': 1, 'f:tomyum': 1 }, buy: { 'hat.egg': 1, '../x': 1 }, ev: { ny2027: { served: 'x', game: 1e99, zz: 4 }, w1: null, bogus: { a: 1 } } }]) { const c = CP.Bag.clean(bad); assert.ok(Object.keys(c.got).every(k => k === 'f:tomyum')); assert.ok(new CP.Bag(bad).studs >= 0); assert.ok(!('zz' in (c.ev.ny2027 || {})) && !c.ev.bogus); }
 });
 test('ทุกระดับมีของครบทุกช่อง', () => { for (const c of CP.WEAR) assert.deepEqual([...new Set(c.items.filter(i => !i.fixed).map(CP.wearRank))].sort(), [0, 1, 2, 3], c.name); assert.deepEqual(CP.RANKS, ['B', 'A', 'S', 'S+']); });
+
+test('ทุกจานในสารานุกรมมีที่ให้ทำและมีภาพ', () => {
+  for (const f of ['tale', 'tale2', 'story', 'icons']) require(`../js/${f}.js`);
+  for (const r of CP.RECIPES) { assert.ok(CP.MAPS.some(m => m.menu.includes(r)) || CP.MISSIONS.some(m => m.kind === 'page' && m.r === r), r.name + ' ไม่มีที่ให้ทำ'); assert.ok(CP.DISHPICS.includes(r.id), r.name + ' ไม่มีภาพ'); }
+});
