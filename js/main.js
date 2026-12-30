@@ -51,6 +51,7 @@
     if (id === 'resto') { shop(); return; } if (id === 'home' && gated()) id = 'gate';
     if (id !== 'help') $('leaf').textContent = ''; // ออกจากวิธีเล่นแล้วเลิกเล่นคลิป
     if (mode === 'wear' || mode === 'pick') { const a = view.actors[wi]; if (a) a.turn = a.spin = 0; } view.closePreview();
+    if (id === 'store') { view.den(true); view.keeperFeel('', true); store.greet(); }
     if (['home', 'solo', 'room'].includes(id)) { mode = 'lobby'; scr = id; trail.length = 0; if (id !== 'home') trail.push(['home', '']); quest = coach = null; if (!on.role) cfg.mode = { room: 'battle', solo: 'solo', home: 'story' }[id]; if (id === 'room') legal(); } else mode = id;
     show(id); drawLobby(); const f = (at && $(id).querySelector(at)) || (id === 'home' && $('gostory')) || $(id).querySelector('.cta:not(:disabled):not([hidden])') || $(id).querySelector('button'); if (f) f.focus({ preventScroll: true });
   }
@@ -68,7 +69,7 @@
   const rate = r => `<span class="rate" role="img" aria-label="ความยาก ${CP.STARS[r.star]}">${CP.ico('star').repeat(r.star)}</span>`;
   const coins = n => [1, 2, 3].map(i => `<i class="coin${i <= n ? ' got' : ''}"></i>`).join('');
   const seg = (id, list, cur, key) => { $(id).innerHTML = list.map(([v, n]) => `<button data-${key}="${v}" aria-pressed="${v === cur}">${n}</button>`).join(''); };
-  const actors = () => { const L = seated(); view.setActors([0, 1, 2, 3].map(i => { if (!L[i]) return null; const p = mode === 'pick' && i === wi; return { animal: p ? pa : L[i].animal, team: teamOf(i), wear: p ? mineWear(pa) : wearOf(i) }; })); };
+  const actors = () => { const deal = mode === 'store' && store ? store.cast() : null, L = deal || seated(); view.setActors([0, 1, 2, 3].map(i => { if (!L[i]) return null; const p = mode === 'pick' && i === wi; return { animal: p ? pa : L[i].animal, team: deal ? 0 : teamOf(i), wear: p ? mineWear(pa) : deal ? mineWear(L[i].animal) : wearOf(i) }; })); };
   let closet = {}; try { closet = JSON.parse(localStorage.getItem('kuanpui-wear') || '{}') || {}; } catch (e) { /* ยังไม่เคยแต่ง */ } // ตู้เสื้อผ้า: แต่ละตัวมีชุดของตัวเอง เก็บในเครื่องนี้
   const medals = () => CP.MAPS.reduce((n, m) => n + (+stars[m.id] || 0), 0), mineWear = a => CP.wearCode(CP.wearParse(closet[CP.ANIMALS[a].id]));
   const wearOf = i => { const s = cfg.slots[i]; return !solo() && (s.ctrl === 'net' || (guest() && i !== on.mine)) ? s.wear || CP.PLAIN : mineWear(s.animal); };
@@ -220,7 +221,7 @@
   const GUIDE = { // คู่มือแยกเรื่อง ใบละหนึ่งขั้น: [ต้องทำอะไร, ทำยังไง, ภาพ, ปุ่มที่ใช้]
     cook: ['ทำอาหาร', () => [
       ['ดูออร์เดอร์', 'ดูตั๋วด้านบน แล้วเดินไปที่ลังวัตถุดิบ', clip('walk'), 'walk'],
-      ['หมุนกล้องรอบตัว', 'กล้องหันทางไหน กดเดินหน้าก็ไปทางนั้น', clip('look'), 'cam'],
+      ['หมุนกล้องรอบตัว', 'กล้องหันทางไหน กดเดินหน้าก็ไปทางนั้น', clip('look'), 'view'],
       ['หยิบของ', 'ยืนหน้าลังแล้วกดหยิบ ถือได้ทีละชิ้น', clip('grab'), 'grab'],
       ['เตรียมบนเขียง', 'วางของบนเขียง แล้วกดค้างจนเสร็จ นวดแป้งกับรีดเส้นก็ทำแบบนี้', clip('chop'), 'act'],
       ['หุงข้าว ทอดไข่', 'ใส่ข้าวในหม้อหุง ใส่ไข่ในกระทะเล็ก แล้วไปทำอย่างอื่นรอ', clip('rice'), 'grab'],
@@ -491,22 +492,22 @@
 
   /* ---------- ลากหมุนตัวละครในหน้าเลือกตัวและหน้าผล ---------- */
   const drags = new Map();
-  const canTurn = e => ['lobby', 'result', 'wear', 'pick', 'rotate'].includes(mode) && e.target.closest && !e.target.closest('button, .card, .bar, input, #awards') ? view.pick(e.clientX, e.clientY) : -1;
-  addEventListener('pointerdown', e => { if (e.button) return; const i = canTurn(e); if (i < 0 || [...drags.values()].some(d => d.i === i)) return; const a = view.actors[i]; a.drag = true; a.spin = 0; drags.set(e.pointerId, { i, a, x: e.clientX, t: e.timeStamp, v: 0, far: 0 }); document.body.classList.add('turning'); });
+  const canTurn = e => ['lobby', 'result', 'wear', 'pick', 'rotate', 'store'].includes(mode) && e.target.closest && !e.target.closest('button, .card, .bar, input, #awards') ? view.pick(e.clientX, e.clientY) : -1;
+  addEventListener('pointerdown', e => { if (e.button) return; const i = canTurn(e); if (i < 0 || [...drags.values()].some(d => d.i === i)) return; const a = view.actors[i]; a.drag = true; a.spin = 0; drags.set(e.pointerId, { i, a, who: mode === 'store' && store.cast()[i] ? store.cast()[i].animal : -1, x: e.clientX, t: e.timeStamp, v: 0, far: 0 }); document.body.classList.add('turning'); });
   addEventListener('pointermove', e => {
     const d = drags.get(e.pointerId); if (!d) { if (e.pointerType === 'mouse') document.body.classList.toggle('canturn', canTurn(e) >= 0); return; }
     const by = (e.clientX - d.x) * 0.012, s = Math.max(0.004, (e.timeStamp - d.t) / 1000); d.far += Math.abs(e.clientX - d.x); d.v = d.v * 0.5 + by / s * 0.5; d.x = e.clientX; d.t = e.timeStamp; view.turn(d.i, by, 0);
   });
-  const drop = e => { const d = drags.get(e.pointerId); if (!d) return; drags.delete(e.pointerId); d.a.drag = false; if (d.far < 6) { d.a.turn = 0; view.hop(d.i); const s = mode === 'pick' ? pa : seated()[d.i] && seated()[d.i].animal; if (s >= 0) scape.voice(s); } else d.a.spin = e.timeStamp - d.t > 90 ? 0 : Math.max(-14, Math.min(14, d.v)); if (!drags.size) document.body.classList.remove('turning'); }; // แตะเฉย ๆ = หันกลับมาข้างหน้า
+  const drop = e => { const d = drags.get(e.pointerId); if (!d) return; drags.delete(e.pointerId); d.a.drag = false; if (d.far < 6) { d.a.turn = 0; view.hop(d.i); const s = mode === 'pick' ? pa : mode === 'store' ? d.who : seated()[d.i] && seated()[d.i].animal; if (s >= 0) scape.voice(s); } else d.a.spin = e.timeStamp - d.t > 90 ? 0 : Math.max(-14, Math.min(14, d.v)); if (!drags.size) document.body.classList.remove('turning'); }; // แตะเฉย ๆ = หันกลับมาข้างหน้า
   addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
   /* ---------- ลูปหลัก ---------- */
   function lobbyCam(dt) { // ตัวละครยืนตามช่อง .spot ของหน้าจอนั้น ช่องสูงกว่า = ตัวใหญ่กว่า หน้าที่ไม่มีช่องเห็นแต่ฉาก
-    const L = [], seat = seated(); for (const e of $(here()).querySelectorAll('.spot')) { if (!e.offsetParent) continue; const i = e.dataset.i === 'me' ? wi : +e.dataset.i, r = e.getBoundingClientRect(); if (seat[i] && r.height > 20) L.push({ i, x: r.left + r.width / 2, w: r.width, top: r.top, foot: r.bottom }); }
+    const L = [], deal = mode === 'store', seat = deal ? store.cast() : seated(); for (const e of $(here()).querySelectorAll('.spot')) { if (!e.offsetParent) continue; const i = e.dataset.i === 'me' ? wi : +e.dataset.i, r = e.getBoundingClientRect(); if ((seat[i] || (deal && !i)) && r.height > 20) L.push({ i, x: r.left + r.width / 2, w: r.width, top: r.top, foot: r.bottom }); }
     view.camLobby(L, dt); return seat.map((s, i) => L.some(q => q.i === i) ? s : null);
   }
   function frame(now) {
-    requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); orbit.tick(dt); view.adapt(dt); chat.frame(dt);
+    requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; I.poll(); orbit.tick(dt); view.adapt(dt); chat.frame(dt); view.den(mode === 'store');
     if (on.role === 'host') pubHost(); hear(dt); if (guest() && w && ['count', 'play', 'over'].includes(mode)) { guestFrame(dt, now); return; }
     I.walk = mode === 'resto' && ui.free; if (mode === 'resto') { ui.frame(dt); I.clear(); return; }
     if (mode === 'book') tome.tick(dt);
@@ -759,7 +760,7 @@
     acc.button(g, e => { if (e) toast(acc.say(e)); else if (here() === 'gate') { toast('เข้าสู่ระบบแล้ว'); passGate(); } else { toast('ผูกบัญชีแล้ว'); drawAcc(); } }).catch(e => { g.textContent = acc.say(e); });
   }
   const prof = CP.Profile({ $, icon, badge, stars3, esc, S, acc: () => acc, extra: () => ({ stars, bag: bag.save() }), n: () => ui.story.n, made, card: () => ({ ...card, pal: CP.ANIMALS[pal()].id }), keep: v => { card = v; keep('kuanpui-card', card); acc.saved(); }, dishes: () => PAGES.filter(r => CP.STARTERS.includes(r) || cooked(r.id)), animal: pal, wear: () => mineWear(pal()), name: () => acc.me ? acc.me.name : $('nick').value.trim() || 'เชฟปุย', big: (a, t) => view.icon(`animal:${a}:0:${t}`, 320) });
-  const store = CP.Store({ $, S, toast, go, acc: () => acc, me: pal, own: allOwn, n: () => ui.story.n, big: a => view.icon(`animal:${a}:0:${CP.PLAIN}`, 256), bio: id => BIO[id], use: a => { if (guest()) { on.c = [on.c[0] + 1, a]; pubGuest(); back(); return; } const i = Math.max(0, cfg.slots.findIndex(s => s.ctrl === 'p1')); if (take(i, a)) { save(); enter(on.role ? 'room' : 'home'); toast(`ใช้${CP.ANIMALS[a].name}แล้ว`); } else toast('มีคนใช้ตัวนี้อยู่'); }, frame: () => card.frame || '', setFrame: id => { card = { ...CP.cardClean(card), frame: id, at: Date.now() }; keep('kuanpui-card', card); acc.saved(); toast(id ? 'ใส่กรอบแล้ว' : 'ถอดกรอบแล้ว'); } });
+  const store = CP.Store({ $, S, toast, go, acc: () => acc, me: pal, own: allOwn, n: () => ui.story.n, big: a => view.icon(`animal:${a}:0:${CP.PLAIN}`, 256), bio: id => BIO[id], show: () => { actors(); store.cast().forEach((s, i) => { const a = s && view.actors[i]; if (a) { a.turn = a.spin = 0; view.hop(i); a.mood = { n: ['Excited', 'Proud', 'Laugh'][(s.animal + i) % 3], t: 1.9 }; } }); }, feel: n => view.keeperFeel(n), use: a => { if (guest()) { on.c = [on.c[0] + 1, a]; pubGuest(); back(); return; } const i = Math.max(0, cfg.slots.findIndex(s => s.ctrl === 'p1')); if (take(i, a)) { save(); enter(on.role ? 'room' : 'home'); toast(`ใช้${CP.ANIMALS[a].name}แล้ว`); } else toast('มีคนใช้ตัวนี้อยู่'); }, frame: () => card.frame || '', setFrame: id => { card = { ...CP.cardClean(card), frame: id, at: Date.now() }; keep('kuanpui-card', card); acc.saved(); toast(id ? 'ใส่กรอบแล้ว' : 'ถอดกรอบแล้ว'); } });
   /* ---------- หน้า login ----------
      ผู้เล่นใหม่เล่นจานแรกกับดูเรื่องเปิดร้านให้จบก่อน แล้วจึงถามว่าจะเข้าสู่ระบบหรือเล่นแบบ guest
      หลังจากนั้นเปิดเกมมาเจอหน้านี้ก่อนทุกครั้ง คนที่ผูกบัญชีไว้แล้วเข้าเกมเลย  โหลดหน้าใหม่ในแท็บเดิมไม่ถามซ้ำ */

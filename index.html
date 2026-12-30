@@ -139,9 +139,10 @@
 </section>
 
 <section class="scr" id="store" hidden>
-  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ร้านค้า</h2><div class="seg" id="sttabs"></div><p class="medals"><svg class="em"><use href="#i-paw"/></svg><b data-coins>0</b></p></header>
-  <div id="stgrid"></div><div class="card pad" id="stcard" aria-live="polite"></div>
-  <div class="bar"><p id="stnote"></p></div>
+  <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ร้านค้า</h2><p class="medals"><svg class="em"><use href="#i-paw"/></svg><b data-coins>0</b></p></header>
+  <nav id="sttabs" aria-label="หมวด"></nav><div id="stwarn" hidden></div>
+  <div class="stagebox" id="ststage"><i class="spot" data-i="0"></i><i class="spot" data-i="1"></i><i class="spot" data-i="2"></i><p id="stsay"></p><div id="stitem"></div><span class="drag"><svg><use href="#i-turn"/></svg>ลากเพื่อหมุน</span></div>
+  <div class="card" id="stcard" aria-live="polite"></div><div id="stgrid"></div>
 </section>
 <section class="scr" id="acc" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>บัญชี</h2></header>
@@ -186,7 +187,7 @@
   <div class="score s0"><span>ทีมพริก</span><b id="s0">0</b></div>
   <div id="time" role="timer">3:00</div><div id="orders"></div>
   <div class="score s1"><span>ทีมอัญชัน</span><b id="s1">0</b></div>
-  <div id="chatbtns"><button class="ic" id="playemo" data-emo aria-label="ส่งอีโมจิ" hidden><svg><use href="#i-smile"/></svg></button><button class="ic" data-mic hidden><svg><use href="#i-micoff"/></svg></button></div><div id="tools"><button id="viewbtn" class="ic"><svg><use href="#i-cam"/></svg></button><button id="fullbtn" class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button id="cambtn" class="ic" aria-label="คืนมุมกล้องเดิม" hidden><svg><use href="#i-turn"/></svg></button></div><button id="pausebtn" class="ic" aria-label="หยุดพัก"><svg><use href="#i-pause"/></svg></button>
+  <div id="chatbtns"><button class="ic" id="playemo" data-emo aria-label="ส่งอีโมจิ" hidden><svg><use href="#i-smile"/></svg></button><button class="ic" data-mic hidden><svg><use href="#i-micoff"/></svg></button></div><div id="tools"><button id="viewbtn" class="ic"><svg><use href="#i-view"/></svg></button><button id="fullbtn" class="ic" data-full aria-label="เต็มจอ" hidden><svg><use href="#i-full"/></svg></button><button id="cambtn" class="ic" aria-label="คืนมุมกล้องเดิม" hidden><svg><use href="#i-turn"/></svg></button></div><button id="pausebtn" class="ic" aria-label="หยุดพัก"><svg><use href="#i-pause"/></svg></button>
   <canvas id="map" aria-hidden="true" hidden></canvas>
   <div id="garrow" aria-hidden="true" hidden><i></i></div>
   <div id="low"><div id="guide" role="status" hidden></div><div id="dish" hidden></div><div id="rushbar" hidden><b lang="en">x2</b>ทุกจานคะแนนสองเท่า</div><div id="wave" role="alert" hidden><svg><use href="#i-wave"/></svg><p><b></b><span></span></p><em></em></div></div>
@@ -240,7 +241,7 @@
 <script src="js/props.js"></script><script src="js/scenery.js"></script>
 <script src="js/annex.js"></script><script src="js/shop2.js"></script>
 <script src="js/resto.js"></script>
-<script src="js/render.js"></script>
+<script src="js/render.js"></script><script src="js/den.js"></script>
 <script src="js/prankfx.js"></script>
 <script src="js/sounds.js"></script><script src="js/audio.js"></script><script src="js/soundscape.js"></script>
 <script src="js/input.js"></script>

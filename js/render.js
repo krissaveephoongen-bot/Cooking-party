@@ -12,7 +12,7 @@ globalThis.CP = globalThis.CP || {};
     constructor(canvas, overlay) {
       this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
       this.r.shadowMap.enabled = true; this.r.shadowMap.type = CP.LITE ? T.PCFShadowMap : T.PCFSoftShadowMap; film(this.r);
-      canvas.addEventListener('webglcontextrestored', () => this.relight());
+      canvas.addEventListener('webglcontextrestored', () => { this.denEnv = null; this.relight(); });
       this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(36, 1, 0.5, 120); this.user = { yaw: 0, zoom: 1, up: 0 }; this.orb = { ...this.user }; // user = มุมที่ผู้เล่นปรับ (js/orbit.js), orb = ค่าที่ไล่ตามให้ลื่น
       this.hemi = new T.HemisphereLight('#fff', '#fff', 0.6); this.sun = new T.DirectionalLight('#fff', 3.1);
       this.sun.position.set(2, 17, 13); this.sun.target.position.set(8, 0, 6); this.sun.castShadow = true;
@@ -88,7 +88,7 @@ globalThis.CP = globalThis.CP || {};
     closePreview() { const v = this.pv; if (!v) return; v.v.dispose(); this.is.remove(v.g); v.st.geometry.dispose(); v.fx.list = []; v.fx.flush(0); this.pv = null; }
     img(key) { const m = this.imgs = this.imgs || {}; if (!m[key]) { m[key] = new Image(); m[key].src = this.icon(key); } return m[key]; } // วาดลงจอเมื่อ naturalWidth > 0 เท่านั้น
     setMap(m) { // รับข้อมูลฉากจาก CP.MAPS หรือ CP.buildStage
-      const key = m.key || m.id; if (this.mapK === key) return; this.mapK = key; this.stage = m;
+      const key = m.key || m.id; if (this.mapK === key) return; if (this.inDen) this.den(false); this.mapK = key; this.stage = m;
       if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.free) { o.userData.free.dispose(); o.material.dispose(); } }); }
       const th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
       if (this.haz) { this.scene.remove(this.haz.g); this.haz.dispose(); } this.haz = CP.makeHazard(m); this.scene.add(this.haz.g); this.gloom = 0;
@@ -96,7 +96,7 @@ globalThis.CP = globalThis.CP || {};
       const S = CP.SKIES[m.id], hz = S ? S.hor : th.sky; if (S && this.skyAt !== m.id) { if (this.skyRT) this.skyRT.dispose(); this.skyRT = CP.Real.mapSky(this.r, this.skyAt = m.id); } if (this.water && this.water.material.uniforms.sk) this.water.material.uniforms.sk.value = this.skyRT.texture; if (this.r.capabilities.isWebGL2) { const R = CP.Real.material(this.r); this.map.traverse(o => { if (o.userData.real) o.material = R; }); } this.scene.background = S ? this.skyRT.texture : new T.Color(th.sky); this.scene.fog = new T.Fog(hz, m.fly ? 70 : 42, m.fly ? 135 : 150);
       this.sun.color.set(th.sun); this.hemi.color.set(th.amb[0]); this.hemi.groundColor.set(th.amb[1]); CP.sss.value.set({ ice: '#7fc4ff', market: '#ffb070', island: '#ffb27a', yacht: '#ffb27a' }[m.look]); this.fx.list = []; this.mid = m.look; this.relight();
     }
-    relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } this.env = CP.SKIES[this.stage.id] ? CP.Real.envOf(this.r, this.stage.id, CP.THEME[this.stage.id].sea[1]) : CP.makeEnv(this.r, CP.THEME[this.stage.id]); this.scene.environment = this.env.texture; }
+    relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } if (this.inDen) { this.scene.environment = this.denAir(); return; } this.env = CP.SKIES[this.stage.id] ? CP.Real.envOf(this.r, this.stage.id, CP.THEME[this.stage.id].sea[1]) : CP.makeEnv(this.r, CP.THEME[this.stage.id]); this.scene.environment = this.env.texture; }
     setActors(list) { // [{animal, team}]
       const key = list.map(a => a ? a.animal + '-' + a.team + '-' + (a.wear || '') : 'x');
       list.forEach((a, i) => {
@@ -245,7 +245,7 @@ globalThis.CP = globalThis.CP || {};
       if (p.inv > 0 && a.m.visible) a.m.visible = Math.floor(t * 14) % 3 > 0;
     }
     lobby(slots, dt, cheer) {
-      this.t += dt; this.map.userData.stage.visible = true; this.rock(null); if (this.haz) this.gloom = this.haz.update(null, dt, this); this.g.clearRect(0, 0, this.w, this.h);
+      this.t += dt; this.map.userData.stage.visible = true; if (this.inDen) { this.roll = 0; this.scare = null; this.sun.intensity = 2.5; this.denStep(dt, !slots[0], !!slots[1], S); } else { this.rock(null); if (this.haz) this.gloom = this.haz.update(null, dt, this); } this.g.clearRect(0, 0, this.w, this.h);
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return; if (!s) { a.m.visible = a.m.userData.ring.visible = false; return; } a.m.scale.setScalar(S * this.lobbyS[i]);
         if (a.spin && !a.drag) { a.turn = (a.turn || 0) + a.spin * dt; a.spin *= Math.exp(-3.2 * dt); if (Math.abs(a.spin) < 0.05) a.spin = 0; } const face = Math.atan2(-(this.lobbyX[i] - 8) * 0.06, 1);
@@ -380,6 +380,7 @@ globalThis.CP = globalThis.CP || {};
     impact(x, y, z, big) { this.fx.add({ x, y, z, s: big ? 0.9 : 0.55, grow: 1.7, c: '#fff6d0', a: 1, add: 0.9, shape: 'star', life: 0.16 }); this.fx.add({ x, y, z, s: 0.3, grow: big ? 4.4 : 3, c: '#ffffff', a: 0.5, add: 0.6, shape: 'ring', life: 0.28 }); }
     // บรรยากาศประจำสนาม: กลีบ/ใบไม้ปลิว หิมะ โคมไฟเรือง และลำแสง
     air(dt) {
+      if (this.inDen) return; // ในร้านไม่มีลมไม่มีใบไม้ปลิว
       const id = this.mid, low = (this.q || 0) >= 2, f = this.fx, lob = this.map.userData.stage.visible, t = this.t;
       if (id === 'yacht' && !lob) { // ฟองน้ำแตกข้างลำเรือ แรงขึ้นฝั่งที่เอียงลง
         const l = this.scare, k = l ? l.k : 0; for (const s of [-1, 1]) if (Math.random() < dt * (k && s === l.dir ? 60 * k : 2.5)) f.burst(k ? 3 : 2, { x: 8 + s * 8.9, y: k && s === l.dir ? -0.2 : -0.9, z: 1 + Math.random() * 9, s: 0.12, c: ['#ffffff', '#c9f4fb'], a: 0.95, g: 9, life: 0.8, shape: 'puff' }, 1.6, k ? 5 : 3);
@@ -421,7 +422,7 @@ globalThis.CP = globalThis.CP || {};
       this.air(dt); this.fx.flush(dt);
       const wu = this.water.material.uniforms; wu.t.value = this.t; wu.on.value = this.plain ? 0 : 1;
       const save = CP.LITE && this.q > 0; this.tick = (this.tick || 0) + 1; if (!save || this.tick & 1) this.sun.shadow.needsUpdate = true; // มือถือ: เงาวาดใหม่เฟรมเว้นเฟรม
-      if (this.mid === 'yacht' || (save && !this.map.userData.stage.visible)) wu.on.value = 0; // มือถือตอนเล่น: น้ำสะท้อนท้องฟ้าแทนการวาดฉากซ้ำ มุมก้มแทบไม่เห็นต่าง (ทะเลเอียงได้ จึงไม่ใช้ภาพสะท้อนระนาบ
+      if (this.inDen || this.mid === 'yacht' || (save && !this.map.userData.stage.visible)) wu.on.value = 0; // มือถือตอนเล่น: น้ำสะท้อนท้องฟ้าแทนการวาดฉากซ้ำ มุมก้มแทบไม่เห็นต่าง (ทะเลเอียงได้ จึงไม่ใช้ภาพสะท้อนระนาบ
       else if (!this.plain) { this.cam.updateMatrixWorld(); this.mir.update(this.r, this.scene, this.cam, this.map, this.water, this.w, this.h); wu.rt.value = this.mir.rt.texture; wu.tm.value = this.mir.mat; }
       const live = []; let n = 0;
       for (const p of this.parts) {
