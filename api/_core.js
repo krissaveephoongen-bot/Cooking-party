@@ -44,7 +44,8 @@ module.exports = function (db, env) {
   const mayUse = async (id, animal) => { if (CP.ANIMALS[animal].set && !CP.ownsAnimal(await full(id, (await purse(id)).own), animal)) no(403, 'animal'); };
   async function state(id) {
     const r = await one('select p.name, p.named, p.google_sub is not null as google, p.line_sub is not null as line, s.save, s.extra from players p join stories s on s.player = p.id where p.id = $1', [id]); if (!r) return { player: null, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
-    return { player: { id, name: r.name, google: r.google, line: r.line, named: r.named, card: codeOf(id) }, wallet: await purse(id), story: r.save, extra: r.extra, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
+    const gift = CP.CBT.on && (r.google || r.line) ? await grant(id, 'cbt', CP.CBT.id, CP.CBT.coins) : 0; // ของขวัญช่วงทดสอบ บัญชีละครั้ง
+    return { gift, player: { id, name: r.name, google: r.google, line: r.line, named: r.named, card: codeOf(id) }, wallet: await purse(id), story: r.save, extra: r.extra, google: env.google, line: lineHost, now: Date.now(), sim: CP.SIM };
   }
   async function session(id) { const t = crypto.randomBytes(32).toString('base64url'); await db.q("insert into sessions (hash, player, expires) values ($1, $2, now() + interval '180 days')", [sha(t), id]); return t; }
   // แก้เซฟแบบกันชนกัน: อ่าน คิด แล้วเขียนเมื่อยังไม่มีใครเขียนแทรก

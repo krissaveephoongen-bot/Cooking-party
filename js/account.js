@@ -12,7 +12,7 @@ CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเ
   }
   function take(s) { // รับสถานะล่าสุดจากเซิร์ฟเวอร์
     A.on = true; A.me = s.player; if (s.wallet) A.wallet = s.wallet; else if (!s.player) A.wallet = none(); A.google = s.google || ''; A.line = !!s.line && s.line === location.host; A.site = s.line && !A.line ? s.line : ''; /* LINE รับเฉพาะที่อยู่หลัก ที่อยู่อื่นพาไปที่นั่น */ A.fresh = s.sim === CP.SIM; const skew = s.now - Date.now(); CP.clock = () => Date.now() + skew; CP.zone = 420;
-    if (s.player) { const same = [null, s.player.id].includes(LS.get('kuanpui-acc')); LS.set('kuanpui-acc', s.player.id); c.apply(s, same); } return s;
+    if (s.player) { const same = [null, s.player.id].includes(LS.get('kuanpui-acc')); LS.set('kuanpui-acc', s.player.id); c.apply(s, same); } if (s.gift && c.gift) c.gift(s.gift); return s;
   }
   A.boot = async () => { if (!site) return; try { take(await api('me', LS.get('kuanpui-acc') ? c.local() : {})); if (!A.me && LS.get('kuanpui-acc')) LS.set('kuanpui-acc', null); resend(); } catch (e) { A.lost = !!LS.get('kuanpui-acc'); } };
   let making = null; A.ensure = () => making = making || (async () => { try { if (!A.on && A.lost) await A.boot(); if (A.on && !A.me) take(await api('me', { create: 1, name: LS.get('kuanpui-nick') || undefined, ...c.local() })); } finally { making = null; } return !!A.me; })();

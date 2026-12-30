@@ -19,6 +19,7 @@ function play(r, o, humans) {
   return { w, logs };
 }
 const me1 = [{ animal: 0, team: 0, ctrl: 'p1' }], SIM = CP.SIM;
+CP.CBT.on = false; // ของขวัญช่วงทดสอบมีเทสต์ใน shop.test.js
 const MENU = CP.roundMenu(0, () => 0, () => 0), ids = MENU.map(r => CP.RECIPES.indexOf(r));
 const solo = async (S, u, map = 0) => { const r = (await u.call('start', { kind: 'solo', map, menu: ids, animal: 0, sim: SIM })).body; const g = play(r, { map: CP.focusStage(map, MENU), level: 0, players: me1 }, [0]); return { r, ...g }; };
 

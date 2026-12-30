@@ -6,6 +6,7 @@ async function boot() {
   const user = async (coins, guest) => { const u = { token: '', async call(op, body = {}) { const r = await h({ op, body, token: u.token, ip: '1' }); if (r.token !== undefined) u.token = r.token; return r; } }; u.id = (await u.call('me', { create: 1 })).body.player.id; if (!guest) await db.q('update players set line_sub = $2 where id = $1', [u.id, 'L' + u.id]); if (coins) await db.q('insert into wallets (player, coins) values ($1, $2)', [u.id, coins]); u.w = async () => (await u.call('wallet')).body.wallet; return u; };
   return { db, user, raw: (op, body) => h({ op, body, token: '', ip: '9' }) };
 }
+CP.CBT.on = false; // เทสต์อื่นนับเหรียญเป๊ะ ๆ ของขวัญช่วงทดสอบมีเทสต์ของตัวเอง
 const fox = CP.ANIMALS.findIndex(a => a.id === 'fox'), error = r => [r.status, r.body.error];
 
 test('ของในร้าน: ชุด 2 มี 8 ตัว ค่าสถานะรวมสูงกว่าชุดแรก และยกชุดถูกกว่า 25%', () => {
@@ -54,4 +55,13 @@ test('หัวห้องให้บอทใช้ตัวชุด 2 ไ�
 test('เซฟปลอมพาข้ามไปถึงด่านที่แจกตัวละครไม่ได้ แม้เพดานรายวันจะสูงแล้ว', async () => {
   const S = await boot(), first = CP.DAILY.first; CP.DAILY.first = 500; // เพดานรายวันสูงเท่ากับวันที่ผ่านไปนานแล้ว
   try { const r = await S.raw('me', { create: 1, save: { v: 1, shops: { home: { n: 200 } } } }), n = new CP.Story(r.body.story).n; assert.ok(n <= 111, 'ได้ ' + n); assert.deepEqual(CP.fullOwn({}, n), {}); } finally { CP.DAILY.first = first; }
+});
+test('ของขวัญช่วงทดสอบ: บัญชีละครั้ง Guest ไม่ได้ พอซื้อตัวละครสองตัว และตัดชุดได้', async () => {
+  CP.CBT.on = true; try {
+    const S = await boot(), a = await S.user(0), g = await S.user(0, true), me = async u => (await u.call('me')).body;
+    const R = await Promise.all([me(a), me(a), me(a)]); assert.equal(R.reduce((n, r) => n + r.gift, 0), CP.CBT.coins, 'เปิดพร้อมกันหลายหน้าได้ครั้งเดียว'); assert.equal((await me(a)).gift, 0); assert.equal((await a.w()).coins, CP.CBT.coins);
+    assert.equal((await me(g)).gift, 0); assert.equal((await g.w()).coins, 0);
+    for (const id of ['a:fox', 'a:penguin']) assert.equal((await a.call('buy', { id, price: 800 })).status, 200); assert.equal((await me(a)).wallet.coins, CP.CBT.coins - 1600);
+    const b = new CP.Bag(); assert.equal(b.take('m:cbt'), 200); assert.equal(b.take('m:cbt'), 0); assert.ok(b.studs >= 160); CP.CBT.on = false; assert.equal(b.studs, 200, 'จบช่วงทดสอบแล้วไม่ถูกเก็บคืน'); assert.ok(b.mail(0).some(m => m.key === 'm:cbt')); assert.ok(!new CP.Bag().mail(0).some(m => m.key === 'm:cbt')); assert.equal((await me(await S.user(0))).gift, 0);
+  } finally { CP.CBT.on = false; }
 });
