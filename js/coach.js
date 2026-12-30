@@ -11,8 +11,8 @@ globalThis.CP = globalThis.CP || {};
     if (h && h.kind === 'plate' && h.dish) return h.dish === r.id ? say(5, near(s => s.type === 'deliver'), `ถือ${r.name}ไปส่งที่ช่องเสิร์ฟ`) : drop(5, 'ไม่มีใครสั่งจานนี้ ทิ้งลงถัง');
     if (h && h.burnt) return drop(3, 'ไหม้แล้ว ทิ้งลงถัง'); if (burnt && !h) return say(3, burnt, 'ไหม้แล้ว หยิบออกจากเตา');
     if (ph === 'done') return h && h.kind === 'plate' ? h.ware === CP.wareOf(r.id) ? say(5, on, `ใช้${ware}ตัก${r.name}`) : say(5, near(s => s.type === 'plates'), `เปลี่ยนเป็น${ware}`) : h ? say(5, free(), 'วางของในมือลงก่อน') : say(5, near(s => s.type === 'plates'), `เสร็จแล้ว ไปหยิบ${ware}`);
-    if (ph === 'season') { const S = CP.SEAS[r.sea]; return h && h.kind === 'sea' ? h.sea === r.sea ? say(4, on, `${S.verb}${S.name}ลงไป`) : say(4, near(s => s.type === 'seas'), `กดอีกครั้งให้เป็น${S.name}`) : h ? say(4, free(), 'วางของในมือลงก่อน') : say(4, near(s => s.type === 'seas'), `สุกแล้ว ไปหยิบ${S.name}ที่ชั้นเครื่องปรุง`); }
-    if (ph === 'cook') return h ? say(3, free(), 'วางของในมือลงก่อน') : say(3, on, `กดค้าง${M.verb}ให้สุกไวขึ้น`, 'act');
+    if (ph === 'season') { const S = CP.SEAS[r.sea]; return h && h.kind === 'sea' ? h.sea === r.sea ? say(4, on, `${S.verb}${S.name}ลงไป`) : say(4, near(s => s.type === 'seas'), `กดอีกครั้งให้เป็น${S.name}`) : h ? say(4, free(), 'วางของในมือลงก่อน') : say(4, near(s => s.type === 'seas'), `เสร็จแล้ว ไปหยิบ${S.name}ที่ชั้นเครื่องปรุง`); }
+    if (ph === 'cook') return h ? say(3, free(), 'วางของในมือลงก่อน') : say(3, on, `กดค้าง${M.verb}ให้เสร็จไวขึ้น`, 'act');
     const left = r.need.filter(i => !on.in.includes(i)), verb = i => CP.prepOf(i, r.m), ready = it => it.kind === 'ing' && left.includes(it.ing) && !it.burnt && (!verb(it.ing) || it.chopped);
     if (h) {
       if (ready(h)) return say(2, on, `ใส่${I[h.ing].name}ลง${CP.METHODS[r.m].name}`);

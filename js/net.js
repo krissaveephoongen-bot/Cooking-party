@@ -105,7 +105,7 @@ globalThis.CP = globalThis.CP || {};
     const wire = (conn, id) => {
       const c = { conn, id, data: null, at: Date.now() }; conn.on('open', () => { conns.set(id, c); conn.send({ you: id, d: mine }); });
       conn.on('data', m => { c.at = Date.now(); if (!m || typeof m !== 'object') return; if (m.bye) { gone(); return; } if (!host && m.you) api.me = String(m.you); if (m.d && typeof m.d === 'object') { c.data = m.d; tell(); } });
-      const gone = c.gone = () => { if (!conns.delete(id)) return; if (host) tell(); else end('โฮสต์ออกจากห้องแล้ว'); }; conn.on('close', gone); conn.on('iceStateChanged', s => { if (s === 'failed') gone(); });
+      const gone = c.gone = () => { if (!conns.delete(id)) return; if (host) tell(); else end('หัวห้องออกจากห้องแล้ว'); }; conn.on('close', gone); conn.on('iceStateChanged', s => { if (s === 'failed') gone(); });
     };
     try {
       await wait(new Promise((ok, no) => {

@@ -8,12 +8,12 @@ CP.Guide = function ({ view, icon, keys }) { // keys() = [หยิบ, ทำ] 
   const say = (g, p) => {
     const s = g.s, h = p.hold, n = i => CP.INGS[i].name, M = CP.METHODS[s.method];
     if (g.verb === 'chop') return [`ing:${s.item.ing}:chop`, `${CP.INGS[s.item.ing].verb || 'สับ'}${n(s.item.ing)}`, 1, true];
-    if (g.verb === 'stir') return [`plate:${s.dish.id}`, `${M.verb}จนสุก`, 1, true];
+    if (g.verb === 'stir') return [`plate:${s.dish.id}`, `${M.verb}จนเสร็จ`, 1, true];
     if (g.verb === 'wait') return [s.item && s.item.ing ? `ing:${s.item.ing}:raw` : '', 'รอสักครู่', -1];
     if (s.type === 'seas') { const k = brain.order.r.sea, S = CP.SEAS[k]; return [`sea:${k}`, h ? `เปลี่ยนเป็น${S.name}` : `หยิบ${S.name}`, 0]; }
     if (h && h.kind === 'sea') return [`sea:${h.sea}`, s.type === 'trash' ? 'ไม่ใช้แล้ว ทิ้งลงถัง' : CP.SEAS[h.sea].verb + CP.SEAS[h.sea].name + 'ลงไป', 0];
     if (s.type === 'crate') return [`ing:${s.ing}:raw`, `หยิบ${n(s.ing)}`, 0];
-    if (s.type === 'plates') return [`plate:${brain.order.r.id}`, 'สุกแล้ว! หยิบภาชนะมาใส่', 0];
+    if (s.type === 'plates') return [`plate:${brain.order.r.id}`, 'เสร็จแล้ว! หยิบภาชนะมาใส่', 0];
     if (s.type === 'deliver') return [`plate:${h.dish}`, 'เสิร์ฟให้ลูกค้า', 0];
     if (s.type === 'trash') return ['', 'ทิ้งลงถังแล้วเริ่มใหม่', 0];
     if (h && h.kind === 'plate') return [`plate:${s.dish ? s.dish.id : brain.order.r.id}`, 'ตักใส่ภาชนะ', 0];
