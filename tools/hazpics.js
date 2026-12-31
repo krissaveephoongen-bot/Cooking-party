@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), path = require('path'), { execFileSy
 const only = process.argv.slice(2).map(Number);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 640, height: 430 } }); p.on('pageerror', e => console.log('ERR', e.message));
-  await p.addInitScript(() => localStorage.setItem('kuanpui-ctl', JSON.stringify({ gfx: '1', view: 'near' })));
+  await p.addInitScript(() => localStorage.setItem('kuanpui-ctl', JSON.stringify({ rig: '2', gfx: '1', view: 'near' })));
   await p.goto('file://' + ROOT + '/index.html'); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 45000 });
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; document.body.querySelectorAll('.scr,#hud,#home,#meet').forEach(e => { e.style.display = 'none'; }); });
   for (const m of only.length ? only : [0, 1, 2, 3, 4, 5, 6]) {

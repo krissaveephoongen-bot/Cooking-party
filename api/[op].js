@@ -5,7 +5,8 @@ function make() {
   const sql = neon(process.env.DATABASE_URL);
   return core({ q: (t, p) => sql.query(t, p), tx: L => sql.transaction(L.map(([t, p]) => sql.query(t, p))) },
     { google: process.env.GOOGLE_CLIENT_ID || '', certs: async () => (await (await fetch('https://www.googleapis.com/oauth2/v3/certs')).json()).keys,
-      line: { id: process.env.LINE_CHANNEL_ID || '', secret: process.env.LINE_CHANNEL_SECRET || '', host: process.env.LINE_HOST || 'cookingparty.vercel.app', fetch } });
+      line: { id: process.env.LINE_CHANNEL_ID || '', secret: process.env.LINE_CHANNEL_SECRET || '', host: process.env.LINE_HOST || 'cookingparty.vercel.app', fetch },
+      turn: { id: process.env.TURN_KEY_ID || '', key: process.env.TURN_KEY_API_TOKEN || '', fetch } });
 }
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

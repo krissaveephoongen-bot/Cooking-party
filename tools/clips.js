@@ -26,7 +26,7 @@ const SHOT = !!process.env.SHOT; // SHOT=1 ถ่ายแค่สามเฟ�
     window.requestAnimationFrame = f => window.held ? q.push(f) : raf(f); performance.now = () => window.held ? T : now();
     window.hold = () => { T = now(); window.held = true; }; window.tick = ms => { T += ms; const l = q; q = []; l.forEach(f => f(T)); };
     localStorage.setItem('kuanpui', JSON.stringify({ slots: [0, 2, 5, 3].map((a, i) => ({ animal: a, ctrl: i ? 'bot' : 'p1' })), map: 0, bmap: 0, level: 0, time: 180, mute: true }));
-    localStorage.setItem('kuanpui-ctl', JSON.stringify({ view: 'near', gfx: '0', by: 'keys', map: 'off' }));
+    localStorage.setItem('kuanpui-ctl', JSON.stringify({ rig: '2', view: 'near', gfx: '0', by: 'keys', map: 'off' }));
   });
   await p.goto('file://' + ROOT + '/index.html'); await p.waitForFunction(() => window.CP && CP.debug && CP.debug.at === 'home' && !document.getElementById('load'), null, { timeout: 40000 });
   await p.evaluate(() => {

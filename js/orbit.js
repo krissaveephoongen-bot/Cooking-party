@@ -1,12 +1,13 @@
 // ปรับมุมกล้องตอนเล่น: ซูม หมุน และก้มเงย  มุมบุคคลที่สามหมุนรอบตัวละครได้ 360 องศา  แก้แค่ view.user ไม่แตะกติกา (ทิศเดินหมุนตามจอที่ I.read ก่อนบันทึก เซิร์ฟเวอร์จึงเล่นซ้ำได้เหมือนเดิม)
 // เมาส์: ขยับเพื่อหมุน (มุมบุคคลที่สาม ล็อกเมาส์ไว้กับเกม Esc ปล่อย) ล้อซูม  มุมทั้งครัวกดล้อค้างแล้วลาก  คีย์บอร์ด: Q E หมุน, Z X ซูม, C คืนมุมเดิม  จอยเกม: ก้านขวา
+// มุมล็อกทิศ (view.fix): หมุนและก้มเงยไม่ได้ ซูมได้อย่างเดียว
 // จอสัมผัส: ลากนิ้วเดียวบนฉากเพื่อหมุน สองนิ้วหุบกางเพื่อซูม บิดเพื่อหมุน
 globalThis.CP = globalThis.CP || {};
 CP.Orbit = function ({ view, on, changed, grab = () => null, freed = () => {} }) { // on() = ตอนนี้ปรับกล้องได้ไหม
   const U = view.user, PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), held = new Set(), touch = new Map(); let mid = null, two = null, late = 0, hand = -9, clock = 0;
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), base = () => (view.stage && view.stage.view && view.stage.view.yaw) || 0, behind = (p, u) => wrap(Math.atan2(-p.fx, -p.fz) - base() - u.yaw), locked = () => typeof document !== 'undefined' && !!document.pointerLockElement;
   const mine = () => view.who; // ตัวละครที่กล้องตามอยู่ ไม่มีเมื่อใช้มุมเห็นทั้งครัว
-  const turn = r => { U.yaw += r; hand = clock; }, zoom = k => { U.zoom = clamp(U.zoom * k, 0.6, 3); }, tilt = v => { U.up = clamp(U.up + v, -0.75, 2.5); };
+  const turn = r => { if (view.fix) return; U.yaw += r; hand = clock; }, zoom = k => { U.zoom = clamp(U.zoom * k, 0.6, 3); }, tilt = v => { if (view.fix) return; U.up = clamp(U.up + v, -0.75, 2.5); };
   const note = () => { clearTimeout(late); late = setTimeout(() => { U.yaw = Math.atan2(Math.sin(U.yaw), Math.cos(U.yaw)); view.orb.yaw = U.yaw; changed(); }, 500); };
   const reset = () => { U.yaw = Math.atan2(Math.sin(U.yaw), Math.cos(U.yaw)); view.orb.yaw = Math.atan2(Math.sin(view.orb.yaw), Math.cos(view.orb.yaw)); U.yaw = U.up = 0; U.zoom = 1; const p = mine(); if (p) U.yaw = wrap(view.orb.yaw + behind(p, view.orb)); clearTimeout(late); changed(); };
   const free = e => !(e.target.closest && e.target.closest('button, .modal, .card, .scr'));
