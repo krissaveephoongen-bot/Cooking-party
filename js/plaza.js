@@ -10,7 +10,7 @@ CP.Plaza = function (c) { // c = { $, acc(), esc, pic(map), svg, ico, badge, sta
   }
 
   /* ---------- หน้าออนไลน์ ---------- */
-  const row = r => { const M = CP.MAPS[r.map] || CP.MAPS[0]; return `<li><img src="${c.pic(M.id)}" alt=""><p><b>${c.esc(r.name)}</b><small>${M.name} · ${r.duel ? 'Solo' : 'Duo'}${r.star ? ' · จัดอันดับ' : ''}</small></p><em>ว่าง ${r.free}</em><button data-room="${r.code}" aria-label="เข้าห้องของ ${c.esc(r.name)}">เข้า</button></li>`; };
+  const row = r => { const M = CP.MAPS[r.map] || CP.MAPS[0]; return `<li><img src="${c.pic(M.id)}" alt=""><p><b>${r.own ? 'ห้องของคุณ (อีกเครื่อง)' : c.esc(r.name)}</b><small>${M.name} · ${r.duel ? 'Solo' : 'Duo'}${r.star ? ' · จัดอันดับ' : ''}</small></p><em>ว่าง ${r.free}</em><button data-room="${r.code}" aria-label="เข้าห้องของ ${c.esc(r.name)}">เข้า</button></li>`; };
   function draw() {
     $('online').classList.toggle('pub', live()); $('plaza').hidden = $('opens').hidden = !live(); if (!live()) { $('mkp').textContent = 'ส่งรหัสชวนเพื่อนมาเล่น'; return; }
     [...$('opens').children].forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === open)); $('mkp').textContent = open ? 'ใครก็เข้ามาเล่นได้' : 'เข้าได้เฉพาะคนที่มีรหัส';
@@ -26,8 +26,8 @@ CP.Plaza = function (c) { // c = { $, acc(), esc, pic(map), svg, ico, badge, sta
     return false;
   }
   const quick = () => lock(async () => {
-    c.say('กำลังหาห้อง…'); let L = []; try { L = await fetchRooms(false); } catch (e) { /* เปิดห้องเองแทน */ } if (await tryJoin(L, { pub: true })) return;
-    if (await c.connect('host', CP.net.newCode(), { pub: true, auto: true })) c.toast('ยังไม่มีห้องว่าง เลยเปิดให้แล้ว รอคนเข้าแป๊บนึงนะ');
+    c.say('กำลังหาห้อง…'); let L = []; try { L = await fetchRooms(false); } catch (e) { /* เปิดห้องเองแทน */ } if (await tryJoin(L, { pub: true })) return; const lost = L.length;
+    if (await c.connect('host', CP.net.newCode(), { pub: true, auto: true })) c.toast(lost ? 'ต่อเข้าห้องที่ว่างไม่ได้ เลยเปิดห้องใหม่ให้' : 'ยังไม่มีห้องว่าง เลยเปิดให้แล้ว รอคนเข้าแป๊บนึงนะ');
   });
 
   /* ---------- ป้ายห้องของเรา ---------- */
@@ -41,7 +41,7 @@ CP.Plaza = function (c) { // c = { $, acc(), esc, pic(map), svg, ico, badge, sta
   }
   // สองคนกดหาคู่พร้อมกันจะเปิดห้องรอกันคนละห้อง ห้องที่ยังไม่มีใครเข้าจึงคอยมองหาห้องอื่นแล้วย้ายไปรวม รหัสน้อยกว่าเป็นฝ่ายอยู่ จะได้ไม่ย้ายสวนกัน
   async function merge(h) {
-    let L = []; try { L = await fetchRooms(h.rank); } catch (e) { return; } L = L.filter(r => (!h.rank || r.duel === h.duel) && (r.free < (r.duel ? 1 : 3) || r.code < h.code)).sort((a, b) => a.free - b.free);
+    let L = []; try { L = await fetchRooms(h.rank); } catch (e) { return; } L = L.filter(r => r.code !== h.code && (!h.rank || r.duel === h.duel) && (r.free < (r.duel ? 1 : 3) || r.code < h.code)).sort((a, b) => a.free - b.free);
     const g = c.host(); if (!L.length || !g || g.key || g.code !== h.code || busy) return;
     await lock(async () => { const at = h.rank ? 'league' : 'online'; told = ''; await c.acc().room({ off: true }).catch(() => {}); c.leave('', at); if (await tryJoin(L, { pub: true, lad: h.rank })) return; if (h.rank) c.rankRoom(); await c.connect('host', CP.net.newCode(), { pub: true, lad: h.rank, auto: true }); });
   }
@@ -75,7 +75,7 @@ CP.Plaza = function (c) { // c = { $, acc(), esc, pic(map), svg, ico, badge, sta
     if (await c.connect('host', CP.net.newCode(), { pub: true, lad: true, auto: true })) c.toast(live() ? 'กำลังหาคู่ให้ รอแป๊บนะ' : 'ส่งรหัสให้เพื่อนมาแข่งกันได้เลย'); else c.toast('เปิดห้องไม่ได้ ลองอีกทีนะ');
   });
 
-  $('online').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'quick') quick(); else if (b.dataset.room) lock(async () => { if (!await c.connect('guest', b.dataset.room, { pub: true })) load(); }); else if (b.parentNode.id === 'opens') { open = b.dataset.v === '1'; try { localStorage.setItem('kuanpui-open', open ? '1' : '0'); } catch (_) { /* จำไม่ได้ก็เลือกใหม่ */ } draw(); } });
+  $('online').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'quick') quick(); else if (b.dataset.room) lock(async () => { if (!await c.connect('guest', b.dataset.room, { pub: true })) { c.toast($('onmsg').textContent); load(); } }); else if (b.parentNode.id === 'opens') { open = b.dataset.v === '1'; try { localStorage.setItem('kuanpui-open', open ? '1' : '0'); } catch (_) { /* จำไม่ได้ก็เลือกใหม่ */ } draw(); } });
   $('league').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'lgfind') find(); else if (b.parentNode.id === 'lgsize') { c.setDuel(b.dataset.v === '1'); drawPlay(); } });
   return { wait: paintWait, draw, load, league, tick, get open() { return open && live(); }, get stars() { return mine ? mine.stars : 0; } };
 };

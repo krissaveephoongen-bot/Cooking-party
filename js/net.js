@@ -98,10 +98,10 @@ globalThis.CP = globalThis.CP || {};
     return api;
   }
 
-  let lib;
+  const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }]; let lib;
   const loadPeer = () => lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = CP.url('vendor/peerjs.min.js'); s.onload = ok; s.onerror = () => { lib = null; no(new Error('โหลดระบบออนไลน์ไม่สำเร็จ')); }; document.head.append(s); });
   async function viaPeer(host, code, cb) {
-    await loadPeer(); const id = 'kuanpui-' + code.toLowerCase(), opt = CP.peerOptions || {}, peer = host ? new Peer(id, opt) : new Peer(opt);
+    const [, ice] = await Promise.all([loadPeer(), CP.ice ? CP.ice() : []]), id = 'kuanpui-' + code.toLowerCase(), opt = CP.peerOptions || { config: { iceServers: [...STUN, ...ice], sdpSemantics: 'unified-plan' } }, peer = host ? new Peer(id, opt) : new Peer(opt);
     let shut = false, n = 0, mine = null; const conns = new Map(), end = m => { if (!shut) { api.close(); cb.closed(m); } };
     const api = {
       me: host ? 'host' : null, peer, publish(o) { mine = o; for (const c of conns.values()) if (c.conn.open && c.conn.dataChannel.bufferedAmount < 64000) c.conn.send({ d: o }); },

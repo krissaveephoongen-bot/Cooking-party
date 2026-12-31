@@ -205,9 +205,14 @@ module.exports = function (db, env) {
       const info = { code: b.code, map: b.map, duel: b.duel === true, free: b.duel === true ? 1 : b.free, rank: b.rank === true, star: b.star === true, sim: b.sim.slice(0, 16), at: (await ladderOf(c.me, CP.seasonOf(Date.now()))).stars };
       await board404(db.q('insert into rooms (player, info, at) values ($1, $2, now()) on conflict (player) do update set info = excluded.info, at = now()', [c.me, JSON.stringify(info)])); await db.q("delete from rooms where at < now() - interval '10 minutes'", []); return { ok: 1 };
     },
-    async rooms(b, c) {
-      await limit('rooms:' + c.ip, 60, MIN); const L = await board404(db.q("select p.name, r.info from rooms r join players p on p.id = r.player where r.at > now() - interval '25 seconds' and (r.info->>'rank')::boolean = $1 and r.info->>'sim' = $2 and r.player is distinct from $3::uuid order by (r.info->>'free')::int, r.at desc limit 30", [b.rank === true, String(b.sim), c.me]));
-      return { rooms: L.map(({ name, info }) => ({ name, code: info.code, map: info.map, duel: info.duel, free: info.free, star: info.star, at: info.at })) };
+    // ทางผ่านสำหรับเครื่องที่ต่อกันตรง ๆ ไม่ได้ (คนละเน็ต) รหัสใช้ได้ 6 ชั่วโมง กุญแจจริงอยู่บนเซิร์ฟเวอร์เท่านั้น  ยังไม่ตั้งกุญแจ = ต่อตรงอย่างเดียว
+    async ice(b, c) {
+      await limit('ice:' + c.ip, 30, MIN); const t = env.turn; if (!t || !t.id || !t.key) return { ice: [] };
+      try { const r = await t.fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${t.id}/credentials/generate-ice-servers`, { method: 'POST', headers: { authorization: 'Bearer ' + t.key, 'content-type': 'application/json' }, body: '{"ttl":21600}', signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error('turn ' + r.status); return { ice: (await r.json()).iceServers }; } catch (e) { console.error('ice', e.message); return { ice: [] }; }
+    },
+    async rooms(b, c) { // ห้องที่บัญชีเดียวกันเปิดจากอีกเครื่องก็เข้าได้ ยกเว้นห้องจัดอันดับ
+      await limit('rooms:' + c.ip, 60, MIN); const L = await board404(db.q("select p.name, r.info, r.player is not distinct from $3::uuid as own from rooms r join players p on p.id = r.player where r.at > now() - interval '25 seconds' and (r.info->>'rank')::boolean = $1 and r.info->>'sim' = $2 and not ($1 and r.player is not distinct from $3::uuid) order by (r.info->>'free')::int, r.at desc limit 30", [b.rank === true, String(b.sim), c.me]));
+      return { rooms: L.map(({ name, info, own }) => ({ ...(own ? { own } : {}), name, code: info.code, map: info.map, duel: info.duel, free: info.free, star: info.star, at: info.at })) };
     },
     async board(b, c) {
       if (b.kind === 'rank') { // จัดลำดับผู้เล่นตามดาวของซีซัน
@@ -285,7 +290,7 @@ module.exports = function (db, env) {
     let out; const c = { me: null, host, ip: sha('ip:' + ip).slice(0, 24), hash: token ? sha(token) : '', set: t => { out = t; } };
     try {
       if (!Object.hasOwn(ops, op)) no(404, 'op'); if (token) { const s = await one('select player from sessions where hash = $1 and expires > now()', [c.hash]); if (s) c.me = s.player; else c.set(''); }
-      if (!c.me && !['me', 'board', 'card', 'rooms'].includes(op)) no(401, 'login'); return { status: 200, body: await ops[op](obj(body), c), token: out };
+      if (!c.me && !['me', 'board', 'card', 'rooms', 'ice'].includes(op)) no(401, 'login'); return { status: 200, body: await ops[op](obj(body), c), token: out };
     } catch (e) { if (e instanceof Fail) return { status: e.status, body: { error: e.code }, token: out }; throw e; }
   };
 };
