@@ -28,7 +28,7 @@ globalThis.CP = globalThis.CP || {};
     function face(d) {
       const t = CP.titleOf(d.card.title, d.facts);
       const fr = d.card.frame && (!own() || c.acc().wallet.own['f:' + d.card.frame]) ? d.card.frame : ''; $('pfcard').className = 'card' + (fr ? ' fr-' + fr : '');
-      $('pfcard').innerHTML = `<img src="${c.big(d.animal, d.wear)}" alt="${CP.ANIMALS[d.animal].name}" draggable="false"><h3>${esc(d.name)}${own() && c.acc().on ? `<button class="mini" data-go="acc" aria-label="เปลี่ยนชื่อ">แก้</button>` : ''}</h3>${own() ? `<button class="ttl" data-pf="title">${t[1]}<small>เปลี่ยน</small></button>` : `<p class="ttl">${t[1]}</p>`}${d.since ? `<p class="since">เข้าครัวตั้งแต่ ${month(d.since)}</p>` : ''}`;
+      $('pfcard').innerHTML = `<img src="${c.big(d.animal, d.wear)}" alt="${CP.ANIMALS[d.animal].name}" draggable="false"><h3>${esc(d.name)}${own() && c.acc().on ? `<button class="mini" data-go="acc" aria-label="เปลี่ยนชื่อ">แก้</button>` : ''}</h3>${own() ? `<button class="ttl" data-pf="title">${t[1]}<small>เปลี่ยน</small></button>` : `<p class="ttl">${t[1]}</p>`}${own() || !c.pal ? '' : c.pal(P.code)}${d.since ? `<p class="since">เข้าครัวตั้งแต่ ${month(d.since)}</p>` : ''}`;
     }
     function body(d) {
       const f = d.facts, R = CP.rankOf(d.rank ? d.rank.stars : 0), tile = (pic, v, max, name) => `<li>${pic}<span><b>${v}<small>/${max}</small></b>${name}</span></li>`, fav = [0, 1, 2].map(i => CP.RECIPES.find(r => r.id === d.card.fav[i]));
@@ -49,7 +49,7 @@ globalThis.CP = globalThis.CP || {};
       if (mine) { paint(); A.saved(); if (!A.on || !A.me) return; } else { seen = null; $('pfcard').innerHTML = ''; $('pfmain').innerHTML = '<p class="none">กำลังโหลด…</p>'; }
       try {
         const r = await A.card(P.code); if (id !== at) return; const all = { best: r.facts.best, games: r.facts.games, wins: r.facts.wins };
-        if (mine) total = { all, rank: r.rank, last: r.last, since: r.since }; else { const a = CP.ANIMALS.findIndex(x => x.id === r.card.pal); seen = { ...r, card: CP.cardClean(r.card), animal: Math.max(0, a), wear: CP.wearCode(CP.wearParse(r.wear)) }; } paint();
+        if (mine) total = { all, rank: r.rank, last: r.last, since: r.since }; else { const a = CP.ANIMALS.findIndex(x => x.id === r.card.pal); seen = { ...r, card: CP.cardClean(r.card), animal: Math.max(0, a), wear: CP.wearCode(CP.wearParse(r.wear)) }; } paint(); if (!mine && c.seen) c.seen();
       } catch (e) { if (id === at && !mine) $('pfmain').innerHTML = `<p class="none">${e.message === 'none' ? 'ไม่พบผู้เล่นคนนี้แล้ว' : A.say(e)}</p>`; }
     };
     P.open = code => { const A = c.acc(); P.code = code && !(A.me && A.me.card === code) ? code : ''; };

@@ -20,3 +20,9 @@ create table if not exists wallets (player uuid primary key references players o
 create table if not exists ledger (id bigint generated always as identity primary key, player uuid not null references players on delete cascade, delta int not null, why text not null, ref text not null, at timestamptz not null default now(), unique (player, why, ref));
 create table if not exists rooms (player uuid primary key references players on delete cascade, info jsonb not null, at timestamptz not null default now());
 create index if not exists rooms_at on rooms (at);
+create table if not exists pals (a uuid not null references players on delete cascade, b uuid not null references players on delete cascade, by uuid not null, st smallint not null default 0, at timestamptz not null default now(), primary key (a, b), check (a < b));
+create index if not exists pals_b on pals (b);
+create table if not exists presence (player uuid primary key references players on delete cascade, busy boolean not null default false, at timestamptz not null default now());
+create table if not exists calls (a uuid not null references players on delete cascade, b uuid not null references players on delete cascade, info jsonb not null, at timestamptz not null default now(), primary key (a, b));
+create index if not exists calls_b on calls (b);
+create index if not exists players_code on players (left(md5('card:' || id::text), 8));

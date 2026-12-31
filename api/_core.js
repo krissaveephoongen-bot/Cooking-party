@@ -72,7 +72,9 @@ module.exports = function (db, env) {
     // เคยผูกจากเครื่องอื่น: รวมคะแนนของบัญชีชั่วคราวเข้าบัญชีหลัก เนื้อเรื่องใช้อันที่ไปไกลกว่า
     const g = await one('select save, extra from stories where player = $1', [c.me]), s = story(g.save);
     await change(had.id, r => { const t = story(r.save), x = obj(r.extra), y = obj(g.extra), bag = CP.Bag.merge(x.bag, y.bag), stars = { ...x.stars }, card = x.card || y.card ? { card: x.card || y.card } : {}; for (const k in obj(y.stars)) stars[k] = Math.max(y.stars[k], stars[k] || 0); if (t.n < s.n) { s.day.used = Math.max(s.day.used, s.day.d === t.day.d ? t.day.used : 0); return { save: s.save(), extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; } return { extra: { wear: { ...y.wear, ...x.wear }, stars, bag, ...card } }; });
-    await db.tx([['delete from scores where (a = $1 and b = $2) or (a = $2 and b = $1)', [c.me, had.id]], ['update scores set a = $2 where a = $1', [c.me, had.id]], ['update scores set b = $2 where b = $1', [c.me, had.id]],
+    // เพื่อนของบัญชีชั่วคราวตามมาด้วย ซ้ำกันใช้สถานะที่เป็นเพื่อนแล้ว
+    const palMove = (await one("select to_regclass('pals') is not null as ok", [])).ok ? [["insert into pals (a, b, by, st, at) select least(o, $2::uuid), greatest(o, $2::uuid), case when by = $1::uuid then $2::uuid else by end, st, at from (select case when a = $1::uuid then b else a end as o, by, st, at from pals where a = $1::uuid or b = $1::uuid) x where o <> $2::uuid on conflict (a, b) do update set st = 1 where excluded.st = 1", [c.me, had.id]]] : [];
+    await db.tx([...palMove, ['delete from scores where (a = $1 and b = $2) or (a = $2 and b = $1)', [c.me, had.id]], ['update scores set a = $2 where a = $1', [c.me, had.id]], ['update scores set b = $2 where b = $1', [c.me, had.id]],
       // เหรียญ: ยกมาเฉพาะภารกิจและตาประจำวันที่บัญชีหลักยังไม่เคยได้ ปั้นบัญชี Guest มาเทรวมจึงไม่ได้เพิ่ม  บัญชี Guest ซื้อของไม่ได้ จึงไม่มีของให้ย้าย
       ["with g as (insert into ledger (player, delta, why, ref, at) select $2, delta, why, ref, at from ledger where player = $1 and why in ('quest', 'play') on conflict do nothing returning delta) insert into wallets (player, coins) select $2, sum(delta)::int from g having count(*) > 0 on conflict (player) do update set coins = wallets.coins + excluded.coins", [c.me, had.id]],
       ["update scores set key = case when b is null then a::text else least(a::text, b::text) || '+' || greatest(a::text, b::text) end where a = $1 or b = $1", [had.id]], ['insert into ranks (player, season, stars, streak, games, wins, at) select $2, season, stars, streak, games, wins, at from ranks where player = $1 on conflict (player, season) do update set stars = greatest(ranks.stars, excluded.stars), games = ranks.games + excluded.games, wins = ranks.wins + excluded.wins, at = case when excluded.stars > ranks.stars then excluded.at else ranks.at end', [c.me, had.id]],
@@ -209,6 +211,45 @@ module.exports = function (db, env) {
       await limit('rooms:' + c.ip, 60, MIN); const L = await board404(db.q("select p.name, r.info from rooms r join players p on p.id = r.player where r.at > now() - interval '25 seconds' and (r.info->>'rank')::boolean = $1 and r.info->>'sim' = $2 and r.player is distinct from $3::uuid order by (r.info->>'free')::int, r.at desc limit 30", [b.rank === true, String(b.sim), c.me]));
       return { rooms: L.map(({ name, info }) => ({ name, code: info.code, map: info.map, duel: info.duel, free: info.free, star: info.star, at: info.at })) };
     },
+    /* ---------- เพื่อน ----------
+       pals เก็บคู่ละแถว (a < b)  by = คนที่ขอ  st: 0 รอตอบ 1 เป็นเพื่อน 2 ไม่รับ (คนขอเห็นเป็นรอตอบเหมือนเดิม และขอซ้ำไม่มีผล)
+       สถานะออนไลน์กับคำชวนเห็นเฉพาะเพื่อน */
+    async pals(b, c) {
+      await limit('pals:' + c.me, 40, MIN); if (b.off) { await board404(db.q('delete from presence where player = $1', [c.me])); return { ok: 1 }; }
+      await board404(db.q('insert into presence (player, busy, at) values ($1, $2, now()) on conflict (player) do update set busy = excluded.busy, at = now()', [c.me, b.busy === true]));
+      const L = await db.q(`select p.id, p.name, s.extra->'card'->>'pal' as pal, x.st, x.by, o.busy, o.at > now() - interval '60 seconds' as live from pals x join players p on p.id = case when x.a = $1 then x.b else x.a end join stories s on s.player = p.id left join presence o on o.player = p.id where (x.a = $1 or x.b = $1) and not (x.st = 2 and x.by <> $1) order by x.at desc limit 300`, [c.me]);
+      const who = r => ({ name: r.name, card: codeOf(r.id), pal: CP.ANIMALS.some(a => a.id === r.pal) ? r.pal : CP.ANIMALS[0].id }), mine = L.filter(r => r.st !== 1 && r.by === c.me);
+      const calls = await db.q("select k.a, k.info, extract(epoch from k.at)::float8 as t, p.name from calls k join players p on p.id = k.a join pals x on x.a = least(k.a, k.b) and x.b = greatest(k.a, k.b) and x.st = 1 where k.b = $1 and k.at > now() - interval '60 seconds' order by k.at desc limit 3", [c.me]);
+      return { code: codeOf(c.me).slice(0, 8), list: L.filter(r => r.st === 1).map(r => ({ ...who(r), on: !r.live ? 0 : r.busy ? 2 : 1 })), asks: L.filter(r => r.st === 0 && r.by !== c.me).slice(0, 30).map(who), sent: mine.slice(0, 30).map(who), calls: calls.map(k => ({ id: `${codeOf(k.a)}:${Math.round(k.t * 1000)}`, name: k.name, card: codeOf(k.a), code: k.info.code, map: k.info.map, duel: k.info.duel })) };
+    },
+    // ขอเป็นเพื่อนด้วยรหัสสั้น 8 ตัวหรือรหัสโปรไฟล์  อีกฝ่ายขอไว้ก่อนแล้ว = เป็นเพื่อนทันที
+    async pal(b, c) {
+      await limit('pal:' + c.me, 30, 60 * MIN); await limit('palip:' + c.ip, 120, 60 * MIN); const id = await board404(palId(b.code)); if (id === c.me) no(400, 'self');
+      const had = await pair(c.me, id); if (!had && (await many(c.me) >= PALS)) no(409, 'full'); if (!had && (await many(id) >= PALS)) no(409, 'theirs');
+      const r = await one('insert into pals (a, b, by) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid), $1) on conflict (a, b) do update set st = 1, at = now() where pals.st <> 1 and pals.by <> excluded.by returning st', [c.me, id]);
+      return { ok: (r ? r.st : had && had.st === 1 ? 1 : 0) === 1 };
+    },
+    // ค้นหาด้วยชื่อหรือรหัส เห็นเฉพาะชื่อกับตัวละคร เหมือนที่เห็นในหน้าอันดับ
+    async palfind(b, c) {
+      await limit('find:' + c.me, 20, MIN); const t = typeof b.q === 'string' ? [...b.q.normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ').trim()].slice(0, 40).join('') : '', k = t.toLowerCase().replace(/[\s-]/g, ''), code = /^([0-9a-f]{8}|[0-9a-f]{32})$/.test(k); if ([...t].length < 2) no(400, 'find');
+      await board404(db.q('select 1 from pals limit 1', [])); const like = t.replace(/[\\%_]/g, '\\$&');
+      const L = await db.q(`select p.id, p.name, s.extra->'card'->>'pal' as pal, ${code ? "(left(md5('card:' || p.id::text), 8) = $4 and md5('card:' || p.id::text) like $5)" : 'false'} as hit from players p join stories s on s.player = p.id where p.id <> $1 and (p.name ilike $2${code ? " or (left(md5('card:' || p.id::text), 8) = $4 and md5('card:' || p.id::text) like $5)" : ''}) order by hit desc, lower(p.name) = lower($3) desc, p.named desc, length(p.name), p.name limit 20`, [c.me, '%' + like + '%', t, ...(code ? [k.slice(0, 8), k + '%'] : [])]);
+      return { list: L.map(r => ({ name: r.name, card: codeOf(r.id), pal: CP.ANIMALS.some(a => a.id === r.pal) ? r.pal : CP.ANIMALS[0].id })) };
+    },
+    // ตอบคำขอ  ok = รับ ไม่ใช่ = ไม่รับ
+    async palyes(b, c) {
+      await limit('pals:' + c.me, 40, MIN); const id = await board404(palId(b.code));
+      const r = await one('update pals set st = $3, at = now() where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid) and st = 0 and by = $2 returning st', [c.me, id, b.ok === true ? 1 : 2]); if (!r) no(404, 'none'); return { ok: r.st === 1 };
+    },
+    async unpal(b, c) {
+      await limit('pals:' + c.me, 40, MIN); const id = await board404(palId(b.code));
+      await db.tx([['delete from pals where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid) and st = 1', [c.me, id]], ['delete from calls where (a = $1 and b = $2) or (a = $2 and b = $1)', [c.me, id]]]); return { ok: 1 };
+    },
+    // ชวนเพื่อนเข้าห้องที่ตัวเองอยู่ คำชวนอยู่ได้หนึ่งนาที
+    async call(b, c) {
+      await limit('call:' + c.me, 20, MIN); if (typeof b.room !== 'string' || !/^[A-Z0-9]{5}$/.test(b.room) || !CP.MAPS[b.map]) no(400, 'bad'); const id = await board404(palId(b.code)), p = await pair(c.me, id); if (!p || p.st !== 1) no(403, 'pal');
+      await db.q('insert into calls (a, b, info) values ($1, $2, $3) on conflict (a, b) do update set info = excluded.info, at = now()', [c.me, id, JSON.stringify({ code: b.room, map: b.map, duel: b.duel === true })]); await db.q("delete from calls where at < now() - interval '10 minutes'", []); return { ok: 1 };
+    },
     async board(b, c) {
       if (b.kind === 'rank') { // จัดลำดับผู้เล่นตามดาวของซีซัน
         await limit('board:' + c.ip, 120, MIN); const now = CP.seasonOf(Date.now()), season = b.week === false ? now - 1 : now, rows = await league(season, c.me, 50), my = rows.find(r => r.player === c.me), had = c.me && await ladderOf(c.me, season);
@@ -218,6 +259,8 @@ module.exports = function (db, env) {
       const rows = await table(kind, M.id, !!b.week, c.me, 50); return { rows: rows.map(r => ({ n: Number(r.n), name: r.an, mate: r.bn, card: codeOf(r.a), mcard: r.b ? codeOf(r.b) : null, score: r.score, me: !!c.me && (r.a === c.me || r.b === c.me) })) };
     },
   };
+  const PALS = 100, pair = (x, y) => one('select st, by from pals where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid)', [x, y]), many = async id => (await one('select count(*)::int as n from pals where (a = $1 or b = $1) and (st = 1 or by = $1)', [id])).n;
+  async function palId(code) { const k = typeof code === 'string' ? code.toLowerCase().replace(/[\s-]/g, '') : ''; if (!/^([0-9a-f]{8}|[0-9a-f]{32})$/.test(k)) no(400, 'palcode'); await db.q('select 1 from pals limit 1', []); const L = await db.q("select id from players where left(md5('card:' || id::text), 8) = $1 and md5('card:' || id::text) like $2 limit 2", [k.slice(0, 8), k + '%']); if (L.length !== 1) no(404, 'nopal'); return L[0].id; }
   const board404 = q => q.catch(e => { if (e.code === '42P01') no(503, 'closed'); throw e; }); // ยังไม่ได้สร้างตาราง rooms = ยังไม่เปิดห้องสาธารณะ
   const sum = s => Math.min(s[0], 19999) * 20000 + Math.min(s[1], 19999); // รวมผลสองทีมเป็นเลขเดียวไว้เทียบ
   async function settle(id) { // ทีมได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน
