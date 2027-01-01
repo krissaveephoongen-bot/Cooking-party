@@ -59,7 +59,10 @@ globalThis.CP = globalThis.CP || {};
       for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2, d = 12.6 + (i % 3) * 0.6; H.push([CX + Math.cos(a) * d, 2.6 + r() * 1.6, CZ + Math.sin(a) * d, 0.8 + r() * 0.25, -a]); } // โคมแดงลอยล้อมครัว
       for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + 0.3; H.push([CX + Math.cos(a) * 19.5, 5.2 + r() * 1.2, CZ + Math.sin(a) * 19.5, 1.35, -a]); } // โคมยักษ์ชั้นนอก
       g.add(many(new T.CylinderGeometry(0.34, 0.2, 0.3, 10).translate(0, 0.15, 0), glow, K, 0.15));
-      g.add(many(new T.SphereGeometry(0.36, 14, 10).scale(1, 0.78, 1), red, H, 0.2));
+      // โคมด้านหลังครัว (z > 15) อยู่ระหว่างกล้องห้องรอ (z ≈ 25) กับตัวละคร (z 17.4) จึงบังจอ  แยกก้อนไว้ให้ห้องรอซ่อน
+      const sph = new T.SphereGeometry(0.36, 14, 10).scale(1, 0.78, 1), back = H.filter(q => q[2] > 15);
+      g.add(many(sph, red, H.filter(q => q[2] <= 15), 0.2));
+      if (back.length) { const m = many(sph, red, back, 0.2); m.traverse(o => { o.userData.front = true; }); g.add(m); }
     },
     ice(g) {
       const X = mats(), { fbm } = I(), h = (x, z, u) => { const f = 1 - Math.abs(fbm(x * 0.05 + 30, z * 0.05 + 7, 5) * 2 - 0.96), q = fbm(x * 0.02 + 4, z * 0.02 + 9, 2); return -2.2 + Math.sin(Math.min(1, u * 1.35) * PI * 0.5) * (4 + 20 * f * f * q * 1.6) - ss(0.85, 1, u) * 6 + (fbm(x * 0.35, z * 0.35, 3) - 0.47) * 1.6; }, W = C('#f4f8ff'), K = C('#59616e'), B = C('#a9c4de');

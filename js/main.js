@@ -165,7 +165,7 @@
       const on = $('maps').children[cfg.map]; if (on.offsetLeft < $('maps').scrollLeft || on.offsetLeft + on.offsetWidth > $('maps').scrollLeft + $('maps').clientWidth) $('maps').scrollLeft = on.offsetLeft - 20;
     },
     room() {
-      const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('room').classList.toggle('squad', cfg.squad); $('rsize').hidden = g || lad; const size = cfg.slots.length; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === size)); $('roomt').textContent = lad ? 'ห้องจัดอันดับ' : !on.role ? 'ห้องแข่ง' : on.pub ? 'ห้องสาธารณะ' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; pals.paint(); $('roomemo').hidden = !on.role; chat.paint(); $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
+      const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('room').classList.toggle('squad', cfg.squad); $('rsize').hidden = g || lad; const size = cfg.slots.length; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.v * 2 === size)); $('roomt').textContent = lad ? 'ห้องจัดอันดับ' : !on.role ? 'ห้องแข่ง' : on.pub ? 'ห้องสาธารณะ' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; pals.paint(); $('roomemo').hidden = !on.role; chat.paint(); $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
       $('seats').innerHTML = cfg.slots.map((s, i) => {
         const a = CP.ANIMALS[s.animal], open = on.role && s.ctrl === 'bot', mine = canWear(i), boss = on.role && (g ? !s.peer && !open : s.ctrl === 'p1');
         const who = open ? (g ? 'ย้ายมานั่งตรงนี้' : 'รอคนเข้า') : (g ? (i === on.mine ? 'คุณ' : s.name) : s.ctrl === 'net' ? s.name : ctrlName(s.ctrl)) + (boss ? ' · หัวห้อง' : '');
@@ -194,11 +194,11 @@
   // สลับขนาดทีม Solo (ฝั่งละ 1) / Duo (ฝั่งละ 2) / Squad (ฝั่งละ 4)  คนที่นั่งอยู่แล้วไม่โดนเตะ คนเกินจะถูกย้ายไปฝั่งที่มีคนว่างน้อยสุด
   const squadMap = () => CP.MAPS.findIndex(m => m.squad);
   function setSize(n) {
-    if (guest()) return; if (n === cfg.slots.length) return;
+    if (guest()) return; if (n * 2 === cfg.slots.length) return; // n = คนต่อฝั่ง  ที่นั่งรวม 2n (Solo 2, Duo 4, 4x4 8)
     if (n === 1 && cfg.slots.filter(s => s.ctrl !== 'bot').length > 2) { toast('ในห้องมีเกิน 2 คน สลับเป็น Solo ไม่ได้'); return; }
     const F = squadMap(); if (n === 4 && F < 0) return;
     const team = i => n === 1 ? i : n === 4 ? i >> 2 : i >> 1, humans = cfg.slots.filter(s => s.ctrl !== 'bot'), used = new Set(), take = a => { const i = a != null ? a : CP.ANIMALS.findIndex((x, k) => !x.set && !used.has(k)); used.add(i); return i; };
-    const slots = Array.from({ length: n }, (_, i) => ({ animal: -1, ctrl: 'bot' })), free = slots.map((_, i) => i), placed = [];
+    const slots = Array.from({ length: n * 2 }, (_, i) => ({ animal: -1, ctrl: 'bot' })), free = slots.map((_, i) => i), placed = [];
     // คนจริงที่ลงอยู่ยังอยู่ฝั่งเดิม (หรือที่นั่งแรกที่ว่าง) ส่วนที่เหลือเป็นบอท  ตัวละครไม่ซ้ำกัน
     for (const h of humans) { const at = free.find(k => team(k) === team(cfg.slots.indexOf(h))) ?? free[0]; if (at === undefined) continue; free.splice(free.indexOf(at), 1); slots[at] = { ...h }; placed.push(h); }
     for (const s of slots) s.animal = take(s.animal >= 0 ? s.animal : null);

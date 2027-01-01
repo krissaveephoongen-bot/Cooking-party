@@ -799,6 +799,9 @@ globalThis.CP = globalThis.CP || {};
     const cast = new T.Mesh(lp.geo(), ghost), base = new T.Mesh(lf.geo(), ghost); cast.castShadow = true; base.visible = false; // ตัวแทนวาดเฉพาะรอบเงากับภาพสะท้อน รอบสีไม่ต้องส่งสามเหลี่ยมไปเปล่า ๆ
     cast.onBeforeShadow = () => cast.geometry.setDrawRange(0, Infinity); cast.onBeforeRender = () => cast.geometry.setDrawRange(0, cast.material === ghost ? 0 : Infinity); g.add(cast, base); g.userData.block = tall(cast.geometry);
     const view = CP.scenery(map.look, map.id); if (view) g.add(view);
+    // ฉากก้อนที่อยู่เลยระนาบตัวละครในหน้าห้องรอ (z 17.4) ออกมา เช่น โคมยักษ์ชั้นนอกของตลาดพลุยักษ์ ภูเขาน้ำแข็งไกล
+    // กล้องห้องรออยู่ด้านหลังตัวละคร ฉากพวกนี้จึงลอยบังหน้าจอ  ซ่อนเฉพาะตอน lobby แล้วคืนตอนเล่นเกม
+    g.userData.front = []; if (view) { const M4 = new T.Matrix4(), far = o => { if (o.userData.front) return 1e9; if (!o.isInstancedMesh) return new T.Box3().setFromObject(o).min.z; let m = Infinity; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M4); const z = M4.elements[14] - 0.6; if (z < m) m = z; } return m; }; view.traverse(o => { if (o.isMesh && !o.parent.isMesh && far(o) > 16.6) g.userData.front.push(o); }); }
     g.traverse(o => { if (o.isMesh && o.material === solid) o.userData.real = true; });
     g.userData.swap = on => { full.visible = !on; for (const r of g.children) if (r.userData.rack) r.visible = !on; base.visible = on; cast.material = base.material = on ? solid : ghost; };
     const sea = water(map, th); sea.userData.free = sea.material.uniforms.m.value; if (map.id === 'yacht') { sea.add(CP.boatSea()); g.add(CP.boatName()); } g.add(sea); g.add(CP.floorAO(map, w.st)); const racks = w.st.filter(s => s.type === 'seas').map(CP.seaRack); for (const r of racks) { r.traverse(o => { o.castShadow = false; }); g.add(r); }

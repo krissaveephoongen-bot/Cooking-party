@@ -91,6 +91,7 @@ globalThis.CP = globalThis.CP || {};
       const key = m.key || m.id; if (this.mapK === key) return; if (this.inDen) this.den(false); this.mapK = key; this.stage = m;
       if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.userData.free && !o.userData.keep) { o.userData.free.dispose(); o.material.dispose(); } }); }
       const th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
+      this.front = this.map.userData.front || [];
       if (this.haz) { this.scene.remove(this.haz.g); this.haz.dispose(); } this.haz = CP.makeHazard(m); this.scene.add(this.haz.g); this.gloom = 0;
       this.water = this.map.children.find(c => c.userData.water);
       const S = CP.SKIES[m.id], hz = S ? S.hor : th.sky; if (S && this.skyAt !== m.id) { if (this.skyRT) this.skyRT.dispose(); this.skyRT = CP.Real.mapSky(this.r, this.skyAt = m.id); } if (this.water && this.water.material.uniforms.sk) this.water.material.uniforms.sk.value = this.skyRT.texture; if (this.r.capabilities.isWebGL2) { const R = CP.Real.material(this.r); this.map.traverse(o => { if (o.userData.real) o.material = R; }); } this.scene.background = S ? this.skyRT.texture : new T.Color(th.sky); this.scene.fog = new T.Fog(hz, m.fly ? 70 : 42, m.fly ? 135 : 150);
@@ -99,17 +100,19 @@ globalThis.CP = globalThis.CP || {};
     relight() { if (this.env) this.env.dispose(); this.env = null; this.hemi.intensity = this.plain ? 0.95 : 0.6; if (this.plain) { this.scene.environment = null; return; } if (this.inDen) { this.scene.environment = this.denAir(); return; } this.env = CP.SKIES[this.stage.id] ? CP.Real.envOf(this.r, this.stage.id, CP.THEME[this.stage.id].sea[1]) : CP.makeEnv(this.r, CP.THEME[this.stage.id]); this.scene.environment = this.env.texture; }
     setActors(list) { // [{animal, team}]
       const key = list.map(a => a ? a.animal + '-' + a.team + '-' + (a.wear || '') : 'x');
-      list.forEach((a, i) => {
-        if (this.actors[i] && this.actors[i].key === key[i]) return;
+      const was = this.actors.length;
+      for (let i = 0; i < Math.max(was, list.length); i++) { // ไล่ถึงตัวที่เกินรายการด้วย สลับ 4x4 -> Solo แล้วคนที่ไม่มีที่นั่งต้องหายจากฉาก
+        const a = list[i];
+        if (this.actors[i] && a && this.actors[i].key === key[i]) continue;
         const old = this.actors[i], keep = old && a && old.key.split('-')[0] === String(a.animal) ? { turn: old.turn, ry: old.ry } : {}; // เปลี่ยนแค่ชุด ยังหันทางเดิม
-        if (this.actors[i]) { this.scene.remove(this.actors[i].m); this.actors[i].m.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.dispose) o.dispose(); }); this.actors[i] = null; }
-        if (!a) return;
+        if (old) { this.scene.remove(old.m); old.m.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.dispose) o.dispose(); }); const rg = old.m.userData.ring; if (rg) { this.scene.remove(rg); rg.geometry.dispose(); rg.material.dispose(); } this.actors[i] = null; }
+        if (!a) continue;
         const m = CP.makeAnimal(a.animal, a.team, a.wear); m.scale.setScalar(S); this.scene.add(m);
         const ring = new T.Mesh(new T.RingGeometry(0.4, 0.5, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: CP.TEAMS[a.team].color, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); this.scene.add(ring);
         m.userData.ring = ring; this.actors[i] = { m, key: key[i], ry: 0, lx: 0, lz: 0, pop: 1, chop: 0, blink: Math.random() * 4, ...keep };
         this.actors[i].dispose = () => this.scene.remove(ring);
-      });
-      for (let i = 0; i < 4; i++) { const a = this.actors[i]; if (!a && !list[i]) continue; }
+      }
+      while (this.actors.length && !this.actors[this.actors.length - 1]) this.actors.pop(); // ตัวท้ายที่ว่างแล้วตัดทิ้ง
       const live = new Set(this.actors.filter(Boolean).map(a => a.m.userData.ring));
       this.rings = (this.rings || []).filter(r => live.has(r) || (this.scene.remove(r), false)); live.forEach(r => this.rings.includes(r) || this.rings.push(r));
     }
@@ -255,7 +258,7 @@ globalThis.CP = globalThis.CP || {};
       if (p.inv > 0 && a.m.visible) a.m.visible = Math.floor(t * 14) % 3 > 0;
     }
     lobby(slots, dt, cheer) {
-      this.t += dt; this.map.userData.stage.visible = true; if (this.inDen) { this.roll = 0; this.scare = null; this.sun.intensity = 2.5; this.denStep(dt, !slots[0], !!slots[1], S); } else { this.rock(null); if (this.haz) this.gloom = this.haz.update(null, dt, this); } this.g.clearRect(0, 0, this.w, this.h);
+      if (this.front) for (const o of this.front) o.visible = false; this.t += dt; this.map.userData.stage.visible = true; if (this.inDen) { this.roll = 0; this.scare = null; this.sun.intensity = 2.5; this.denStep(dt, !slots[0], !!slots[1], S); } else { this.rock(null); if (this.haz) this.gloom = this.haz.update(null, dt, this); } this.g.clearRect(0, 0, this.w, this.h);
       slots.forEach((s, i) => {
         const a = this.actors[i]; if (!a) return; if (!s) { a.m.visible = a.m.userData.ring.visible = false; return; } a.m.scale.setScalar(S * this.lobbyS[i]);
         if (a.spin && !a.drag) { a.turn = (a.turn || 0) + a.spin * dt; a.spin *= Math.exp(-3.2 * dt); if (Math.abs(a.spin) < 0.05) a.spin = 0; } const face = Math.atan2(-(this.lobbyX[i] - 8) * 0.06, 1);
@@ -273,7 +276,7 @@ globalThis.CP = globalThis.CP || {};
 
     /* ---------- เกม ---------- */
     game(w, dt, keys) {
-      this.t += dt; this.map.userData.stage.visible = false; this.rock(w); this.camGame(w, dt);
+      if (this.front) for (const o of this.front) o.visible = true; this.t += dt; this.map.userData.stage.visible = false; this.rock(w); this.camGame(w, dt);
       const g = this.g; g.clearRect(0, 0, this.w, this.h); const dim = this.flying && this.fly > 0.12 ? 0 : 1; if (dim !== this.dim) { this.dim = dim; g.canvas.style.opacity = dim; } // กล้องบินอยู่ ซ่อนป้าย
       this.gloom = this.haz.update(w, dt, this);
       w.players.forEach((p, i) => { const s = p.stirring && w.target(p); if (s && s.method) { p.stirring = s.method; s.boost = this.t; } this.actors[i].m.scale.setScalar(S); const n = CP.moodNow(w, p, this.actors[i].still || 0, this.mid); this.pose(this.actors[i], p, dt, n ? { face: n, now: true } : undefined); }); if (w.prankOk) this.gags(w, dt);
