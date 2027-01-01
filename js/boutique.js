@@ -40,6 +40,50 @@
   };
 
   /* ---------- แว่น ---------- */
+  /* ---------- หมวกประจำธีมซีซัน (Season Pass) ---------- */
+  HAT.lantern = (b, q, c) => { // โคมลอยกระดาษย่อขนาด: เปลือกสีส้ม-แดงมีซี่ไม้ไผ่ พู่ห้อยรอบ
+    const at = perch(q, q.who === 'croc' ? 0.05 : 0.2), S = at.S, H = 0.3, R = q.who === 'croc' ? 0.15 : 0.2, hot = hex(c, '#ff4a14', 0.22);
+    crownOf(b.as('gloss'), at, [[R, 0, 1], [R * 0.97, 0.02, 0.8], [R * 0.72, 0.1, 0.3], [R * 0.62, 0.16, 0], [R * 0.55, H, 0]], (a, v) => { const rib = abs(sin(a * 9)) > 0.96 ? 0.8 : 1; return hex(shade(hot, rib), '#ffe7a8', 0.42 * abs(sin(a * 4 + v * 4))); }, { nu: 84, nv: 36, mod: (a, v, o) => { const k = short(q, a); o[0] *= 1 - (1 - k) * (1 - v) ** 2; o[2] *= 1 - (1 - k) * (1 - v) ** 2; } });
+    crownOf(b.as('cloth'), at, [[R + 0.012, 0, 0.95], [R + 0.02, 0.014, 0.5], [R + 0.006, 0.03, 0.2]], shade(c, 0.66), { nu: 72, nv: 5 }); crownOf(b.as('grain'), at, [[R * 0.58, H - 0.03, 0], [R * 0.6, H - 0.012, 0], [R * 0.5, H, 0.1]], '#caa26a', { nu: 48, nv: 5 });
+    b.as('gloss').ball(GOLD, ...at(0, 0, H + 0.012), 0.022 * S, 0.016 * S, 0.022 * S);
+    for (const [a, k] of [[0, 1], [2.2, 0.62], [4.1, 0.56]]) { const p = at(a, R * 0.98, 0.07), tip = [p[0] * 1.3, p[1] - 0.03 * k, p[2] * 1.3]; b.as('gloss').rope([p, tip], t => 0.007 * S * (1 - t * 0.5), '#8a6a3a', 10, 6); b.as('juicy').ball(hex(c, '#fff3b0', 0.3), tip[0], tip[1] - 0.02 * S, tip[2], 0.014 * S, 0.02 * S, 0.014 * S); }
+  };
+  HAT.jasmine = (b, q, c, tc) => { // มงกุฎดอกมะลิ: วงดอกขาวสลับใบเขียว ดอกใหญ่ด้านหน้า
+    const at = perch(q, q.who === 'croc' ? 0.16 : 0.3), S = at.S, N = 12, R = q.who === 'croc' ? 0.22 : 0.3;
+    crownOf(b.as('leaf'), at, [[R - 0.02, 0.004, 0.9], [R + 0.006, 0.018, 0.4], [R - 0.01, 0.028, 0.2]], '#4f9a3a', { nu: 84, nv: 6 });
+    b.as('cloth'); for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * TAU, k = 1 + 0.2 * cos(a) ** 6, p = at(a, R * 0.96, 0.03 + 0.006 * (i % 2)), col = hex(c, '#fff3d0', 0.18 * (i % 3));
+      for (let j = 0; j < 5; j++) b.ball(col, p[0] + cos(j / 5 * TAU) * 0.026 * S * k, p[1] + 0.004, p[2] + sin(j / 5 * TAU) * 0.026 * S * k, 0.024 * S * k, 0.018 * S * k, 0.024 * S * k);
+      b.as('gloss').ball('#f7c64a', p[0], p[1] + 0.013 * S, p[2], 0.009 * S, 0.009 * S, 0.009 * S); b.as('cloth'); if (i % 3 === 1) { const L = at(a + 0.12, R * 0.98, 0.05); stick(b, leaf('#4f9a4a', 0.06 * S, 0.45), L, [cos(a) * 0.5, 1.8, sin(a) * 0.5], a * 1.7); } }
+    const f = at(0, R * 1.0, 0.036); for (let j = 0; j < 6; j++) b.ball(hex(c, '#fffdf4', 0.1), f[0] + cos(j / 6 * TAU) * 0.042 * S, f[1], f[2] + sin(j / 6 * TAU) * 0.042 * S, 0.038 * S, 0.022 * S, 0.038 * S); b.as('gloss').ball('#f7c64a', f[0], f[1] + 0.015 * S, f[2], 0.013 * S, 0.012 * S, 0.013 * S);
+  };
+  HAT.mango = (b, q, c, tc) => { // มะม่วงหั่นครึ่งคว่ำบนหัว: เปลือกเขียวเหลือง เนื้อส้ม มีเม็ดกับใบ
+    const at = perch(q, 0.17), R = a => (0.31 + 0.03 * sin(a * 2 + 0.4) + 0.016 * sin(a * 5 + 2.1)) * (q.who === 'croc' ? 0.95 * short(q, a) : 1);
+    crownOf(b.as('gloss'), at, [[R(0), 0, 1], [R(1), 0.06, 0.5], [0.1, 0.085, 0], [0, 0.09, 0]], (a, v) => hex(hex(c, '#ff9f1c', 0.5 * v), '#5fae3f', 0.2 * v * v), { nu: 96, nv: 16, mod: (a, v, o) => { o[0] *= R(a) / R(0); o[2] *= R(a) / R(0); } });
+    crownOf(b.as('juicy'), at, [[R(0) * 0.84, 0.058, 0], [0.1, 0.082, 0], [0, 0.084, 0]], (a, v) => hex('#ffb52e', '#fff1b0', 0.5 * sm(0.4, 1, v)), { nu: 64, nv: 6, mod: (a, v, o) => { o[0] *= R(a) / R(0); o[2] *= R(a) / R(0); } });
+    b.as('grain').ball('#f3e6c4', ...at(0.6, 0.12, 0.08), 0.05, 0.012, 0.034);
+    stick(b, leaf('#3f8d34', 0.12, 0.5), at(-0.2, 0.07, 0.095, 0.9), [0.5, 1, 0.2], -0.6);
+  };
+  HAT.cloud = (b, q, c, tc) => { // หมวกก้อนเมฆฟู มีหยดฝนห้อยรอบ
+    const at = perch(q, 0.2), S = at.S, puff = (a, r, y, k) => (y += q.who === 'croc' ? 0.035 : 0, b.ball(hex(c, '#ffffff', 0.4 * k), ...at(a, r, y), 0.15 * S * k, 0.1 * S * k, 0.13 * S * k));
+    crownOf(b.as('cloth'), at, [[0.34, 0.004, 0.95], [0.3, 0.03, 0.3], [0.12, 0.045, 0], [0, 0.05, 0]], (a, v) => hex('#b9c6e0', '#ffffff', 0.55 * v), { nu: 72, nv: 10, mod: (a, v, o) => { const k = q.who === 'croc' ? short(q, a) * (0.84 + 0.16 * v) : 1; o[0] *= k; o[2] *= k; } });
+    for (const [a, r, y, k] of [[0, 0, 0.13, 1.05], [1.05, 0.17, 0.085, 0.95], [2.4, 0.18, 0.08, 0.9], [3.9, 0.17, 0.09, 0.92], [5.2, 0.18, 0.08, 0.88], [4.5, 0.06, 0.14, 0.82], [1.8, 0.07, 0.135, 0.8]]) puff(a, r, y, k);
+    for (const [a, r, L] of [[0.5, 0.27, 0.12], [2.0, 0.3, 0.17], [3.4, 0.27, 0.1], [4.7, 0.3, 0.15], [5.9, 0.28, 0.11]]) { const p = at(a, r, q.who === 'croc' ? 0.16 : 0.13), t = [p[0] * 1.32, p[1] - L * 0.25, p[2] * 1.32]; b.as('cloth').rope([p, t], () => 0.004 * S, '#a9b6cf', 8, 6); b.as('gloss').ball('#4fa8f0', t[0], t[1] - 0.014 * S, t[2], 0.016 * S, 0.022 * S, 0.016 * S); }
+  };
+  HAT.mooncake = (b, q, c, tc) => { // ขนมไหว้พระจันทร์บนจานทอง มีโคมแดงเล็กเสียบข้าง
+    const at = perch(q, 0.22), S = at.S, R = 0.26, crust = hex(c, '#a55a24', 0.15);
+    crownOf(b.as('paint'), at, [[R, 0.01, 0.95], [R * 0.98, 0.06, 0.6], [R * 0.75, 0.085, 0.2], [0, 0.088, 0]], (a, v) => { const emb = abs(sin(a * 12)) > 0.9 && v > 0.2 && v < 0.9 ? 0.82 : 1; return shade(crust, (0.92 + 0.08 * abs(sin(a * 7 + v * 20))) * emb); }, { nu: 96, nv: 30 });
+    crownOf(b.as('paint'), at, [[R * 1.06, 0.004, 0.9], [R * 1.08, 0.016, 0.4], [R * 1.06, 0.026, 0.2]], GOLD, { nu: 84, nv: 6 });
+    crownOf(b.as('paint'), at, [[R * 0.32, 0.087, 0.2], [R * 0.3, 0.096, 0]], () => shade(GOLD, 0.94), { nu: 40, nv: 3 });
+    const lp = at(2.5, R * 0.9, 0.14), lc = hex(c, '#e23b30', 0.2); b.as('gloss').ball(lc, ...lp, 0.045 * S, 0.058 * S, 0.045 * S); b.as('grain').ball(GOLD, lp[0], lp[1] + 0.058 * S, lp[2], 0.02 * S, 0.008 * S, 0.02 * S); b.as('cloth').rope([lp, [lp[0], lp[1] - 0.07 * S, lp[2]]], () => 0.005 * S, '#f7c64a', 8, 6);
+  };
+  HAT.snow = (b, q, c, tc) => { // หมวกไหมพรมแดง ขอบพับหนา ปอมขาว
+    const E = edge(q) + 0.02, f = cover(q), rib = a => 0.5 + 0.5 * cos(a * 26), red = hex(c, '#c81e17', 0.2);
+    cap(b, q, 0.001, E - 0.1, (a, t) => 0.004 + 0.06 * sm(0.75, 0.1, t) + 0.007 * rib(a) * sm(0.1, 0.4, t), (a, t) => shade(sin(t * 17) > 0.6 ? hex(red, WHITE, 0.8) : red, 0.86 + 0.14 * rib(a)), { nu: 120 });
+    cap(b, q, E - 0.25, E, (a, t) => 0.012 + 0.02 * sm(E, E - 0.05, t) * sm(E - 0.25, E - 0.21, t) + 0.008 * rib(a), a => shade(red, 0.8 + 0.2 * rib(a)), { nu: 120, nv: 8, th: 0.018 });
+    const p = f(0, 0.001, 0.12), S = HATS[q.who][1]; b.as('cloth'); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.ball(WHITE, p[0] + cos(a) * 0.035 * S, p[1] + sin(i * 2.3) * 0.014 * S, p[2] + sin(a) * 0.035 * S, 0.045 * S, 0.04 * S, 0.045 * S); } b.ball(WHITE, p[0], p[1] + 0.02 * S, p[2], 0.055 * S, 0.05 * S, 0.055 * S);
+  };
+
+  /* ---------- แว่น ---------- */
   FACE.half = (b, q, c) => {
     const w = wide(q), f = a => [w * Math.sign(cos(a)) * abs(cos(a)) ** 0.8, w * 0.8 * Math.sign(sin(a)) * abs(sin(a)) ** 0.8]; b.as('gloss'); rim(b, q, f, 0.0055, GOLD); for (const s of [-1, 1]) { const L = lens(q, s, f); pts(b, t => L(lerp(-0.12, PI + 0.12, t)), 26, 0.0165, c, false, 10); for (const t of [-0.12, PI + 0.12]) b.ball(c, ...L(t), 0.0165); } temple(b, q, w, 0.011, c); pane(b.clear(), q, a => f(a).map(v => v * 0.97), '#ffffff');
   };
