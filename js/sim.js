@@ -65,7 +65,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
           hold: null, carry: null, heldBy: null, stun: 0, ko: false, dizzy: 0, inv: 0,
           dashT: 0, dashCd: 0, gone: 0, chopping: false, stirring: false, walk: 0,
           bot: q.ctrl === 'bot' ? {} : null,
-          stat: { served: 0, pts: 0, chop: 0, cook: 0, bonk: 0, ko: 0, splash: 0, fell: 0, prank: 0 },
+          stat: { served: 0, pts: 0, chop: 0, cook: 0, bonk: 0, ko: 0, splash: 0, fell: 0, prank: 0, gold: 0 },
         };
       });
       this.prankOk = prank && !quest; if (this.prankOk) this.prankInit(); // แกล้งกันได้เฉพาะแบทเทิล (js/prank.js)
@@ -107,7 +107,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       const o = this.wanted(plate.dish, true) || this.wanted(plate.dish);
       if (!o) return false;
       const pts = (o.r.pts + Math.round(20 * o.t / o.max)) * (o.gold ? 2 : 1) * (this.rush ? 2 : 1);
-      this.score[p.team] += pts; p.stat.served++; p.stat.pts += pts;
+      this.score[p.team] += pts; p.stat.served++; p.stat.pts += pts; if (o.gold) p.stat.gold++;
       this.orders.splice(this.orders.indexOf(o), 1);
       this.emit('served', { x: s.x, z: s.z, team: p.team, pts, o, p });
       if (this.quest) { const q = this.quest; if (++this.sent >= q.dishes.length) { this.won = this.over = true; this.emit('over'); } else if (q.queue) this.ask(q.dishes[this.sent]); else if (q.open && q.dishes[this.sent + q.open - 1]) this.ask(q.dishes[this.sent + q.open - 1]); }

@@ -31,6 +31,14 @@
     const t = at(0, 0, 0.28); for (const [x, z, h, k] of [[0, 0.02, 0.15, tc], [-0.075, -0.035, 0.12, '#36a3e6'], [0.075, -0.035, 0.12, '#4fae4a']]) { const X = t[0] + x * S, Z = t[2] + z * S; b.as('paint').rope([[X, t[1] - 0.01, Z], [X, t[1] + h * S, Z]], () => 0.014 * S, v => sin(v * 26) > 0 ? k : WHITE, 24, 12); b.as('gloss').ball('#ffb52e', X, t[1] + (h + 0.045) * S, Z, 0.017 * S, 0.034 * S, 0.017 * S); b.ball('#fff3b0', X, t[1] + (h + 0.035) * S, Z + 0.006, 0.01 * S, 0.018 * S, 0.014 * S); }
   };
 
+  HAT.fez = (b, q, c) => { // หมวกเฟซงานวัดแดง + ขอบทอง + ตรางานวัด
+    const at = perch(q, 0.23), S = at.S, red = hex(c, '#7a1a12', 0.12);
+    b.as('cloth'); crownOf(b, at, [[0.222, 0.0, 0.95], [0.228, 0.012, 0.6], [0.218, 0.2, 0.1], [0.212, 0.206, 0]], () => red, { nu: 96, nv: 22 });
+    crownOf(b, at, [[0.212, 0.202, 0], [0, 0.204, 0]], () => shade(red, 0.82), { nu: 48, nv: 3 });
+    crownOf(b.as('gloss'), at, [[0.224, 0.006, 0.95], [0.23, 0.02, 0.6], [0.224, 0.03, 0.5]], GOLD, { nu: 64, nv: 5 });
+    b.as('gloss'); b.ball('#ffd23a', ...at(0, 0.12, 0.125), 0.03 * S, 0.034 * S, 0.012); b.as('juicy'); b.ball('#1d2a4a', ...at(0, 0.22, 0.206), 0.03 * S, 0.02 * S, 0.03 * S);
+  };
+
   /* ---------- แว่น ---------- */
   FACE.half = (b, q, c) => {
     const w = wide(q), f = a => [w * Math.sign(cos(a)) * abs(cos(a)) ** 0.8, w * 0.8 * Math.sign(sin(a)) * abs(sin(a)) ** 0.8]; b.as('gloss'); rim(b, q, f, 0.0055, GOLD); for (const s of [-1, 1]) { const L = lens(q, s, f); pts(b, t => L(lerp(-0.12, PI + 0.12, t)), 26, 0.0165, c, false, 10); for (const t of [-0.12, PI + 0.12]) b.ball(c, ...L(t), 0.0165); } temple(b, q, w, 0.011, c); pane(b.clear(), q, a => f(a).map(v => v * 0.97), '#ffffff');
