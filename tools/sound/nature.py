@@ -67,9 +67,12 @@ def crowd(d):  # เสียงคุยจอแจ: หลายเสีย�
             q = R(.09, .2); a, c = V[int(R(0, 5))]; L.append((voice(q, [(0, b * R(.9, 1.2)), (q, b * R(.85, 1.1))], [([(0, a * R(.9, 1.1))], 110, 1), ([(0, c)], 180, .5), ([(0, 2700)], 260, .15)], .03, 1.2, top=4200) * adsr(q, .025, .05), t, R(.4, 1))); t += q * R(.8, 1.2)
         return lp(mix(*L), 2600)
     o = ambient(d, [(say, d * 7)], .006); return loop(room(np.concatenate([o, o[:int(1.5 * SR)]]), .8, .5, 2500), d, .6)
+def firecrackers(d):  # พลุเล็กถี่ ๆ อยู่ไกล: ประกายแตกตัวยิบย่อย ซ้อนบนเสียงคุยเบา ๆ
+    fizz = lambda: noise(d + 1, lambda t, f: .01 * bell(f, 900, 1.4) * (1 + .4 * np.sin(TAU * t / d * 2 + f / 700)))
+    return grains(d, int(d * 2.6), lambda: modal(.02, [(R(1800, 7000), .0015, 1)], .0004) * R(.05, 1) ** 2, dens=lambda a: .6 + .4 * np.sin(TAU * a / 4), pan=True) + loop(ST(fizz), d) * .6
 LOOPS = {  # ชื่อ: (ยาว, สร้าง, LUFS)
     'waves': (26, lambda d: surf(d, 4), -24), 'sea': (20, lambda d: surf(d, 5, 1.) * .5 + wind(d, .15) * .5 + river(d) * .25, -24), 'river': (16, river, -26), 'rain': (12, lambda d: rain(d, 0.), -24), 'storm': (14, lambda d: rain(d, 1.) + wind(d, .5) * .35, -20),
-    'breeze': (18, lambda d: wind(d, 0.), -27), 'blizzard': (16, lambda d: wind(d, 1.), -20), 'birds': (24, birds, -28), 'night': (20, night, -28), 'crowd': (18, crowd, -28)}
+    'breeze': (18, lambda d: wind(d, 0.), -27), 'fireworks': (20, lambda d: firecrackers(d), -27), 'blizzard': (16, lambda d: wind(d, 1.), -20), 'birds': (24, birds, -28), 'night': (20, night, -28), 'crowd': (18, crowd, -28)}
 def swash():  # คลื่นใหญ่ซัดเข้าครัว
     return fade(ST(lambda: noise(5.2, lambda t, f: np.clip(t / .9, 0, 1) ** 2 * (np.where(t < .9, 1, np.exp(-(t - .9) / 1.3)) * (.2 * bell(f, 260 + 200 * t, 1.4) + .05 * bell(f, 1500, 1.4)) + np.where(t > .8, np.exp(-(t - .8) / 1.6), 0) * .045 * bell(f, 5200 - 700 * t, 1.1)))), .02, .8) + np.pad(grains(4.4, 900, lambda: bubble(300, 1500), dens=lambda a: np.exp(-a / 1.6)) * .06, ((int(.8 * SR), 0), (0, 0)))
 def creak(s): dsp.seed(s); d = R(.9, 1.5); t = T(d); f = curve(t, [(0, R(24, 34)), (d * .4, R(48, 70)), (d, R(20, 30))]); p = np.cumsum(f) / SR; k = np.diff(np.floor(p), prepend=0) * (.6 + .4 * rng.random(len(t))); return trim(room(sum(fftconvolve(k, modal(.05, [(q, .009, 1)]))[:len(t)] * g for q, g in [(R(420, 520), 1), (R(900, 1100), .8), (R(1700, 2100), .5), (2900, .25)]) * adsr(d, .15, .3), .5, .2, 4000))

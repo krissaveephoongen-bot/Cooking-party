@@ -7,7 +7,7 @@ const idle = (w, n) => { for (let i = 0; i < n; i++) w.step(DT, []); };
 
 test('แผนที่สมมาตรและทุกสถานีใช้งานได้', () => {
   for (const m of CP.MAPS) {
-    assert.equal(m.grid.length, CP.H);
+    assert.equal(m.grid.length, m.squad ? 15 : CP.H); // ครัวใหญ่ 4x4 ยาว 15 ช่องให้ทีมละสี่คน
     for (const r of m.grid) { assert.equal(r.length, CP.W, m.id + r); assert.equal(r, [...r].reverse().join('')); }
     for (const c of 'CPDT') assert.ok(m.grid.join('').includes(c), m.id + ' ขาด ' + c);
     assert.ok(m.menu.every(Boolean) && m.menu.length >= 5 && m.menu.length <= 7, m.id);

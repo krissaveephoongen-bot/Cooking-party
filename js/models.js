@@ -616,6 +616,7 @@ globalThis.CP = globalThis.CP || {};
     sunset: { a: '#e9b184', b: '#dc9f70', side: '#8f5638', base: '#b8434f', top: '#ffeede', sea: ['#2f5468', '#c98f7c'], sky: '#ffb79a', sun: '#ffcf9e', amb: ['#ffe0d2', '#b5706a'] },
     street: { a: '#8a5f58', b: '#7b534f', side: '#4b3036', base: '#6a45b0', top: '#ffe6c8', sea: ['#1d3560', '#3a6d94'], sky: '#4a4f92', sun: '#ffdcb4', amb: ['#cfd2ff', '#8b5c74'] },
     snow: { a: '#f1ecff', b: '#dcd6f7', side: '#9c93d0', base: '#c03a48', top: '#fffaf2', sea: ['#30508f', '#58a9b8'], sky: '#a7b4e6', sun: '#fff0f4', amb: ['#efeaff', '#a9a4d4'] },
+    festival: { a: '#c9884f', b: '#b5763f', side: '#7a4426', base: '#e0622c', top: '#fff0cc', sea: ['#2c6f8c', '#5fb4c8'], sky: '#ffe2a8', sun: '#fff0c8', amb: ['#ffead2', '#a06a44'] }, // ครัวใหญ่ 4x4
   };
   // ตู้ไม้มีขา บานพับคู่หรือลิ้นชัก มือจับเหล็ก
   function cabB(b, c, x, z, front = 'doors') {
@@ -748,7 +749,7 @@ globalThis.CP = globalThis.CP || {};
       far = true; const f = foodB(`ing:${s.ing}:raw`); far = false; n.forEach(([i, k], j) => { b.merge(f, x + i, 0.55 + (j === n.length - 1 ? 0.13 : 0), z + k, 0.95); });
     }
     if (s.type === 'deliver') { // แผงเสิร์ฟ: กันสาดชายหยัก กระดิ่งทองเหลือง ที่เสียบบิล
-      const c = CP.TEAMS[s.side], d = s.side ? 1 : -1; cabB(b, c.color, x, z, 'drawer'); b.as('paint').box(c.color, x, 0.67, z, 1.02, 0.12, 1.02, 0.035); b.as('china').box('#fbfaf6', x, 0.728, z, 0.78, 0.03, 0.78, 0.012);
+      const c = CP.TEAMS[Math.max(0, s.side)], d = s.side > 0 ? 1 : -1; cabB(b, c.color, x, z, 'drawer'); b.as('paint').box(c.color, x, 0.67, z, 1.02, 0.12, 1.02, 0.035); b.as('china').box('#fbfaf6', x, 0.728, z, 0.78, 0.03, 0.78, 0.012);
       b.as('enamel'); for (const k of [-1, 1]) b.cyl('#f3efe6', x + d * 0.42, 1.24, z + k * 0.46, 0.026, 0.026, 1.12, [0, 0, 0], 16);
       b.as('cloth'); for (let i = 0; i < 6; i++) { const q = z - 0.5 + i * 0.2, w = i % 2 ? '#fbf8f2' : c.color; b.box(w, x + d * 0.22, 1.82, q, 0.74, 0.03, 0.2, 0.01, [0, 0, d * 0.35]); if (low) continue; b.box(w, x - d * 0.13, 1.655, q, 0.02, 0.09, 0.2, 0.006); b.add(new T.CylinderGeometry(0.1, 0.1, 0.02, 20, 1, false, 0, Math.PI), w, { p: [x - d * 0.13, 1.615, q], r: [Math.PI / 2, Math.PI / 2, 0], s: [1, 1, 0.75] }); }
       if (low) return; b.as('iron').cyl('#5a4326', x + d * 0.3, 0.75, z + 0.34, 0.1, 0.11, 0.025, [0, 0, 0], 28); b.as('steel').add(new T.LatheGeometry(V2([[0.098, 0], [0.094, 0.02], [0.07, 0.062], [0.03, 0.082], [0, 0.085]]), 32), '#e8b54a', { p: [x + d * 0.3, 0.765, z + 0.34] }); b.cyl('#c98f2c', x + d * 0.3, 0.86, z + 0.34, 0.012, 0.012, 0.03, [0, 0, 0], 10); b.ball('#e8b54a', x + d * 0.3, 0.88, z + 0.34, 0.022);

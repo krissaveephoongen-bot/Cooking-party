@@ -87,6 +87,34 @@ globalThis.CP = globalThis.CP || {};
         }); if (!h) birds.forEach(b => { b.live = 0; b.px = null; }); return 0;
       };
     },
+    // พลุยิง: ท่อพลุวางบนจุด วงแดงเตือนก่อน แล้วระเบิดเป็นดอกพลุ ใครอยู่ในวงโดนดีด
+    fireworks(g) {
+      const cells = Array.from({ length: 6 }, (_, i) => {
+        const flat = new T.MeshBasicMaterial({ color: '#ff3b2f', transparent: true, depthTest: false, toneMapped: false });
+        const ring = new T.Mesh(new T.RingGeometry(0.74, 0.88, 40).rotateX(-Math.PI / 2), flat); ring.renderOrder = 6; ring.visible = false;
+        const disc = new T.Mesh(new T.CircleGeometry(0.74, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ff6a3a', transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false })); disc.renderOrder = 5; disc.visible = false;
+        const b = new CP.Builder().as('cloth'); b.cyl('#d8321a', 0, 0.17, 0, 0.1, 0.13, 0.34); b.cyl('#f6c230', 0, 0.4, 0, 0.08, 0.08, 0.12); b.as('gloss').cyl('#5a2a1a', 0, 0.48, 0, 0.05, 0.05, 0.05, undefined, 8);
+        const tube = new T.Mesh(b.geo(), CP.solid); tube.traverse(m => { m.castShadow = true; }); tube.visible = false;
+        g.add(ring, disc, tube); return { ring, flat, disc, tube, n: -1, was: 0 };
+      });
+      const COL = [['#ffd23a', '#ff6a2a'], ['#6fe3ff', '#3a8bff'], ['#ff7fb0', '#ff3a6a'], ['#9cff6a', '#3ad17a'], ['#ffffff', '#ffd23a']];
+      return (h, dt, v, w) => {
+        const L = h && w && CP.blast ? CP.blast(w).all : [];
+        cells.forEach((c, i) => {
+          const p = L[i]; c.ring.visible = c.disc.visible = !!p; c.tube.visible = !!p; if (!p) { c.was = 0; return; }
+          const [x, z] = p, hot = h.k > 0; c.ring.position.set(x, 0.06, z); c.disc.position.set(x, 0.05, z); c.tube.position.set(x, 0, z);
+          c.ring.scale.setScalar((1 - h.warn) * 0.9 + Math.sin(v.t * 10 + i) * 0.06); c.flat.opacity = hot ? Math.min(1, h.k * 3) : 0.35 + 0.65 * h.warn; c.disc.material.opacity = hot ? 0.5 * h.k : 0.1 + 0.14 * (1 - h.warn);
+          c.tube.scale.y = 1 + Math.sin(v.t * 8 + i) * 0.04 * h.warn;
+          if (hot && c.was !== h.n) {
+            c.was = h.n; const [a, b] = COL[h.n % COL.length];
+            v.fx.burst(40, { x, y: 1.7, z, s: 0.16, c: [a, b, '#ffffff'], a: 1, g: 5, life: 1.1, shape: 'puff' }, 4.5, 7);
+            v.fx.burst(14, { x, y: 0.3, z, s: 0.2, c: ['#fff3c4', '#ffb347'], a: 0.9, g: 2, life: 0.6, shape: 'puff' }, 1.5, 2.5);
+            if (v.shake !== undefined) v.shake = Math.min(1, (v.shake || 0) + 0.25);
+          } else if (!hot) c.was = 0;
+        });
+        return h && h.k > 0 ? 0.12 : 0;
+      };
+    },
     // ไฟดับ: มืดทั้งตลาด เหลือแสงรอบตัวผู้เล่นและเตาที่ติดไฟ วาดบนจอก่อนป้ายต่างๆ
     dark() {
       const c = document.createElement('canvas'), g = c.getContext('2d'); let k = 0;
