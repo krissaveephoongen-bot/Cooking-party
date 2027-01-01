@@ -62,6 +62,7 @@ var BOOT = (function () {
   <span class="team t0">ทีมพริก</span><span class="team t1">ทีมอัญชัน</span><strong class="vs" lang="en" aria-hidden="true">VS</strong>
   <div class="seg" id="rsize" role="group" aria-label="จำนวนคนต่อทีม"><button data-v="1" aria-label="Solo ฝั่งละคน">Solo<span aria-hidden="true"><svg><use href="#i-chef"/></svg></span></button><button data-v="2" aria-label="Duo ฝั่งละสองคน">Duo<span aria-hidden="true"><svg><use href="#i-chef"/></svg><svg><use href="#i-chef"/></svg></span></button></div>
   <div id="seats"></div>
+  <button id="readybtn" class="sun" aria-pressed="false" hidden>กดพร้อม</button><p id="readynote" aria-live="polite" hidden></p><button id="nudge" class="sun" hidden>เตือนคนที่ยังไม่พร้อม</button>
   <div class="card" id="fill" role="status" hidden><p><b></b><span></span></p><button id="fillgo" class="sun">เติม AI Player แล้วเริ่ม</button><button id="fillwait">รอต่อ</button></div>
   <div class="bar"><img class="thumb" id="rpic" alt=""><p class="rinfo"><b id="rmap"></b><span id="rset"></span></p><div class="dishes dark" id="rmenu" role="group" aria-label="เมนูรอบนี้"></div><button id="setbtn">ตั้งด่าน</button><button id="gob" class="cta" data-start>เริ่มแข่ง!</button></div>
 </section>
@@ -222,11 +223,11 @@ var BOOT = (function () {
   <div id="touch" hidden><div id="zone"></div><div id="knob"><i></i></div><button id="tdash"><svg aria-hidden="true"><use href="#i-dash"/></svg><i></i><span>พุ่งชน</span></button><button id="tgag" hidden><i></i><svg aria-hidden="true"><use href="#i-prank"/></svg><img alt=""><span>แกล้ง</span></button><button id="tact"><svg aria-hidden="true"><use href="#i-knife"/></svg><span>ทำ</span></button><button id="tgrab"><svg aria-hidden="true"><use href="#i-grab"/></svg><span>หยิบ</span></button></div>
   <div id="gags" hidden></div><div id="coach" role="status" hidden></div>
   <div id="shade" hidden></div><div id="cards" hidden></div>
-  <div id="big" aria-live="assertive"></div><p id="bigsub"></p>
+  <div id="big" aria-live="assertive"></div><p id="bigsub"></p><button id="yepause" hidden style="position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:60">ยอมให้พัก</button>
 </div>
 
 <div id="bubs" aria-hidden="true"></div><div id="emo" class="card" role="group" aria-label="อีโมจิด่วน" hidden></div>
-<div id="pause" hidden><div class="card pad"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="optbtn2"><svg><use href="#i-gear"/></svg>ตั้งค่า</button><button id="restart" data-start><svg><use href="#i-redo"/></svg>เริ่มใหม่</button><button id="quit"><svg><use href="#i-exit"/></svg>ออกจากเกม</button><div id="folks" role="group" aria-label="ปิดเสียงพูดของเพื่อน" hidden></div><p id="camtip"></p></div></div>
+<div id="pause" hidden><div class="card pad"><h2>พักครัวแป๊บ</h2><button id="resume" class="cta">เล่นต่อ</button><button id="askpause" hidden>ขอพักทั้งห้อง (ทุกคนต้องยอม)</button><button id="optbtn2"><svg><use href="#i-gear"/></svg>ตั้งค่า</button><button id="restart" data-start><svg><use href="#i-redo"/></svg>เริ่มใหม่</button><button id="quit"><svg><use href="#i-exit"/></svg>ออกจากเกม</button><div id="folks" role="group" aria-label="ปิดเสียงพูดของเพื่อน" hidden></div><p id="camtip"></p></div></div>
 
 <section class="scr" id="opts" hidden>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>ตั้งค่า</h2><button id="opthelp"><svg><use href="#i-help"/></svg>วิธีเล่น</button></header>

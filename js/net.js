@@ -114,6 +114,7 @@ globalThis.CP = globalThis.CP || {};
     let shut = false, n = 0, mine = null; const conns = new Map(), end = m => { if (!shut) { api.close(); cb.closed(m); } };
     const api = {
       me: host ? 'host' : null, peer, publish(o) { mine = o; for (const c of conns.values()) if (c.conn.open && c.conn.dataChannel.bufferedAmount < 64000) c.conn.send({ d: o }); },
+      kick(id, why) { const c = conns.get(id); if (!c || shut) return; try { c.conn.send({ kick: 1, why: why || '' }); } catch (e) { /* ส่งไม่ได้ก็ตัดตรง */ } setTimeout(() => { try { c.conn.close(); } catch (e) { /* ปิดไปแล้ว */ } c.gone(); }, 300); },
       close() { if (shut) return; shut = true; clearInterval(beat); removeEventListener('pagehide', bye); for (const c of conns.values()) if (c.conn.open) c.conn.send({ bye: 1 }); setTimeout(() => peer.destroy(), 150); },
     };
     // สัญญาณชีพ: เงียบเกิน 8 วินาทีถือว่าหลุด (WebRTC เองกว่าจะรู้อาจนานครึ่งนาที)
@@ -122,9 +123,9 @@ globalThis.CP = globalThis.CP || {};
     const tell = () => { if (!shut) cb.peers([...conns.values()].filter(c => c.data).map(c => ({ id: c.id, data: c.data }))); };
     const wire = (conn, id) => {
       const c = { conn, id, data: null, at: Date.now() }; conn.on('open', () => { conns.set(id, c); conn.send({ you: id, d: mine }); });
-      conn.on('data', m => { c.at = Date.now(); if (!m || typeof m !== 'object') return; if (m.bye) { gone(); return; } if (!host && m.you) api.me = String(m.you); if (m.d && typeof m.d === 'object') { c.data = m.d; tell(); } });
+      conn.on('data', m => { c.at = Date.now(); if (!m || typeof m !== 'object') return; if (m.bye) { gone(); return; } if (m.kick) { c.kicked = true; gone(); return; } if (!host && m.you) api.me = String(m.you); if (m.d && typeof m.d === 'object') { c.data = m.d; tell(); } });
       // ผู้เล่นที่ยังเข้าไม่ถึง (ice) ต่อไม่ติด = NAT/ไฟร์วอลล์  บอกสาเหตุจริง ไม่ให้ไปโทษเน็ตทั้งเครื่อง
-      const gone = c.gone = () => { if (!conns.has(id)) { if (!host && reject) reject(new Error('เครื่องนี้ต่อกับหัวห้องไม่ได้ เน็ตอาจปิดการต่อตรง (4G/5G, Wi-Fi องค์กร) ลองเปลี่ยนเน็ตหรือเปิด TURN')); return; } conns.delete(id); if (host) tell(); else end('หัวห้องออกจากห้องแล้ว'); };
+      const gone = c.gone = () => { if (!conns.has(id)) { if (!host && reject) reject(new Error('เครื่องนี้ต่อกับหัวห้องไม่ได้ เน็ตอาจปิดการต่อตรง (4G/5G, Wi-Fi องค์กร) ลองเปลี่ยนเน็ตหรือเปิด TURN')); return; } conns.delete(id); if (host) tell(); else end(c.kicked ? 'ถูกเชิญออกจากห้อง (ไม่ยืนยันในเวลา)' : 'หัวห้องออกจากห้องแล้ว'); };
       conn.on('close', gone); conn.on('iceStateChanged', s => { if (s === 'failed') gone(); });
     };
     let reject = null;
