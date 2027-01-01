@@ -616,7 +616,7 @@ globalThis.CP = globalThis.CP || {};
     sunset: { a: '#e9b184', b: '#dc9f70', side: '#8f5638', base: '#b8434f', top: '#ffeede', sea: ['#2f5468', '#c98f7c'], sky: '#ffb79a', sun: '#ffcf9e', amb: ['#ffe0d2', '#b5706a'] },
     street: { a: '#8a5f58', b: '#7b534f', side: '#4b3036', base: '#6a45b0', top: '#ffe6c8', sea: ['#1d3560', '#3a6d94'], sky: '#4a4f92', sun: '#ffdcb4', amb: ['#cfd2ff', '#8b5c74'] },
     snow: { a: '#f1ecff', b: '#dcd6f7', side: '#9c93d0', base: '#c03a48', top: '#fffaf2', sea: ['#30508f', '#58a9b8'], sky: '#a7b4e6', sun: '#fff0f4', amb: ['#efeaff', '#a9a4d4'] },
-    festival: { a: '#c9884f', b: '#b5763f', side: '#7a4426', base: '#e0622c', top: '#fff0cc', sea: ['#2c6f8c', '#5fb4c8'], sky: '#ffe2a8', sun: '#fff0c8', amb: ['#ffead2', '#a06a44'] }, // ครัวใหญ่ 4x4
+    festival: { a: '#d18a4c', b: '#bd7742', side: '#7d4426', base: '#e2602a', top: '#fff0cc', sea: ['#1e2850', '#7a5a8c'], sky: '#ffb477', sun: '#ffb066', amb: ['#ffd2a8', '#5a4a72'] }, // ครัวใหญ่ 4x4
   };
   // ตู้ไม้มีขา บานพับคู่หรือลิ้นชัก มือจับเหล็ก
   function cabB(b, c, x, z, front = 'doors') {
@@ -774,7 +774,7 @@ globalThis.CP = globalThis.CP || {};
       if (c === '~') return;
       if (map.look === 'ice') b.as('ice').box((x + z) % 2 ? th.a : th.b, x, -0.3, z, 1.02, 0.6, 1.02, 0.03);
       else if (map.id === 'yacht') { b.as('wood'); for (let i = 0; i < 3; i++) b.box([th.a, th.b, '#c98f56', '#b37640'][(x * 3 + i * 3 + ((z + x) >> 2)) % 4], x - 0.333 + i * 0.333, -0.07, z, 0.325, 0.14, 1.0, 0.008); }
-      else if (map.look === 'market') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
+      else if (map.look === 'market' || map.look === 'festival') { b.as('wood'); for (let i = 0; i < 3; i++) b.box((i + x + z) % 2 ? th.a : th.b, x, -0.09, z - 0.333 + i * 0.333, 1.0, 0.18, 0.32, 0.03); if ((x + z) % 2 === 0) b.cyl(th.side, x, -0.8, z, 0.09, 0.09, 1.4, [0, 0, 0], 8); }
       else { b.as('deck', (x + z) % 2).box((x + z) % 2 ? th.a : th.b, x, -0.15, z, 1.01, 0.3, 1.01, 0.03); b.as('wood').box(th.side, x, -0.6, z, 1.12, 0.7, 1.12, 0.12); }
     }));
     const props = b => { w.st.forEach(s => {

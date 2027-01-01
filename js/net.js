@@ -162,11 +162,12 @@ globalThis.CP = globalThis.CP || {};
       const pj = peerTries(true, code, { peers: peersOf, closed: m => { if (main) cb.closed(m); } }, CP.net.reclaim ? 22 : 0);
       pj.catch(e => { err = e; }); if (CP.Relay) CP.Relay.open(true, code, { peers: l => { H.rl = l; tell(); }, closed: () => {} }).then(r => { rel = r; }, () => {});
       // เน็ตที่ปิด WebSocket (4G บางค่าย, Wi-Fi องค์กร) ห้องจะยังไม่ออก ถ้ารอ PeerJS 8 วินาทีไม่ได้ ก็เริ่มใช้ทางสำรองไปก่อน
-      main = await Promise.race([pj, new Promise(ok => setTimeout(() => ok(null), 8000))]);
+      // ทางหลักล้มเหลว (เน็ตบล็อก WebRTC/WebSocket) ก็ไม่หยุดรอ ให้เปิดห้องผ่านทางสำรองต่อทันที
+      main = await Promise.race([pj.catch(() => null), new Promise(ok => setTimeout(() => ok(null), 8000))]);
       if (!main) { await new Promise(ok => setTimeout(ok, 400)); pj.then(m => { if (m && !main) { main = m; H.pj = []; main.publish({ h: 1, m: 'lobby', l: { s: [] } }); } }, () => {}); }
     }
     if (!main && !rel) throw err || new Error('สร้างห้องไม่สำเร็จ'); // PeerJS ล่มแต่เซิร์ฟเวอร์สำรองยังใช้ได้ ก็เปิดห้องผ่านสำรอง
-    const api = { get me() { return main ? main.me : null; }, get peer() { return main ? main.peer : null; }, relayOnly: !main,
+    const api = { get me() { return main ? main.me : null; }, get peer() { return main ? main.peer : null; }, relayOnly: !main, get fallback() { return main ? '' : 'เน็ตนี้ต่อตรงไม่ได้ ใช้ช่องทางสำรอง (ช้ากว่าเล็กน้อย)'; },
       publish(o) { if (main) main.publish(o); if (rel) rel.publish(o); },
       kick(id, why) { if (rel && H.rl.some(p => p.id === id)) rel.kick(id, why); else if (main) main.kick(id, why); },
       close() { if (main) main.close(); if (rel) rel.close(); } };
@@ -179,7 +180,14 @@ globalThis.CP = globalThis.CP || {};
     async open(host, code, cb) {
       if (host) return hostBoth(code, cb);
       if (CP.net.onClaude()) return viaRoom(false, code, cb);
-      let err; try { return await peerTries(false, code, cb, 3); } catch (e) { err = e; }
-      if (!CP.Relay) throw err; const r = await CP.Relay.open(false, code, cb); r.fallback = err.message; return r;
+      // ทางหลักกับทางสำรองวิ่งพร้อมกัน: ต่อตรงได้ก่อนก็ใช้ทางนั้น ถ้า 9 วินาทียังไม่ได้ (4G/5G หรือเน็ตบล็อก) เข้าห้องผ่านทางสำรองทันที
+      let err = null; const pj = peerTries(false, code, cb, 3); pj.catch(e => { err = e; });
+      if (!CP.Relay) return pj;
+      let rel = null, dead = true, pjWon = false; CP.Relay.open(false, code, { peers: l => { if (!dead) cb.peers(l); }, closed: m => { if (!dead) cb.closed(m); } }).then(r => { rel = r; if (pjWon) r.close(); }, () => {});
+      const first = await Promise.race([pj.then(r => ({ r }), e => ({ e })), new Promise(ok => setTimeout(() => ok(null), 9000))]);
+      if (first && first.r) { pjWon = true; dead = true; if (rel) rel.close(); return first.r; }
+      for (let i = 0; i < 60 && !rel; i++) await new Promise(ok => setTimeout(ok, 50));
+      if (rel) { dead = false; pjWon = true; rel.fallback = (first && first.e && first.e.message) || err && err.message || 'เน็ตนี้ต่อตรงไม่ได้ ใช้ช่องทางสำรอง'; pj.then(r => { if (r) try { r.close(); } catch (_) { /* ปิดไปแล้ว */ } }, () => {}); return rel; }
+      throw (first && first.e) || err || new Error('เข้าห้องไม่สำเร็จ ลองอีกครั้ง');
     } };
 }

@@ -52,6 +52,15 @@ globalThis.CP = globalThis.CP || {};
       const lily = new T.CircleGeometry(1, 26, 0.25, PI * 2 - 0.5).rotateX(-PI / 2), LP = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, d = 11 + (i % 9) * 0.75 + r() * 2; LP.push([CX + Math.cos(a) * d, -0.965 + (i % 5) * 0.004, CZ + Math.sin(a) * d * 0.82, 0.2 + r() * 0.32, r() * 6]); } const lm = many(lily, new T.MeshStandardMaterial({ color: '#4f7f3a', roughness: 0.42, side: T.DoubleSide }), LP, 0.4, false); g.add(lm);
       const petal = new T.SphereGeometry(1, 8, 6).scale(0.075, 0.03, 0.2).translate(0, 0, 0.13).rotateX(-0.75), FL = []; LP.filter((_, i) => i % 5 === 1).forEach(([x, , z, s]) => { for (let k = 0; k < 12; k++) FL.push([x, -0.93, z, k > 6 ? 0.8 : 1.15, k * 0.9]); }); g.add(many(petal, new T.MeshStandardMaterial({ color: '#efb7c6', roughness: 0.5 }), FL, 0.12));
     },
+    festival(g) { // ตลาดพลุยักษ์: ตลาดริมคลองฐานเดิม + กระทงลอยน้ำกับโคมจีนแดงรอบครัว
+      LOOK.market(g);
+      const r = rnd(97), glow = new T.MeshStandardMaterial({ color: '#ffe3a8', emissive: '#ff9a3c', emissiveIntensity: 1.3, roughness: 0.6 }), red = new T.MeshStandardMaterial({ color: '#d8322a', emissive: '#8a1a08', emissiveIntensity: 0.55, roughness: 0.45 }), K = [], H = [];
+      for (let i = 0; i < 70; i++) { const a = r() * PI * 2, d = 11.6 + r() ** 0.7 * 13; K.push([CX + Math.cos(a) * d, -0.95, CZ + Math.sin(a) * d, 0.55 + r() * 0.6, r() * 6]); }
+      for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2, d = 12.6 + (i % 3) * 0.6; H.push([CX + Math.cos(a) * d, 2.6 + r() * 1.6, CZ + Math.sin(a) * d, 0.8 + r() * 0.25, -a]); } // โคมแดงลอยล้อมครัว
+      for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + 0.3; H.push([CX + Math.cos(a) * 19.5, 5.2 + r() * 1.2, CZ + Math.sin(a) * 19.5, 1.35, -a]); } // โคมยักษ์ชั้นนอก
+      g.add(many(new T.CylinderGeometry(0.34, 0.2, 0.3, 10).translate(0, 0.15, 0), glow, K, 0.15));
+      g.add(many(new T.SphereGeometry(0.36, 14, 10).scale(1, 0.78, 1), red, H, 0.2));
+    },
     ice(g) {
       const X = mats(), { fbm } = I(), h = (x, z, u) => { const f = 1 - Math.abs(fbm(x * 0.05 + 30, z * 0.05 + 7, 5) * 2 - 0.96), q = fbm(x * 0.02 + 4, z * 0.02 + 9, 2); return -2.2 + Math.sin(Math.min(1, u * 1.35) * PI * 0.5) * (4 + 20 * f * f * q * 1.6) - ss(0.85, 1, u) * 6 + (fbm(x * 0.35, z * 0.35, 3) - 0.47) * 1.6; }, W = C('#f4f8ff'), K = C('#59616e'), B = C('#a9c4de');
       const m = new T.Mesh(ring(33, 72, 340, 44, h, (x, y, z, ny) => new T.Color().copy(K).lerp(B, fbm(x * 0.3, y * 0.7, 3) * 0.6).lerp(W, ss(0.56, 0.78, ny + (fbm(x * 0.5, z * 0.5, 3) - 0.47) * 0.4))), X.far); m.receiveShadow = true; g.add(m);
@@ -63,5 +72,12 @@ globalThis.CP = globalThis.CP || {};
       const F = []; for (let i = 0; i < 90; i++) { const a = r() * 6.28, d = 13.5 + r() * 17, s = 0.35 + r() * 0.9; F.push([CX + Math.cos(a) * d, -1.01, CZ + Math.sin(a) * d, s, r() * 6, 0.16]); } g.add(many(berg(5, 5), X.ice, F, 0.06)); // แผ่นน้ำแข็งลอย
     },
   };
-  CP.scenery = (look, id) => { if (!LOOK[look]) return null; if (!kept[look]) { const g = kept[look] = new T.Group(); LOOK[look](g); } const g = kept[look]; if (look === 'island') { const w = g.children[g.children.length - 1]; w.add(CP.islands().group); } const N = id === 'street' ? '#4a5480' : '#ffffff'; g.traverse(o => { if (o.material && o.material.color) { const m = o.material; m.userData.c = m.userData.c || m.color.clone(); m.color.copy(m.userData.c).multiply(C(N)); } }); return g; };
+  // ภูมิทัศน์ต่อ look สร้างครั้งเดียว (ขอบบัว ลูกก้อนหิน ปาล์ม ไม่ต้องคำนวณซ้ำ) ด่านที่ใช้ look เดียวกันได้สำเนาที่แชร์ geometry กัน
+  // สำคัญ: สำเนาต้องแยกจากตัวหลัก ไม่งั้น setMap ของด่านหนึ่ง dispose ภูมิทัศน์ของอีกด่าน (เคยเป็นสาเหตุสามเหลี่ยมดำ)
+  CP.scenery = (look, id) => {
+    if (!LOOK[look]) return null; if (id === undefined) id = look;
+    const B = look + '|*'; if (!kept[B]) { const g = new T.Group(); LOOK[look](g); if (look === 'island') g.children[g.children.length - 1].add(CP.islands().group); const N = id === 'street' ? '#4a5480' : '#ffffff'; g.traverse(o => { if (o.material && o.material.color) { const m = o.material; m.userData.c = m.userData.c || m.color.clone(); m.color.copy(m.userData.c).multiply(C(N)); } o.userData.keep = true; }); kept[B] = g; }
+    const K = look + '|' + id; if (!kept[K]) kept[K] = id === look ? kept[B] : kept[B].clone(); const g = kept[K];
+    g.traverse(o => { o.userData.keep = true; }); return g; };
+
 }

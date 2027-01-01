@@ -112,6 +112,7 @@ globalThis.CP = globalThis.CP || {};
     shop: { top: [0.1, 0.27, 0.66], hor: [0.68, 0.79, 0.89], gnd: HAZE, lit: [1.32, 1.22, 1.08], dark: [0.5, 0.57, 0.7], sun: [1, 0.78, 0.5], k: [0, 0, 0, 0], at: SUN },
     island: { top: '#1f86d6', hor: '#b9ecf2', lit: '#ffffff', dark: '#a9c9dd', sun: '#fff0c4', k: [-0.07, 0, 0, 0], at: v3(-0.62, 0.5, -0.6) },
     market: { top: '#4f7fb0', hor: '#ffd3a0', lit: '#fff0d6', dark: '#d99a7c', sun: '#ffc877', k: [0.03, 0, 0.035, 0], at: v3(0.42, 0.2, -0.88) },
+    festival: { top: '#2c3270', hor: '#ffb477', lit: '#fff0da', dark: '#6a4a7a', sun: '#ffc27a', k: [0.04, 0.55, 0.07, 0], at: v3(0.46, 0.16, -0.87) }, // ตลาดพลุยักษ์: ยามพลบค่ำ โคมแดง กระทงลอยน้ำ
     ice: { top: '#3f97d8', hor: '#dcf1fb', lit: '#ffffff', dark: '#b4d0e6', sun: '#ffffff', k: [-0.02, 0, 0, 0], at: v3(0.6, 0.45, -0.66) },
     sunset: { top: '#5a4a92', hor: '#ffb27e', lit: '#ffd9a6', dark: '#b85f78', sun: '#ffdf9a', k: [0.05, 0.12, 0.06, 0], at: v3(-0.3, 0.13, -0.94) },
     street: { top: '#0f1440', hor: '#5d5aa4', lit: '#8d8ac4', dark: '#2a2c62', sun: '#fff4d8', k: [-0.05, 1, 0.04, 0], at: v3(0.3, 0.24, -0.92) },

@@ -83,21 +83,30 @@
     const nr = notReady(), n = netSeats().length;
     $('nudge').hidden = !on.role || on.role !== 'host' || !nr.length;
     $('readynote').hidden = !on.role; $('readynote').textContent = !on.role ? '' : on.role === 'host'
-      ? nr.length ? `ยังไม่กดพร้อม ${nr.length}/${n}: ${nr.map(s => s.name || 'เพื่อน').join(', ')}` : n ? `พร้อมครบ ${n} คน เริ่มได้เลย` : 'ยังไม่มีเพื่อนเข้า'
+      ? nr.length ? `ยังไม่กดพร้อม ${nr.length}/${n}: ${nr.map(s => s.name || 'เพื่อน').join(', ')}${on.confirm ? ` · อีก ${Math.max(1, Math.ceil((on.confirm.until - performance.now()) / 1000))} วินาที ไม่งั้นเชิญออก` : ''}` : n ? `พร้อมครบ ${n} คน เริ่มได้เลย` : 'ยังไม่มีเพื่อนเข้า'
       : on.cf > 0 ? `ยืนยันพร้อมภายใน ${on.cf} วินาที ไม่งั้นถูกเชิญออก` : on.ready ? 'ส่งพร้อมแล้ว รอหัวห้องเริ่ม' : 'กดพร้อม ให้หัวห้องเริ่มได้';
   }
-  $('readybtn').onclick = () => { if (!guest()) return; on.ready = !on.ready; on.cf = 0; if (!on.ready) warnT = Date.now() + 6000; S.play('tap'); pubGuest(); drawLobby(); };
+  // สัญญาณชีพ: หัวห้องส่งสถานะทุก 250 ms ผู้เข้าห้องประกาศตัวทุก 2 วินาที ถึงหน้าจอจะช้าจากภาพ 3D ห้องก็ไม่คิดว่าใครหลุด
+  setInterval(() => { if (!on.role || !on.link || busy) return; if (on.role === 'guest') pubGuest(); else pubHost(); }, 250);
+  $('readybtn').onclick = () => { if (!guest()) return; on.ready = on.cf > 0 ? true : !on.ready; if (!on.ready) warnT = Date.now() + 6000; S.play('tap'); pubGuest(); drawLobby(); }; // ช่วงยืนยัน กดแล้วคือพร้อมแน่นอน
   $('nudge').onclick = () => { if (on.role !== 'host' || !notReady().length) return; on.nd = { id: (on.nd ? on.nd.id : 0) + 1, by: on.name }; toast('เตือนแล้ว รอเขากดพร้อม'); pubHost(true); drawLobby(); };
-  // หัวห้องกดเริ่ม: รอทุกคนพร้อม แล้วเปิดช่วงยืนยัน 8 วินาที คนที่ไม่ยืนยันถูกเชิญออก
+  // หัวห้องกดเริ่ม: ทุกคนกดพร้อมแล้วเริ่มทันที  ยังมีคนไม่พร้อมเปิดเวลาให้ 15 วินาที คนที่ยังไม่กดในเวลานั้นถูกเชิญออก
+  const CONFIRM = 15000;
   function beginConfirm() {
-    on.confirm = { until: performance.now() + 8000 };
-    for (const s of netSeats()) { const r = on.peers.get(s.peer); if (r && r.data) r.data.rd = 0; } // ต้องกดยืนยันใหม่
-    toast('รอทุกคนยืนยันพร้อม 8 วินาที'); pubHost(true); drawLobby();
+    if (allReady()) { on.confirm = null; pubHost(true); start(); return; } // ทุกคนกดพร้อมแล้ว ไม่ต้องรอยืนยันซ้ำ
+    on.confirm = { until: performance.now() + CONFIRM, nr: notReady().map(s => s.name || 'เพื่อน') };
+    toast(`รอ ${on.confirm.nr.join(', ')} กดพร้อม อีก 15 วินาที ไม่งั้นถูกเชิญออก`); pubHost(true); drawLobby();
     clearInterval(on.cft); on.cft = setInterval(() => {
       if (!on.confirm || on.role !== 'host' || w) { clearInterval(on.cft); on.confirm = null; return; }
-      for (const s of cfg.slots) if (s.ctrl === 'net' && s.peer && s.peer !== '') { const d = seatData(s.peer); if (!d.rd && d.rd !== 2 && on.link && on.link.kick) { on.link.kick(s.peer); toast(`เชิญ ${s.name || 'เพื่อน'} ออกจากห้อง เพราะไม่ได้ยืนยันในเวลา`); const r = on.peers.get(s.peer); if (r) r.data.rd = 2; } }
-      if (performance.now() >= on.confirm.until) { clearInterval(on.cft); on.confirm = null; start(); }
-    }, 300);
+      if (allReady()) { clearInterval(on.cft); on.confirm = null; toast('ทุกคนพร้อมแล้ว เริ่ม!'); pubHost(true); start(); return; } // คนสุดท้ายกดพร้อมแล้วเริ่มเลย
+      if (performance.now() >= on.confirm.until) {
+        clearInterval(on.cft); on.confirm = null; const late = [];
+        for (const s of netSeats()) if (seatData(s.peer).rd !== 1) { late.push(s.name || 'เพื่อน'); if (on.link && on.link.kick) on.link.kick(s.peer); const r = on.peers.get(s.peer); if (r) r.data.rd = 2; }
+        if (late.length) toast(`เชิญ ${late.join(', ')} ออกจากห้อง เพราะไม่ได้ยืนยันในเวลา`); pubHost(true); drawLobby();
+        setTimeout(() => { if (on.role === 'host' && !w && !on.confirm) start(); }, 900); return;
+      }
+      pubHost(true); drawLobby();
+    }, 500);
   }
 
   /* ---------- พักเกม: ต้องให้ทุกคนยอม ยอมไม่ครบใน 8 วินาที = เล่นต่อ ---------- */
@@ -159,8 +168,8 @@
       const M = stage(), g = guest(); $('room').classList.toggle('duel', cfg.duel); $('room').classList.toggle('squad', cfg.squad); $('rsize').hidden = g || lad; const size = cfg.slots.length; [...$('rsize').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === size)); $('roomt').textContent = lad ? 'ห้องจัดอันดับ' : !on.role ? 'ห้องแข่ง' : on.pub ? 'ห้องสาธารณะ' : g ? 'ห้องของเพื่อน' : 'ห้องของคุณ'; $('invite').hidden = !!on.role; pals.paint(); $('roomemo').hidden = !on.role; chat.paint(); $('copyroom').hidden = !on.role; $('rcode').textContent = on.code;
       $('seats').innerHTML = cfg.slots.map((s, i) => {
         const a = CP.ANIMALS[s.animal], open = on.role && s.ctrl === 'bot', mine = canWear(i), boss = on.role && (g ? !s.peer && !open : s.ctrl === 'p1');
-        const who = open ? (g ? 'แตะเพื่อนั่งตรงนี้' : 'รอคนเข้า') : (g ? (i === on.mine ? 'คุณ' : s.name) : s.ctrl === 'net' ? s.name : ctrlName(s.ctrl)) + (boss ? ' · หัวห้อง' : '');
-        return `<div class="seat t${teamOf(i)}">${open ? `<button class="sit" data-sit="${i}" aria-label="${g ? 'นั่งตรงนี้' : 'ชวนเพื่อนมานั่งตรงนี้'}">${svg('exit')}</button>` : `<i class="spot" data-i="${i}"></i>`}<div class="name">${mine ? `<button data-pick="${i}" aria-label="เปลี่ยนตัวละคร">${svg('swap')}</button>` : ''}<button class="who" ${s.ctrl === 'net' && s.card ? `data-card="${s.card}" aria-label="ดูโปรไฟล์ ${esc(s.name)}"` : `data-c="${i}" ${(g && !open) || s.ctrl === 'net' ? 'disabled' : ''}`}><b>${open ? 'ที่ว่าง' : a.name}</b><small>${s.ctrl !== 'bot' && (s.ctrl === 'net' ? s.mic : chat.on) ? CP.ico('mic') : ''}${esc(who)}</small></button>${mine ? `<button data-f="${i}" aria-label="แต่งตัว ${a.name}">${svg('wear')}</button>` : ''}</div></div>`;
+        const who = open ? (g ? 'ย้ายมานั่งตรงนี้' : 'รอคนเข้า') : (g ? (i === on.mine ? 'คุณ' : s.name) : s.ctrl === 'net' ? s.name : ctrlName(s.ctrl)) + (boss ? ' · หัวห้อง' : '');
+        return `<div class="seat t${teamOf(i)}">${open ? `<button class="sit" data-sit="${i}" aria-label="${g ? 'นั่งตรงนี้' : 'ชวนเพื่อนมานั่งตรงนี้'}">${svg('exit')}</button>` : `<i class="spot" data-i="${i}"></i>`}<div class="name">${mine ? `<button data-pick="${i}" aria-label="เปลี่ยนตัวละคร">${svg('swap')}</button>` : ''}<button class="who" ${s.ctrl === 'net' && s.card ? `data-card="${s.card}" aria-label="ดูโปรไฟล์ ${esc(s.name)}"` : `data-c="${i}" ${(g && !open) || (!g && s.ctrl === 'net') ? 'disabled' : ''}`}><b>${open ? (g ? 'ที่ว่าง · แตะย้าย' : 'ที่ว่าง') : a.name}</b><small>${s.ctrl !== 'bot' && (s.ctrl === 'net' ? s.mic : chat.on) ? CP.ico('mic') : ''}${esc(who)}</small></button>${mine ? `<button data-f="${i}" aria-label="แต่งตัว ${a.name}">${svg('wear')}</button>` : ''}</div></div>`;
       }).join('');
       $('rpic').src = pic(CP.MAPS[cfg.bmap].id); $('rmap').textContent = M.name + (!acc.on ? '' : counted() ? ' · จัดอันดับ' : ranked() && on.role ? ' · จัดอันดับเมื่อคนครบ' : ' · ไม่จัดอันดับ'); $('rset').textContent = `${cfg.time / 60} นาที${on.role ? '' : ` · AI ${CP.LEVELS[cfg.level].name}`}${cfg.prank ? ' · แกล้งกันได้' : ''}`; $('rmenu').innerHTML = dishes(M.menu);
       $('setbtn').hidden = g || lad; $('gob').disabled = g; $('gob').textContent = g ? (on.mine < 0 ? 'ที่นั่งเต็ม กำลังดู' : 'รอหัวห้องเริ่ม') : 'เริ่มแข่ง!';
@@ -392,7 +401,7 @@
   async function start() {
     if (guest() || turning) return;
     if (on.role === 'host' && !w && rivals()) { // ต้องรอทุกคนกดพร้อม แล้วยืนยันภายในเวลา
-      if (on.confirm) return; if (!allReady()) { const nr = notReady(); toast(`รอ ${nr.map(s => s.name || 'เพื่อน').join(', ')} กดพร้อมก่อน`); warnT = 0; pubHost(true); drawLobby(); return; } beginConfirm(); return; } if (!coach && tale() && !quest) { shop(); return; }
+      if (on.confirm) return; warnT = 0; beginConfirm(); return; } if (!coach && tale() && !quest) { shop(); return; }
     if (touchy && !upright) { turning = true; await wide(); turning = false; if (guest()) return; if (tall.matches) { if (mode === 'pause') { const q = quest; w = null; view.clearWorld(); if (q) shop(); else lobby(); quest = q; } go('rotate'); return; } }
     begin();
   }
@@ -669,7 +678,7 @@
   function pubHost(force) {
     if (!on.link) return; const now = performance.now(); if (!force && now - on.sent < 50) return; seats();
     const o = { h: 1, m: phase(), id: on.gid, l: { s: cfg.slots.map((s, i) => [s.animal, s.ctrl === 'bot' ? 0 : 1, s.ctrl === 'net' ? s.name : s.ctrl === 'bot' ? '' : on.name, s.peer || '', wearOf(i), s.ctrl === 'net' ? s.pid || '' : s.ctrl === 'bot' ? '' : myPid(), s.ctrl === 'net' ? (s.mic ? 1 : 0) : chat.on ? 1 : 0, s.ctrl === 'net' ? s.card || '' : s.ctrl === 'bot' ? '' : myCard(), gidOf(i), sidOf(i)]), e: cfg.slots.map(s => s.ctrl === 'bot' ? 0 : s.ctrl === 'net' ? (on.peers.get(s.peer) || { data: {} }).data.e || 0 : chat.me), m: cfg.bmap, d: cfg.menu, v: cfg.level, t: cfg.time, g: cfg.prank ? 1 : 0 } };
-    if (w) { if (acc.run) o.r = acc.run; if (mode === 'count') o.c = Math.round(count * 100); o.g = N.encode(w, on.ev, cfg.slots.map(s => { const r = on.peers.get(s.peer); return r && Array.isArray(r.data.i) ? N.num(r.data.i[5], 0, 1e12) : 0; })); }
+    if (w) { if (acc.run) o.r = acc.run; if (mode === 'count') o.c = Math.round(count * 100); o.g = N.encode(w, on.ev, cfg.slots.map(s => { const r = on.peers.get(s.peer); return r && Array.isArray(r.data.i) ? N.num(r.data.i[5], 0, 1e12) : 0; })); o.g.u = cfg.slots.map(s => s.ctrl === 'net' ? s.peer || '' : s.ctrl === 'bot' ? '' : '#'); } // u = ใครนั่งช่องไหน ให้เครื่องอื่นรู้ที่นั่งของตัวเองแน่นอน
     if (on.vote) o.pv = { id: on.vote.id, by: on.vote.by };
     if (on.confirm) o.cf = Math.max(1, Math.ceil((on.confirm.until - performance.now()) / 1000));
     if (on.nd && (!on.nd.at || performance.now() - on.nd.at < 8000)) { o.nd = on.nd; on.nd.at = on.nd.at || performance.now(); }
@@ -681,16 +690,16 @@
   function pubGuest() { const i = on.in || [0, 0, 0]; if (on.link) { on.sent = performance.now(); on.link.publish({ nm: on.name, f: on.mine >= 0 ? [cfg.slots[on.mine].animal, mineWear(cfg.slots[on.mine].animal)] : 0, c: on.c, w: on.w, e: chat.me, p: myPid(), s: sid, gid: myGid(), qs: on.queued ? on.queued.seat : -1, q: myCard(), t: chat.on ? 1 : 0, i: [...(on.menu || mode !== 'play' || document.hidden ? [0, 0, 0] : i), on.g, on.a, Math.round(on.sent), on.k || 0, on.q || 0], rd: on.ready ? 1 : 0, pq: on.pq || 0, py: on.py || 0, lk: on.lk || 0 }); } }
   function guestPeers(list) {
     const h = list.find(p => p.id === on.hostId) || (!on.hostId && list[0]);
-    if (!h) { if (on.hostId && !on.lost) on.lost = setTimeout(() => leave('หัวห้องออกจากห้องแล้ว'), 5000); return; }
+    if (!h) { if (on.hostId && !on.lost) on.lost = setTimeout(() => leave('หัวห้องออกจากห้องแล้ว'), 15000); return; }
     clearTimeout(on.lost); on.lost = 0; on.hostId = h.id; if (h.data === on.raw) return; on.raw = h.data;
-    try { fromHost(h.data); } catch (e) { console.warn('ข้อมูลจากหัวห้องมีปัญหา', e); }
+    try { fromHost(h.data); } catch (e) { console.warn('ข้อมูลจากหัวห้องมีปัญหา', String(e).slice(0,300)); }
   }
   function fromHost(o) {
     // พักเกม: เห็นคำขอของคนอื่นแล้วต้องกดยอม ; ช่วงยืนยันพร้อม ; คำเตือนกดพร้อม
     if (!on.role) return;
     if (o.pv) { if (!on.vote || on.vote.id !== o.pv.id) { on.vote = { id: o.pv.id, by: String(o.pv.by || 'เพื่อน').slice(0, 12) }; if (on.py !== o.pv.id) $('yepause').hidden = false; toast(`${on.vote.by} ขอพักเกม ต้องให้ทุกคนยอม (8 วินาที)`); } }
     else if (on.vote) { on.vote = null; $('yepause').hidden = true; }
-    const cf = N.num(o.cf); if (guest()) { if (cf > 0 && on.cf !== cf) { if (!on.cf && on.ready) { on.ready = false; pubGuest(); } on.cf = cf; warnT = Date.now() + 8000; } else if (!cf && on.cf) on.cf = 0; if (!w) drawReady(true); }
+    const cf = N.num(o.cf); if (guest()) { if (cf > 0 && on.cf !== cf) { if (!on.cf && !on.ready) toast('หัวห้องกดเริ่มแล้ว กดพร้อมด้วย!'); on.cf = cf; warnT = Date.now() + 8000; } else if (!cf && on.cf) on.cf = 0; if (!w) drawReady(true); }
     if (o.nd && guest() && !on.ready && o.nd.id !== on.ndSeen) { on.ndSeen = o.nd.id; warnT = Date.now() + 8000; toast(`${String(o.nd.by || 'หัวห้อง').slice(0, 12)} เตือน: กดพร้อมด้วยนะ`); if (!w) drawReady(true); }
     const L = o.l; if (L && L.s && ![2, 4, 8].includes(L.s.length)) return; const E = Array.isArray(L.e) ? L.e : []; delete L.e; const key = JSON.stringify([L, on.link && on.link.me]); let fresh = false;
     if (key !== on.lkey) {
@@ -703,7 +712,14 @@
     cfg.slots.forEach((s, i) => { if (s.ctrl === 'net') chat.hear(s.peer || 'host', E[i], i); });
     const m = o.m;
     if (m === 'lobby') { if (w) { hostGone(); on.menu = false; lobby(); } return; }
-    if (!o.g || !o.g.p || o.g.p.length !== cfg.slots.length) return;
+    if (!o.g || !Array.isArray(o.g.p) || !o.g.p.length) return;
+    const nP = o.g.p.length;
+    if (!w || on.gid !== o.id) { // ปรับที่นั่งให้ตรงกับสถานะเกมจริง เผื่อข้อความที่นั่งมาช้ากว่าข้อความเริ่มเกม
+      if (cfg.slots.length !== nP) { cfg.slots = cfg.slots.slice(0, nP); while (cfg.slots.length < nP) cfg.slots.push({ animal: -1, ctrl: 'bot' }); cfg.slots.forEach(s => { if (s.animal < 0) s.animal = spare(); }); cfg.duel = nP === 2; cfg.squad = nP === 8; }
+      const u = Array.isArray(o.g.u) && o.g.u.length === nP ? o.g.u : null;
+      if (u) { cfg.slots.forEach((s, i) => { if (s.ctrl === 'net' && !u[i]) { s.ctrl = 'bot'; delete s.peer; } }); const at = on.link && on.link.me ? u.indexOf(on.link.me) : -1; if (at !== on.mine) { if (on.mine >= 0 && cfg.slots[on.mine]) cfg.slots[on.mine].ctrl = 'bot'; on.mine = at; if (at >= 0) cfg.slots[at].ctrl = 'p1'; pubGuest(); } else if (at >= 0 && cfg.slots[at].ctrl !== 'p1') cfg.slots[at].ctrl = 'p1'; }
+      if (on.mine >= 0 && cfg.slots[on.mine]) cfg.slots[on.mine].ctrl = 'p1';
+    }
     if (!w || on.gid !== o.id) { // เริ่มเกมใหม่ หรือเพิ่งเข้ามากลางเกม
       on.gid = o.id; N.reset(); fair = !!o.r && counted(); acc.join(o.r, on.mine); S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; on.menu = false; on.buf = []; on.hist = []; on.seen = m === 'count' ? 0 : Math.max(0, ...o.g.e.map(e => N.num(e[0]))); on.off = null; on.pred = null;
       w = new CP.World({ map: stage(), level: cfg.level, prank: cfg.prank, players: cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); w.players.forEach(p => { p.bot = null; }); label();
@@ -823,7 +839,7 @@
   }
   const say = t => { $('onmsg').textContent = t || 'รหัสมี 5 ตัว ดูได้จากหน้าห้องของเพื่อน'; };
   function drawCode() { const c = $('code').value = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); [...$('boxes').children].forEach((b, i) => { b.textContent = c[i] || ''; b.className = i === c.length ? 'on' : ''; }); $('joinroom').disabled = busy || c.length < 5; }
-  function askRoom(code) { if (barred('online')) { drillFirst(() => askRoom(code)); return; } go('online'); say(); if (code) { $('code').value = code; drawCode(); $('joinroom').focus(); } }
+  function askRoom(code, inv) { if (on.role || busy) return; if (barred('online') && !inv) { drillFirst(() => askRoom(code)); return; } go('online'); say(code ? `เพื่อนชวนเข้าห้อง ${code}` : ''); if (code) { $('code').value = code; drawCode(); $('joinroom').focus(); if (inv && ($('nick').value.trim() || (acc.me && acc.me.name))) setTimeout(() => { if (mode === 'lobby' && !on.role && !busy && $('code').value === code) connect('guest', code); }, 1200); } } // มาจากลิงก์ชวน: มีชื่ออยู่แล้วเข้าห้องเอง
   $('code').oninput = () => { say(); drawCode(); }; $('mkroom').onclick = () => connect('host', N.newCode(), { pub: plaza.open }); $('joinform').onsubmit = e => { e.preventDefault(); if ($('code').value.length === 5) connect('guest', $('code').value); };
   async function share() { const t = N.onClaude() || location.protocol === 'file:' ? on.code : location.href; { try { if (navigator.share && /^https?:/.test(t)) { await navigator.share({ title: 'Cooking Party', text: 'มาเล่นครัวเดียวกันหน่อย! ห้อง ' + on.code, url: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(t); toast(t === on.code ? 'คัดลอกรหัสแล้ว' : 'คัดลอกลิงก์แล้ว'); } catch (e) { toast('คัดลอกไม่ได้ บอกรหัส ' + on.code + ' ให้เพื่อนแทน'); } }
   $('copyroom').onclick = share;
@@ -1022,6 +1038,6 @@
   const first = [...CP.MAPS[cfg.map].menu.flatMap(r => [() => CP.foodGeo('plate:' + r.id), () => view.img('plate:' + r.id)]), ...cfg.slots.flatMap(s => CP.animalParts(s.animal)), ...seated().map(s => () => bird(s.animal, 0)), () => view.warm(cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), wear: wearOf(i) }))), () => enter('home'), () => requestAnimationFrame(frame)], total = first.length, fill = $('load').querySelector('.prog i'); let ready = false;
   (function boot() { const f = first.shift(); if (f) { f(); fill.style.animation = 'none'; fill.style.width = 40 + 60 * (1 - first.length / total) + '%'; setTimeout(boot, 0); return; }
     if (!ready && !inside && (met1 || !fresh())) { ready = true; Promise.race([online, new Promise(ok => setTimeout(ok, 2500))]).then(boot); return; } // รอรู้ก่อนว่าต้องเจอหน้า login ไหม จะได้ไม่แวบหน้าแรก
-    $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); if (globalThis.BOOT) BOOT.done(); perf.ready(); if (S.early) S.early(); if (/perf/.test(location.hash)) perf.show(); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) askRoom(inv[1].toUpperCase()); const pl = /^#pal-([0-9a-f]{8})$/i.exec(location.hash); if (pl) { setHash(''); online.then(() => { if (!pals.live) return; go('pals'); pals.fill(pl[1]); }); } if (tie) tied();
+  $('load').classList.add('bye'); setTimeout(() => $('load').remove(), 350); if (globalThis.BOOT) BOOT.done(); perf.ready(); if (S.early) S.early(); if (/perf/.test(location.hash)) perf.show(); const inv = /^#room-([a-z0-9]{5})$/i.exec(location.hash); if (inv) online.then(() => setTimeout(() => askRoom(inv[1].toUpperCase(), true), 300), () => {}); const pl = /^#pal-([0-9a-f]{8})$/i.exec(location.hash); if (pl) { setHash(''); online.then(() => { if (!pals.live) return; go('pals'); pals.fill(pl[1]); }); } if (tie) tied();
     (function next() { const f = warm.pop(); if (!f) return; if (!w && mode !== 'book') f(); else warm.push(f); setTimeout(next, w ? 1500 : 40); })(); })();
 }

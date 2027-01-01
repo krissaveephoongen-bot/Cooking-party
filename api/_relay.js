@@ -8,14 +8,16 @@ module.exports = function relay(db) {
   const bytes = o => { try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch (e) { return 1e9; } };
   const one = async (t, p) => (await db.q(t, p))[0];
   const bad = (status, error) => ({ status, body: { error } });
-  // จำกัดความถี่ต่อ IP แบบนับในหน่วยความจำ รีเซ็ตทุกนาที (พอสำหรับกันสแปม ไม่ต้องแตะฐานข้อมูล)
+  // จำกัดความถี่ต่อ IP แบบนับในหน่วยความจำ รีเซ็ตทุกนาที (กันสแปม ไม่ต้องแตะฐานข้อมูล)
+  // หัวห้องถามทุก 100 ms (600/นาที) ผู้เข้าห้องทุก 200 ms (300/นาที) และอาจมีหลายเครื่องหลัง Wi-Fi เดียวกัน
+  // เพดานจึงตั้งเผื่อไว้สูงมาก: ส่ง 12000/นาที ถาม 20000/นาที ต่อ IP ต่อห้อง
   const hits = new Map();
   function allow(ip, n) { const w = Math.floor(Date.now() / 6e4), k = ip + ':' + w, v = (hits.get(k) || 0) + 1; if (hits.size > 5000) hits.clear(); hits.set(k, v); return v <= n; }
   return async function handle({ op, body, ip }) {
     if (op !== 'send' && op !== 'poll') return bad(404, 'op');
     const b = body && typeof body === 'object' ? body : {}, room = typeof b.room === 'string' ? b.room.toUpperCase() : '', who = typeof b.who === 'string' ? b.who : '';
     if (!ROOM.test(room) || !WHO.test(who)) return bad(400, 'bad');
-    if (!allow(String(ip) + room, op === 'send' ? 40 : 20)) return bad(429, 'slow');
+    if (!allow(String(ip) + room + op, op === 'send' ? 12000 : 20000)) return bad(429, 'slow');
     try {
       if (op === 'send') {
         const d = b.d; if (!d || typeof d !== 'object' || Array.isArray(d) || bytes(d) > 9000) return bad(400, 'big');

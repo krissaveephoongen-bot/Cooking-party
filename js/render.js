@@ -89,7 +89,7 @@ globalThis.CP = globalThis.CP || {};
     img(key) { const m = this.imgs = this.imgs || {}; if (!m[key]) { m[key] = new Image(); m[key].src = this.icon(key); } return m[key]; } // วาดลงจอเมื่อ naturalWidth > 0 เท่านั้น
     setMap(m) { // รับข้อมูลฉากจาก CP.MAPS หรือ CP.buildStage
       const key = m.key || m.id; if (this.mapK === key) return; if (this.inDen) this.den(false); this.mapK = key; this.stage = m;
-      if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.free) { o.userData.free.dispose(); o.material.dispose(); } }); }
+      if (this.map) { this.scene.remove(this.map); this.map.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.userData.free && !o.userData.keep) { o.userData.free.dispose(); o.material.dispose(); } }); }
       const th = CP.THEME[m.id]; this.map = CP.makeMap(m); this.scene.add(this.map);
       if (this.haz) { this.scene.remove(this.haz.g); this.haz.dispose(); } this.haz = CP.makeHazard(m); this.scene.add(this.haz.g); this.gloom = 0;
       this.water = this.map.children.find(c => c.userData.water);
