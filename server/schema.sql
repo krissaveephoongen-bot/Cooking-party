@@ -26,3 +26,10 @@ create table if not exists presence (player uuid primary key references players 
 create table if not exists calls (a uuid not null references players on delete cascade, b uuid not null references players on delete cascade, info jsonb not null, at timestamptz not null default now(), primary key (a, b));
 create index if not exists calls_b on calls (b);
 create index if not exists players_code on players (left(md5('card:' || id::text), 8));
+create table if not exists relay (id bigint generated always as identity primary key, room text not null, who text not null, to_ text not null, d jsonb not null, at timestamptz not null default now());
+create index if not exists relay_room on relay (room, id);
+create table if not exists queue (player uuid primary key references players on delete cascade, party uuid not null, kind text not null, sim text not null, stars int not null, m uuid, at timestamptz not null default now());
+create index if not exists queue_kind on queue (kind, sim, at);
+create table if not exists qmatches (id uuid primary key, kind text not null, sim text not null, code text not null, host uuid not null, seats jsonb not null, at timestamptz not null default now());
+create table if not exists qpenalty (player uuid primary key references players on delete cascade, until timestamptz not null, n int not null default 1);
+create table if not exists reports (id bigint generated always as identity primary key, by uuid not null references players on delete cascade, about uuid, room text, why text not null, note text not null default '', replay jsonb, at timestamptz not null default now());

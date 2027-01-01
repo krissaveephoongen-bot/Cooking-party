@@ -68,6 +68,10 @@ var BOOT = (function () {
 </section>
 
 <section class="scr" id="online" hidden>
+  <div class="card pad" id="qmcard"><h3>หาคู่แข่งอัตโนมัติ</h3><p>เจอคนเก่งพอ ๆ กับคุณ (ตามดาว) โดยไม่ต้องใช้รหัส</p>
+  <div class="seg" id="qkind" role="group" aria-label="รูปแบบทีม"><button data-q="s4" aria-pressed="true">4v4</button><button data-q="s2" aria-pressed="false">2v2</button></div>
+  <div class="bar"><label for="qparty">เพื่อนร่วมทีม</label><input id="qparty" maxlength="80" autocomplete="off" placeholder="รหัสเพื่อน 8 ตัว เว้นวรรค"></div>
+  <p id="qnote" role="status"></p><button id="qgo" class="cta">หาคู่แข่ง</button></div>
   <header><button class="ic back" data-back aria-label="กลับ"><svg><use href="#i-back"/></svg></button><h2>เล่นออนไลน์</h2><button id="onpal" data-go="pals" hidden><svg><use href="#i-pals"/></svg>เพื่อน</button></header>
   <div class="duo"><div class="card pad" id="plaza" hidden><h3>ห้องที่เปิดอยู่</h3><ul id="rooms" aria-live="polite"></ul><button id="quick" class="cta">เข้าร่วมด่วน</button></div>
   <div class="card pad" id="mkcard"><h3>เปิดห้องใหม่</h3><div class="seg" id="opens" role="group" aria-label="ใครเข้าได้" hidden><button data-v="1">สาธารณะ</button><button data-v="0">เฉพาะเพื่อน</button></div><p id="mkp">ส่งรหัสชวนเพื่อนมาเล่น</p><button id="mkroom" class="cta">สร้างห้อง</button></div>
@@ -145,7 +149,7 @@ var BOOT = (function () {
 <section class="scr" id="result" hidden>
   <div id="rduel"><h2 id="rtitle"></h2><div id="rscore"></div><div id="rstar" class="league" hidden></div><ul id="awards"></ul><div id="stand"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div></div>
   <div id="rsolo"><i class="spot" data-i="0"></i><div class="card pad" id="rcard"></div></div>
-  <div class="bar"><button id="home2"><svg><use href="#i-home"/></svg><span>หน้าแรก</span></button><button id="change">เปลี่ยนด่าน</button><button id="again" data-start></button><button id="nextk" class="cta">ครัวถัดไป</button></div>
+  <div class="bar"><button id="home2"><svg><use href="#i-home"/></svg><span>หน้าแรก</span></button><button id="change">เปลี่ยนด่าน</button><button id="again" data-start></button><button id="nextk" class="cta">ครัวถัดไป</button><button id="rreport" hidden>รายงาน</button></div>
 </section>
 
 <section class="scr" id="rank" hidden>
@@ -236,6 +240,8 @@ var BOOT = (function () {
 <div id="call" class="card" role="alertdialog" aria-labelledby="callt" hidden><p><b id="callt"></b><span></span></p><button id="callgo" class="cta">เข้าห้อง</button><button id="callno">ไว้ก่อน</button></div>
 <div id="update" role="alertdialog" aria-labelledby="updh" aria-describedby="updp" hidden><div class="card pad"><h2 id="updh">มีเวอร์ชันใหม่</h2><p id="updp">เซฟยังอยู่ครบ</p><div class="prog"><i></i></div><button id="updnow" class="cta">อัปเดตเลย</button></div></div>
 <div id="toast" role="status" hidden></div>
+<div id="qm" role="dialog" aria-modal="true" aria-labelledby="qmt" hidden><div class="rcard"><h2 id="qmt">กำลังหาคู่แข่ง</h2><p id="qmmsg" role="status">…</p><p class="rtry">เกมเริ่มเองเมื่อครบทีม  ออกก่อนจบเกมจะติดโทษรอ 5 นาที</p><button id="qmout">ยกเลิก</button></div></div>
+<div id="rep" role="dialog" aria-modal="true" aria-labelledby="rept" hidden><div class="rcard"><h2 id="rept">รายงานผู้เล่น</h2><p id="repwho"></p><div class="seg" id="repwhy" role="group" aria-label="เหตุผล"></div><p><input id="repnote" maxlength="200" placeholder="รายละเอียดเพิ่ม (ไม่บังคับ)"></p><p class="rtry" id="repok" role="status"></p><button id="repsend">ส่งรายงาน</button> <button id="repout">ปิด</button></div></div>
 <div id="reconn" role="alertdialog" aria-live="assertive" hidden><div class="rcard"><div class="ricon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5a9 9 0 0 1 14 0M8.5 16a4.5 4.5 0 0 1 7 0"/><circle cx="12" cy="19.3" r="1.4" fill="currentColor" stroke="none"/><path d="M3 3l21 21"/></svg></div><h2>การเชื่อมต่อขาด</h2><p id="reconnmsg">สัญญาณขาดหาย</p><p>เกมยังเดินต่อ AI เล่นแทนไปก่อน ไม่นับว่าแพ้ พอกลับมาได้จะนั่งที่เดิม</p><p class="rtry" id="reconntry"></p><button id="reconnout">ออกจากห้อง</button></div></div>
 <script src="js/icons.js"></script>
 
@@ -250,6 +256,8 @@ var BOOT = (function () {
 <script src="js/rank.js"></script>
 <script src="js/account.js"></script>
 <script src="js/update.js"></script>
+<script src="js/relay.js"></script>
+<script src="js/queue.js"></script>
 <script src="js/net.js"></script>
 <script src="js/faces.js"></script><script src="js/acts.js"></script>
 <script src="js/models.js"></script>

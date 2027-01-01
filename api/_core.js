@@ -7,6 +7,7 @@ const CP = globalThis.CP; CP.zone = 420; // วันใหม่ตอนเท
 const DAY = 864e5, dayOf = t => Math.floor((t + 7 * 36e5) / DAY), STORY_DAY = dayOf(Date.parse('2026-12-29T00:00:00+07:00')), IMPORT_END = Date.parse('2027-02-01T00:00:00+07:00');
 const MIN = 6e4, PAUSE = 10 * MIN; // พักเกมรวมได้ไม่เกินนี้ คะแนนจึงจะนับ
 const uuid = s => typeof s === 'string' && /^[0-9a-f-]{36}$/.test(s), obj = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const qkind = { s4: { seats: 8, team: 4 }, s2: { seats: 4, team: 2 } }, qAlphabet = 'ACDEFGHJKMNPQRTUVWXY3467';
 class Fail extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 const no = (status, code) => { throw new Fail(status, code); };
 const nameOk = s => { const t = [...String(s ?? '').normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ').trim()].slice(0, 12).join('').trim(); return t.length >= 2 ? t : null; };
@@ -250,6 +251,53 @@ module.exports = function (db, env) {
       await limit('call:' + c.me, 20, MIN); if (typeof b.room !== 'string' || !/^[A-Z0-9]{5}$/.test(b.room) || !CP.MAPS[b.map]) no(400, 'bad'); const id = await board404(palId(b.code)), p = await pair(c.me, id); if (!p || p.st !== 1) no(403, 'pal');
       await db.q('insert into calls (a, b, info) values ($1, $2, $3) on conflict (a, b) do update set info = excluded.info, at = now()', [c.me, id, JSON.stringify({ code: b.room, map: b.map, duel: b.duel === true })]); await db.q("delete from calls where at < now() - interval '10 minutes'", []); return { ok: 1 };
     },
+    /* ---------- คิวจับคู่ ---------- */
+    async queue(b, c) {
+      const kind = qkind[b.kind], sim = b.sim;
+      if (!kind || typeof sim !== 'string' || !sim || [...sim].length > 16 || (b.party !== undefined && !Array.isArray(b.party))) no(400, 'bad');
+      if ((b.party || []).length > kind.seats / 2) no(400, 'party'); const party = [];
+      for (const code of b.party || []) { const id = await board404(palId(code)); if (id === c.me) no(400, 'self'); if (!party.includes(id)) party.push(id); }
+      await limit('queue:' + c.me, 60, MIN); await qClean();
+      let r = await board404(qReady(c.me)); if (r) return r;
+      const cool = await board404(one('select extract(epoch from until)::float8 * 1000 as until from qpenalty where player = $1', [c.me])); if (cool && Number(cool.until) > Date.now()) return { state: 'cool', until: Number(cool.until) };
+      const stars = (await ladderOf(c.me, CP.seasonOf(Date.now()))).stars;
+      // รักษากลุ่มและเวลารอเมื่อ poll ซ้ำ ถ้าคำตอบอื่นจับคู่ไปแล้วต้องไม่ปลดสถานะที่จับคู่ไว้
+      await board404(db.q(`insert into queue (player, party, kind, sim, stars) values ($1, $1, $2, $3, $4) on conflict (player) do update set stars = excluded.stars, m = case when queue.kind = excluded.kind and queue.sim = excluded.sim then queue.m else null end, party = case when queue.kind = excluded.kind and queue.sim = excluded.sim then queue.party else excluded.party end, at = case when queue.kind = excluded.kind and queue.sim = excluded.sim then queue.at else now() end`, [c.me, b.kind, sim, stars]));
+      r = await board404(qReady(c.me)); if (r) return r;
+      for (let k = 0; k < 8 && await qForm(b.kind, sim); k++);
+      r = await board404(qReady(c.me)); if (r) return r;
+      const mine = await board404(one('select extract(epoch from at)::float8 * 1000 as since from queue where player = $1', [c.me])), n = await board404(one('select count(*)::int as n from queue where kind = $1 and sim = $2 and m is null', [b.kind, sim]));
+      if (!mine) no(409, 'busy'); return { state: 'wait', n: n.n, need: kind.seats, since: Number(mine.since) };
+    },
+    async unqueue(b, c) {
+      const mine = await board404(one('select m, party from queue where player = $1', [c.me])); if (!mine) return { ok: 1 };
+      if (mine.m && b.abandon) {
+        // ลบผู้ชนะการถอนคนเดียว: หลายเครื่องกดพร้อมกันต้องเพิ่มโทษเพียงรอบเดียว
+        await board404(db.q(`with gone as (delete from qmatches where id = $1 and at < now() - interval '20 seconds' returning seats),
+          pen as (insert into qpenalty (player, until, n) select (s->>'p')::uuid, now() + least(30, 5) * interval '1 minute', 1 from gone cross join lateral jsonb_array_elements(gone.seats) s on conflict (player) do update set until = greatest(qpenalty.until, excluded.until), n = qpenalty.n + 1 returning player)
+          delete from queue where m = $1 and exists (select 1 from gone cross join pen)`, [mine.m]));
+      }
+      await board404(db.q(mine.m ? 'delete from queue where player = $1' : 'delete from queue where player = $1 or (party = $2 and m is null)', mine.m ? [c.me] : [c.me, mine.party])); return { ok: 1 };
+    },
+    async report(b, c) {
+      await limit('report:' + c.me, 10, DAY);
+      if (typeof b.card !== 'string' || !/^[0-9a-f]{32}$/.test(b.card) || !['afk', 'grief', 'cheat', 'badname', 'other'].includes(b.why) || (b.note !== undefined && typeof b.note !== 'string') || (typeof b.note === 'string' && [...b.note].length > 200) || (b.room !== undefined && (typeof b.room !== 'string' || [...b.room].length > 8))) no(400, 'bad');
+      let replay = null, json = null;
+      if (b.replay != null) {
+        replay = b.replay;
+        if (obj(replay) !== replay || obj(replay.spec) !== replay.spec || !Array.isArray(replay.logs) || replay.logs.length > 8 || !Array.isArray(replay.left)) no(400, 'replay');
+        try { json = JSON.stringify(replay); } catch (e) { no(400, 'replay'); }
+        if (Buffer.byteLength(json, 'utf8') > 60000) no(400, 'replay');
+      }
+      const about = await board404(one("select id from players where md5('card:' || id::text) = $1", [b.card])); if (!about) no(404, 'none'); if (about.id === c.me) no(400, 'self');
+      const note = (b.note || '').replace(/\p{C}+/gu, ''), room = typeof b.room === 'string' ? b.room.replace(/[^A-Za-z0-9-]/g, '').slice(0, 8) : null;
+      await board404(db.q('insert into reports (by, about, room, why, note, replay) values ($1, $2, $3, $4, $5, $6)', [c.me, about.id, room, b.why, note, json]));
+      return { ok: 1 };
+    },
+    async qstatus(b, c) {
+      const penalty = await board404(one('select extract(epoch from until)::float8 * 1000 as until from qpenalty where player = $1', [c.me])), matches = await board404(one("select count(*)::int as n from qmatches where at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' and exists (select 1 from jsonb_array_elements(seats) s where s->>'p' = $1)", [c.me]));
+      return { penaltyUntil: penalty ? Number(penalty.until) : null, matchesToday: matches.n };
+    },
     async board(b, c) {
       if (b.kind === 'rank') { // จัดลำดับผู้เล่นตามดาวของซีซัน
         await limit('board:' + c.ip, 120, MIN); const now = CP.seasonOf(Date.now()), season = b.week === false ? now - 1 : now, rows = await league(season, c.me, 50), my = rows.find(r => r.player === c.me), had = c.me && await ladderOf(c.me, season);
@@ -262,6 +310,41 @@ module.exports = function (db, env) {
   const PALS = 100, pair = (x, y) => one('select st, by from pals where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid)', [x, y]), many = async id => (await one('select count(*)::int as n from pals where (a = $1 or b = $1) and (st = 1 or by = $1)', [id])).n;
   async function palId(code) { const k = typeof code === 'string' ? code.toLowerCase().replace(/[\s-]/g, '') : ''; if (!/^([0-9a-f]{8}|[0-9a-f]{32})$/.test(k)) no(400, 'palcode'); await db.q('select 1 from pals limit 1', []); const L = await db.q("select id from players where left(md5('card:' || id::text), 8) = $1 and md5('card:' || id::text) like $2 limit 2", [k.slice(0, 8), k + '%']); if (L.length !== 1) no(404, 'nopal'); return L[0].id; }
   const board404 = q => q.catch(e => { if (e.code === '42P01') no(503, 'closed'); throw e; }); // ยังไม่ได้สร้างตาราง rooms = ยังไม่เปิดห้องสาธารณะ
+  const qClean = () => board404(db.tx([
+    ["delete from queue where at < now() - interval '5 minutes'", []],
+    ["delete from qmatches where at < now() - interval '30 minutes'", []],
+    // คำตอบที่เลยสองนาทีไม่ใช่ ready แล้ว ปลดทั้งกลุ่มก่อนรับผู้เล่นใหม่
+    ["update queue set m = null where m is not null and (not exists (select 1 from qmatches where id = queue.m) or exists (select 1 from qmatches where id = queue.m and at < now() - interval '2 minutes'))", []],
+  ]));
+  async function qReady(me) {
+    const r = await board404(one("select q.code, q.host, q.seats from queue x join qmatches q on q.id = x.m where x.player = $1 and q.at > now() - interval '2 minutes'", [me])); if (!r) return null;
+    const mine = r.seats.find(s => s.p === me); return mine ? { state: 'ready', code: r.code, host: r.host === me, seat: mine.seat, team: mine.team } : null;
+  }
+  async function qForm(kind, sim) {
+    const K = qkind[kind], now = Date.now(), rows = await board404(db.q("select player, party, stars, extract(epoch from at)::float8 * 1000 as at from queue where kind = $1 and sim = $2 and m is null order by at, player", [kind, sim])), parties = new Map();
+    for (const r of rows) { const p = parties.get(r.party); if (p) { p.rows.push(r); p.at = Math.min(p.at, Number(r.at)); } else parties.set(r.party, { at: Number(r.at), rows: [r] }); }
+    const groups = [...parties.values()].sort((a, b) => a.at - b.at || a.rows[0].player.localeCompare(b.rows[0].player));
+    let filled, teams;
+    for (let first = 0; first < groups.length && !filled; first++) { // เซิร์ฟเวอร์ใหม่ชุดหนึ่งเต็มแล้วไม่ขวางกลุ่มดาวอื่นที่รอเก่ากว่า
+      filled = []; teams = [0, 1].map(() => []); const sums = [0, 0];
+      for (let i = first; i < groups.length; i++) {
+        const p = groups[i]; if (p.rows.length > K.team) continue; // กลุ่มเดียวต้องไม่แตกข้ามทีม
+        const avg = p.rows.reduce((s, r) => s + r.stars, 0) / p.rows.length, band = Math.min(30, 6 + Math.max(0, now - p.at) / 4000);
+        if (filled.length && Math.abs(avg - filled.reduce((s, r) => s + r.stars, 0) / filled.length) > band) continue;
+        const options = [0, 1].filter(t => K.team - teams[t].length >= p.rows.length).sort((a, b) => teams[a].length - teams[b].length || sums[a] - sums[b]); if (!options.length) continue;
+        const team = options[0]; for (const r of p.rows) { teams[team].push(r); filled.push(r); sums[team] += r.stars; } if (filled.length === K.seats) break;
+      }
+      if (filled.length !== K.seats) filled = null;
+    }
+    if (!filled || filled.length !== K.seats) return false;
+    const seats = teams.flatMap((L, team) => L.map((r, seat) => ({ p: r.player, party: r.party, seat: team * K.team + seat, team }))), id = crypto.randomUUID(), code = [...crypto.randomBytes(5)].map(n => qAlphabet[n % qAlphabet.length]).join('');
+    await board404(db.q('insert into qmatches (id, kind, sim, code, host, seats) values ($1, $2, $3, $4, $5, $6)', [id, kind, sim, code, seats.find(s => s.team === 0 && s.seat === 0).p, JSON.stringify(seats)]));
+    const claimed = await board404(db.q('update queue set m = $1 where player = any ($2::uuid[]) and kind = $3 and sim = $4 and m is null returning player', [id, filled.map(r => r.player), kind, sim]));
+    if (claimed.length !== K.seats) {
+      await board404(db.tx([['delete from qmatches where id = $1', [id]], ['update queue set m = null where m = $1', [id]]])); return false; // อีกคำตอบแย่งที่นั่งไปแล้ว ปล่อยเฉพาะแถวที่เราแย่งได้
+    }
+    return true;
+  }
   const sum = s => Math.min(s[0], 19999) * 20000 + Math.min(s[1], 19999); // รวมผลสองทีมเป็นเลขเดียวไว้เทียบ
   async function settle(id) { // ทีมได้อันดับเมื่อทั้งคู่มีบัญชีและผลตรงกัน
     const r = await one("select spec, result, extract(epoch from now() - ended) as ago from runs where id = $1 and status = 'done'", [id]); if (!r) return; const L = await db.q('select seat, player, score from seats where run = $1', [id]), want = sum(r.result.scores);

@@ -21,7 +21,7 @@ CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเ
   let run = null; Object.defineProperty(A, 'run', { get: () => run && run.id });
   A.ticket = async (spec, seats) => { // seats = ที่นั่งไหนเป็นบอท
     run = null; await A.ensure(); if (!A.on) { if (A.lost) throw new Error('net'); return null; }
-    const t = await api('start', { ...spec, sim: CP.SIM }); run = { id: t.id, logs: seats.map(bot => bot ? null : []), left: seats.map(() => null), n: 0, team: spec.kind === 'team', at: Date.now() }; return t;
+    const t = await api('start', { ...spec, sim: CP.SIM }); run = { id: t.id, spec, logs: seats.map(bot => bot ? null : []), left: seats.map(() => null), n: 0, team: spec.kind === 'team', at: Date.now() }; return t;
   };
   A.put = inp => { if (run) { run.logs.forEach((l, i) => { if (l && run.left[i] === null) CP.logPut(l, inp[i]); }); run.n++; } };
   A.gone = i => { if (run && run.logs[i] && run.left[i] === null) run.left[i] = run.n; }; // ที่นั่งนี้ออกไปแล้ว บอทเล่นแทนต่อจากก้าวนี้
@@ -48,6 +48,10 @@ CP.Account = function (c) { // c = { toast, local(): ข้อมูลในเ
   A.ver = () => (site ? api('ver') : Promise.resolve(null)); A.flush = () => flush();
   A.rooms = b => api('rooms', b); A.room = async b => { if (!b.off) await A.ensure(); if (A.me) return api('room', b, 9000, true); }; // ป้ายห้องสาธารณะ (js/plaza.js)
   A.pals = (op, b, alive) => api(op, b, 9000, !!alive); // เพื่อนกับคำชวน (js/pals.js)
+  A.queue = (b, alive) => api('queue', b, 9000, !!alive); // คิวจับคู่ (js/queue.js)
+  A.unqueue = b => api('unqueue', b, 9000, true).catch(() => {});
+  A.report = b => api('report', b, 15000, true);
+  A.qstatus = () => api('qstatus', {}, 9000, true);
   A.board = b => api('board', b); A.card = code => api('card', code ? { code } : {});
   A.name = async name => { await A.ensure(); const r = await api('name', { name }); A.me.name = r.name; A.me.named = r.named; A.wallet = r.wallet; return r.name; };
   A.purse = async () => { if (A.on && A.me) A.wallet = (await api('wallet')).wallet; };

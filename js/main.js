@@ -127,6 +127,7 @@
 
   /* ---------- หน้าแรก เลือกครัว ห้องแข่ง ---------- */
   const guest = () => on.role === 'guest';
+  Object.defineProperty(globalThis, '__cp', { get: () => ({ role: on.role, mode, code: on.code, mine: on.mine, left: w && w.left, slots: cfg.slots.map(s => [s.ctrl, s.name || '']), mig: !!mig, link: on.link ? (on.link.relay ? 'relay' : on.link.fallback ? 'fallback' : 'peer') : '' }), configurable: true }); // ให้สคริปต์เทสต์อ่านสถานะ (อ่านอย่างเดียว)
   const rate = r => `<span class="rate" role="img" aria-label="ความยาก ${CP.STARS[r.star]}">${CP.ico('star').repeat(r.star)}</span>`;
   const coins = n => [1, 2, 3].map(i => `<i class="coin${i <= n ? ' got' : ''}"></i>`).join('');
   const seg = (id, list, cur, key) => { $(id).innerHTML = list.map(([v, n]) => `<button data-${key}="${v}" aria-pressed="${v === cur}">${n}</button>`).join(''); };
@@ -413,7 +414,7 @@
     cookoff(t);
   }
   function cookoff(t) {
-    if (guest()) return; fair = !solo() && !!t && counted(); on.gid++; on.ev = []; for (const p of on.peers.values()) p.grab = p.act = p.dash = p.prank = undefined;
+    if (guest()) return; fair = !solo() && !!t && counted(); on.gid++; on.ev = []; N.reset(); for (const p of on.peers.values()) p.grab = p.act = p.dash = p.prank = undefined;
     S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; view.setMap(stage()); S.soon(stage().id); setTimeout(() => { if (w) S.soon(w.map.id + '_rush'); }, 9000);
     w = new CP.World({ map: stage(), level: cfg.level, duration: coach ? coach.duration : quest ? ui.story.time(quest) : solo() ? 180 : cfg.time, quest: coach ? coach.quest || null : quest, prank: coach ? !!coach.duel : !solo() && cfg.prank, seed: t ? t.seed : (Math.random() * 1e9) | 0, players: seated().map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); label();
     if (coach && coach.duel) coach.drill = new CP.Drill();
@@ -465,7 +466,8 @@
     cheer = [ok]; S.play(ok ? 'win' : 'lose'); if (ok && real) { setTimeout(() => S.play('star'), 2600); if (gift) toast(`ได้${gift.name}ตัวละครใหม่แล้ว`); if (m.kind === 'page') setTimeout(() => S.play('page_got'), 3300); } show('result'); (ok && !more ? $('home2') : $('again')).focus();
   }
   function finish() {
-    mode = 'result'; I.active = false; view.clearWorld(); const [a, b] = w.score, win = a === b ? -1 : a > b ? 0 : 1, P = w.players, M = w.map, alone = solo(); tallyEvent(!quest && !solo() && win === P[guest() ? on.mine : 0].team); if (quest) { questEnd(); proof(); return; }
+    lastRep = on.role === 'host' && acc.run && acc.run.spec ? { spec: acc.run.spec, logs: acc.run.logs, left: acc.run.left } : null; // ก่อน acc.send() ล้างบันทึก
+    on.queued = null; mode = 'result'; I.active = false; view.clearWorld(); const [a, b] = w.score, win = a === b ? -1 : a > b ? 0 : 1, P = w.players, M = w.map, alone = solo(); tallyEvent(!quest && !solo() && win === P[guest() ? on.mine : 0].team); if (quest) { questEnd(); proof(); return; }
     if (alone && round) { round.done = true; for (const r of M.menu) met[r.id] = (met[r.id] || 0) + 1; }
     const got = alone ? M.goals.filter(g => a >= g).length : 0; $('rduel').hidden = alone; $('rsolo').hidden = !alone; $('home2').classList.remove('cta');
     if (alone) {
@@ -480,7 +482,7 @@
       const order = P.map((_, i) => i).sort((a, b) => ((P[a].team === win) - (P[b].team === win)) || (P[a].team - P[b].team) || (a - b)); // ทีมแพ้ขึ้นก่อน ทีมชนะอยู่ท้ายสุด (เสมอเรียงตามที่นั่ง)
       if ($('stand').children.length !== order.length) $('stand').innerHTML = order.map(() => '<i class="spot"></i>').join(''); [...$('stand').children].forEach((e, i) => { e.hidden = i >= order.length; e.dataset.i = order[i] ?? -1; }); $('stand').className = (win < 0 ? 'even' : '') + (P.length === 2 ? ' duel' : '');
     }
-    $('home2').lastElementChild.textContent = guest() ? 'ออกจากห้อง' : on.role ? 'กลับห้อง' : 'หน้าแรก'; $('change').hidden = alone || guest(); $('again').hidden = guest(); $('again').innerHTML = alone ? svg('redo') + 'เล่นซ้ำ' : 'แข่งอีกตา'; $('nextk').hidden = !alone || !got; $('again').classList.toggle('cta', !alone || !got);
+    $('home2').lastElementChild.textContent = guest() ? 'ออกจากห้อง' : on.role ? 'กลับห้อง' : 'หน้าแรก'; $('change').hidden = alone || guest(); $('again').hidden = guest(); $('again').innerHTML = alone ? svg('redo') + 'เล่นซ้ำ' : 'แข่งอีกตา'; $('nextk').hidden = !alone || !got; $('rreport').hidden = alone || !on.role || !cfg.slots.some(s => s.ctrl !== 'bot' && s.card); $('rreport').onclick = openRep; $('again').classList.toggle('cta', !alone || !got);
     { const L = guest() ? [P[on.mine]] : P.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net'); S.play(alone ? got ? 'win' : 'draw' : win < 0 ? 'draw' : L.some(p => p && p.team === win) || !L.length ? 'win' : 'lose'); for (let i = 0; i < got; i++) setTimeout(() => S.play('coin'), 1700 + i * 260); }
     $('rstar').hidden = true; cheer = P.map(p => alone ? got > 0 : win < 0 || p.team === win); show('result'); if (!guest()) $(alone && got ? 'nextk' : 'again').focus(); acc.saved(); proof();
   }
@@ -612,7 +614,7 @@
   }
   // อีโมจิด่วนกับไมค์
   const sid = (() => { try { let v = localStorage.getItem('kuanpui-sid'); if (!v) { v = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('kuanpui-sid', v); } return v; } catch (e) { return 'x' + Math.random().toString(36).slice(2); } })(); // รหัสเครื่อง หลุดแล้วกลับมานั่งที่เดิมได้
-  const myPid = () => on.link && on.link.peer ? CP.pid(on.link.peer.id) : '', chat = CP.Chat({ $, view, S, toast, ctl, mute: () => cfg.mute, peer: () => on.role && on.link && on.link.peer && !on.link.peer.destroyed ? on.link.peer : null,
+  const myPid = () => on.link && on.link.peer ? CP.pid(on.link.peer.id) : '', myGid = () => on.link ? (on.link.peer && !on.link.peer.destroyed ? on.link.peer.id : on.link.me || '') : '', chat = CP.Chat({ $, view, S, toast, ctl, mute: () => cfg.mute, peer: () => on.role && on.link && on.link.peer && !on.link.peer.destroyed ? on.link.peer : null,
     seats: () => cfg.slots.map((s, i) => ({ animal: s.animal, name: s.name || 'เพื่อน', team: teamOf(i), pid: s.ctrl === 'bot' ? '' : s.ctrl === 'net' ? s.pid || '' : myPid() })),
     mine: () => guest() ? on.mine : cfg.slots.findIndex(s => s.ctrl !== 'bot' && s.ctrl !== 'net'), show: () => w ? ['count', 'play', 'pause', 'over'].includes(mode) && !brief && !solo() && !quest && !coach : here() === 'room' && !!on.role,
     sent: () => { if (!on.role) return; if (guest()) pubGuest(); else pubHost(true); if (here() === 'room') paint(); } });
@@ -640,7 +642,7 @@
       const back = at < 0 ? cfg.slots.findIndex(s => s.away && s.away.sid && s.away.sid === CP.pid(r.data.s)) : -1; // คนเดิมหลุดไปแล้วกลับมา
       if (at < 0 && back < 0 && acc.run && w && mode !== 'result') continue; // ตานับดาวเริ่มแล้ว คนมาใหม่รอดูจนจบ
       if (back >= 0) { const b = cfg.slots[back]; delete b.away; r.c = r.c ?? 0; r.w = r.w ?? 0; r.grab = r.act = r.dash = undefined; const pid0 = CP.pid(r.data.p); b.ctrl = 'net'; b.peer = id; b.name = nm; b.pid = pid0; b.sid = CP.pid(r.data.s); dirty = true; if (w) { const p = w.players[back]; p.ctrl = 'net'; p.bot = null; p.chopping = false; label(); } S.play('join'); toast(nm + ' กลับเข้าที่นั่งเดิมแล้ว'); at = back; }
-      if (at < 0) { const c = t => cfg.slots.filter((s, i) => teamOf(i) === t && s.ctrl !== 'bot').length, free = [...cfg.slots.keys()].filter(i => cfg.slots[i].ctrl === 'bot').sort((a, b) => c(teamOf(a)) - c(teamOf(b)))[0]; if (free === undefined) continue; at = free; r.c = r.c ?? 0; r.w = r.w ?? 0; r.grab = r.act = r.dash = undefined; set(at, { ctrl: 'net', peer: id, name: nm, ...(CP.ANIMALS[cfg.slots[at].animal].set ? { animal: spare() } : {}) }); S.play('join'); toast(nm + ' เข้าห้องแล้ว'); }
+      if (at < 0) { const c = t => cfg.slots.filter((s, i) => teamOf(i) === t && s.ctrl !== 'bot').length, qs = N.num(r.data.qs, -1), pick = qs >= 0 && qs < cfg.slots.length && cfg.slots[qs].ctrl === 'bot' && teamOf(qs) === (qs >= cfg.slots.length / 2 ? 1 : 0) ? qs : -1, free = pick >= 0 ? pick : [...cfg.slots.keys()].filter(i => cfg.slots[i].ctrl === 'bot').sort((a, b) => c(teamOf(a)) - c(teamOf(b)))[0]; if (free === undefined) continue; at = free; r.c = r.c ?? 0; r.w = r.w ?? 0; r.grab = r.act = r.dash = undefined; set(at, { ctrl: 'net', peer: id, name: nm, ...(CP.ANIMALS[cfg.slots[at].animal].set ? { animal: spare() } : {}) }); S.play('join'); toast(nm + ' เข้าห้องแล้ว'); }
       const S1 = cfg.slots[at], pid = CP.pid(r.data.p), gsid = CP.pid(r.data.s), mic = r.data.t === 1; const card = cardId(r.data.q); if (S1.pid !== pid || S1.sid !== gsid || !!S1.mic !== mic || S1.card !== card) { S1.card = card; S1.pid = pid; S1.sid = gsid; S1.mic = mic; dirty = true; } chat.hear(id, r.data.e, at);
       if (cfg.slots[at].name !== nm) { cfg.slots[at].name = nm; dirty = true; if (w) label(); }
       if (mode === 'play' || mode === 'count' || mode === 'pause' || mode === 'over') continue;
@@ -661,9 +663,12 @@
     for (const { id, data } of list) { const r = on.peers.get(id); if (r) r.data = data; else if (on.peers.size < 12) on.peers.set(id, { data }); } seats(); if (n !== on.peers.size && !w) drawLobby(); if (!w) drawReady(guest());
   }
   const phase = () => LOB.includes(mode) ? 'lobby' : mode;
+  // ไอดี PeerJS ดิบกับรหัสเครื่องของแต่ละที่นั่ง ให้ทุกเครื่องรู้ว่าใครอยู่ในห้อง ใช้ตอนย้ายหัวห้อง
+  const gidOf = i => { const s = cfg.slots[i]; if (s.ctrl === 'net') return ((on.peers.get(s.peer) || { data: {} }).data || {}).gid || ''; if (s.ctrl === 'bot') return ''; return myGid(); };
+  const sidOf = i => { const s = cfg.slots[i]; if (s.ctrl === 'net') return ((on.peers.get(s.peer) || { data: {} }).data || {}).s || s.sid || ''; if (s.ctrl === 'bot') return ''; return sid; };
   function pubHost(force) {
     if (!on.link) return; const now = performance.now(); if (!force && now - on.sent < 50) return; seats();
-    const o = { h: 1, m: phase(), id: on.gid, l: { s: cfg.slots.map((s, i) => [s.animal, s.ctrl === 'bot' ? 0 : 1, s.ctrl === 'net' ? s.name : s.ctrl === 'bot' ? '' : on.name, s.peer || '', wearOf(i), s.ctrl === 'net' ? s.pid || '' : s.ctrl === 'bot' ? '' : myPid(), s.ctrl === 'net' ? (s.mic ? 1 : 0) : chat.on ? 1 : 0, s.ctrl === 'net' ? s.card || '' : s.ctrl === 'bot' ? '' : myCard()]), e: cfg.slots.map(s => s.ctrl === 'bot' ? 0 : s.ctrl === 'net' ? (on.peers.get(s.peer) || { data: {} }).data.e || 0 : chat.me), m: cfg.bmap, d: cfg.menu, v: cfg.level, t: cfg.time, g: cfg.prank ? 1 : 0 } };
+    const o = { h: 1, m: phase(), id: on.gid, l: { s: cfg.slots.map((s, i) => [s.animal, s.ctrl === 'bot' ? 0 : 1, s.ctrl === 'net' ? s.name : s.ctrl === 'bot' ? '' : on.name, s.peer || '', wearOf(i), s.ctrl === 'net' ? s.pid || '' : s.ctrl === 'bot' ? '' : myPid(), s.ctrl === 'net' ? (s.mic ? 1 : 0) : chat.on ? 1 : 0, s.ctrl === 'net' ? s.card || '' : s.ctrl === 'bot' ? '' : myCard(), gidOf(i), sidOf(i)]), e: cfg.slots.map(s => s.ctrl === 'bot' ? 0 : s.ctrl === 'net' ? (on.peers.get(s.peer) || { data: {} }).data.e || 0 : chat.me), m: cfg.bmap, d: cfg.menu, v: cfg.level, t: cfg.time, g: cfg.prank ? 1 : 0 } };
     if (w) { if (acc.run) o.r = acc.run; if (mode === 'count') o.c = Math.round(count * 100); o.g = N.encode(w, on.ev, cfg.slots.map(s => { const r = on.peers.get(s.peer); return r && Array.isArray(r.data.i) ? N.num(r.data.i[5], 0, 1e12) : 0; })); }
     if (on.vote) o.pv = { id: on.vote.id, by: on.vote.by };
     if (on.confirm) o.cf = Math.max(1, Math.ceil((on.confirm.until - performance.now()) / 1000));
@@ -673,7 +678,7 @@
   }
 
   /* ---------- ออนไลน์: ฝั่งผู้เข้าห้อง ---------- */
-  function pubGuest() { const i = on.in || [0, 0, 0]; if (on.link) { on.sent = performance.now(); on.link.publish({ nm: on.name, f: on.mine >= 0 ? [cfg.slots[on.mine].animal, mineWear(cfg.slots[on.mine].animal)] : 0, c: on.c, w: on.w, e: chat.me, p: myPid(), s: sid, q: myCard(), t: chat.on ? 1 : 0, i: [...(on.menu || mode !== 'play' || document.hidden ? [0, 0, 0] : i), on.g, on.a, Math.round(on.sent), on.k || 0, on.q || 0], rd: on.ready ? 1 : 0, pq: on.pq || 0, py: on.py || 0, lk: on.lk || 0 }); } }
+  function pubGuest() { const i = on.in || [0, 0, 0]; if (on.link) { on.sent = performance.now(); on.link.publish({ nm: on.name, f: on.mine >= 0 ? [cfg.slots[on.mine].animal, mineWear(cfg.slots[on.mine].animal)] : 0, c: on.c, w: on.w, e: chat.me, p: myPid(), s: sid, gid: myGid(), qs: on.queued ? on.queued.seat : -1, q: myCard(), t: chat.on ? 1 : 0, i: [...(on.menu || mode !== 'play' || document.hidden ? [0, 0, 0] : i), on.g, on.a, Math.round(on.sent), on.k || 0, on.q || 0], rd: on.ready ? 1 : 0, pq: on.pq || 0, py: on.py || 0, lk: on.lk || 0 }); } }
   function guestPeers(list) {
     const h = list.find(p => p.id === on.hostId) || (!on.hostId && list[0]);
     if (!h) { if (on.hostId && !on.lost) on.lost = setTimeout(() => leave('หัวห้องออกจากห้องแล้ว'), 5000); return; }
@@ -690,7 +695,7 @@
     const L = o.l; if (L && L.s && ![2, 4, 8].includes(L.s.length)) return; const E = Array.isArray(L.e) ? L.e : []; delete L.e; const key = JSON.stringify([L, on.link && on.link.me]); let fresh = false;
     if (key !== on.lkey) {
       on.lkey = key; fresh = true; const old = cfg.slots.map(s => s.animal);
-      cfg.duel = L.s.length === 2; cfg.squad = L.s.length === 8; cfg.slots = L.s.slice(0, 8).map(([a, c, name, peer, f, pid, mic, card], i) => ({ animal: CP.ANIMALS[a] ? a : i, ctrl: c ? 'net' : 'bot', name: [...String(name)].slice(0, 12).join(''), peer: String(peer), wear: CP.wearCode(CP.wearParse(f)), pid: CP.pid(pid), mic: mic === 1, card: cardId(card) }));
+      cfg.duel = L.s.length === 2; cfg.squad = L.s.length === 8; cfg.slots = L.s.slice(0, 8).map(([a, c, name, peer, f, pid, mic, card, gid, gs], i) => ({ animal: CP.ANIMALS[a] ? a : i, ctrl: c ? 'net' : 'bot', name: [...String(name)].slice(0, 12).join(''), peer: String(peer), wear: CP.wearCode(CP.wearParse(f)), pid: CP.pid(pid), mic: mic === 1, card: cardId(card), gid: typeof gid === 'string' ? gid.slice(0, 60) : '', sid: typeof gs === 'string' ? gs.slice(0, 40) : '' }));
       on.mine = on.link && on.link.me ? cfg.slots.findIndex(s => s.peer === on.link.me) : -1; if (on.mine >= 0) cfg.slots[on.mine].ctrl = 'p1'; const me = on.mine < 0 ? '' : on.mine + ':' + cfg.slots[on.mine].animal; if (me !== on.me) { on.me = me; pubGuest(); } // เปลี่ยนตัวแล้วบอกโฮสต์ว่าตัวนี้ใส่ชุดอะไร
       cfg.mode = 'battle'; cfg.bmap = CP.MAPS[L.m] ? L.m : 0; cfg.menu = ids(CP.cleanMenu(L.d)); cfg.level = CP.LEVELS[L.v] ? L.v : 0; cfg.time = N.num(L.t); cfg.prank = !!L.g;
       if (w) { w.players.forEach((p, i) => { if (cfg.slots[i]) p.ctrl = cfg.slots[i].ctrl; }); label(); pads(); } else { drawLobby(); cfg.slots.forEach((s, i) => { if (s.animal !== old[i]) view.hop(i); }); }
@@ -700,7 +705,7 @@
     if (m === 'lobby') { if (w) { hostGone(); on.menu = false; lobby(); } return; }
     if (!o.g || !o.g.p || o.g.p.length !== cfg.slots.length) return;
     if (!w || on.gid !== o.id) { // เริ่มเกมใหม่ หรือเพิ่งเข้ามากลางเกม
-      on.gid = o.id; fair = !!o.r && counted(); acc.join(o.r, on.mine); S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; on.menu = false; on.buf = []; on.hist = []; on.seen = m === 'count' ? 0 : Math.max(0, ...o.g.e.map(e => N.num(e[0]))); on.off = null; on.pred = null;
+      on.gid = o.id; N.reset(); fair = !!o.r && counted(); acc.join(o.r, on.mine); S.start(); I.reset(); I.active = true; view.clearWorld(); noCards(); view.closePreview(); cheer = null; on.menu = false; on.buf = []; on.hist = []; on.seen = m === 'count' ? 0 : Math.max(0, ...o.g.e.map(e => N.num(e[0]))); on.off = null; on.pred = null;
       w = new CP.World({ map: stage(), level: cfg.level, prank: cfg.prank, players: cfg.slots.map((s, i) => ({ animal: s.animal, team: teamOf(i), ctrl: s.ctrl })) }); w.players.forEach(p => { p.bot = null; }); label();
       S.soon(stage().id); view.setMap(stage()); actors(); warmUp(); $('hud').classList.remove('alone'); [0, 1].forEach(i => { $('s' + i).previousElementSibling.textContent = CP.TEAMS[i].name; }); mode = m === 'count' ? 'count' : 'play'; count = N.num(o.c) / 100; overT = 0; if (on.mine < 0 && !acc.run) { big('กำลังดูการแข่ง', 1e9); toast('รอบนี้เริ่มแล้ว คุณจะได้ลงรอบหน้า'); } on.hm = ''; show('hud'); pads(); $('big').textContent = ''; intro(); $('hud').classList.toggle('rush', m !== 'count' && N.num(o.g.f) <= CP.RUSH * 10); ticketsKey = ''; document.activeElement && document.activeElement.blur(); if (mode === 'play') brief = false; if (mode === 'count' && count > 4) liveBrief();
     }
@@ -754,10 +759,14 @@
     on.name = $('nick').value.trim() || (acc.me && acc.me.name) || 'เพื่อนปุย'; try { localStorage.setItem('kuanpui-nick', on.name); } catch (e) { /* ไม่จำชื่อก็ได้ */ }
     Object.assign(on, { code, peers: new Map(), raw: null, lkey: '', key: '', hostId: null, lost: 0, c: [0, 0], w: [0, 0], g: 0, a: 0, in: null, menu: false, mine: -1, me: '', ev: [], buf: [], hm: '', keep: JSON.stringify(cfg) }); let early = null;
     acc.ensure().catch(() => {});
+    let link = null;
     try {
-      const link = await N.open(role === 'host', code, { peers: l => { if (!on.link) { early = l; return; } role === 'host' ? hostPeers(l) : guestPeers(l); }, closed: m => lost(m) });
-      on.link = link; on.role = role; cfg.mode = 'battle'; setHash('room-' + code.toLowerCase()); enter('room'); if (role === 'guest') { pubGuest(); if (early) guestPeers(early); } else { if (early) hostPeers(early); pubHost(true); } drawLobby(); say();
-    } catch (e) { lad = on.pub = false; say(e.message); }
+      N.reclaim = !!opt.migrate; link = await N.open(role === 'host', code, { peers: l => { if (!on.link) { early = l; return; } role === 'host' ? hostPeers(l) : guestPeers(l); }, closed: m => lost(m) });
+      N.reclaim = false; on.link = link; on.role = role;
+      if (link.fallback) toast('เน็ตนี้ต่อตรงไม่ได้ ใช้ช่องทางสำรอง (ช้ากว่าเล็กน้อย)');
+      if (opt.migrate) { adoptGame(); return true; } // รับช่วงเกมต่อจากหัวห้องเดิม ไม่กลับไปหน้าห้องรอ
+      cfg.mode = 'battle'; setHash('room-' + code.toLowerCase()); enter('room'); if (role === 'guest') { pubGuest(); if (early) guestPeers(early); } else { if (early) hostPeers(early); pubHost(true); } drawLobby(); say();
+    } catch (e) { N.reclaim = false; if (link) try { link.close(); } catch (_) { /* ปิดไปแล้ว */ } lad = on.pub = false; say(e.message); }
     busy = false; $('mkroom').disabled = false; drawCode(); return !!on.role;
   }
   // หัวห้องหายกลางเกม: แจ้งเซิร์ฟเวอร์ว่าเรายังอยู่ ถ้าได้ชนะบายจะขึ้นบอก
@@ -766,7 +775,38 @@
   /* ผู้เล่นในห้องหลุด (เน็ตสะดุด ล็อกจอ ปิดแอป): ไม่นับแพ้ กลับเข้าที่นั่งเดิมเอง หัวห้องให้ AI เล่นแทนไปก่อน */
   const retry = { n: 0, t: 0 };
   function lost(msg) {
-    if (!on.role) return; if (!guest()) { leave(msg); return; } const code = on.code; hostGone(); teardown(); $('reconnmsg').textContent = msg || 'สัญญาณขาดหาย'; retry.n = 0; $('reconn').hidden = false; tryAgain(code);
+    if (!on.role) return; if (!guest()) { leave(msg); return; }
+    if (canMove()) { moveHost(msg); return; } // ห้องเล่นทั่วไป: ย้ายหัวห้อง ไม่ตัดเกมทิ้ง
+    const code = on.code; hostGone(); teardown(); $('reconnmsg').textContent = msg || 'สัญญาณขาดหาย'; retry.n = 0; $('reconn').hidden = false; tryAgain(code);
+  }
+  /* ---------- ย้ายหัวห้อง: หัวห้องหลุดระหว่างเกม (ห้องเล่นทั่วไป ไม่นับดาว) ----------
+     ทุกเครื่องรู้ไอดี PeerJS ของกันจากหน้าห้องรอ คนที่ไอดียิ่งน้อยก็ยิ่งได้เป็นหัวห้องคนแรก (ทุกเครื่องเลือกคนเดียวกัน)
+     หัวห้องใหม่ได้รหัสห้องเดิมคืนแล้วเปิดเกมต่อจากสถานะที่มันจำไว้  ตำแหน่งเดิมของหัวห้องเก่ากลายเป็นที่นั่งว่าง
+     เจ้าของกลับมาทันใน 2 นาที ก็ได้ที่นั่งเดิมคืนเหมือนคนอื่น */
+  let mig = null;
+  const canMove = () => !acc.run && w && ['count', 'play', 'pause', 'over'].includes(mode) && cfg.slots.length > 1;
+  function moveHost(msg) {
+    const code = on.code, me = myGid(); clearTimeout(retry.t);
+    const others = [...new Set(cfg.slots.filter(s => s.gid && s.gid !== me && /^kuanpui-g[a-z0-9]{5}-/.test(s.gid)).map(s => s.gid))]; // เฉพาะผู้เข้าห้อง PeerJS ไม่เอาไอดีหัวห้องเก่าหรือคนที่เข้ามาทางสำรอง
+    teardown(); mig = { n: 0, boss: !others.length || others.every(g => g > me), code, why: msg };
+    $('reconnmsg').textContent = mig.boss ? 'หัวห้องหลุด คุณรับช่วงเป็นหัวห้องใหม่…' : 'หัวห้องหลุด กำลังย้ายไปหัวห้องใหม่…'; $('reconn').hidden = false; migTry();
+  }
+  function migTry() {
+    if (!mig) return; clearTimeout(mig.t); if (++mig.n > 30 || on.role) { if (on.role) { mig = null; return; } mig = null; $('reconn').hidden = true; leave('ย้ายหัวห้องไม่สำเร็จ ออกจากห้องแล้ว'); return; }
+    $('reconntry').textContent = `${mig.boss ? 'รับช่วงห้อง' : 'เชื่อมต่อหัวห้องใหม่'} ครั้งที่ ${mig.n}`;
+    mig.t = setTimeout(async () => {
+      if (!mig || on.role) return;
+      if (mig.boss) { const ok = await connect('host', mig.code, { migrate: 1 }); if (ok || on.role) return; mig.boss = false; migTry(); return; } // รับช่วงไม่ได้ ก็ลองไปเข้าหัวห้องที่อาจรับช่วงไปแล้ว
+      const ok = await connect('guest', mig.code); if (!ok && !on.role) migTry();
+    }, mig.n === 1 ? 50 : 1200);
+  }
+  function adoptGame() {
+    const me = myGid(), now = performance.now();
+    let mine = cfg.slots.findIndex(s => s.gid && s.gid === me); if (mine < 0) mine = cfg.slots.findIndex(s => s.ctrl !== 'bot' && s.pid === myPid()); if (mine < 0) mine = cfg.slots.findIndex(s => s.ctrl !== 'bot');
+    cfg.slots = cfg.slots.map((s, i) => i === mine ? { animal: s.animal, ctrl: 'p1', name: on.name } : s.ctrl === 'net' ? { animal: s.animal, ctrl: 'bot', away: { sid: s.sid || '', at: now } } : { animal: s.animal, ctrl: 'bot' });
+    if (w) { w.players.forEach((p, i) => { const s = cfg.slots[i]; if (!s) return; p.ctrl = s.ctrl; p.bot = s.ctrl === 'bot' ? {} : null; p.chopping = false; }); acc.drop(); label(); pads(); }
+    fair = false; on.mine = -1; on.menu = false; on.hm = ''; on.ev = []; on.seq = on.seen || 0; on.buf = []; on.off = null; mig = null; $('reconn').hidden = true;
+    toast('คุณเป็นหัวห้องใหม่ เพื่อนกลับมาได้ที่เดิม'); big('รับช่วงห้องแล้ว', 1.5); S.play('join'); pubHost(true);
   }
   function tryAgain(code) {
     clearTimeout(retry.t); retry.n++; if (retry.n > 20) { $('reconn').hidden = true; leave('เชื่อมต่อใหม่ไม่ได้ ออกจากห้องแล้ว'); return; } $('reconntry').textContent = `กำลังลองใหม่ (ครั้งที่ ${retry.n})`;
@@ -774,7 +814,10 @@
   }
   $('reconnout').onclick = () => { clearTimeout(retry.t); $('reconn').hidden = true; if (!on.role) lobby('home'); toast('ออกจากห้องแล้ว'); };
   function leave(msg, to = 'home') {
-    if (!on.role) return; const g = guest(); if (g && msg) hostGone(); clearTimeout(retry.t); $('reconn').hidden = true; on.quit = true; teardown();
+    if (!on.role) return; const g = guest(); if (g && msg) hostGone(); clearTimeout(retry.t); $('reconn').hidden = true; on.quit = true;
+    // หนีจากเกมหาคู่แข่งที่เริ่มไปแล้ว = ติดโทษรอ (เซิร์ฟเวอร์ลงโทษทุกคนในห้องที่ถูกทิ้ง)
+    if (on.queued && ['count', 'play', 'over'].includes(mode)) { toast('ออกก่อนจบเกม ครั้งต่อไปต้องรอ 5 นาที'); CP.Queue.leave(true); }
+    on.queued = null; teardown();
     if (g) { const { mute, ...k } = JSON.parse(on.keep); Object.assign(cfg, k); } else cfg.slots.forEach((s, i) => { if (s.ctrl === 'net') { cfg.slots[i] = { animal: s.animal, ctrl: 'bot' }; if (w) { acc.gone(i); CP.toBot(w.players[i]); } } });
     on.peers.clear(); if (g || !w) lobby(to); if (msg) toast(msg);
   }
@@ -782,9 +825,49 @@
   function drawCode() { const c = $('code').value = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); [...$('boxes').children].forEach((b, i) => { b.textContent = c[i] || ''; b.className = i === c.length ? 'on' : ''; }); $('joinroom').disabled = busy || c.length < 5; }
   function askRoom(code) { if (barred('online')) { drillFirst(() => askRoom(code)); return; } go('online'); say(); if (code) { $('code').value = code; drawCode(); $('joinroom').focus(); } }
   $('code').oninput = () => { say(); drawCode(); }; $('mkroom').onclick = () => connect('host', N.newCode(), { pub: plaza.open }); $('joinform').onsubmit = e => { e.preventDefault(); if ($('code').value.length === 5) connect('guest', $('code').value); };
-  async function share() { const t = N.onClaude() || location.protocol === 'file:' ? on.code : location.href; try { await navigator.clipboard.writeText(t); toast(t === on.code ? 'คัดลอกรหัสแล้ว' : 'คัดลอกลิงก์แล้ว'); } catch (e) { toast('คัดลอกไม่ได้ บอกรหัส ' + on.code + ' ให้เพื่อนแทน'); } }
+  async function share() { const t = N.onClaude() || location.protocol === 'file:' ? on.code : location.href; { try { if (navigator.share && /^https?:/.test(t)) { await navigator.share({ title: 'Cooking Party', text: 'มาเล่นครัวเดียวกันหน่อย! ห้อง ' + on.code, url: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(t); toast(t === on.code ? 'คัดลอกรหัสแล้ว' : 'คัดลอกลิงก์แล้ว'); } catch (e) { toast('คัดลอกไม่ได้ บอกรหัส ' + on.code + ' ให้เพื่อนแทน'); } }
   $('copyroom').onclick = share;
   try { $('nick').value = localStorage.getItem('kuanpui-nick') || ''; } catch (e) { /* ว่างไว้ */ }
+
+  /* ---------- หาคู่แข่งอัตโนมัติ: ใช้คิวจับคู่ตามดาว (api/_core.js queue) ---------- */
+  CP.Queue.acc = acc; let qr = null, qk = 's4';
+  $('qkind').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; qk = b.dataset.q; for (const x of $('qkind').children) x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); $('qnote').textContent = ''; };
+  const qsay = t => { $('qnote').textContent = t; };
+  $('qgo').onclick = () => {
+    if (on.role || busy) return; if (qr) { qr.stop(false); qr = null; $('qm').hidden = true; return; }
+    const party = $('qparty').value.split(/[\s,]+/).map(x => x.toLowerCase().replace(/[^0-9a-f]/g, '')).filter(x => /^(?:[0-9a-f]{8}|[0-9a-f]{32})$/.test(x)).slice(0, CP.QKIND[qk].seats / 2 - 1);
+    const tooMany = $('qparty').value.trim() && !party.length; if (tooMany) { qsay('รหัสเพื่อนไม่ถูกต้อง (ดูรหัส 8 ตัวในหน้าโปรไฟล์)'); return; }
+    const t0 = Date.now(); qsay(''); $('qm').hidden = false; $('qmmsg').textContent = 'กำลังหาคู่แข่ง…';
+    qr = CP.Queue.start({ kind: qk, sim: CP.SIM, party }, r => {
+      if (r.state === 'wait') $('qmmsg').textContent = `รอคู่แข่ง ${r.n}/${r.need} คน · ${Math.round((Date.now() - (r.since || t0)) / 1000)} วินาที${party.length ? ` · เล่นกับเพื่อน ${party.length} คน` : ''}`;
+      else if (r.state === 'net') $('qmmsg').textContent = 'เน็ตสะดุด กำลังลองใหม่…';
+      else if (r.state === 'cool') { qr = null; $('qm').hidden = true; toast(`คุณออกก่อนจบเกม ต้องรออีก ${Math.max(1, Math.ceil((r.until - Date.now()) / 60000))} นาที`); }
+      else if (r.state === 'ready') { qr = null; $('qmmsg').textContent = 'เจอคู่แข่งแล้ว กำลังเข้าห้อง…'; startQ(r); }
+    });
+  };
+  $('qmout').onclick = () => { if (qr) qr.stop(false); qr = null; $('qm').hidden = true; };
+  async function startQ(r) {
+    if (r.host) setSize(qk === 's4' ? 4 : 2); // หัวห้องจัดที่นั่งตามลำดับในคิวก่อน ผู้เข้าห้องจะถูกพาไปที่นั่งที่คิวให้
+    const ok = await connect(r.host ? 'host' : 'guest', r.code, { auto: true });
+    if (!ok) { $('qmmsg').textContent = $('onmsg').textContent || 'เข้าห้องไม่สำเร็จ'; setTimeout(() => { $('qm').hidden = true; }, 2600); return; }
+    on.queued = { kind: qk, code: r.code, seat: r.seat, team: r.team }; pubGuest(); if (r.host) pubHost(true);
+    toast(`เจอคู่แข่งแล้ว คุณอยู่ทีม ${r.team ? 'อัญชัน' : 'พริก'}`); setTimeout(() => { $('qm').hidden = true; }, 900);
+  }
+  if (acc && acc.qstatus) setTimeout(() => acc.qstatus().then(r => { if (r && r.penaltyUntil > Date.now()) $('qnote').textContent = `ติดโทษจากตาก่อน อีก ${Math.ceil((r.penaltyUntil - Date.now()) / 60000)} นาที`; }, () => {}), 2500);
+
+  /* ---------- รายงานผู้เล่น (หัวห้องแนบรีเพลย์ทั้งเกมไปให้เซิร์ฟเวอร์ตรวจได้) ---------- */
+  let lastRep = null, repCard = '', repWhy = '';
+  const RWHY = [['afk', 'ไม่เล่น/หนี'], ['grief', 'ป่วนทีม'], ['cheat', 'ใช้โปรแกรมโกง'], ['badname', 'ชื่อไม่เหมาะสม'], ['other', 'อื่น ๆ']];
+  function openRep() {
+    const g = guest(), me = g ? on.mine : cfg.slots.findIndex(s => s.ctrl !== 'bot' && s.ctrl !== 'net'), list = cfg.slots.map((s, i) => [s, i]).filter(([s, i]) => i !== me && s.ctrl !== 'bot' && s.card);
+    if (!list.length) { toast('ในห้องนี้ไม่มีคนอื่นให้รายงาน (ต้องมีบัญชีเกม)'); return; }
+    repCard = repWhy = ''; $('repwhy').innerHTML = RWHY.map(([k, n]) => `<button data-w="${k}" aria-pressed="false">${n}</button>`).join(''); $('repwho').innerHTML = `<span>รายงานใคร:</span> ` + list.map(([s, i]) => `<button data-c="${s.card}" aria-pressed="false">${s.name || 'เพื่อน'}</button>`).join(' '); $('repok').textContent = lastRep ? 'แนบรีเพลย์ทั้งเกมแล้ว (เฉพาะหัวห้อง)' : 'ส่งได้ แต่แนบรีเพลย์ได้เฉพาะเครื่องหัวห้อง'; $('rep').hidden = false;
+  }
+  $('rep').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'repout') { $('rep').hidden = true; return; } if (b.id !== 'repsend') { const grp = b.dataset.c ? 'repwho' : 'repwhy'; for (const x of $(grp).querySelectorAll('button')) x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); if (b.dataset.c) repCard = b.dataset.c; else repWhy = b.dataset.w; return; }
+    if (!repCard) { $('repok').textContent = 'เลือกคนที่จะรายงานก่อน'; return; } if (!repWhy) { $('repok').textContent = 'เลือกเหตุผลก่อน'; return; }
+    $('repsend').disabled = true; $('repok').textContent = 'กำลังส่ง…';
+    acc.ensure().then(() => acc.report({ room: on.code, card: repCard, why: repWhy, note: $('repnote').value, replay: lastRep || undefined })).then(() => { $('rep').hidden = true; toast('ได้รับรายงานแล้ว ทีมงานจะตรวจสอบ'); }, e => { $('repok').textContent = { slow: 'ส่งบ่อยเกินไป ลองพรุ่งนี้', off: 'ยังไม่เปิดรับรายงาน', net: 'เน็ตไม่ดี ลองใหม่' }[e.message] || 'ส่งไม่ได้ ลองใหม่'; }).finally(() => { $('repsend').disabled = false; });
+  };
 
   /* ---------- ตั้งด่านแบทเทิล: หัวห้องเลือกฉาก เมนู บอท เวลา ---------- */
   let draft = null; const chips = (id, cur, key) => { $(id).innerHTML = [['', 'ทั้งหมด'], ...Object.entries(CP.METHODS).map(([k, m]) => [k, m.name])].map(([k, n]) => `<button data-${key}="${k}" aria-pressed="${k === cur}">${k ? CP.ico(k) : ''}${n}</button>`).join(''); };

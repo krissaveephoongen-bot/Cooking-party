@@ -440,3 +440,16 @@ body:has(#book:not([hidden])) #toast{top:auto;bottom:calc(.6rem + var(--sb))}
 .awcard .awlist li>div{flex:1;min-width:0}
 .awcard .awlist li b{display:block;font-size:1.3rem}
 .awcard .awlist li small{white-space:nowrap;font-size:1.2rem}
+/* หาคู่แข่งอัตโนมัติ + รายงานผู้เล่น */
+#qm,#rep{position:fixed;inset:0;z-index:41;display:grid;place-items:center;background:rgba(20,14,10,.55);backdrop-filter:blur(3px);padding:1.6rem}
+#qm[hidden],#rep[hidden]{display:none}
+#qm .rcard,#rep .rcard{background:var(--paper,#fff8ec);color:var(--ink,#3a2a1a);border-radius:1.8rem;padding:1.6rem 1.4rem 1.4rem;max-width:34rem;width:100%;text-align:center;box-shadow:0 .6rem 2.4rem rgba(0,0,0,.28)}
+#qm button,#rep button{margin-top:.8rem;padding:.7rem 1.3rem;border-radius:1rem;border:.2rem solid currentColor;background:none;font:inherit;font-weight:600;cursor:pointer}
+#qm .rtry,#rep .rtry{opacity:.7;font-size:.85rem}
+#rep .seg{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}
+#rep .seg button[aria-pressed="true"]{background:#e8663a;color:#fff;border-color:#e8663a}
+#rep input{width:100%;padding:.6rem .8rem;border-radius:.8rem;border:.15rem solid #d8c8b0;font:inherit}
+#qmcard{margin:0 0 .6rem}
+#qmcard .bar{margin:.4rem 0}
+#qmcard input{flex:1;min-width:0;padding:.6rem .8rem;border-radius:.8rem;border:.15rem solid #d8c8b0;font:inherit}
+#qmcard #qnote{min-height:1.2em;font-size:.9rem}
