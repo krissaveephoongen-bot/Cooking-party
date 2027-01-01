@@ -100,8 +100,17 @@ globalThis.CP = globalThis.CP || {};
 
   let lib;
   const loadPeer = () => lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = CP.url('vendor/peerjs.min.js'); s.onload = ok; s.onerror = () => { lib = null; no(new Error('โหลดระบบออนไลน์ไม่สำเร็จ')); }; document.head.append(s); });
+  // เซิร์ฟเวอร์เปลี่ยนผ่าน (STUN) อย่างเดียวพอสำหรับเน็ตบ้าน แต่มือถือ 4G/5G และ Wi-Fi องค์กรมักอยู่หลัง NAT แบบสมมาตร
+  // เครื่องสองเครื่องจึงต่อกันตรงไม่ได้ ต้องใช้ TURN ช่วยรับส่ง  ดึงกุญแจ TURN จาก /api/turn (ดู api/turn.js) จำไว้ 30 นาที
+  const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] };
+  let turn = null;
+  const iceServers = () => { if (turn && Date.now() - turn.at < 1800000) return turn.v;
+    const v = fetch('/api/turn', { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : {}).then(j => (Array.isArray(j.iceServers) ? j.iceServers : []).filter(s => s && s.urls)).catch(() => []);
+    turn = { at: Date.now(), v }; return v; };
   async function viaPeer(host, code, cb) {
-    await loadPeer(); const id = 'kuanpui-' + code.toLowerCase(), opt = CP.peerOptions || {}, peer = host ? new Peer(id, opt) : new Peer(opt);
+    await loadPeer(); const id = 'kuanpui-' + code.toLowerCase();
+    // ตั้ง CP.peerOptions เอง (เช่นใช้เซิร์ฟเวอร์ห้องของเรา) ก็ยังได้ TURN ยกเว้นตั้ง config เอง
+    const my = CP.peerOptions || {}, config = { iceServers: [STUN, ...(await iceServers())], ...my.config }, opt = { ...my, config }, peer = host ? new Peer(id, opt) : new Peer(opt);
     let shut = false, n = 0, mine = null; const conns = new Map(), end = m => { if (!shut) { api.close(); cb.closed(m); } };
     const api = {
       me: host ? 'host' : null, peer, publish(o) { mine = o; for (const c of conns.values()) if (c.conn.open && c.conn.dataChannel.bufferedAmount < 64000) c.conn.send({ d: o }); },
@@ -114,15 +123,19 @@ globalThis.CP = globalThis.CP || {};
     const wire = (conn, id) => {
       const c = { conn, id, data: null, at: Date.now() }; conn.on('open', () => { conns.set(id, c); conn.send({ you: id, d: mine }); });
       conn.on('data', m => { c.at = Date.now(); if (!m || typeof m !== 'object') return; if (m.bye) { gone(); return; } if (!host && m.you) api.me = String(m.you); if (m.d && typeof m.d === 'object') { c.data = m.d; tell(); } });
-      const gone = c.gone = () => { if (!conns.delete(id)) return; if (host) tell(); else end('หัวห้องออกจากห้องแล้ว'); }; conn.on('close', gone); conn.on('iceStateChanged', s => { if (s === 'failed') gone(); });
+      // ผู้เล่นที่ยังเข้าไม่ถึง (ice) ต่อไม่ติด = NAT/ไฟร์วอลล์  บอกสาเหตุจริง ไม่ให้ไปโทษเน็ตทั้งเครื่อง
+      const gone = c.gone = () => { if (!conns.has(id)) { if (!host && reject) reject(new Error('เครื่องนี้ต่อกับหัวห้องไม่ได้ เน็ตอาจปิดการต่อตรง (4G/5G, Wi-Fi องค์กร) ลองเปลี่ยนเน็ตหรือเปิด TURN')); return; } conns.delete(id); if (host) tell(); else end('หัวห้องออกจากห้องแล้ว'); };
+      conn.on('close', gone); conn.on('iceStateChanged', s => { if (s === 'failed') gone(); });
     };
+    let reject = null;
     try {
       await wait(new Promise((ok, no) => {
-        peer.on('error', e => no(new Error({ 'peer-unavailable': 'ไม่พบห้องรหัส ' + code, 'unavailable-id': 'รหัสห้องซ้ำ สร้างใหม่อีกครั้ง' }[e.type] || 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่')));
+        reject = no;
+        peer.on('error', e => no(new Error({ 'peer-unavailable': 'ไม่พบห้องรหัส ' + code + ' (หัวห้องออกไปแล้ว หรือรหัสไม่ตรง)', 'unavailable-id': 'รหัสห้องซ้ำ สร้างใหม่อีกครั้ง' }[e.type] || (host ? 'สร้างห้องไม่สำเร็จ เซิร์ฟเวอร์ห้องออนไลน์ไม่ตอบ ลองใหม่' : 'เชื่อมต่อเซิร์ฟเวอร์ห้องออนไลน์ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'))));
         peer.on('disconnected', () => { if (!shut && !peer.destroyed) setTimeout(() => { if (!shut && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 2000); });
         peer.on('open', () => { if (host) return ok(); if (conns.size) return; const c = peer.connect(id, { reliable: true, serialization: 'json' }); wire(c, 'host'); c.on('data', () => ok()); });
         if (host) peer.on('connection', c => { if (conns.size >= 12) c.close(); else wire(c, 'c' + ++n); });
-      }), 20000, 'เชื่อมต่อไม่สำเร็จ เครือข่ายนี้อาจบล็อกอยู่ ลองเปลี่ยนเน็ต');
+      }), 20000, host ? 'สร้างห้องไม่สำเร็จ เซิร์ฟเวอร์ห้องออนไลน์ช้า ลองอีกครั้ง' : 'เข้าห้องไม่สำเร็จ หัวห้องอาจปิดเกมไปแล้ว เน็ตนี้ปิด WebRTC (4G/5G, Wi-Fi องค์กร) หรือเซิร์ฟเวอร์ห้องช้า ลองใหม่หรือเปลี่ยนเน็ต');
     } catch (e) { api.close(); throw e; }
     return api;
   }
