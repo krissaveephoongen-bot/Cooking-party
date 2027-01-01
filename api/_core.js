@@ -147,8 +147,8 @@ module.exports = function (db, env) {
       if (b.kind === 'solo') { const menu = (Array.isArray(b.menu) ? b.menu.slice(0, 12) : []).map(i => CP.RECIPES[i]).filter(Boolean); if (!CP.MAPS[b.map] || !CP.roundOk(b.map, menu)) no(400, 'bad'); spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: 0, players: solo1 }; }
       else if (b.kind === 'story') { const s = story((await db.q('select save from stories where player = $1', [c.me]))[0].save), m = s.next; if (!m || m.n !== b.n) no(409, 'sync'); if (!s.left) no(403, 'quota'); spec = { map: m.map, mission: m.n, duration: s.time(m), seed, level: 0, players: solo1 }; }
       else if (b.kind === 'team') {
-        const M = CP.MAPS[b.map], L = Array.isArray(b.slots) && [2, 4].includes(b.slots.length) ? b.slots : [], menu = CP.cleanMenu(b.menu); if (!M || !L.length || !CP.LEVELS[b.level] || !L.every(s => CP.ANIMALS[obj(s).animal]) || !CP.houseMenu(menu, M) || !Number.isInteger(b.seat) || !L[b.seat] || !L[b.seat].human) no(400, 'bad');
-        spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: b.level, prank: b.prank === true, players: L.map((s, i) => ({ animal: s.animal, team: L.length === 2 ? i : i >> 1, ctrl: s.human ? 'net' : 'bot' })) };
+        const M = CP.MAPS[b.map], L = Array.isArray(b.slots) && [2, 4, 8].includes(b.slots.length) ? b.slots : [], menu = CP.cleanMenu(b.menu); if (!M || !L.length || !CP.LEVELS[b.level] || !L.every(s => CP.ANIMALS[obj(s).animal]) || !CP.houseMenu(menu, M) || !Number.isInteger(b.seat) || !L[b.seat] || !L[b.seat].human) no(400, 'bad');
+        spec = { map: b.map, menu: menu.map(r => CP.RECIPES.indexOf(r)), duration: 180, seed, level: b.level, prank: b.prank === true, players: L.map((s, i) => ({ animal: s.animal, team: L.length === 2 ? i : L.length === 8 ? i >> 2 : i >> 1, ctrl: s.human ? 'net' : 'bot' })) };
       } else no(400, 'bad');
       if (b.kind !== 'team') await mayUse(c.me, animal); else for (const a of new Set(spec.players.filter((p, i) => i === b.seat || p.ctrl === 'bot').map(p => p.animal))) await mayUse(c.me, a); // ตัวของบอทก็ต้องเป็นของหัวห้อง
       const id = crypto.randomUUID(), mine = b.seat;
@@ -156,7 +156,7 @@ module.exports = function (db, env) {
       return { id, seed, duration: spec.duration };
     },
     async join(b, c) { // ผู้เล่นในห้องออนไลน์ยืนยันตัวเองกับเซิร์ฟเวอร์ตอนเริ่มเกม
-      if (!uuid(b.id) || !Number.isInteger(b.seat) || b.seat < 0 || b.seat > 3) no(400, 'bad'); await limit('start:' + c.me, 20, MIN);
+      if (!uuid(b.id) || !Number.isInteger(b.seat) || b.seat < 0 || b.seat > 7) no(400, 'bad'); await limit('start:' + c.me, 20, MIN);
       const r = await one("select spec from runs where id = $1 and kind = 'team' and status = 'open' and started > now() - interval '30 seconds'", [b.id]); if (!r || !r.spec.players[b.seat] || r.spec.players[b.seat].ctrl === 'bot') no(404, 'run'); await mayUse(c.me, r.spec.players[b.seat].animal);
       if (!(await db.q('insert into seats (run, seat, player) values ($1, $2, $3) on conflict do nothing returning seat', [b.id, b.seat, c.me])).length) no(409, 'seat'); return { ok: 1 };
     },

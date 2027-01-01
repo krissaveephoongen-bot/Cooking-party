@@ -6,7 +6,7 @@ globalThis.CP = globalThis.CP || {};
   const VOICES = 26, KEEP = 3, LOUD = 1.5; // เสียงพร้อมกันสูงสุด และจำนวนเพลงที่เก็บไว้ในหน่วยความจำ
   // ชื่อเหตุการณ์ในเกม -> เสียงที่เล่น [ชื่อ, ดัง, หน่วงเวลา]
   const ALIAS = {
-    tilt: [['creak1', 1], ['creak2', 0.9, 0.7], ['swash', 0.55, 0.2]], hz_swash: [['swash', 1]], hz_rain: [], hz_gull: [['gull2', 1]], hz_wind: [],
+    tilt: [['creak1', 1], ['creak2', 0.9, 0.7], ['swash', 0.55, 0.2]], hz_swash: [['swash', 1]], hz_rain: [], hz_gull: [['gull2', 1]], hz_wind: [], hz_fireworks: [['boom', 1]], tap: [['ui', 0.7]],
     prank: [['throw', 1]], micon: [['coin', 0.6]], micoff: [['place', 0.8]], ready: [['coin', 0.8]], dodge: [['dash', 1]], sneeze: [['poof', 0.9]], gag_peel: [['land', 1], ['bonk', 0.5, 0.25]], gag_flour: [['poof', 1]], gag_duck: [['vo_duck', 1]], gag_dance: [['gold', 0.6]], quack: [['vo_duck', 0.45]],
     creak: [['creak1', 1], ['creak2', 1], ['creak3', 1]], far: [['far1', 1], ['far2', 1], ['far3', 1]], thunder: [['thunder1', 1], ['thunder2', 1]], bolt: [['bolt1', 1], ['bolt2', 1]], gull: [['gull1', 1], ['gull3', 0.9]],
     // ตัวละครชุด 2 ยืมเสียงชุดแรกมาปรับสูงต่ำ [ชื่อ, ดัง, หน่วง, ความเร็ว]

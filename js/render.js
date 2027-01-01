@@ -163,21 +163,21 @@ globalThis.CP = globalThis.CP || {};
       const humans = w ? w.players.filter(p => p.ctrl !== 'bot' && p.ctrl !== 'net') : [];
       const vw = this.stage.view || { yaw: 0, up: 1.5 }, O = this.orb, ez = this.snap ? 1 : 1 - Math.exp(-14 * dt); for (const k in O) O[k] += (this.user[k] - O[k]) * ez;
       const one = this.near && humans.length === 1 ? humans[0] : null; this.close = !!one; this.who = one;
-      const yaw = this.yaw = (vw.yaw || 0) + O.yaw, moved = Math.abs(O.yaw) > 0.01 || Math.abs(O.zoom - 1) > 0.01 || Math.abs(O.up) > 0.01, sy = Math.sin(yaw), cy = Math.cos(yaw), pts = vw.pts ? [...vw.pts] : [[-0.7, -0.6], [-0.7, 10.5], [16.7, -0.6], [16.7, 10.5]]; // yaw = มุมเฉียงของกล้อง
-      const dir = V.set(sy, vw.up + O.up, cy).normalize().clone(), right = new T.Vector3(cy, 0, -sy), up = dir.clone().cross(right), cen = new T.Vector3(8, 0, 5), tan = Math.tan(this.cam.fov * Math.PI / 360);
+      const yaw = this.yaw = (vw.yaw || 0) + O.yaw, moved = Math.abs(O.yaw) > 0.01 || Math.abs(O.zoom - 1) > 0.01 || Math.abs(O.up) > 0.01, sy = Math.sin(yaw), cy = Math.cos(yaw), MH = (this.stage.grid || []).length || 11, MZ = (MH - 1) / 2, pts = vw.pts ? [...vw.pts] : [[-0.7, -0.6], [-0.7, MH - 0.5], [16.7, -0.6], [16.7, MH - 0.5]]; // yaw = มุมเฉียงของกล้อง  MH = ครัวยาวแค่ไหน (ฉากใหญ่ 4x4 ยาว 15 ช่อง)
+      const dir = V.set(sy, vw.up + O.up, cy).normalize().clone(), right = new T.Vector3(cy, 0, -sy), up = dir.clone().cross(right), cen = new T.Vector3(8, 0, MZ), tan = Math.tan(this.cam.fov * Math.PI / 360);
       const topPad = Math.min(0.3, 118 * this.u / this.h); // เว้นที่ให้แถบออร์เดอร์
       const need = d => { let ok = true; for (const [x, z] of pts) { const e = new T.Vector3(x, 0, z).sub(cen).sub(dir.clone().multiplyScalar(d)); const depth = -e.dot(dir), yy = e.dot(up) / depth / tan, xx = e.dot(right) / depth / tan / this.cam.aspect; if (Math.abs(xx) > 0.985 || yy > 1 - topPad * 2 || yy < -0.98) ok = false; } return ok; };
       // เลื่อนจุดมองขึ้นเล็กน้อยเพื่อชดเชยแถบบน
-      let d = 12; for (; d < 60; d += 0.5) { const q = d * tan * topPad * 0.95; cen.x = 8 - q * sy; cen.z = 5 - q * cy; if (need(d)) break; }
+      let d = 12; for (; d < 60; d += 0.5) { const q = d * tan * topPad * 0.95; cen.x = 8 - q * sy; cen.z = MZ - q * cy; if (need(d)) break; }
       const px = this.h / (2 * d * tan), wide = d, pad = d => d * tan * topPad * 0.95;
       if (px < 34 && humans.length === 1) { // จอแคบ: ซูมตามผู้เล่น
         const p = humans[0], nd = this.h / (2 * tan * Math.max(44, Math.min(this.w, this.h) / 9)), vis = nd * tan * this.cam.aspect; d = nd; if (moved) { cen.x = p.x - pad(d) * sy; cen.z = p.z - pad(d) * cy; } else {
         const q = d * tan * topPad * 0.95, lo = sy ? 4 : vis - 2; // กล้องเฉียง: ตามใกล้ขึ้น ไม่งั้นมุมหัวเรือไปอยู่หลังแถบออร์เดอร์
-        cen.x = (vis > 10 && !sy ? 8 : Math.max(lo, Math.min(16 - lo, p.x))) - q * sy; cen.z = Math.max(vw.pts ? 1 : 2.6, Math.min(8.5, p.z)) - q * cy; }
+        cen.x = (vis > 10 && !sy ? 8 : Math.max(lo, Math.min(16 - lo, p.x))) - q * sy; cen.z = Math.max(vw.pts ? 1 : 2.6, Math.min(MH - 2.5, p.z)) - q * cy; }
       }
       if (Math.abs(O.zoom - 1) > 0.001) { // ซูมเข้าแล้วกล้องตามคนเล่น ซูมออกแล้วกลับไปอยู่กลางครัว เล่นหลายคนบนจอเดียวจะไม่ซูมจนใครหลุดจอ
-        const from = d, hs = humans.length ? humans : [{ x: 8, z: 5 }], mx = hs.reduce((a, p) => a + p.x, 0) / hs.length, mz = hs.reduce((a, p) => a + p.z, 0) / hs.length; d = Math.max(9, Math.min(wide * 1.35, d / O.zoom)); pts.length = 0; pts.push(...hs.map(p => [p.x, p.z]));
-        const goal = d < from ? [mx, mz, Math.min(1, (from / d - 1) * 2)] : [8, 5, from < wide - 0.6 ? Math.min(1, (d - from) / (wide - from)) : 1], at = [cen.x + pad(from) * sy, cen.z + pad(from) * cy].map((v, i) => v + (goal[i] - v) * goal[2]);
+        const from = d, hs = humans.length ? humans : [{ x: 8, z: MZ }], mx = hs.reduce((a, p) => a + p.x, 0) / hs.length, mz = hs.reduce((a, p) => a + p.z, 0) / hs.length; d = Math.max(9, Math.min(wide * 1.35, d / O.zoom)); pts.length = 0; pts.push(...hs.map(p => [p.x, p.z]));
+        const goal = d < from ? [mx, mz, Math.min(1, (from / d - 1) * 2)] : [8, MZ, from < wide - 0.6 ? Math.min(1, (d - from) / (wide - from)) : 1], at = [cen.x + pad(from) * sy, cen.z + pad(from) * cy].map((v, i) => v + (goal[i] - v) * goal[2]);
         const put = () => { cen.x = at[0] - pad(d) * sy; cen.z = at[1] - pad(d) * cy; }; put(); if (d < from && hs.length > 1) while (d < from && !need(d)) { d += 0.5; put(); }
       }
       const eye = cen.clone().add(dir.multiplyScalar(d)); if (one) { const q = this.camNear(one, dt, vw, O); eye.copy(q[0]); cen.copy(q[1]); }

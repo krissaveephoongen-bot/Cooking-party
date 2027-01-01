@@ -9,7 +9,7 @@ const away = w => w.players.forEach((p, i) => Object.assign(p, { x: 2 + i, z: 1,
 test('ทุกด่านมีอุปสรรคไม่ซ้ำแบบ เตือนก่อนอย่างน้อย 2.5 วินาที และมีข้อความครบ', () => {
   const seen = new Set();
   for (const m of CP.MAPS) { const h = m.wave || m.hazard; assert.ok(h, m.id); const type = h.type || 'tilt'; assert.ok(!seen.has(type)); seen.add(type); assert.ok(h.warn >= 2.5); assert.equal(CP.HAZARDS[type].length, 3); const w = new CP.World({ map: m, players: [] }); w.t = 5; assert.equal(CP.hazard(w), null, 'เริ่มเกมต้องสงบ'); }
-  assert.equal(seen.size, 7);
+  assert.equal(seen.size, 8); // ครัวใหญ่ 4x4 เพิ่มพลุยิง
 });
 
 test('คลื่นซัดหาดดันคนขึ้นแล้วลากกลับ คนที่เกาะเคาน์เตอร์อยู่กับที่', () => {

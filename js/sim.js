@@ -29,6 +29,10 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
   const tilt = w => w.map.wave ? hazard(w) : null;
   const sweep = w => { const h = hazard(w); return h && ['tilt', 'wind', 'swash'].includes(h.type) ? h : null; }; // อุปสรรคที่ต้องเกาะเคาน์เตอร์
   // ช่องน้ำแข็งที่จะแตกรอบนี้: all = มีรอยร้าว, open = เป็นหลุมแล้ว
+  const NOHIT = { all: [], open: false }, blast = w => { // จุดพลุของรอบนี้ (ฝั่งละจุดเท่ากัน จุดสมมาตรกัน)
+    const HZ = w.map.hazard; if (!HZ || HZ.type !== 'fireworks') return NOHIT; if (w.hc && w.hc.t === w.t) return w.hc; const h = hazard(w);
+    return w.hc = h ? { t: w.t, all: HZ.sets[h.n % HZ.sets.length].filter(([x, z]) => w.map.grid[z][x] === '.'), open: h.k > 0.6, n: h.n } : { ...NOHIT, t: w.t };
+  };
   const NONE = { all: [], open: false }, holes = w => {
     const H = w.map.hazard; if (!H || H.type !== 'holes') return NONE; if (w.hc && w.hc.t === w.t) return w.hc; const h = hazard(w); return w.hc = h ? { t: w.t, all: H.sets[h.n % H.sets.length].filter(([x, z]) => w.map.grid[z][x] === '.'), open: h.k > 0.5 } : { ...NONE, t: w.t };
   };
@@ -48,10 +52,11 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
         s.menu = this.map.menu.filter(r => r.m === s.method); if (type === 'plates') s.wares = this.wares; if (type === 'seas') s.seas = this.seas;
         this.st.push(s); this.at[x + ',' + z] = s;
       }));
-      const spawns = [[3, 4], [3, 7], [13, 4], [13, 7]];
+      // จุดเกิด: ฉากเล็กมีฝั่งละสองจุด ฉากใหญ่ (map.spawns) ฝั่งละสี่จุด
+      const spawns = this.map.spawns || [[3, 4], [3, 7], [13, 4], [13, 7]], side = team => spawns.slice(team * spawns.length / 2, (team + 1) * spawns.length / 2);
       const n = [0, 0], versus = players.some(q => q.team !== players[0].team);
       this.players = players.map((q, i) => {
-        const [sx, sz] = spawns[q.team * 2 + (n[q.team]++ % 2)];
+        const L0 = side(q.team % 2), [sx, sz] = L0[n[q.team]++ % L0.length];
         const [hx, hz] = this.freeNear(sx, sz);
         const a = versus ? CP.even(CP.ANIMALS[q.animal]) : CP.ANIMALS[q.animal];
         return {
@@ -73,10 +78,10 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
     emit(type, o = {}) { this.events.push({ type, ...o }); }
-    tile(x, z) { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= W || z >= H ? '~' : this.cracked(x, z) ? '~' : this.map.grid[z][x]; }
+    tile(x, z) { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= W || z >= this.map.grid.length ? '~' : this.cracked(x, z) ? '~' : this.map.grid[z][x]; }
     cracked(x, z) { const h = holes(this); return h.open && h.all.some(q => q[0] === x && q[1] === z); }
     water(x, z) { return this.tile(x, z) === '~'; }
-    deep(x, z) { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= W || z >= H || this.map.grid[z][x] === '~'; } // น้ำถาวร ไม่นับหลุมน้ำแข็ง
+    deep(x, z) { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= W || z >= this.map.grid.length || this.map.grid[z][x] === '~'; } // น้ำถาวร ไม่นับหลุมน้ำแข็ง
     // ด่านช่วงหัดเล่นมีรั้วรอบขอบน้ำ (map.rail): คนกับของข้ามไม่ได้ไม่ว่าโดนอะไรพัด
     fence(o, x, z, m = 0) {
       if (this.deep(o.x + Math.sign(o.x - x) * m, z)) { o.x = x; o.vx = m ? 0 : -o.vx * 0.3; } if (this.deep(o.x, o.z + Math.sign(o.z - z) * m)) { o.z = z; o.vz = m ? 0 : -o.vz * 0.3; }
@@ -190,7 +195,7 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
           drop('trash'); return 'ทิ้ง';
         }
         if (s.type === 'deliver') {
-          if (h.kind !== 'plate' || s.side !== p.team || !h.dish) return null;
+          if (h.kind !== 'plate' || (s.side !== -1 && s.side !== p.team) || !h.dish) return null; // แผงเสิร์ฟกลาง (side -1) ใครก็เสิร์ฟได้ ฝั่งไหนส่งก่อนได้คะแนนฝั่งนั้น
           if (!doit) return this.wanted(h.dish) ? 'เสิร์ฟ!' : null;
           if (this.deliver(p, h, s)) { p.hold = null; return 'เสิร์ฟ!'; }
           return null;
@@ -308,9 +313,22 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
         s.idle += dt; if (CP.SELF[s.type] && s.item && canFry(s.item) && (s.item.chopP += dt / CP.SELF[s.type].time) >= 1) { s.item.chopP = 1; s.item.chopped = true; s.idle = 0; this.emit('chopped', { x: s.x, z: s.z }); }
         if (s.dish) this.heat(s, dt);
       }
-      this.hz = hazard(this); if (this.map.hazard && this.map.hazard.type === 'gull') this.stepGull(this.hz); if (this.prankOk) this.prankTick(dt);
+      this.hz = hazard(this); if (this.map.hazard && this.map.hazard.type === 'gull') this.stepGull(this.hz); if (this.map.hazard && this.map.hazard.type === 'fireworks') this.stepBlast(this.hz); if (this.prankOk) this.prankTick(dt);
       this.players.forEach((p, i) => this.stepPlayer(p, inputs[i] || {}, dt));
       this.bump(); this.stepLoose(dt);
+    }
+    // พลุยิง: แตกเป็นจุด ใครยืนในวงแดงโดนดีดกระเด็น มึน และของในมือหลุดหล่น
+    stepBlast(h) {
+      const B = blast(this); if (!B.all.length) return;
+      if (!B.open) return;
+      if (this.boomN !== B.n) { this.boomN = B.n; B.all.forEach(([x, z]) => this.emit('boom', { x, z })); }
+      for (const p of this.players) {
+        if (p.gone || p.heldBy || p.blastN === B.n) continue;
+        const t = B.all.find(([x, z]) => CP.M.hypot(p.x - x, p.z - z) < 0.95); if (!t) continue;
+        p.blastN = B.n; const dx = p.x - t[0], dz = p.z - t[1], d = CP.M.hypot(dx, dz) || 1;
+        this.dropAll(p); p.vx = dx / d * 8.5; p.vz = dz / d * 8.5; p.vy = 4; p.y = Math.max(p.y, 0.02); p.dashT = 0; p.stun = Math.max(p.stun, 0.7 / p.a.tough);
+        this.emit('bump', { x: p.x, z: p.z, p });
+      }
     }
     // นกนางนวลเล็งของฝั่งละชิ้น: ของที่วางทิ้งไว้นานสุดก่อน ไม่มีก็เล็งของในมือ ยืนเฝ้าหรือวิ่งหนีทันนกจะพลาด
     stepGull(h) {
@@ -472,5 +490,5 @@ if (!CP.M) require("./fmath.js"); // หน้าเว็บโหลดมา�
       }
     }
   }
-  Object.assign(CP, { World, hazard, sweep, holes, tilt, W, H, ready, canChop, canFry, canAdd, match, phase, lacks, RUSH });
+  Object.assign(CP, { World, hazard, sweep, holes, blast, tilt, W, H, ready, canChop, canFry, canAdd, match, phase, lacks, RUSH });
 }

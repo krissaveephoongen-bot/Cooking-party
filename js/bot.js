@@ -1,12 +1,12 @@
 // สมองบอท: เลือกออร์เดอร์ เดินหาเส้นทาง ทำอาหาร และแวะไปชนคนอื่นบ้าง
 globalThis.CP = globalThis.CP || {};
 {
-  const { W, H } = CP;
+  const { W } = CP, rows = w => w.map.grid.length; // ครัวยาวได้ไม่เท่ากัน (ครัวใหญ่ 4x4 ยาว 15)
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   // Dijkstra บนตารางเล็ก ๆ เลี่ยงริมน้ำและผู้เล่นคนอื่น
   function field(w, p) {
-    const dist = new Float32Array(W * H).fill(1e9), prev = new Int16Array(W * H).fill(-1), done = new Uint8Array(W * H);
+    const H = rows(w), dist = new Float32Array(W * H).fill(1e9), prev = new Int16Array(W * H).fill(-1), done = new Uint8Array(W * H);
     const [sx, sz] = w.tile(p.x, p.z) === '.' ? [Math.round(p.x), Math.round(p.z)] : w.freeNear(Math.round(p.x), Math.round(p.z));
     dist[sz * W + sx] = 0;
     const extra = {};
@@ -25,7 +25,7 @@ globalThis.CP = globalThis.CP || {};
         if (nd < dist[n]) { dist[n] = nd; prev[n] = c; }
       }
     }
-    return { dist, prev };
+    return { dist, prev, H };
   }
   const access = (w, s) => DIRS.map(([a, b]) => [s.x + a, s.z + b]).filter(([x, z]) => w.tile(x, z) === '.');
   function reach(w, f, s) { // ช่องยืนที่ใกล้ที่สุดของสถานี
@@ -41,7 +41,7 @@ globalThis.CP = globalThis.CP || {};
       for (const s of w.st) { if (!test(s) || busy.has(s)) continue; const r = reach(w, f, s); if (r && r.d < bd) { bd = r.d; best = { s, spot: r.spot, d: r.d }; } }
       return best;
     };
-    const mine = s => s.side === p.team;
+    const mine = s => s.side === -1 || s.side === p.team; // แผงกลางในครัวใหญ่ใครก็ใช้ได้
     // ที่ที่เพื่อนบอทจองไว้ ไม่ไปแย่ง
     const busy = new Set(w.players.filter(q => q !== p && q.team === p.team && q.bot && q.bot.goal && ['board', 'counter', 'pan', 'ricer'].includes(q.bot.goal.s.type)).map(q => q.bot.goal.s));
     const go = (test, verb = 'grab') => { const n = near(test); return n && { ...n, verb }; };
@@ -49,7 +49,7 @@ globalThis.CP = globalThis.CP || {};
 
     if (p.carry) { // แบกคนอยู่ พาไปโยนน้ำ
       let best = null, bd = 1e8;
-      for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) for (const [a, c] of DIRS)
+      for (let z = 0; z < f.H; z++) for (let x = 0; x < W; x++) for (const [a, c] of DIRS)
         if (w.tile(x, z) === '.' && w.tile(x + a, z + c) === '~' && f.dist[z * W + x] < bd) { bd = f.dist[z * W + x]; best = { spot: [x, z], s: { x: x + a, z: z + c }, verb: 'toss' }; }
       return best;
     }

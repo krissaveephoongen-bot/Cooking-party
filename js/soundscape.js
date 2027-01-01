@@ -8,6 +8,7 @@ CP.AMBIENT = {
   sunset: { bed: { waves: 0.9, breeze: 0.4 }, now: [['gull', 9, 22, 0.45]], floor: 'wood' },
   street: { bed: { crowd: 1, night: 0.5 }, now: [['frog', 18, 40, 0.3]], floor: 'stone' },
   snow: { bed: { breeze: 1, blizzard: 0.12 }, now: [['creak', 18, 40, 0.25]], floor: 'snow' },
+  festival: { bed: { crowd: 0.8, fireworks: 0.5, river: 0.3 }, now: [['bird', 9, 22, 0.4], ['frog', 20, 44, 0.3]], floor: 'wood' },
   yacht: { bed: { sea: 1 }, now: [['creak', 7, 16, 0.55], ['gull', 14, 30, 0.35], ['horn', 60, 110, 0.18]], floor: 'wood' },
 };
 CP.SHOPSOUND = [{ birds: 0.6, breeze: 0.35 }, { river: 0.6, birds: 0.4, crowd: 0.2 }]; // หน้าร้านแต่ละสาขา
