@@ -29,7 +29,9 @@ CP.Club = function (c) { // c = { bag, icon, S, toast, go, wear(k, i): ลอง
       C.tally(); const t = now(), L = CP.eventsAt(t); $('evlist').innerHTML = L.map(e => {
         const v = B.ev[e.id] || {}, d = Math.ceil((e.end - t) / 864e5), x = e.prize && find(e.prize); return `<article class="card ${x ? 'big' : ''}"><header>${x ? pic(x) : CP.ico(e.pic, 'evp')}<div><h3>${e.name}</h3><p>${e.note}</p></div><span class="tag">${d > 1 ? `เหลือ ${d} วัน` : 'วันสุดท้าย'}</span></header>
         <ol>${e.goals.map(([k, n, name, pay], i) => { const a = Math.min(n, v[k] || 0), ok = a >= n, got = B.got[`e:${e.id}:${i}`]; return `<li class="${ok ? 'ok' : ''}"><div><b>${name}</b><i class="qbar"><i style="width:${a / n * 100}%"></i></i></div><small>${a}/${n}</small>${ok ? (got ? `<span class="tick">${CP.ico('star')}รับแล้ว</span>` : '<button data-go="mail" class="sun">รับที่จดหมาย</button>') : `${plus(pay)}${i === 2 && x ? pic(x) : ''}`}</li>`; }).join('')}</ol></article>`;
-      }).join('') || '<p class="none">ยังไม่มีอีเวนต์</p>'; $('evend').textContent = L.length ? `อีเวนต์แรกจบวันที่ ${TH(Math.min(...L.map(e => e.end)) - 1)}` : '';
+      }).join('') || '<p class="none">ยังไม่มีอีเวนต์</p>';
+      const AW = B.awards(), n = AW.filter(a => a.got).length;
+      $('evlist').innerHTML += `<article class="card awcard"><header>${CP.ico('star', 'evp')}<div><h3>ความสำเร็จ</h3><p>สะสมข้ามทุกโหมด ได้ ${n}/${AW.length} แล้ว</p></div><span class="tag">${Math.round(n / AW.length * 100)}%</span></header><ol class="awlist">${AW.map(a => `<li class="${a.got ? 'ok' : ''}">${CP.ico(a.pic)}<div><b>${a.t}</b><i class="qbar"><i style="width:${a.a / a.n * 100}%"></i></i></div><small>${a.got ? `${CP.ico('star')}ได้แล้ว` : `${a.a}/${a.n}`}</small></li>`).join('')}</ol></article>`; $('evend').textContent = L.length ? `อีเวนต์แรกจบวันที่ ${TH(Math.min(...L.map(e => e.end)) - 1)}` : '';
     },
     /* ---------- จดหมาย ---------- */
     mail() {
