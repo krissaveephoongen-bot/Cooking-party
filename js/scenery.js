@@ -4,14 +4,15 @@ globalThis.CP = globalThis.CP || {};
   const T = THREE, PI = Math.PI, C = h => new T.Color(h), I = () => CP.isle, clamp = v => Math.max(0, Math.min(1, v)), ss = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
   const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, CX = 8, CZ = 5;
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), tone = new T.Color(), kept = {};
-  function many(geo, mat, list, tint = 0.3, shade = true) { // list = [x, y, z, ขนาด, หมุน]
+  function many(geo, mat, list, tint = 0.3, shade = true, farGeo) { // list = [x, y, z, ขนาด, หมุน]
     // แบ่งเป็นกลีบรอบครัว กลีบที่อยู่นอกจอไม่ถูกวาด และของไกลเกินแผนที่เงาไม่ต้องวาดเงา
+    // farGeo = ทรงหยาบสำหรับของที่อยู่ไกล (d >= 30) เห็นเล็กบนจอแต่ใช้สามเหลี่ยมน้อยกว่าครึ่ง
     const g = new T.Group(), r = rnd(list.length + 3), box = {}, wide = list.length > 60;
     list.forEach(([x, y, z, s, a, h = 1]) => {
-      M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set((r() - 0.5) * 0.12, a, (r() - 0.5) * 0.12)), new T.Vector3(s, s * h, s)); const v = 1 - tint / 2 + r() * tint, d = Math.hypot(x - CX, z - CZ), k = (wide ? Math.floor((Math.atan2(z - CZ, x - CX) / PI + 1) * 6) : 0) + (d < 19 ? 'n' : 'f');
+      M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set((r() - 0.5) * 0.12, a, (r() - 0.5) * 0.12)), new T.Vector3(s, s * h, s)); const v = 1 - tint / 2 + r() * tint, d = Math.hypot(x - CX, z - CZ), k = farGeo && d >= 30 ? 'F' : (wide ? Math.floor((Math.atan2(z - CZ, x - CX) / PI + 1) * 6) : 0) + (d < 19 ? 'n' : 'f'); // ของไกลทรงหยาบ: ก้อนเดียวไม่แยกกลีบ (ลด draw call)
       (box[k] = box[k] || []).push([M.clone(), new T.Color(v * (0.94 + r() * 0.12), v, v * (0.94 + r() * 0.1))]);
     });
-    for (const [k, l] of Object.entries(box)) { const m = new T.InstancedMesh(geo, mat, l.length); l.forEach(([a, c], i) => { m.setMatrixAt(i, a); m.setColorAt(i, c); }); m.castShadow = shade && k.endsWith('n'); m.receiveShadow = m.castShadow || !CP.LITE; m.computeBoundingSphere(); g.add(m); }
+    for (const [k, l] of Object.entries(box)) { const m = new T.InstancedMesh(k.endsWith('F') ? farGeo : geo, mat, l.length); l.forEach(([a, c], i) => { m.setMatrixAt(i, a); m.setColorAt(i, c); }); m.castShadow = shade && k.endsWith('n'); m.receiveShadow = m.castShadow || !CP.LITE; m.computeBoundingSphere(); g.add(m); }
     return g;
   }
   function ring(r0, r1, n, k, height, color) { // ภูมิประเทศเป็นวงรอบครัว
@@ -47,7 +48,7 @@ globalThis.CP = globalThis.CP || {};
       const X = mats(), { fbm } = I(), h = (x, z) => { const r = Math.hypot(x - CX, z - CZ), e = r - 25 - 5 * (fbm(x * 0.07 + 3, z * 0.07, 3) - 0.47) * 3; return e < 0 ? Math.max(-3, -1.2 + e * 0.4) : -1.2 + ss(0, 5, e) * 1.7 + ss(8, 46, e) * 13 * fbm(x * 0.045 + 8, z * 0.045, 4) * 1.4; }, S = C('#7d6a48'), G = C('#55743a'), K = C('#38562c');
       const m = new T.Mesh(ring(20, 72, 260, 40, h, (x, y, z) => new T.Color().copy(S).lerp(G, ss(-0.9, 0.1, y)).lerp(K, fbm(x * 0.2, z * 0.2, 3) * 0.9)), X.land); m.receiveShadow = true; g.add(m);
       const r = rnd(41), T0 = [[], [], []], P = [], R = []; for (let i = 0; i < 1500; i++) { const a = r() * PI * 2, d = 22 + r() ** 1.5 * 40, x = CX + Math.cos(a) * d, z = CZ + Math.sin(a) * d, y = h(x, z); if (y < -0.6) continue; if (y < 0.6 && r() < 0.22) P.push([x, y, z, 0.95 + r() * 0.6, r() * 6]); else if (y < -0.2 && r() < 0.3) R.push([x, y, z, 0.2 + r() * 0.5, r() * 6]); else T0[i % 3].push([x, y - 0.2, z, 0.8 + r() * 1.3, r() * 6, 0.9 + r() * 0.5]); }
-      [1, 4, 9].forEach((s, i) => g.add(many(I().crown(s, false), X.bush, T0[i], 0.45))); g.add(many(I().palm(false), X.leaf, P), many(I().boulder(false), X.land, R));
+      [1, 4, 9].forEach((s, i) => g.add(many(I().crown(s, false), X.bush, T0[i], 0.45, true, I().crown(s, false, false, true)))); g.add(many(I().palm(false), X.leaf, P, 0.3, true, I().palm(false, 1, true)), many(I().boulder(false), X.land, R, 0.3, true, I().boulder(false, true)));
       // บัวกับใบบัว
       const lily = new T.CircleGeometry(1, 26, 0.25, PI * 2 - 0.5).rotateX(-PI / 2), LP = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, d = 11 + (i % 9) * 0.75 + r() * 2; LP.push([CX + Math.cos(a) * d, -0.965 + (i % 5) * 0.004, CZ + Math.sin(a) * d * 0.82, 0.2 + r() * 0.32, r() * 6]); } const lm = many(lily, new T.MeshStandardMaterial({ color: '#4f7f3a', roughness: 0.42, side: T.DoubleSide }), LP, 0.4, false); g.add(lm);
       const petal = new T.SphereGeometry(1, 8, 6).scale(0.075, 0.03, 0.2).translate(0, 0, 0.13).rotateX(-0.75), FL = []; LP.filter((_, i) => i % 5 === 1).forEach(([x, , z, s]) => { for (let k = 0; k < 12; k++) FL.push([x, -0.93, z, k > 6 ? 0.8 : 1.15, k * 0.9]); }); g.add(many(petal, new T.MeshStandardMaterial({ color: '#efb7c6', roughness: 0.5 }), FL, 0.12));
